@@ -627,14 +627,15 @@ function cuFmt(k,v){if(k==="tvl"){var e=curOn();if(e)v=v*KZC.r;var t=v>=1e9?(v/1
 function cuRun(root){if(!root)return;var R=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
  root.querySelectorAll("[data-cu]").forEach(function(el){var k=el.getAttribute("data-cu"),to=+el.getAttribute("data-v"),fr=CU[k]==null?0:CU[k];CU[k]=to;if(R||fr===to){el.textContent=cuFmt(k,to);return}
   var t0=performance.now(),D=fr?700:1300;el.textContent=cuFmt(k,fr);(function st(t){var x=Math.min(1,Math.max(0,(t-t0)/D)),e=1-Math.pow(1-x,3);el.textContent=cuFmt(k,fr+(to-fr)*e);if(x<1&&el.isConnected)requestAnimationFrame(st)})(t0)})}
-var KZV=["home","pools","portfolio","swap","lottery","wallet"];
+/* Nombre en la dirección: la vista interna "lottery" se muestra como #vault (y #lottery sigue funcionando) */
+var KZV=["home","pools","portfolio","swap","lottery","wallet"],KZU={lottery:"vault"},KZI={vault:"lottery"};
 function kzShow(v,push){
- if(KZV.indexOf(v)<0)v="home";
+ v=KZI[v]||v;if(KZV.indexOf(v)<0)v="home";
  var kzPrev=document.querySelector(".view.on"),kzPv=kzPrev&&kzPrev.getAttribute("data-view");
  document.querySelectorAll(".view").forEach(function(e){var on=e.getAttribute("data-view")===v;e.classList.toggle("on",on);e.classList.remove("v-in")});
  if(kzPv&&kzPv!==v){var nv=document.querySelector('.view[data-view="'+v+'"]');if(nv){void nv.offsetWidth;nv.classList.add("v-in")}}
  document.querySelectorAll("[data-v]").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-v")===v)});
- if(push!==false){try{history.pushState({v:v},"","#"+v)}catch(e){}}
+ if(push!==false){try{history.pushState({v:v},"","#"+(KZU[v]||v))}catch(e){}}else if(location.hash==="#lottery"){try{history.replaceState({v:v},"","#vault")}catch(e){}}
  window.scrollTo(0,0);
  if(window.kzAfter){try{window.kzAfter(v)}catch(e){window.onerror(e.message,"",0)}}
 }
