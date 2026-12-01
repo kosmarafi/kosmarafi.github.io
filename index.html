@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="Kosmara">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&family=Unbounded:wght@700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.0/lib/index.iife.min.js"></script>
-<style>#pfList>.chips:first-child .chip{padding-left:2px;padding-right:2px;font-size:12px;min-width:0;white-space:nowrap}
+<style>.pftabs{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}.pftabs .chip{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;white-space:nowrap}.pftabs .chip .tag{margin:0;position:static}
 :root{--ink:#07070a;--line:#25262e;--dim:#8b8c99;--up:#22d68a;--dn:#ff5a6e;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),18px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
 *{box-sizing:border-box}
@@ -2073,36 +2073,70 @@ function rPf(){
   body=G.map(function(x){return (G.length>1||x[0][0]!=="sol"?'<div class="pfnet">'+chIco(x[0][0],"pfni")+esc(x[0][1])+'<span class="dim">'+x[1].length+"</span></div>":"")+x[1].map(posCard).join("")}).join("")+(EP.err?'<div class="stat dn" style="margin-top:8px">'+esc(EP.err)+"</div>":"")}
  else if(!hSol()&&!hEvm())body='<div class="dim" style="margin-top:12px">'+(S.wch.a?"Esta dirección no tiene posiciones abiertas.":"Conecta tu wallet para ver tus posiciones.")+"</div>"+(S.wch.a?"":'<button class="btn p" data-act="open">Conectar wallet</button>'+wForm());
  else body='<div class="dim" style="margin-top:12px;line-height:1.6">'+(S.posOk?(S.wch.a?"Esta dirección no tiene posiciones abiertas en Orca.":"No tienes posiciones abiertas en Orca."):S.posErr?"<span>No se pudieron leer tus posiciones.</span> <span>"+esc(S.posErr)+"</span>"+rbtn("pos"):"Tu wallet está conectada, pero la lectura de posiciones (NFT) aún no está activa.")+' También puedes verlas en <a class="lk" href="https://www.orca.so/portfolio" target="_blank" rel="noopener">orca.so ↗</a>.</div>';
- $("pfList").innerHTML='<div class="chips" style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px"><button class="btn chip'+(S.pfTab==="tok"?" on":"")+'" data-pft="tok">Tokens <span class="tag">'+nt+'</span></button><button class="btn chip'+(S.pfTab==="liq"?" on":"")+'" data-pft="liq">Posiciones <span class="tag">'+n+'</span></button><button class="btn chip'+(S.pfTab==="vault"?" on":"")+'" data-pft="vault">Vaults</button><button class="btn chip'+(S.pfTab==="closed"?" on":"")+'" data-pft="closed">Cerradas</button></div>'+body;
+ $("pfList").innerHTML='<div class="chips pftabs"><button class="btn chip'+(S.pfTab==="tok"?" on":"")+'" data-pft="tok">Tokens <span class="tag">'+nt+'</span></button><button class="btn chip'+(S.pfTab==="liq"?" on":"")+'" data-pft="liq">Posiciones <span class="tag">'+n+'</span></button><button class="btn chip'+(S.pfTab==="vault"?" on":"")+'" data-pft="vault">Vaults</button><button class="btn chip'+(S.pfTab==="closed"?" on":"")+'" data-pft="closed">Historial</button></div>'+body;
 }
 window.kzP=366;
 document.addEventListener("click",function(e){var t=e.target.closest("[data-pft]");if(t){S.pfTab=t.getAttribute("data-pft");rPf()}});
-/* Posiciones cerradas de Orca: la misma fuente que usa Orca (PNL realizado, capital aportado, comisiones cobradas, precio de entrada) */
-var CP={key:"",L:[],cur:null,busy:false,err:"",done:false},CPP={};
+/* Historial de posiciones cerradas de Orca: la misma fuente que usa Orca (PNL realizado, capital aportado, comisiones cobradas, precio de entrada).
+   Periodo (día, semana, mes, año, todo o fechas), vista en bloques o en lista, de 3 en 3 con Ver más, y CSV del periodo. */
+var CPER=[["1d","1 día",1],["7d","7 días",7],["30d","30 días",30],["365d","1 año",365],["all","Todo",0]];
+var CP={key:"",L:[],cur:null,busy:false,err:"",done:false,show:3,per:LS("kz_cpper")||"all",f:"",t:"",cus:false,view:LS("kz_cpview")||"b"},CPP={};
 async function cpPool(a){if(CPP[a])return CPP[a];try{var j=await (await fetch("https://api.orca.so/v2/solana/pools/"+a)).json(),d=j.data||j;CPP[a]={s:sy((d.tokenA||{}).symbol||"?")+" / "+sy((d.tokenB||{}).symbol||"?"),fee:d.feeRate!=null?(+d.feeRate/1e4):null}}catch(e){CPP[a]={s:short(a),fee:null}}return CPP[a]}
-async function loadClosed(more){var w=hSol();if(!w||CP.busy)return;if(CP.key!==w){CP={key:w,L:[],cur:null,busy:false,err:"",done:false}}if(!more&&CP.L.length)return;CP.busy=true;rPf();
- try{var u="https://stats-api.mainnet.orca.so/api/pnl/history?wallet="+w+"&action_type=close_position&limit=20"+(CP.cur?"&cursor="+encodeURIComponent(CP.cur):""),r=await fetch(u);if(!r.ok)throw new Error("HTTP "+r.status);
-  var j=await r.json(),D=j.data||[];await Promise.all(D.map(function(x){return cpPool(x.whirlpool_address)}));if(CP.key!==w)return;
-  CP.L=CP.L.concat(D);CP.cur=j.meta&&j.meta.cursor&&j.meta.cursor.next||null;CP.done=!CP.cur||!D.length;CP.err=""}
+function cpRange(){var now=Math.floor(Date.now()/1e3);if(CP.per==="c"&&CP.f){var f=Date.parse(CP.f+"T00:00:00")/1e3,t=CP.t?Date.parse(CP.t+"T23:59:59")/1e3:now;return{f:Math.min(f,t),t:Math.max(f,t)}}
+ var x=CPER.filter(function(p){return p[0]===CP.per})[0]||CPER[4];return x[2]?{f:now-x[2]*86400,t:now}:{f:0,t:0}}
+function cpKey(w){var r=cpRange();return w+"|"+CP.per+"|"+(CP.per==="c"?r.f+"-"+r.t:"")}
+async function cpPage(w,lim){var r=cpRange(),u="https://stats-api.mainnet.orca.so/api/pnl/history?wallet="+w+"&action_type=close_position&limit="+lim+(r.f?"&from="+r.f+"&to="+r.t:"")+(CP.cur?"&cursor="+encodeURIComponent(CP.cur):"");
+ var res=await fetch(u);if(!res.ok)throw new Error("HTTP "+res.status);var j=await res.json(),D=j.data||[];await Promise.all(D.map(function(x){return cpPool(x.whirlpool_address)}));
+ return{D:D,next:j.meta&&j.meta.cursor&&j.meta.cursor.next||null}}
+async function loadClosed(more){var w=hSol();if(!w||CP.busy)return;var k=cpKey(w);if(CP.key!==k){CP.key=k;CP.L=[];CP.cur=null;CP.done=false;CP.err="";CP.show=3}
+ if(!more&&(CP.L.length||CP.done))return;CP.busy=true;if(S.view==="portfolio"&&S.pfTab==="closed")rPf();
+ try{var P=await cpPage(w,20);if(CP.key!==k)return;CP.L=CP.L.concat(P.D);CP.cur=P.next;CP.done=!P.next||!P.D.length;CP.err=""}
  catch(e){CP.err=fe(e)}finally{CP.busy=false}if(S.view==="portfolio"&&S.pfTab==="closed")rPf()}
 function cpDur(s){s=Math.max(0,s|0);var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?d+"d "+h+"h":h?h+"h "+m+"m":m+"m"}
-function cpDate(t){var d=new Date(t*1e3);return d.toLocaleDateString((typeof I18!=="undefined"&&I18.lang)||"es",{day:"2-digit",month:"short",year:"numeric"})+" "+d.toLocaleTimeString((typeof I18!=="undefined"&&I18.lang)||"es",{hour:"2-digit",minute:"2-digit"})}
-function closedHtml(){var w=hSol();if(!w)return '<div class="dim" style="margin-top:12px">'+(hEvm()?"Las posiciones cerradas están disponibles para Orca (Solana). Conecta tu wallet de Solana.":"Conecta tu wallet de Solana para ver tus posiciones cerradas.")+"</div>";
- if(CP.key!==w||(!CP.L.length&&!CP.done&&!CP.err)){setTimeout(function(){loadClosed(false)},0);return '<div class="dim" style="margin-top:12px">Cargando tus posiciones cerradas…</div>'}
- if(CP.err&&!CP.L.length)return '<div class="dim" style="margin-top:12px">No se pudieron leer tus posiciones cerradas. '+esc(CP.err)+'</div><button class="btn" data-cpmore="1">Reintentar</button>';
- if(!CP.L.length)return '<div class="dim" style="margin-top:12px">No tienes posiciones cerradas en Orca.</div>';
- var tp=0,td=0,tf=0;CP.L.forEach(function(x){tp+=+((x.realized_pnl||{}).usd_value||0);td+=+(x.total_deposits_usd||0);tf+=+((x.total_fees_collected||{}).usd_value||0)});
- var sg=function(v){return '<span class="'+(v>=0?"up":"dn")+'">'+(v>=0?"+":"−")+usd(Math.abs(v))+"</span>"},R=function(k,v){return '<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">'+k+'</span><span class="v">'+v+"</span></div>"};
- var win=CP.L.filter(function(x){return +((x.realized_pnl||{}).usd_value||0)>0}).length;
- var head='<div class="pos" style="margin-top:12px"><b style="font-size:15px">Resumen de las '+CP.L.length+" posiciones cargadas</b>"+R("PNL total","<b>"+sg(tp)+"</b>")+R("Rendimiento cobrado",'<span class="up">'+usd(tf)+"</span>")+R("Con beneficio",win+" de "+CP.L.length)+R("Capital medio por posición",usd(td/CP.L.length))+"</div>";
- var cards=CP.L.map(function(x){var P=CPP[x.whirlpool_address]||{s:short(x.whirlpool_address)},pnl=+((x.realized_pnl||{}).usd_value||0),dep=+(x.total_deposits_usd||0),fee=+((x.total_fees_collected||{}).usd_value||0),ep=x.entry_price||{};
-  return '<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:16px">'+esc(P.s)+'</b>'+(P.fee!=null?'<span class="tag">'+f(P.fee,2)+"%</span>":"")+'</div><div class="dim" style="font-size:12px;margin-top:2px">Cerrada el '+esc(cpDate(x.timestamp))+(x.is_automated?" · automática":"")+"</div>"+
-   R("PNL",'<b>'+sg(pnl)+(dep>0?" ("+(pnl>=0?"+":"−")+f(Math.abs(pnl/dep*100),2)+"%)":"")+"</b>"+(x.pnl_reliable===false?' <small class="dim">aprox.</small>':""))+
-   R("Capital aportado",usd(dep))+R("Rendimiento cobrado",'<span class="up">'+usd(fee)+"</span>")+
-   (x.entry_timestamp?R("Duración",cpDur(x.timestamp-x.entry_timestamp)):"")+(ep.average_price!=null?R("Precio de entrada medio",f(+ep.average_price,ep.average_price<1?6:3)):"")+
+function cpLoc(){return (typeof I18!=="undefined"&&I18.lang)||"es"}
+function cpDate(t){var d=new Date(t*1e3);return d.toLocaleDateString(cpLoc(),{day:"2-digit",month:"short",year:"numeric"})+" "+d.toLocaleTimeString(cpLoc(),{hour:"2-digit",minute:"2-digit"})}
+function cpV(x){var pnl=+((x.realized_pnl||{}).usd_value||0),dep=+(x.total_deposits_usd||0);return{P:CPP[x.whirlpool_address]||{s:short(x.whirlpool_address),fee:null},pnl:pnl,dep:dep,pct:dep>0?pnl/dep*100:null,fee:+((x.total_fees_collected||{}).usd_value||0),dur:x.entry_timestamp?x.timestamp-x.entry_timestamp:null,ep:(x.entry_price||{}).average_price}}
+function cpPer(){var r=cpRange(),dd=function(t){var d=new Date(t*1e3);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")},td=dd(Date.now()/1e3);
+ return '<div class="chips" style="margin-top:10px">'+CPER.map(function(p){return '<button class="btn chip'+(CP.per===p[0]?" on":"")+'" data-cpper="'+p[0]+'">'+p[1]+"</button>"}).join("")+'<button class="btn chip'+(CP.per==="c"?" on":"")+'" data-cpper="c">Fechas ▾</button></div>'+
+  (CP.cus?'<div class="box" style="margin-top:8px"><div class="srow" style="gap:8px"><label style="flex:1;margin:0;min-width:0">Desde<input type="date" id="cpf" style="width:100%;box-sizing:border-box;font-size:14px;min-width:0" value="'+esc(CP.f||(r.f?dd(r.f):td))+'" max="'+td+'"></label><label style="flex:1;margin:0;min-width:0">Hasta<input type="date" id="cpt" style="width:100%;box-sizing:border-box;font-size:14px;min-width:0" value="'+esc(CP.t||td)+'" max="'+td+'"></label></div><button class="btn p" data-act="cpapply" style="margin-top:10px">Aplicar</button></div>':"")+
+  '<div class="srow" style="justify-content:space-between;align-items:center;margin-top:8px;gap:8px"><span class="dim" style="font-size:12px">'+(r.f?"Periodo: "+esc(dd(r.f))+" → "+esc(dd(r.t)):"Todo el historial")+'</span><span class="chips" style="margin:0;flex-wrap:nowrap"><button class="btn chip'+(CP.view==="b"?" on":"")+'" data-cpview="b">Bloques</button><button class="btn chip'+(CP.view==="l"?" on":"")+'" data-cpview="l">Lista</button></span></div>'}
+function closedHtml(){var w=hSol();if(!w)return '<div class="dim" style="margin-top:12px">'+(hEvm()?"El historial de posiciones está disponible para Orca (Solana). Conecta tu wallet de Solana.":"Conecta tu wallet de Solana para ver tu historial de posiciones.")+"</div>";
+ var per=cpPer();
+ if(CP.key!==cpKey(w)||(!CP.L.length&&!CP.done&&!CP.err)){setTimeout(function(){loadClosed(false)},0);return per+'<div class="dim" style="margin-top:12px">Cargando tu historial de posiciones…</div>'}
+ if(CP.err&&!CP.L.length)return per+'<div class="dim" style="margin-top:12px">No se pudo leer tu historial de posiciones. '+esc(CP.err)+'</div><button class="btn" data-cpretry="1">Reintentar</button>';
+ if(!CP.L.length)return per+'<div class="dim" style="margin-top:12px">No tienes posiciones cerradas en Orca en este periodo.</div>';
+ var tp=0,td=0,tf=0,win=0;CP.L.forEach(function(x){var v=cpV(x);tp+=v.pnl;td+=v.dep;tf+=v.fee;if(v.pnl>0)win++});
+ var sg=function(v){return '<span class="'+(v>=0?"up":"dn")+'">'+(v>=0?"+":"−")+usd(Math.abs(v))+"</span>"},pc=function(v){return v==null?"":'<span class="'+(v>=0?"up":"dn")+'">'+(v>=0?"+":"−")+f(Math.abs(v),2)+"%</span>"},R=function(k,v){return '<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">'+k+'</span><span class="v">'+v+"</span></div>"};
+ var head='<div class="pos" style="margin-top:12px"><b style="font-size:15px">'+(CP.done?"Resumen del periodo · "+CP.L.length+" posiciones":"Resumen de las "+CP.L.length+" posiciones cargadas")+"</b>"+R("PNL total","<b>"+sg(tp)+"</b>")+R("Rendimiento cobrado",'<span class="up">'+usd(tf)+"</span>")+R("Con beneficio",win+" de "+CP.L.length)+R("Capital medio por posición",usd(td/CP.L.length))+"</div>";
+ var V=CP.L.slice(0,CP.show),body;
+ if(CP.view==="l")body='<div class="scroll"><table><tr><th>Pool</th><th>Cierre</th><th>PNL</th><th>%</th><th>Capital aportado</th><th>Cobrado</th><th>Duración</th><th>Entrada media</th><th>Posición</th><th>Transacción</th></tr>'+V.map(function(x){var v=cpV(x);
+   return "<tr><td>"+esc(v.P.s)+(v.P.fee!=null?' <span class="dim">'+f(v.P.fee,2)+"%</span>":"")+"</td><td>"+esc(cpDate(x.timestamp))+'</td><td class="num">'+sg(v.pnl)+'</td><td class="num">'+pc(v.pct)+'</td><td class="num">'+usd(v.dep)+'</td><td class="num up">'+usd(v.fee)+"</td><td>"+(v.dur!=null?cpDur(v.dur):"")+'</td><td class="num">'+(v.ep!=null?f(+v.ep,v.ep<1?6:3):"")+'</td><td><a class="lk" href="https://solscan.io/account/'+esc(x.position_address)+'" target="_blank" rel="noopener">'+esc(short(x.position_address))+'</a></td><td><a class="lk" href="https://solscan.io/tx/'+esc(x.transaction_signature)+'" target="_blank" rel="noopener">'+esc(short(x.transaction_signature))+"</a></td></tr>"}).join("")+"</table></div>";
+ else body=V.map(function(x){var v=cpV(x);
+  return '<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:16px">'+esc(v.P.s)+'</b>'+(v.P.fee!=null?'<span class="tag">'+f(v.P.fee,2)+"%</span>":"")+'</div><div class="dim" style="font-size:12px;margin-top:2px">Cerrada el '+esc(cpDate(x.timestamp))+(x.is_automated?" · automática":"")+"</div>"+
+   R("PNL",'<b>'+sg(v.pnl)+(v.pct!=null?" ("+pc(v.pct)+")":"")+"</b>"+(x.pnl_reliable===false?' <small class="dim">aprox.</small>':""))+R("Capital aportado",usd(v.dep))+R("Rendimiento cobrado",'<span class="up">'+usd(v.fee)+"</span>")+
+   (v.dur!=null?R("Duración",cpDur(v.dur)):"")+(v.ep!=null?R("Precio de entrada medio",f(+v.ep,v.ep<1?6:3)):"")+
    '<div class="srow" style="gap:8px;margin-top:10px;flex-wrap:wrap"><a class="btn" href="https://solscan.io/account/'+esc(x.position_address)+'" target="_blank" rel="noopener">Posición '+esc(short(x.position_address))+' ↗</a><a class="btn" href="https://solscan.io/tx/'+esc(x.transaction_signature)+'" target="_blank" rel="noopener">Transacción ↗</a></div></div>'}).join("");
- return head+cards+(CP.done?"":'<button class="btn" data-cpmore="1"'+(CP.busy?" disabled":"")+">"+(CP.busy?"Cargando…":"Ver más")+"</button>")+'<div class="dim" style="font-size:12px;margin-top:8px">Datos de Orca. Capital aportado = todo lo que depositaste en la posición, valorado al precio de cada depósito.</div>'}
-document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-cpmore]");if(!t)return;if(CP.err&&!CP.L.length){CP.err="";CP.key="";}loadClosed(true)});
+ var more=CP.show<CP.L.length||!CP.done;
+ return per+head+body+'<div class="dim" style="font-size:12px;margin-top:8px">Mostrando '+V.length+" de "+(CP.done?CP.L.length:CP.L.length+"+")+"</div>"+
+  '<div class="two" style="grid-template-columns:'+(more?"1fr 1fr":"1fr")+'">'+(more?'<button class="btn" data-cpmore="1"'+(CP.busy?" disabled":"")+">"+(CP.busy?"Cargando…":"Ver más")+"</button>":"")+'<button class="btn" data-act="cpcsv">Descargar CSV</button></div><div class="stat" id="cpst"></div>'+
+  '<div class="dim" style="font-size:12px;margin-top:8px">Datos de Orca. Capital aportado = todo lo que depositaste en la posición, valorado al precio de cada depósito.</div>'}
+/* CSV del periodo completo: carga todas las páginas que falten */
+async function cpCsv(){var w=hSol(),st=function(t){var e=$("cpst");if(e)e.textContent=t};if(!w)return;
+ try{var k=cpKey(w);while(!CP.done){st("Preparando el CSV… "+CP.L.length+" posiciones");var P=await cpPage(w,100);if(CP.key!==k)return;CP.L=CP.L.concat(P.D);CP.cur=P.next;CP.done=!P.next||!P.D.length}
+  var q=function(v){v=String(v==null?"":v);return /[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v},n=function(v,d){return v==null||isNaN(v)?"":(+v).toFixed(d)};
+  var L=[["fecha_cierre","fecha_apertura","pool","comision_pool_%","pnl_usd","pnl_%","capital_aportado_usd","rendimiento_cobrado_usd","duracion","precio_entrada_medio","automatica","posicion","transaccion"].join(",")];
+  CP.L.forEach(function(x){var v=cpV(x);L.push([new Date(x.timestamp*1e3).toISOString(),x.entry_timestamp?new Date(x.entry_timestamp*1e3).toISOString():"",v.P.s,v.P.fee!=null?n(v.P.fee,2):"",n(v.pnl,4),n(v.pct,2),n(v.dep,4),n(v.fee,4),v.dur!=null?cpDur(v.dur):"",v.ep!=null?n(v.ep,6):"",x.is_automated?"si":"no",x.position_address,x.transaction_signature].map(q).join(","))});
+  var r=cpRange(),dd=function(t){return new Date(t*1e3).toISOString().slice(0,10)},bl=new Blob(["﻿"+L.join("\n")],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(bl);a.download="historial-posiciones-"+w.slice(0,6)+"-"+(r.f?dd(r.f)+"_"+dd(r.t):"todo")+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+  st("CSV descargado: "+CP.L.length+" posiciones.");if(S.view==="portfolio"&&S.pfTab==="closed")rPf()}
+ catch(e){st("No se pudo preparar el CSV. "+fe(e))}}
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-cpmore],[data-cpretry],[data-cpper],[data-cpview],[data-act='cpapply'],[data-act='cpcsv']");if(!t)return;
+ if(t.hasAttribute("data-cpper")){var v=t.getAttribute("data-cpper");if(v==="c"){CP.cus=!CP.cus;return rPf()}CP.per=v;CP.cus=false;LS("kz_cpper",v);return rPf()}
+ if(t.hasAttribute("data-cpview")){CP.view=t.getAttribute("data-cpview");LS("kz_cpview",CP.view);return rPf()}
+ if(t.hasAttribute("data-cpretry")){CP.key="";return rPf()}
+ var a=t.getAttribute("data-act");if(a==="cpapply"){var fv=$("cpf").value,tv=$("cpt").value;if(!fv)return toast("Elige la fecha de inicio.");CP.f=fv;CP.t=tv;CP.per="c";CP.cus=false;return rPf()}
+ if(a==="cpcsv")return cpCsv();
+ if(CP.show<CP.L.length){CP.show+=5;return rPf()}CP.show+=5;loadClosed(true)});
 
 /* ---------- wallet, lotería, PDF ---------- */
 function usd(n){return n==null?"—":cur(+n||0,2)}
