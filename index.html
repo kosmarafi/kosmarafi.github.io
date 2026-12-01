@@ -578,6 +578,7 @@ Se detecta de dos formas: la marca kzdl=ph del enlace, o que la página ocupe ca
 <section class="b all" id="movimientos" style="--tc:34,214,138">
 <div class="k">Movimientos por clave pública <small>datos reales de la blockchain</small></div>
 <div class="box"><label for="addr">Clave pública (Solana o Ethereum)</label><div class="srow"><input id="addr" style="text-align:left;font-size:13px;background:rgba(255,255,255,.06);border:1px solid var(--line);padding:11px" placeholder="Pega aquí una dirección pública" autocomplete="off" spellcheck="false"><button class="btn sm" data-act="load" style="white-space:nowrap">Cargar</button></div></div>
+<div id="hper"></div>
 <div class="stat" id="hst">Detecto la red automáticamente. Solo se leen datos públicos; nunca pegues claves privadas ni frases semilla.</div>
 <div id="hres"></div>
 </section>
@@ -1483,6 +1484,20 @@ window.kzP=216;
 var MINT={EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v:"USDC",So11111111111111111111111111111111111111112:"wSOL",JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN:"JUP"};
 function iso(t){return t?new Date(t*1e3).toISOString().slice(0,19).replace("T"," "):""}
 function stt(t){$("hst").textContent=t}
+/* Periodo de los movimientos: último día, semana, mes, año o fechas a elegir (en UTC, como la tabla) */
+var HP=[["1d","Último día",1],["7d","Última semana",7],["30d","Último mes",30],["365d","Último año",365]],HMAX=5000;
+S.hp=LS("kz_hp")||"30d";S.hf="";S.ht="";S.hcus=false;
+function hDay(d){return d.toISOString().slice(0,10)}
+function hRange(){var now=Math.floor(Date.now()/1e3);if(S.hp==="c"&&S.hf){var f=Date.parse(S.hf+"T00:00:00Z")/1e3,t=S.ht?Date.parse(S.ht+"T23:59:59Z")/1e3:now;return{f:Math.min(f,t),t:Math.max(f,t)}}
+ var x=HP.filter(function(p){return p[0]===S.hp})[0]||HP[2];return{f:now-x[2]*86400,t:now}}
+function hLbl(){var r=hRange();return iso(r.f).slice(0,10)+" → "+iso(r.t).slice(0,10)}
+function rPer(){var e=$("hper");if(!e)return;var r=hRange();
+ e.innerHTML='<div class="chips">'+HP.map(function(p){return '<button class="btn chip'+(S.hp===p[0]?" on":"")+'" data-hp="'+p[0]+'">'+p[1]+"</button>"}).join("")+'<button class="btn chip'+(S.hp==="c"?" on":"")+'" data-hp="c" aria-expanded="'+S.hcus+'">Fechas ▾</button></div>'+
+  (S.hcus?'<div class="box" style="margin-top:8px"><div class="srow" style="gap:8px"><label style="flex:1;margin:0;min-width:0">Desde<input type="date" id="hf" style="width:100%;box-sizing:border-box;font-size:14px;min-width:0" value="'+esc(S.hf||hDay(new Date(r.f*1e3)))+'" max="'+hDay(new Date())+'"></label><label style="flex:1;margin:0;min-width:0">Hasta<input type="date" id="ht" style="width:100%;box-sizing:border-box;font-size:14px;min-width:0" value="'+esc(S.ht||hDay(new Date(r.t*1e3)))+'" max="'+hDay(new Date())+'"></label></div><button class="btn p" data-act="happly" style="margin-top:10px">Aplicar</button></div>':"")+
+  '<div class="dim" style="font-size:12px;margin-top:6px">Periodo: '+hLbl()+" (UTC)</div>"}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-hp],[data-act='happly']");if(!b)return;
+ if(b.hasAttribute("data-hp")){var v=b.getAttribute("data-hp");if(v==="c"){S.hcus=!S.hcus;return rPer()}S.hp=v;S.hcus=false;LS("kz_hp",v);rPer();if(S.addr&&$("addr").value.trim()===S.addr)loadHist();return}
+ var f=$("hf").value,t=$("ht").value;if(!f)return toast("Elige la fecha de inicio.");S.hf=f;S.ht=t;S.hp="c";S.hcus=false;rPer();if($("addr").value.trim())loadHist()});
 function solRows(s,tx,a){
  var b={d:iso(s.blockTime),red:"Solana",ty:"tx",h:s.signature,est:s.err?"error":"ok",dir:"",imp:"",act:"SOL",fee:"",cp:""};
  if(!tx||!tx.meta)return[b];
@@ -1495,19 +1510,53 @@ function solRows(s,tx,a){
  if(Math.abs(dl)>1e-12||fee||!tk2.length){b.imp=dl;b.dir=dl>0?"entrada":dl<0?"salida":"otro";b.fee=fee||"";R.push(b)}
  tk2.forEach(function(k){var c=Object.assign({},b);c.ty="token";c.imp=T[k];c.dir=T[k]>0?"entrada":"salida";c.act=MINT[k]||k.slice(0,4)+"…"+k.slice(-4);c.fee="";R.push(c)});
  return R}
-async function histSol(a){
- var H={"Content-Type":"application/json"},r=await fetch(rpcUrl(),{method:"POST",headers:H,body:JSON.stringify({jsonrpc:"2.0",id:1,method:"getSignaturesForAddress",params:[a,{limit:40}]})});
- if(!r.ok)throw new Error("HTTP "+r.status);var j=await r.json();if(j.error)throw new Error(j.error.message);
- var sg=j.result,R=[];
+/* Historial de Solana con la API de transacciones de Helius: 100 movimientos ya interpretados por petición (mucho más rápido que leer uno a uno) */
+async function histSolH(a,rg){
+ var m=/api-key=([^&]+)/.exec(KZRPC);if(!m||S.rpc)throw new Error("sin clave");
+ var R=[],before="",n=0;
+ for(var pg=0;pg<Math.ceil(HMAX/100)+1;pg++){
+  var u="https://api.helius.xyz/v0/addresses/"+a+"/transactions?api-key="+m[1]+"&limit=100"+(before?"&before="+before:""),L=null;
+  for(var at=0;at<4;at++){var r=await fetch(u);if(r.status===429){await new Promise(function(z){setTimeout(z,1000*Math.pow(2,at))});continue}if(!r.ok)throw new Error("HTTP "+r.status);L=await r.json();break}
+  if(!Array.isArray(L))throw new Error("respuesta no válida");if(rg.id!==S.hq)return R;
+  var old=false;
+  L.forEach(function(t){if(t.timestamp&&t.timestamp<rg.f){old=true;return}if(t.timestamp>rg.t||n>=HMAX)return;n++;
+   var b={d:iso(t.timestamp),red:"Solana",ty:t.type&&t.type!=="UNKNOWN"?String(t.type).toLowerCase():"tx",h:t.signature,est:t.transactionError?"error":"ok",dir:"",imp:"",act:"SOL",fee:"",cp:""};
+   var ad=(t.accountData||[]).filter(function(x){return x.account===a})[0],fee=t.feePayer===a?(+t.fee||0)/1e9:0,dl=ad?(+ad.nativeBalanceChange||0)/1e9+fee:0,T={};
+   (t.accountData||[]).forEach(function(x){(x.tokenBalanceChanges||[]).forEach(function(c){if(c.userAccount!==a)return;var ra=c.rawTokenAmount||{};T[c.mint]=(T[c.mint]||0)+Number(ra.tokenAmount||0)/Math.pow(10,+ra.decimals||0)})});
+   var tk2=Object.keys(T).filter(function(k){return Math.abs(T[k])>1e-12});
+   if(Math.abs(dl)>1e-12||fee||!tk2.length){b.imp=dl;b.dir=dl>0?"entrada":dl<0?"salida":"otro";b.fee=fee||"";R.push(b)}
+   tk2.forEach(function(k){var c=Object.assign({},b);c.ty="token";c.imp=T[k];c.dir=T[k]>0?"entrada":"salida";c.act=MINT[k]||k.slice(0,4)+"…"+k.slice(-4);c.fee="";R.push(c)})});
+  stt("Leyendo movimientos de Solana… "+n);
+  if(n>=HMAX){S.hcap=true;break}if(old||L.length<100)break;before=L[L.length-1].signature;await new Promise(function(z){setTimeout(z,250)})}
+ return R}
+async function histSol(a,rg){try{return await histSolH(a,rg)}catch(e){try{console.warn("[Kosmara] Historial rápido no disponible:",e.message)}catch(z){}}return histSolRpc(a,rg)}
+async function histSolRpc(a,rg){
+ var H={"Content-Type":"application/json"},sg=[],before=null,stop=false;
+ for(var pg=0;pg<30&&!stop;pg++){var o={limit:1000};if(before)o.before=before;
+  var r=await fetch(rpcUrl(),{method:"POST",headers:H,body:JSON.stringify({jsonrpc:"2.0",id:1,method:"getSignaturesForAddress",params:[a,o]})});
+  if(!r.ok)throw new Error("HTTP "+r.status);var j=await r.json();if(j.error)throw new Error(j.error.message);var L=j.result||[];
+  for(var n=0;n<L.length;n++){var bt=L[n].blockTime;if(bt&&bt<rg.f){stop=true;break}if(!bt||bt<=rg.t)sg.push(L[n])}
+  if(L.length<1000||rg.id!==S.hq)break;before=L[L.length-1].signature;stt("Buscando movimientos del periodo… "+sg.length)}
+ if(sg.length>1500){sg=sg.slice(0,1500);S.hcap=true}
+ var R=[];
  for(var i=0;i<sg.length;i+=10){var ch=sg.slice(i,i+10),txs=[];stt("Leyendo movimientos "+Math.min(i+10,sg.length)+" de "+sg.length+"…");
-  try{var rr=await fetch(rpcUrl(),{method:"POST",headers:H,body:JSON.stringify(ch.map(function(s,k){return{jsonrpc:"2.0",id:k,method:"getTransaction",params:[s.signature,{encoding:"jsonParsed",maxSupportedTransactionVersion:0}]}}))}),jx=await rr.json();if(Array.isArray(jx))jx.forEach(function(o){txs[o.id]=o.result})}catch(e){}
+  /* Si el nodo limita las peticiones (429), espera y reintenta para no perder importes */
+  for(var at=0;at<5;at++){try{var rr=await fetch(rpcUrl(),{method:"POST",headers:H,body:JSON.stringify(ch.map(function(s,k){return{jsonrpc:"2.0",id:k,method:"getTransaction",params:[s.signature,{encoding:"jsonParsed",maxSupportedTransactionVersion:0}]}}))});
+   if(rr.status===429)throw new Error("429");var jx=await rr.json();if(Array.isArray(jx)){jx.forEach(function(o){if(o.result)txs[o.id]=o.result});if(ch.every(function(z,k){return txs[k]}))break}}catch(e){}
+   await new Promise(function(z){setTimeout(z,800*Math.pow(2,at))})}
   ch.forEach(function(s,k){solRows(s,txs[k],a).forEach(function(x){R.push(x)})});
-  await new Promise(function(z){setTimeout(z,350)})}
+  if(rg.id!==S.hq)return R;await new Promise(function(z){setTimeout(z,1100)})}
  return R}
 async function jget(u){var r=await fetch(u);if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
-async function histEth(a){
+async function bsAll(u,rg){var out=[],np=null;
+ for(var pg=0;pg<40;pg++){var q=np?(u.indexOf("?")<0?"?":"&")+Object.keys(np).map(function(k){return encodeURIComponent(k)+"="+encodeURIComponent(np[k])}).join("&"):"";
+  var j=await jget(u+q),L=j.items||[],old=false;
+  L.forEach(function(t){var ts=Date.parse(t.timestamp||"")/1e3;if(ts&&ts<rg.f){old=true;return}if(!ts||ts<=rg.t)out.push(t)});
+  if(out.length>=2000){S.hcap=true;break}if(old||!j.next_page_params||!L.length)break;np=j.next_page_params;stt("Leyendo movimientos de Ethereum… "+out.length)}
+ return out}
+async function histEth(a,rg){
  stt("Leyendo movimientos de Ethereum…");
- var tx=await jget(BS+a+"/transactions"),tt=await jget(BS+a+"/token-transfers").catch(function(){return{items:[]}}),R=[],al=a.toLowerCase();
+ var tx={items:await bsAll(BS+a+"/transactions",rg)},tt={items:await bsAll(BS+a+"/token-transfers",rg).catch(function(){return[]})},R=[],al=a.toLowerCase();
  (tx.items||[]).forEach(function(t){var fr=((t.from&&t.from.hash)||"").toLowerCase(),to=(t.to&&t.to.hash)||"",v=Number(t.value||0)/1e18,out=fr===al;
   R.push({d:(t.timestamp||"").slice(0,19).replace("T"," "),red:"Ethereum",ty:t.method||"tx",h:t.hash,est:t.status==="ok"?"ok":"error",dir:v===0?"otro":out?"salida":"entrada",imp:out?-v:v,act:"ETH",fee:out&&t.fee?Number(t.fee.value)/1e18:"",cp:out?to:((t.from&&t.from.hash)||"")})});
  (tt.items||[]).forEach(function(t){var tok=t.token||{},dec=+((t.total&&t.total.decimals)||tok.decimals||0),v=Number((t.total&&t.total.value)||0)/Math.pow(10,dec),out=((t.from&&t.from.hash)||"").toLowerCase()===al;
@@ -1519,7 +1568,7 @@ function makeCsv(){var L=["fecha_utc,red,tipo,hash,estado,direccion,importe,acti
 function sh(h){return h&&h.length>14?h.slice(0,6)+"…"+h.slice(-4):h}
 function showHist(){
  CSV=makeCsv();var R=S.rows,lk=S.net==="sol"?"https://solscan.io/tx/":"https://etherscan.io/tx/";
- if(!R.length){$("hres").innerHTML='<div class="dim" style="margin-top:12px">Esta dirección no tiene movimientos.</div>';return}
+ if(!R.length){$("hres").innerHTML='<div class="dim" style="margin-top:12px">Esta dirección no tiene movimientos en este periodo.</div>';return}
  var rows=R.slice(0,30).map(function(r){return "<tr><td>"+esc(r.d)+"</td><td>"+esc(r.ty)+'</td><td class="'+(r.dir==="entrada"?"up":r.dir==="salida"?"dn":"")+'">'+r.dir+'</td><td class="num">'+(r.imp===""?"":f(r.imp,6))+" "+esc(r.act)+'</td><td><a class="lk" href="'+lk+esc(r.h)+'" target="_blank" rel="noopener">'+esc(sh(r.h))+"</a></td></tr>"}).join("");
  $("hres").innerHTML='<div class="scroll"><table><tr><th>Fecha (UTC)</th><th>Tipo</th><th>Dirección</th><th>Importe</th><th>Hash</th></tr>'+rows+"</table></div>"+(R.length>30?'<div class="dim" style="margin-top:8px">Mostrando 30 de '+R.length+" filas. El CSV las incluye todas.</div>":"")+
  '<div class="two" style="grid-template-columns:repeat(3,1fr)"><button class="btn" data-act="dl">CSV</button><button class="btn" data-act="pdf">PDF</button><button class="btn" data-act="copy">Copiar</button></div><label for="csv">Vista previa del CSV</label><textarea id="csv" readonly>'+esc(CSV)+"</textarea>";
@@ -1528,12 +1577,14 @@ async function loadHist(){
  var a=$("addr").value.trim(),net=/^0x[0-9a-fA-F]{40}$/.test(a)?"eth":/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a)?"sol":"";
  if(!net)return stt("La dirección no parece válida. Pega una clave pública de Solana o de Ethereum (empieza por 0x).");
  S.addr=a;S.net=net;$("hres").innerHTML="";stt("Conectando con "+(net==="sol"?"Solana":"Ethereum")+"…");
- try{S.rows=net==="sol"?await histSol(a):await histEth(a);showHist();
+ var rg=hRange();rg.id=S.hq=(S.hq||0)+1;S.hcap=false;
+ try{var rows=net==="sol"?await histSol(a,rg):await histEth(a,rg);if(rg.id!==S.hq)return;S.rows=rows;showHist();
   var blank=net==="sol"&&S.rows.length&&S.rows.every(function(r){return r.imp===""});
-  stt(S.rows.length+" filas cargadas de "+(net==="sol"?"Solana (últimas 40 transacciones)":"Ethereum (página más reciente)")+(blank?". El nodo no devolvió los importes; prueba con un RPC propio en Conexiones.":"."))}
- catch(e){stt(tt("No se pudo leer el historial.")+" "+tt(fe(e)))}
+  var miss=net==="sol"?S.rows.filter(function(r){return r.imp===""}).length:0;
+  stt(S.rows.length+" filas de "+(net==="sol"?"Solana":"Ethereum")+" entre "+hLbl()+" (UTC)."+(S.hcap?" Hay muchos movimientos: se muestran los más recientes del periodo; acorta las fechas para ver el resto.":"")+(blank?" El nodo no devolvió los importes; vuelve a intentarlo en un rato.":miss?" "+miss+" movimientos sin importe porque el nodo iba saturado; vuelve a cargar para completarlos.":""))}
+ catch(e){if(rg.id===S.hq)stt(tt("No se pudo leer el historial.")+" "+tt(fe(e)))}
 }
-function dlCsv(){if(!CSV)return;var b=new Blob(["\ufeff"+CSV],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(b),l=document.createElement("a");l.href=u;l.download="movimientos-"+S.addr.slice(0,6)+".csv";document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);toast("Descarga iniciada. Si no aparece, usa Copiar CSV.")}
+function dlCsv(){if(!CSV)return;var b=new Blob(["\ufeff"+CSV],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(b),l=document.createElement("a");l.href=u;var rg=hRange();l.download="movimientos-"+S.addr.slice(0,6)+"-"+iso(rg.f).slice(0,10)+"_"+iso(rg.t).slice(0,10)+".csv";document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);toast("Descarga iniciada. Si no aparece, usa Copiar CSV.")}
 function copyCsv(){var ta=$("csv"),ok=false;try{navigator.clipboard.writeText(CSV);ok=true}catch(e){}if(!ok){try{ta.select();ok=document.execCommand("copy")}catch(e){}}toast(ok?"CSV copiado.":"No se pudo copiar solo: mantén pulsado el texto y copia.")}
 
 /* ---------- eventos ---------- */
@@ -2067,7 +2118,7 @@ function dlPdf(){
  if(!S.rows.length)return toast("Carga primero los movimientos.");
  var w=window.open("","_blank");if(!w)return toast("El navegador bloqueó la ventana. Usa el CSV.");
  var rows=S.rows.map(function(r){return "<tr><td>"+esc(r.d)+"</td><td>"+esc(r.red)+"</td><td>"+esc(r.ty)+"</td><td>"+esc(r.dir)+"</td><td>"+esc(num(r.imp))+" "+esc(r.act)+"</td><td>"+esc(num(r.fee))+"</td><td>"+esc(r.h)+"</td></tr>"}).join("");
- w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Movimientos '+esc(S.addr)+'</title><style>body{font:11px sans-serif;margin:16px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:3px 5px;text-align:left;word-break:break-all}</style></head><body><h3>Movimientos de '+esc(S.addr)+"</h3><table><tr><th>Fecha (UTC)</th><th>Red</th><th>Tipo</th><th>Dirección</th><th>Importe</th><th>Comisión</th><th>Hash</th></tr>"+rows+"</table></body></html>");
+ w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Movimientos '+esc(S.addr)+'</title><style>body{font:11px sans-serif;margin:16px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:3px 5px;text-align:left;word-break:break-all}</style></head><body><h3>Movimientos de '+esc(S.addr)+"</h3><p>Periodo: "+esc(hLbl())+" (UTC)</p><table><tr><th>Fecha (UTC)</th><th>Red</th><th>Tipo</th><th>Dirección</th><th>Importe</th><th>Comisión</th><th>Hash</th></tr>"+rows+"</table></body></html>");
  w.document.close();setTimeout(function(){try{w.focus();w.print()}catch(e){}},400);
  toast("En el cuadro de impresión elige Guardar como PDF.");
 }
@@ -2609,7 +2660,7 @@ try{var kzM=document.createElement("script");kzM.type="module";kzM.src="./sdk/kz
 try{var kzE=document.createElement("script");kzE.src="./evm-pos.js?v=3";kzE.onload=function(){loadEvmPos(true);loadAave()};document.head.appendChild(kzE)}catch(e){}
 
 window.kzP=400;
-rRoad();rHome();rPf();rWallet();rLot();rNet("eth");rNet("bsc");rNet("base");rNet("arbitrum");rNet("optimism");loadNet("eth").then(function(){return loadNet("bsc")}).then(function(){return loadNet("base")}).then(function(){return loadNet("arbitrum")}).then(function(){return loadNet("optimism")});
+rRoad();rHome();rPf();rWallet();rLot();rPer();rNet("eth");rNet("bsc");rNet("base");rNet("arbitrum");rNet("optimism");loadNet("eth").then(function(){return loadNet("bsc")}).then(function(){return loadNet("base")}).then(function(){return loadNet("arbitrum")}).then(function(){return loadNet("optimism")});
 window.kzOK=true;
 }catch(e){window.onerror("Principal: "+(e&&e.message)+" (paso "+window.kzP+")","",0,0)}</script>
 <script>
