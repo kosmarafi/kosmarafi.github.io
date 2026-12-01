@@ -4,5 +4,4 @@ let S=[...new Set([...t.matchAll(/(\/_next\/static\/[^"'\\]+?\.js)/g)].map(m=>m[
 while(i<S.length&&i<400){const s=S[i++];if(seen.has(s))continue;seen.add(s);try{const x=await (await fetch("https://www.orca.so"+s,{headers:H})).text();C[s]=x;
  for(const m of x.matchAll(/static\/chunks\/[^"'\\]+?\.js/g)){const u="/_next/"+m[0];if(!seen.has(u))S.push(u)}}catch(e){}}
 
-for(const id of ["14265"]){for(const [k,x] of Object.entries(C)){const re=new RegExp("[{,]"+id+":(?:function|\\()");const r=re.exec(x);if(r){const code=x.slice(r.index,r.index+60000);const g=code.indexOf("gz:");console.log("MOD",k,"gzpos",g);
- for(const mm of code.matchAll(/.{0,300}(?:action_type|activit|\/v2\/|positions).{0,300}/g))console.log("CODE",mm[0].replace(/\s+/g," "))}}}
+for(const [k,x] of Object.entries(C))for(const mm of x.matchAll(/.{0,200}fetchPositionHistories.{0,700}/g))console.log("FPH",k.slice(-30),mm[0].replace(/\s+/g," "));
