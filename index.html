@@ -581,7 +581,6 @@ Se detecta de dos formas: la marca kzdl=ph del enlace, o que la página ocupe ca
 <div class="stat" id="hst">Detecto la red automáticamente. Solo se leen datos públicos; nunca pegues claves privadas ni frases semilla.</div>
 <div id="hres"></div>
 </section>
-<section class="b ctr" id="cfg" style="--tc:139,140,153"></section>
 </div>
 
 <div class="view" data-view="swap">
@@ -660,7 +659,7 @@ function short(a){return a&&a.length>12?a.slice(0,5)+"…"+a.slice(-4):a||""}
 window.kzP=9;
 /* Clave publicable de Kosmara en Jupiter (segura en la web: solo atribución). Un usuario avanzado puede usar la suya. */
 var KZJ="jup_pub_fc0db5fe4cd24284045be587a267338b6e067d0f97e76712fbf9692bd3830f69";
-var S={key:LS("kz_jup")||KZJ,rpc:LS("kz_rpc"),pk:"",wname:"",bal:{},pools:{},stat:{},flt:"all",chip:"",q:"",sort:"tvl",lim:3,sel:"",rows:[],net:"",addr:""},CSV="";
+var S={key:LS("kz_jup")||KZJ,rpc:"",pk:"",wname:"",bal:{},pools:{},stat:{},flt:"all",chip:"",q:"",sort:"tvl",lim:3,sel:"",rows:[],net:"",addr:""},CSV="";
 var KZRPC="https://mainnet.helius-rpc.com/?api-key=d69a3929-b7b3-4523-8dea-9d82a0bcfd36";
 var RPCS=[KZRPC,"https://solana-rpc.publicnode.com","https://public.rpc.solanavibestation.com"];
 function rpcUrl(){return S.rpc||S.rpcOk||RPCS[0]}
@@ -1087,7 +1086,7 @@ async function doSwap(){
 }
 
 /* ---------- Conexiones ---------- */
-function rCfg(){
+function rCfg(){if(!$("cfg"))return;
  $("cfg").innerHTML='<div class="k">Conexiones <small>se guardan solo en este navegador</small></div>'+
  '<label for="rp">RPC de Solana (opcional: Kosmara ya usa Helius; pon aquí el tuyo solo si quieres cambiarlo)</label><input id="rp" type="url" autocomplete="off" value="'+esc(S.rpc)+'" placeholder="Vacío = RPC de Kosmara (Helius)">';
 }
