@@ -2085,7 +2085,7 @@ async function cpPool(a){if(CPP[a])return CPP[a];try{var j=await (await fetch("h
 function cpRange(){var now=Math.floor(Date.now()/1e3);if(CP.per==="c"&&CP.f){var f=Date.parse(CP.f+"T00:00:00")/1e3,t=CP.t?Date.parse(CP.t+"T23:59:59")/1e3:now;return{f:Math.min(f,t),t:Math.max(f,t)}}
  var x=CPER.filter(function(p){return p[0]===CP.per})[0]||CPER[4];return x[2]?{f:now-x[2]*86400,t:now}:{f:0,t:0}}
 function cpKey(w){var r=cpRange();return w+"|"+CP.per+"|"+(CP.per==="c"?r.f+"-"+r.t:"")}
-async function cpPage(w,lim){var r=cpRange(),u="https://stats-api.mainnet.orca.so/api/pnl/history?wallet="+w+"&action_type=close_position&limit="+lim+(r.f?"&from="+r.f+"&to="+r.t:"")+(CP.cur?"&cursor="+encodeURIComponent(CP.cur):"");
+async function cpPage(w,lim){var r=cpRange(),u="https://stats-api.mainnet.orca.so/api/pnl/history?wallet="+w+"&action_type=close_position&limit="+lim+(r.f?"&from="+encodeURIComponent(new Date(r.f*1e3).toISOString())+"&to="+encodeURIComponent(new Date(r.t*1e3).toISOString()):"")+(CP.cur?"&cursor="+encodeURIComponent(CP.cur):"");
  var res=await fetch(u);if(!res.ok)throw new Error("HTTP "+res.status);var j=await res.json(),D=j.data||[];await Promise.all(D.map(function(x){return cpPool(x.whirlpool_address)}));
  return{D:D,next:j.meta&&j.meta.cursor&&j.meta.cursor.next||null}}
 async function loadClosed(more){var w=hSol();if(!w||CP.busy)return;var k=cpKey(w);if(CP.key!==k){CP.key=k;CP.L=[];CP.cur=null;CP.done=false;CP.err="";CP.show=3}
