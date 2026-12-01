@@ -13,7 +13,7 @@ await ev(()=>window.scrollTo(0,document.getElementById("pfList").getBoundingClie
 await click("[data-cpmore]");await pg.waitForTimeout(500);console.log("VER MAS",JSON.stringify(await cnt()));
 await click('[data-cpview="l"]');await pg.waitForTimeout(500);console.log("LISTA",JSON.stringify(await cnt()));
 await ev(()=>document.querySelector("#pfList table").scrollIntoView());await pg.waitForTimeout(300);await pg.screenshot({path:"shots/h2.png"});
-await click('[data-cpper="7d"]');await wait();console.log("7 DIAS",JSON.stringify(await cnt()),(await ev(()=>document.querySelector("#pfList .pos b").textContent)));
+await click('[data-cpper="7d"]');await wait();console.log("7 DIAS",JSON.stringify(await cnt()),(await ev(()=>document.getElementById("pfList").innerText.replace(/\n+/g," | ").slice(0,500))));
 await click('[data-cpper="c"]');await pg.waitForTimeout(300);await pg.fill("#cpf","2026-11-20");await pg.fill("#cpt","2026-11-27");await click('[data-act="cpapply"]');await wait();
 console.log("FECHAS",JSON.stringify(await cnt()),await ev(()=>[...document.querySelectorAll("#pfList table tr td:nth-child(2)")].map(x=>x.textContent).join(" | ")));
 await click('[data-cpper="all"]');await wait();
