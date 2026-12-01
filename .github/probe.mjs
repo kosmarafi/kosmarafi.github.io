@@ -1,3 +1,3 @@
 const W="8AMfcuNiwoQH8xKiytkujH5JVjiskER8eRTK7XAfhQ21",now=Math.floor(Date.now()/1e3);
-for(const q of ["","&from="+(now-7*86400)+"&to="+now,"&from="+(now-7*86400),"&to="+now]){const t0=Date.now();const c=new AbortController();setTimeout(()=>c.abort(),40000);
- try{const r=await fetch("https://stats-api.mainnet.orca.so/api/pnl/history?wallet="+W+"&action_type=close_position&limit=20"+q,{signal:c.signal});const j=await r.json();console.log("Q",q,r.status,(Date.now()-t0)+"ms","n="+(j.data||[]).length,JSON.stringify(j).slice(0,200))}catch(e){console.log("Q",q,"ERR",e.message,(Date.now()-t0)+"ms")}}
+for(const q of ["&from="+(now-7*86400),"&from="+(now-7*86400)*1000,"&from="+new Date((now-7*86400)*1e3).toISOString(),"&from_timestamp="+(now-7*86400),"&start="+(now-7*86400)]){
+ const r=await fetch("https://stats-api.mainnet.orca.so/api/pnl/history?wallet="+W+"&action_type=close_position&limit=5"+q);const t=await r.text();console.log("Q",q,r.status,t.slice(0,300))}
