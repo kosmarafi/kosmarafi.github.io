@@ -1510,7 +1510,27 @@ function solRows(s,tx,a){
  if(Math.abs(dl)>1e-12||fee||!tk2.length){b.imp=dl;b.dir=dl>0?"entrada":dl<0?"salida":"otro";b.fee=fee||"";R.push(b)}
  tk2.forEach(function(k){var c=Object.assign({},b);c.ty="token";c.imp=T[k];c.dir=T[k]>0?"entrada":"salida";c.act=MINT[k]||k.slice(0,4)+"…"+k.slice(-4);c.fee="";R.push(c)});
  return R}
-async function histSol(a,rg){
+/* Historial de Solana con la API de transacciones de Helius: 100 movimientos ya interpretados por petición (mucho más rápido que leer uno a uno) */
+async function histSolH(a,rg){
+ var m=/api-key=([^&]+)/.exec(KZRPC);if(!m||S.rpc)throw new Error("sin clave");
+ var R=[],before="",n=0;
+ for(var pg=0;pg<Math.ceil(HMAX/100)+1;pg++){
+  var u="https://api.helius.xyz/v0/addresses/"+a+"/transactions?api-key="+m[1]+"&limit=100"+(before?"&before="+before:""),L=null;
+  for(var at=0;at<4;at++){var r=await fetch(u);if(r.status===429){await new Promise(function(z){setTimeout(z,1000*Math.pow(2,at))});continue}if(!r.ok)throw new Error("HTTP "+r.status);L=await r.json();break}
+  if(!Array.isArray(L))throw new Error("respuesta no válida");if(rg.id!==S.hq)return R;
+  var old=false;
+  L.forEach(function(t){if(t.timestamp&&t.timestamp<rg.f){old=true;return}if(t.timestamp>rg.t||n>=HMAX)return;n++;
+   var b={d:iso(t.timestamp),red:"Solana",ty:String(t.type||"tx").toLowerCase(),h:t.signature,est:t.transactionError?"error":"ok",dir:"",imp:"",act:"SOL",fee:"",cp:""};
+   var ad=(t.accountData||[]).filter(function(x){return x.account===a})[0],fee=t.feePayer===a?(+t.fee||0)/1e9:0,dl=ad?(+ad.nativeBalanceChange||0)/1e9+fee:0,T={};
+   (t.accountData||[]).forEach(function(x){(x.tokenBalanceChanges||[]).forEach(function(c){if(c.userAccount!==a)return;var ra=c.rawTokenAmount||{};T[c.mint]=(T[c.mint]||0)+Number(ra.tokenAmount||0)/Math.pow(10,+ra.decimals||0)})});
+   var tk2=Object.keys(T).filter(function(k){return Math.abs(T[k])>1e-12});
+   if(Math.abs(dl)>1e-12||fee||!tk2.length){b.imp=dl;b.dir=dl>0?"entrada":dl<0?"salida":"otro";b.fee=fee||"";R.push(b)}
+   tk2.forEach(function(k){var c=Object.assign({},b);c.ty="token";c.imp=T[k];c.dir=T[k]>0?"entrada":"salida";c.act=MINT[k]||k.slice(0,4)+"…"+k.slice(-4);c.fee="";R.push(c)})});
+  stt("Leyendo movimientos de Solana… "+n);
+  if(n>=HMAX){S.hcap=true;break}if(old||L.length<100)break;before=L[L.length-1].signature;await new Promise(function(z){setTimeout(z,250)})}
+ return R}
+async function histSol(a,rg){try{return await histSolH(a,rg)}catch(e){try{console.warn("[Kosmara] Historial rápido no disponible:",e.message)}catch(z){}}return histSolRpc(a,rg)}
+async function histSolRpc(a,rg){
  var H={"Content-Type":"application/json"},sg=[],before=null,stop=false;
  for(var pg=0;pg<30&&!stop;pg++){var o={limit:1000};if(before)o.before=before;
   var r=await fetch(rpcUrl(),{method:"POST",headers:H,body:JSON.stringify({jsonrpc:"2.0",id:1,method:"getSignaturesForAddress",params:[a,o]})});

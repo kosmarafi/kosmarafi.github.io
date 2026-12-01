@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import fs from "fs";
 const b=await chromium.launch();const pg=await b.newPage({viewport:{width:390,height:844},locale:"es-ES"});const errs=[];pg.on("pageerror",e=>errs.push(e.message));
-await pg.route(/helius|solana/,async r=>{const h=Object.assign({},r.request().headers(),{origin:"https://kosmarafi.github.io",referer:"https://kosmarafi.github.io/"});const res=await fetch(r.request().url(),{method:r.request().method(),headers:h,body:r.request().postData()});const body=await res.text();if(!res.ok)console.log("RPC",res.status,body.slice(0,200));r.fulfill({status:res.status,headers:{"content-type":"application/json","access-control-allow-origin":"*"},body})});
+await pg.route(/helius|solana/,async r=>{const h=Object.assign({},r.request().headers(),{origin:"https://kosmarafi.github.io",referer:"https://kosmarafi.github.io/"});const res=await fetch(r.request().url(),{method:r.request().method(),headers:h,body:r.request().postData()});const body=await res.text();if(!res.ok)console.log("RPC",res.status,r.request().url().replace(/api-key=[^&]*/,"KEY").slice(0,90),body.slice(0,120));r.fulfill({status:res.status,headers:{"content-type":"application/json","access-control-allow-origin":"*"},body})});
 await pg.goto("http://127.0.0.1:8080/#portfolio",{waitUntil:"domcontentloaded"});await pg.waitForTimeout(6000);
 const ev=(f,a)=>pg.evaluate(f,a);
 const st=async()=>ev(()=>document.getElementById("hst").textContent+" | filas tabla: "+document.querySelectorAll("#hres tr").length);
