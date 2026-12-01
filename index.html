@@ -1516,7 +1516,7 @@ async function histSol(a,rg){
   var r=await fetch(rpcUrl(),{method:"POST",headers:H,body:JSON.stringify({jsonrpc:"2.0",id:1,method:"getSignaturesForAddress",params:[a,o]})});
   if(!r.ok)throw new Error("HTTP "+r.status);var j=await r.json();if(j.error)throw new Error(j.error.message);var L=j.result||[];
   for(var n=0;n<L.length;n++){var bt=L[n].blockTime;if(bt&&bt<rg.f){stop=true;break}if(!bt||bt<=rg.t)sg.push(L[n])}
-  if(L.length<1000)break;before=L[L.length-1].signature;stt("Buscando movimientos del periodo… "+sg.length)}
+  if(L.length<1000||rg.id!==S.hq)break;before=L[L.length-1].signature;stt("Buscando movimientos del periodo… "+sg.length)}
  if(sg.length>HMAX){sg=sg.slice(0,HMAX);S.hcap=true}
  var R=[];
  for(var i=0;i<sg.length;i+=10){var ch=sg.slice(i,i+10),txs=[];stt("Leyendo movimientos "+Math.min(i+10,sg.length)+" de "+sg.length+"…");
@@ -1525,7 +1525,7 @@ async function histSol(a,rg){
    if(rr.status===429)throw new Error("429");var jx=await rr.json();if(Array.isArray(jx)){jx.forEach(function(o){if(o.result)txs[o.id]=o.result});if(ch.every(function(z,k){return txs[k]}))break}}catch(e){}
    await new Promise(function(z){setTimeout(z,800*Math.pow(2,at))})}
   ch.forEach(function(s,k){solRows(s,txs[k],a).forEach(function(x){R.push(x)})});
-  await new Promise(function(z){setTimeout(z,350)})}
+  if(rg.id!==S.hq)return R;await new Promise(function(z){setTimeout(z,1100)})}
  return R}
 async function jget(u){var r=await fetch(u);if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
 async function bsAll(u,rg){var out=[],np=null;
@@ -1557,12 +1557,12 @@ async function loadHist(){
  var a=$("addr").value.trim(),net=/^0x[0-9a-fA-F]{40}$/.test(a)?"eth":/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a)?"sol":"";
  if(!net)return stt("La dirección no parece válida. Pega una clave pública de Solana o de Ethereum (empieza por 0x).");
  S.addr=a;S.net=net;$("hres").innerHTML="";stt("Conectando con "+(net==="sol"?"Solana":"Ethereum")+"…");
- var rg=hRange();S.hcap=false;
- try{S.rows=net==="sol"?await histSol(a,rg):await histEth(a,rg);showHist();
+ var rg=hRange();rg.id=S.hq=(S.hq||0)+1;S.hcap=false;
+ try{var rows=net==="sol"?await histSol(a,rg):await histEth(a,rg);if(rg.id!==S.hq)return;S.rows=rows;showHist();
   var blank=net==="sol"&&S.rows.length&&S.rows.every(function(r){return r.imp===""});
   var miss=net==="sol"?S.rows.filter(function(r){return r.imp===""}).length:0;
   stt(S.rows.length+" filas de "+(net==="sol"?"Solana":"Ethereum")+" entre "+hLbl()+" (UTC)."+(S.hcap?" Hay muchos movimientos: se muestran los "+HMAX+" más recientes del periodo; acorta las fechas para ver el resto.":"")+(blank?" El nodo no devolvió los importes; vuelve a intentarlo en un rato.":miss?" "+miss+" movimientos sin importe porque el nodo iba saturado; vuelve a cargar para completarlos.":""))}
- catch(e){stt(tt("No se pudo leer el historial.")+" "+tt(fe(e)))}
+ catch(e){if(rg.id===S.hq)stt(tt("No se pudo leer el historial.")+" "+tt(fe(e)))}
 }
 function dlCsv(){if(!CSV)return;var b=new Blob(["\ufeff"+CSV],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(b),l=document.createElement("a");l.href=u;var rg=hRange();l.download="movimientos-"+S.addr.slice(0,6)+"-"+iso(rg.f).slice(0,10)+"_"+iso(rg.t).slice(0,10)+".csv";document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);toast("Descarga iniciada. Si no aparece, usa Copiar CSV.")}
 function copyCsv(){var ta=$("csv"),ok=false;try{navigator.clipboard.writeText(CSV);ok=true}catch(e){}if(!ok){try{ta.select();ok=document.execCommand("copy")}catch(e){}}toast(ok?"CSV copiado.":"No se pudo copiar solo: mantén pulsado el texto y copia.")}

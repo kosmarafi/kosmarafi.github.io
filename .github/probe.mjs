@@ -5,7 +5,7 @@ await pg.route(/helius|solana/,async r=>{const h=Object.assign({},r.request().he
 await pg.goto("http://127.0.0.1:8080/#portfolio",{waitUntil:"domcontentloaded"});await pg.waitForTimeout(6000);
 const ev=(f,a)=>pg.evaluate(f,a);
 const st=async()=>ev(()=>document.getElementById("hst").textContent+" | filas tabla: "+document.querySelectorAll("#hres tr").length);
-const wait=async()=>{for(let i=0;i<90;i++){await pg.waitForTimeout(2000);const t=await ev(()=>document.getElementById("hst").textContent);if(/filas|No se pudo|no parece/.test(t))return}};
+const wait=async()=>{for(let i=0;i<200;i++){await pg.waitForTimeout(2000);const t=await ev(()=>document.getElementById("hst").textContent);if(/filas|No se pudo|no parece/.test(t))return}};
 await ev(()=>document.getElementById("movimientos").scrollIntoView());await pg.waitForTimeout(500);await pg.screenshot({path:"shots/m1.png"});
 await pg.fill("#addr","8AMfcuNiwoQH8xKiytkujH5JVjiskER8eRTK7XAfhQ21");
 await ev(()=>document.querySelector('[data-hp="30d"]').click());await pg.waitForTimeout(300);
