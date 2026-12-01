@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import fs from "fs";
 const SOLA="8AMfcuNiwoQH8xKiytkujH5JVjiskER8eRTK7XAfhQ21";
-const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844},locale:"es-ES",acceptDownloads:true});const pg=await ctx.newPage();const errs=[];pg.on("pageerror",e=>errs.push(e.message));
+const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844},locale:"es-ES",acceptDownloads:true});const pg=await ctx.newPage();const errs=[];pg.on("pageerror",e=>errs.push(e.message));pg.on("console",m=>{if(/DBG/.test(m.text()))console.log("C",m.text().slice(0,250))});
 await pg.addInitScript(([A])=>{localStorage.setItem("kz_watch",JSON.stringify({a:A,t:"sol"}))},[SOLA]);
 await pg.goto("http://127.0.0.1:8080/#portfolio",{waitUntil:"domcontentloaded"});await pg.waitForTimeout(6000);
 const ev=(f,a)=>pg.evaluate(f,a);const click=a=>ev(s=>{const e=document.querySelector(s);if(e)e.click();return !!e},a);

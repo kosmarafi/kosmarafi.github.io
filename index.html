@@ -2088,10 +2088,10 @@ function cpKey(w){var r=cpRange();return w+"|"+CP.per+"|"+(CP.per==="c"?r.f+"-"+
 async function cpPage(w,lim){var r=cpRange(),u="https://stats-api.mainnet.orca.so/api/pnl/history?wallet="+w+"&action_type=close_position&limit="+lim+(r.f?"&from="+encodeURIComponent(new Date(r.f*1e3).toISOString())+"&to="+encodeURIComponent(new Date(r.t*1e3).toISOString()):"")+(CP.cur?"&cursor="+encodeURIComponent(CP.cur):"");
  var res=await fetch(u);if(!res.ok)throw new Error("HTTP "+res.status);var j=await res.json(),D=j.data||[];await Promise.all(D.map(function(x){return cpPool(x.whirlpool_address)}));
  return{D:D,next:j.meta&&j.meta.cursor&&j.meta.cursor.next||null}}
-async function loadClosed(more){var w=hSol();if(!w||CP.busy)return;var k=cpKey(w);if(CP.key!==k){CP.key=k;CP.L=[];CP.cur=null;CP.done=false;CP.err="";CP.show=3}
+async function loadClosed(more){var w=hSol();console.log("DBG loadClosed",more,CP.busy,CP.key,cpKey(w));if(!w||CP.busy)return;var k=cpKey(w);if(CP.key!==k){CP.key=k;CP.L=[];CP.cur=null;CP.done=false;CP.err="";CP.show=3}
  if(!more&&(CP.L.length||CP.done))return;CP.busy=true;if(S.view==="portfolio"&&S.pfTab==="closed")rPf();
  try{var P=await cpPage(w,20);if(CP.key!==k)return;CP.L=CP.L.concat(P.D);CP.cur=P.next;CP.done=!P.next||!P.D.length;CP.err=""}
- catch(e){CP.err=fe(e)}finally{CP.busy=false}if(S.view==="portfolio"&&S.pfTab==="closed")rPf()}
+ catch(e){console.log("DBG err",e&&e.message);CP.err=fe(e)}finally{CP.busy=false}console.log("DBG done",CP.L.length,CP.err);if(S.view==="portfolio"&&S.pfTab==="closed")rPf()}
 function cpDur(s){s=Math.max(0,s|0);var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?d+"d "+h+"h":h?h+"h "+m+"m":m+"m"}
 function cpLoc(){return (typeof I18!=="undefined"&&I18.lang)||"es"}
 function cpDate(t){var d=new Date(t*1e3);return d.toLocaleDateString(cpLoc(),{day:"2-digit",month:"short",year:"numeric"})+" "+d.toLocaleTimeString(cpLoc(),{hour:"2-digit",minute:"2-digit"})}
