@@ -12,7 +12,7 @@
     ["start", "¿Puedo ver una wallet sin conectarla?", "Sí. En Portafolio puedes pegar cualquier dirección pública para ver sus tokens, posiciones y vaults en modo lectura. No se puede firmar nada desde ahí.", "vigilar direccion publica ver"],
     ["start", "Mis datos no se actualizan", "Las posiciones se refrescan solas cada pocos segundos y las pools cada 5 minutos. Para actualizar todo al momento, arrastra la pantalla hacia abajo desde arriba del todo.", "actualizar recargar refrescar saldo"],
 
-    ["fees", "¿Cuánto cobra Kosmara?", "Swap en la misma red: 0,2 %. Swap entre redes: 0,3 %. Ver, abrir y gestionar pools: gratis (si usas el autoswap al crear la posición, 0,2 % del cambio). Vaults: depositar y retirar es gratis; el autoswap cuesta 0,2 % en la misma red y 0,3 % entre redes. Las comisiones ya van incluidas en el precio que ves antes de firmar.", "precio coste cuanto fee"],
+    ["fees", "¿Cuánto cobra Kosmara?", "Swap en la misma red: 0,2 %. Swap entre redes: 0,3 %. Ver, abrir y gestionar pools: gratis (si usas el autoswap al crear la posición, 0,2 % del cambio). Vaults: depositar y retirar es gratis; el autoswap cuesta 0,2 % en la misma red y 0,3 % entre redes. Las comisiones ya van incluidas en el precio que ves antes de firmar.", "precio coste cuanto fee comision comisiones cobra"],
     ["fees", "¿Qué es la comisión de red?", "Es lo que cobra la propia blockchain por procesar tu transacción (el «gas»). No es de Kosmara. En Solana, Base o Arbitrum suele ser de céntimos; en Ethereum puede ser bastante más.", "gas red fee"],
     ["fees", "¿Cuánto cobrará la Vault Kosmara?", "El 10 % del rendimiento que generes; tú te quedas el 90 %. Nunca se cobra sobre tu capital: si no ganas, no pagas. Depositar y retirar sigue siendo gratis. Aún no está abierta.", "vault kosmara 10"],
 
@@ -76,8 +76,11 @@
   function search(v) {
     var w = norm(v).split(/\s+/).filter(function (x) { return x.length > 2; });
     if (!w.length) return start();
-    var R = Q.map(function (q, i) { var h = norm(q[1] + " " + q[2] + " " + q[3]), s = 0; w.forEach(function (x) { if (h.indexOf(x) >= 0) s += norm(q[1] + " " + q[3]).indexOf(x) >= 0 ? 3 : 1; }); return [i, s]; })
-      .filter(function (x) { return x[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5);
+    var words = function (t) { return norm(t).split(/[^a-z0-9]+/).filter(function (y) { return y.length > 2; }); };
+    var hit = function (L, x) { return L.some(function (y) { return y.indexOf(x) === 0 || (y.length > 3 && x.indexOf(y) === 0); }); };
+    var R = Q.map(function (q, i) { var A = words(q[1] + " " + q[3]), B = words(q[2]), s = 0; w.forEach(function (x) { s += hit(A, x) ? 3 : hit(B, x) ? 1 : 0; }); return [i, s]; })
+      .filter(function (x) { return x[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; });
+    R = R.filter(function (x) { return x[1] >= R[0][1] / 2 && x[1] >= 2; }).slice(0, 5);
     bd.innerHTML = "";
     if (!R.length) { bot('No encuentro una respuesta para eso. Escríbenos a <a href="mailto:' + MAIL + '?subject=Duda%20Kosmara">' + MAIL + "</a> y te contestamos."); topics(); return; }
     bot("Esto es lo que he encontrado:"); ops(R.map(function (x) { return ["q:" + x[0], Q[x[0]][1]]; }), "q");
