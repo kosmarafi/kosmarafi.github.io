@@ -2091,7 +2091,7 @@ async function cpPage(w,lim){var r=cpRange(),u="https://stats-api.mainnet.orca.s
 async function loadClosed(more){var w=hSol();console.log("DBG loadClosed",more,CP.busy,CP.key,cpKey(w));if(!w||CP.busy)return;var k=cpKey(w);if(CP.key!==k){CP.key=k;CP.L=[];CP.cur=null;CP.done=false;CP.err="";CP.show=3}
  if(!more&&(CP.L.length||CP.done))return;CP.busy=true;if(S.view==="portfolio"&&S.pfTab==="closed")rPf();
  try{var P=await cpPage(w,20);if(CP.key!==k)return;CP.L=CP.L.concat(P.D);CP.cur=P.next;CP.done=!P.next||!P.D.length;CP.err=""}
- catch(e){console.log("DBG err",e&&e.message);CP.err=fe(e)}finally{CP.busy=false}console.log("DBG done",CP.L.length,CP.err);if(S.view==="portfolio"&&S.pfTab==="closed")rPf()}
+ catch(e){console.log("DBG err",e&&e.message);CP.err=fe(e)}finally{CP.busy=false}console.log("DBG done",CP.L.length,CP.err);try{if(S.view==="portfolio"&&S.pfTab==="closed")rPf()}catch(e){console.log("DBG rPf",e.message,e.stack&&e.stack.slice(0,300))}}
 function cpDur(s){s=Math.max(0,s|0);var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?d+"d "+h+"h":h?h+"h "+m+"m":m+"m"}
 function cpLoc(){return (typeof I18!=="undefined"&&I18.lang)||"es"}
 function cpDate(t){var d=new Date(t*1e3);return d.toLocaleDateString(cpLoc(),{day:"2-digit",month:"short",year:"numeric"})+" "+d.toLocaleTimeString(cpLoc(),{hour:"2-digit",minute:"2-digit"})}
