@@ -1,9 +1,18 @@
-const H={"user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36"};
-const t=await (await fetch("https://www.orca.so/portfolio",{headers:H})).text();
-let S=[...new Set([...t.matchAll(/(\/_next\/static\/[^"'\\]+?\.js)/g)].map(m=>m[1]))];const seen=new Set(),C={};let i=0;
-while(i<S.length&&i<400){const s=S[i++];if(seen.has(s))continue;seen.add(s);try{const x=await (await fetch("https://www.orca.so"+s,{headers:H})).text();C[s]=x;
- for(const m of x.matchAll(/static\/chunks\/[^"'\\]+?\.js/g)){const u="/_next/"+m[0];if(!seen.has(u))S.push(u)}}catch(e){}}
-
-const hosts=new Set();for(const [k,x] of Object.entries(C))for(const mm of x.matchAll(/https:\/\/[a-z0-9.\-]*orca[a-z0-9.\-]*(?:\/[a-z0-9\-\/]*)?/gi))hosts.add(mm[0]);console.log("HOSTS",[...hosts].join(" "));
-const W="8AMfcuNiwoQH8xKiytkujH5JVjiskER8eRTK7XAfhQ21",HH={"user-agent":"Mozilla/5.0","origin":"https://www.orca.so","referer":"https://www.orca.so/"};
-for(const h of hosts){const u=h.replace(/\/$/,"")+"/api/pnl/history?wallet="+W+"&action_type=close_position&limit=5";try{const r=await fetch(u,{headers:HH});const t=await r.text();console.log("PNL",u.replace(W,"W"),r.status,t.slice(0,1500))}catch(e){console.log("PNL",u,"ERR",e.message)}}
+import { chromium } from "playwright";
+import fs from "fs";
+const SOLA="8AMfcuNiwoQH8xKiytkujH5JVjiskER8eRTK7XAfhQ21";
+const b=await chromium.launch();const pg=await b.newPage({viewport:{width:390,height:844},locale:"es-ES"});const errs=[];pg.on("pageerror",e=>errs.push(e.message));
+pg.on("console",m=>{if(/CORS|blocked|Failed to fetch/i.test(m.text()))console.log("CONSOLE",m.text().slice(0,200))});
+await pg.addInitScript(([A])=>{localStorage.setItem("kz_watch",JSON.stringify({a:A,t:"sol"}))},[SOLA]);
+await pg.goto("http://127.0.0.1:8080/#portfolio",{waitUntil:"domcontentloaded"});await pg.waitForTimeout(6000);
+const ev=(f,a)=>pg.evaluate(f,a);
+console.log("WCH",await ev(()=>localStorage.getItem("kz_watch")));
+await ev(()=>{const x=document.createElement("button");x.setAttribute("data-pft","closed");document.body.appendChild(x);x.click();x.remove()});
+for(let i=0;i<20;i++){await pg.waitForTimeout(1500);const t=await ev(()=>document.getElementById("pfList").innerText);if(!/Cargando/.test(t))break}
+console.log("LIST",(await ev(()=>document.getElementById("pfList").innerText)).replace(/\n+/g," | ").slice(0,1500));
+await ev(()=>document.getElementById("pfList").scrollIntoView());await pg.waitForTimeout(300);await pg.screenshot({path:"shots/c1.png"});
+await ev(()=>{const b=document.querySelector("[data-cpmore]");if(b)b.click()});await pg.waitForTimeout(4000);
+console.log("COUNT",await ev(()=>document.querySelectorAll("#pfList .pos").length));
+console.log("ERRS",JSON.stringify(errs));
+for(const f of fs.readdirSync("shots")){const p2=await b.newPage();await p2.goto("file://"+process.cwd()+"/shots/"+f);const j=(await p2.screenshot({type:"jpeg",quality:55})).toString("base64");await p2.close();j.match(/.{1,3000}/g).forEach((c,i)=>console.log("IMG "+f+" "+i+" "+c))}
+await b.close();
