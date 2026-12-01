@@ -1,5 +1,9 @@
-const W="8AMfcuNiwoQH8xKiytkujH5JVjiskER8eRTK7XAfhQ21";
-const H={"user-agent":"Mozilla/5.0","origin":"https://www.orca.so","referer":"https://www.orca.so/"};
-for(const q of ["open=false","active=false","isOpen=false","onlyClosed=true","closedOnly=true","type=closed","filter=closed","closed=1","history=true","includeHistory=true","positionStatus=closed","status=CLOSED","state=CLOSED"]){
- const p="/v2/solana/positions/"+W+"?wallet=true&"+q;const r=await fetch("https://api.orca.so"+p,{headers:H});const t=await r.text();console.log("TRY",q,r.status,t.length,t.slice(0,160))}
-for(const p of ["/v2/solana/history/"+W,"/v2/solana/positions/history/"+W,"/v2/solana/closed-positions/"+W,"/v2/solana/portfolio/"+W,"/v2/solana/users/"+W+"/positions","/v1/positions/closed?wallet="+W,"/v2/solana/position-history?wallet="+W]){const r=await fetch("https://api.orca.so"+p,{headers:H});console.log("PATH",p.replace(W,"W"),r.status,(await r.text()).slice(0,160))}
+const H={"user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36"};
+const t=await (await fetch("https://www.orca.so/portfolio",{headers:H})).text();
+let S=[...new Set([...t.matchAll(/(\/_next\/static\/[^"'\\]+?\.js)/g)].map(m=>m[1]))];console.log("SCRIPTS",S.length);
+const seen=new Set(),hits=new Set();let i=0;
+while(i<S.length&&i<400){const s=S[i++];if(seen.has(s))continue;seen.add(s);try{const x=await (await fetch("https://www.orca.so"+s,{headers:H})).text();
+ for(const m of x.matchAll(/["'`](\/v[12]\/[a-z0-9_\-\/{}$.]*)/gi))hits.add(m[1]);
+ for(const m of x.matchAll(/[a-zA-Z_]*[Cc]losed[A-Za-z_]*/g))if(/position/i.test(m[0]))hits.add("ID:"+m[0]);
+ for(const m of x.matchAll(/static\/chunks\/[^"'\\]+?\.js/g)){const u="/_next/"+m[0];if(!seen.has(u))S.push(u)}}catch(e){}}
+console.log("FETCHED",i);[...hits].sort().forEach(h=>console.log("HIT",h));
