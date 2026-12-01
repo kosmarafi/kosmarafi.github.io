@@ -2089,9 +2089,9 @@ async function cpPage(w,lim){var r=cpRange(),u="https://stats-api.mainnet.orca.s
  var res=await fetch(u);if(!res.ok)throw new Error("HTTP "+res.status);var j=await res.json(),D=j.data||[];await Promise.all(D.map(function(x){return cpPool(x.whirlpool_address)}));
  return{D:D,next:j.meta&&j.meta.cursor&&j.meta.cursor.next||null}}
 async function loadClosed(more){var w=hSol();console.log("DBG loadClosed",more,CP.busy,CP.key,cpKey(w));if(!w||CP.busy)return;var k=cpKey(w);if(CP.key!==k){CP.key=k;CP.L=[];CP.cur=null;CP.done=false;CP.err="";CP.show=3}
- if(!more&&(CP.L.length||CP.done))return;CP.busy=true;if(S.view==="portfolio"&&S.pfTab==="closed")rPf();
+ if(!more&&(CP.L.length||CP.done))return;CP.busy=true;if(S.pfTab==="closed"&&$("pfList"))rPf();
  try{var P=await cpPage(w,20);if(CP.key!==k)return;CP.L=CP.L.concat(P.D);CP.cur=P.next;CP.done=!P.next||!P.D.length;CP.err=""}
- catch(e){console.log("DBG err",e&&e.message);CP.err=fe(e)}finally{CP.busy=false}console.log("DBG done",CP.L.length,CP.err);try{if(S.view==="portfolio"&&S.pfTab==="closed")rPf()}catch(e){console.log("DBG rPf",e.message,e.stack&&e.stack.slice(0,300))}}
+ catch(e){console.log("DBG err",e&&e.message);CP.err=fe(e)}finally{CP.busy=false}console.log("DBG done",CP.L.length,CP.err,S.view,S.pfTab);try{if(S.pfTab==="closed"&&$("pfList"))rPf()}catch(e){console.log("DBG rPf",e.message,e.stack&&e.stack.slice(0,300))}}
 function cpDur(s){s=Math.max(0,s|0);var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?d+"d "+h+"h":h?h+"h "+m+"m":m+"m"}
 function cpLoc(){return (typeof I18!=="undefined"&&I18.lang)||"es"}
 function cpDate(t){var d=new Date(t*1e3);return d.toLocaleDateString(cpLoc(),{day:"2-digit",month:"short",year:"numeric"})+" "+d.toLocaleTimeString(cpLoc(),{hour:"2-digit",minute:"2-digit"})}
@@ -2128,7 +2128,7 @@ async function cpCsv(){var w=hSol(),st=function(t){var e=$("cpst");if(e)e.textCo
   CP.L.forEach(function(x){var v=cpV(x);L.push([new Date(x.timestamp*1e3).toISOString(),x.entry_timestamp?new Date(x.entry_timestamp*1e3).toISOString():"",v.P.s,v.P.fee!=null?n(v.P.fee,2):"",n(v.pnl,4),n(v.pct,2),n(v.dep,4),n(v.fee,4),v.dur!=null?cpDur(v.dur):"",v.ep!=null?n(v.ep,6):"",x.is_automated?"si":"no",x.position_address,x.transaction_signature].map(q).join(","))});
   var r=cpRange(),dd=function(t){return new Date(t*1e3).toISOString().slice(0,10)},bl=new Blob(["﻿"+L.join("\n")],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");
   a.href=URL.createObjectURL(bl);a.download="historial-posiciones-"+w.slice(0,6)+"-"+(r.f?dd(r.f)+"_"+dd(r.t):"todo")+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
-  st("CSV descargado: "+CP.L.length+" posiciones.");if(S.view==="portfolio"&&S.pfTab==="closed")rPf()}
+  st("CSV descargado: "+CP.L.length+" posiciones.");if(S.pfTab==="closed"&&$("pfList"))rPf()}
  catch(e){st("No se pudo preparar el CSV. "+fe(e))}}
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-cpmore],[data-cpretry],[data-cpper],[data-cpview],[data-act='cpapply'],[data-act='cpcsv']");if(!t)return;
  if(t.hasAttribute("data-cpper")){var v=t.getAttribute("data-cpper");if(v==="c"){CP.cus=!CP.cus;return rPf()}CP.per=v;CP.cus=false;LS("kz_cpper",v);return rPf()}
