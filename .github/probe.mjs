@@ -8,7 +8,7 @@ const st=async()=>ev(()=>document.getElementById("hst").textContent+" | filas ta
 const wait=async()=>{for(let i=0;i<90;i++){await pg.waitForTimeout(2000);const t=await ev(()=>document.getElementById("hst").textContent);if(/filas|No se pudo|no parece/.test(t))return}};
 await ev(()=>document.getElementById("movimientos").scrollIntoView());await pg.waitForTimeout(500);await pg.screenshot({path:"shots/m1.png"});
 await pg.fill("#addr","8AMfcuNiwoQH8xKiytkujH5JVjiskER8eRTK7XAfhQ21");
-await ev(()=>document.querySelector('[data-hp="7d"]').click());await pg.waitForTimeout(300);
+await ev(()=>document.querySelector('[data-hp="30d"]').click());await pg.waitForTimeout(300);
 await ev(()=>document.querySelector('[data-act="load"]').click());await wait();console.log("SOL 7d",await st());
 await ev(()=>document.querySelector('[data-hp="365d"]').click());await wait();console.log("SOL 365d",await st());
 await ev(()=>document.querySelector('[data-hp="c"]').click());await pg.waitForTimeout(300);

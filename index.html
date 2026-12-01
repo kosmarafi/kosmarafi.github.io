@@ -1520,7 +1520,10 @@ async function histSol(a,rg){
  if(sg.length>HMAX){sg=sg.slice(0,HMAX);S.hcap=true}
  var R=[];
  for(var i=0;i<sg.length;i+=10){var ch=sg.slice(i,i+10),txs=[];stt("Leyendo movimientos "+Math.min(i+10,sg.length)+" de "+sg.length+"…");
-  try{var rr=await fetch(rpcUrl(),{method:"POST",headers:H,body:JSON.stringify(ch.map(function(s,k){return{jsonrpc:"2.0",id:k,method:"getTransaction",params:[s.signature,{encoding:"jsonParsed",maxSupportedTransactionVersion:0}]}}))}),jx=await rr.json();if(Array.isArray(jx))jx.forEach(function(o){txs[o.id]=o.result})}catch(e){}
+  /* Si el nodo limita las peticiones (429), espera y reintenta para no perder importes */
+  for(var at=0;at<5;at++){try{var rr=await fetch(rpcUrl(),{method:"POST",headers:H,body:JSON.stringify(ch.map(function(s,k){return{jsonrpc:"2.0",id:k,method:"getTransaction",params:[s.signature,{encoding:"jsonParsed",maxSupportedTransactionVersion:0}]}}))});
+   if(rr.status===429)throw new Error("429");var jx=await rr.json();if(Array.isArray(jx)){jx.forEach(function(o){if(o.result)txs[o.id]=o.result});if(ch.every(function(z,k){return txs[k]}))break}}catch(e){}
+   await new Promise(function(z){setTimeout(z,800*Math.pow(2,at))})}
   ch.forEach(function(s,k){solRows(s,txs[k],a).forEach(function(x){R.push(x)})});
   await new Promise(function(z){setTimeout(z,350)})}
  return R}
@@ -1557,7 +1560,8 @@ async function loadHist(){
  var rg=hRange();S.hcap=false;
  try{S.rows=net==="sol"?await histSol(a,rg):await histEth(a,rg);showHist();
   var blank=net==="sol"&&S.rows.length&&S.rows.every(function(r){return r.imp===""});
-  stt(S.rows.length+" filas de "+(net==="sol"?"Solana":"Ethereum")+" entre "+hLbl()+" (UTC)"+(S.hcap?". Hay muchos movimientos: se muestran los "+HMAX+" más recientes del periodo; acorta las fechas para ver el resto.":"")+(blank?". El nodo no devolvió los importes; vuelve a intentarlo en un rato.":"."))}
+  var miss=net==="sol"?S.rows.filter(function(r){return r.imp===""}).length:0;
+  stt(S.rows.length+" filas de "+(net==="sol"?"Solana":"Ethereum")+" entre "+hLbl()+" (UTC)."+(S.hcap?" Hay muchos movimientos: se muestran los "+HMAX+" más recientes del periodo; acorta las fechas para ver el resto.":"")+(blank?" El nodo no devolvió los importes; vuelve a intentarlo en un rato.":miss?" "+miss+" movimientos sin importe porque el nodo iba saturado; vuelve a cargar para completarlos.":""))}
  catch(e){stt(tt("No se pudo leer el historial.")+" "+tt(fe(e)))}
 }
 function dlCsv(){if(!CSV)return;var b=new Blob(["\ufeff"+CSV],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(b),l=document.createElement("a");l.href=u;var rg=hRange();l.download="movimientos-"+S.addr.slice(0,6)+"-"+iso(rg.f).slice(0,10)+"_"+iso(rg.t).slice(0,10)+".csv";document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);toast("Descarga iniciada. Si no aparece, usa Copiar CSV.")}
