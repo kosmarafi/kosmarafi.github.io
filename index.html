@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="Kosmara">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&family=Unbounded:wght@700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.0/lib/index.iife.min.js"></script>
-<style>
+<style>#pfList>.chips:first-child .chip{padding-left:2px;padding-right:2px;font-size:12px;min-width:0;white-space:nowrap}
 :root{--ink:#07070a;--line:#25262e;--dim:#8b8c99;--up:#22d68a;--dn:#ff5a6e;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),18px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
 *{box-sizing:border-box}
@@ -2073,7 +2073,7 @@ function rPf(){
   body=G.map(function(x){return (G.length>1||x[0][0]!=="sol"?'<div class="pfnet">'+chIco(x[0][0],"pfni")+esc(x[0][1])+'<span class="dim">'+x[1].length+"</span></div>":"")+x[1].map(posCard).join("")}).join("")+(EP.err?'<div class="stat dn" style="margin-top:8px">'+esc(EP.err)+"</div>":"")}
  else if(!hSol()&&!hEvm())body='<div class="dim" style="margin-top:12px">'+(S.wch.a?"Esta dirección no tiene posiciones abiertas.":"Conecta tu wallet para ver tus posiciones.")+"</div>"+(S.wch.a?"":'<button class="btn p" data-act="open">Conectar wallet</button>'+wForm());
  else body='<div class="dim" style="margin-top:12px;line-height:1.6">'+(S.posOk?(S.wch.a?"Esta dirección no tiene posiciones abiertas en Orca.":"No tienes posiciones abiertas en Orca."):S.posErr?"<span>No se pudieron leer tus posiciones.</span> <span>"+esc(S.posErr)+"</span>"+rbtn("pos"):"Tu wallet está conectada, pero la lectura de posiciones (NFT) aún no está activa.")+' También puedes verlas en <a class="lk" href="https://www.orca.so/portfolio" target="_blank" rel="noopener">orca.so ↗</a>.</div>';
- $("pfList").innerHTML='<div class="chips"><button class="btn chip'+(S.pfTab==="tok"?" on":"")+'" data-pft="tok">Tokens <span class="tag">'+nt+'</span></button><button class="btn chip'+(S.pfTab==="liq"?" on":"")+'" data-pft="liq">Posiciones <span class="tag">'+n+'</span></button><button class="btn chip'+(S.pfTab==="vault"?" on":"")+'" data-pft="vault">Vaults</button><button class="btn chip'+(S.pfTab==="closed"?" on":"")+'" data-pft="closed">Cerradas</button></div>'+body;
+ $("pfList").innerHTML='<div class="chips" style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px"><button class="btn chip'+(S.pfTab==="tok"?" on":"")+'" data-pft="tok">Tokens <span class="tag">'+nt+'</span></button><button class="btn chip'+(S.pfTab==="liq"?" on":"")+'" data-pft="liq">Posiciones <span class="tag">'+n+'</span></button><button class="btn chip'+(S.pfTab==="vault"?" on":"")+'" data-pft="vault">Vaults</button><button class="btn chip'+(S.pfTab==="closed"?" on":"")+'" data-pft="closed">Cerradas</button></div>'+body;
 }
 window.kzP=366;
 document.addEventListener("click",function(e){var t=e.target.closest("[data-pft]");if(t){S.pfTab=t.getAttribute("data-pft");rPf()}});
@@ -2093,7 +2093,8 @@ function closedHtml(){var w=hSol();if(!w)return '<div class="dim" style="margin-
  if(!CP.L.length)return '<div class="dim" style="margin-top:12px">No tienes posiciones cerradas en Orca.</div>';
  var tp=0,td=0,tf=0;CP.L.forEach(function(x){tp+=+((x.realized_pnl||{}).usd_value||0);td+=+(x.total_deposits_usd||0);tf+=+((x.total_fees_collected||{}).usd_value||0)});
  var sg=function(v){return '<span class="'+(v>=0?"up":"dn")+'">'+(v>=0?"+":"−")+usd(Math.abs(v))+"</span>"},R=function(k,v){return '<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">'+k+'</span><span class="v">'+v+"</span></div>"};
- var head='<div class="pos" style="margin-top:12px"><b style="font-size:15px">Resumen de '+CP.L.length+(CP.done?"":"+")+" posiciones cerradas</b>"+R("PNL total","<b>"+sg(tp)+(td>0?" ("+(tp>=0?"+":"−")+f(Math.abs(tp/td*100),2)+"%)":"")+"</b>")+R("Capital aportado",usd(td))+R("Rendimiento cobrado",'<span class="up">'+usd(tf)+"</span>")+"</div>";
+ var win=CP.L.filter(function(x){return +((x.realized_pnl||{}).usd_value||0)>0}).length;
+ var head='<div class="pos" style="margin-top:12px"><b style="font-size:15px">Resumen de las '+CP.L.length+" posiciones cargadas</b>"+R("PNL total","<b>"+sg(tp)+"</b>")+R("Rendimiento cobrado",'<span class="up">'+usd(tf)+"</span>")+R("Con beneficio",win+" de "+CP.L.length)+R("Capital medio por posición",usd(td/CP.L.length))+"</div>";
  var cards=CP.L.map(function(x){var P=CPP[x.whirlpool_address]||{s:short(x.whirlpool_address)},pnl=+((x.realized_pnl||{}).usd_value||0),dep=+(x.total_deposits_usd||0),fee=+((x.total_fees_collected||{}).usd_value||0),ep=x.entry_price||{};
   return '<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:16px">'+esc(P.s)+'</b>'+(P.fee!=null?'<span class="tag">'+f(P.fee,2)+"%</span>":"")+'</div><div class="dim" style="font-size:12px;margin-top:2px">Cerrada el '+esc(cpDate(x.timestamp))+(x.is_automated?" · automática":"")+"</div>"+
    R("PNL",'<b>'+sg(pnl)+(dep>0?" ("+(pnl>=0?"+":"−")+f(Math.abs(pnl/dep*100),2)+"%)":"")+"</b>"+(x.pnl_reliable===false?' <small class="dim">aprox.</small>':""))+
