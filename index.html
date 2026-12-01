@@ -1485,7 +1485,7 @@ var MINT={EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v:"USDC",So1111111111111111
 function iso(t){return t?new Date(t*1e3).toISOString().slice(0,19).replace("T"," "):""}
 function stt(t){$("hst").textContent=t}
 /* Periodo de los movimientos: último día, semana, mes, año o fechas a elegir (en UTC, como la tabla) */
-var HP=[["1d","Último día",1],["7d","Última semana",7],["30d","Último mes",30],["365d","Último año",365]],HMAX=1500;
+var HP=[["1d","Último día",1],["7d","Última semana",7],["30d","Último mes",30],["365d","Último año",365]],HMAX=5000;
 S.hp=LS("kz_hp")||"30d";S.hf="";S.ht="";S.hcus=false;
 function hDay(d){return d.toISOString().slice(0,10)}
 function hRange(){var now=Math.floor(Date.now()/1e3);if(S.hp==="c"&&S.hf){var f=Date.parse(S.hf+"T00:00:00Z")/1e3,t=S.ht?Date.parse(S.ht+"T23:59:59Z")/1e3:now;return{f:Math.min(f,t),t:Math.max(f,t)}}
@@ -1493,7 +1493,7 @@ function hRange(){var now=Math.floor(Date.now()/1e3);if(S.hp==="c"&&S.hf){var f=
 function hLbl(){var r=hRange();return iso(r.f).slice(0,10)+" → "+iso(r.t).slice(0,10)}
 function rPer(){var e=$("hper");if(!e)return;var r=hRange();
  e.innerHTML='<div class="chips">'+HP.map(function(p){return '<button class="btn chip'+(S.hp===p[0]?" on":"")+'" data-hp="'+p[0]+'">'+p[1]+"</button>"}).join("")+'<button class="btn chip'+(S.hp==="c"?" on":"")+'" data-hp="c" aria-expanded="'+S.hcus+'">Fechas ▾</button></div>'+
-  (S.hcus?'<div class="box" style="margin-top:8px"><div class="srow" style="gap:8px"><label style="flex:1;margin:0">Desde<input type="date" id="hf" value="'+esc(S.hf||hDay(new Date(r.f*1e3)))+'" max="'+hDay(new Date())+'"></label><label style="flex:1;margin:0">Hasta<input type="date" id="ht" value="'+esc(S.ht||hDay(new Date(r.t*1e3)))+'" max="'+hDay(new Date())+'"></label></div><button class="btn p" data-act="happly" style="margin-top:10px">Aplicar</button></div>':"")+
+  (S.hcus?'<div class="box" style="margin-top:8px"><div class="srow" style="gap:8px"><label style="flex:1;margin:0;min-width:0">Desde<input type="date" id="hf" style="width:100%;box-sizing:border-box;font-size:14px;min-width:0" value="'+esc(S.hf||hDay(new Date(r.f*1e3)))+'" max="'+hDay(new Date())+'"></label><label style="flex:1;margin:0;min-width:0">Hasta<input type="date" id="ht" style="width:100%;box-sizing:border-box;font-size:14px;min-width:0" value="'+esc(S.ht||hDay(new Date(r.t*1e3)))+'" max="'+hDay(new Date())+'"></label></div><button class="btn p" data-act="happly" style="margin-top:10px">Aplicar</button></div>':"")+
   '<div class="dim" style="font-size:12px;margin-top:6px">Periodo: '+hLbl()+" (UTC)</div>"}
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-hp],[data-act='happly']");if(!b)return;
  if(b.hasAttribute("data-hp")){var v=b.getAttribute("data-hp");if(v==="c"){S.hcus=!S.hcus;return rPer()}S.hp=v;S.hcus=false;LS("kz_hp",v);rPer();if(S.addr&&$("addr").value.trim()===S.addr)loadHist();return}
@@ -1520,7 +1520,7 @@ async function histSolH(a,rg){
   if(!Array.isArray(L))throw new Error("respuesta no válida");if(rg.id!==S.hq)return R;
   var old=false;
   L.forEach(function(t){if(t.timestamp&&t.timestamp<rg.f){old=true;return}if(t.timestamp>rg.t||n>=HMAX)return;n++;
-   var b={d:iso(t.timestamp),red:"Solana",ty:String(t.type||"tx").toLowerCase(),h:t.signature,est:t.transactionError?"error":"ok",dir:"",imp:"",act:"SOL",fee:"",cp:""};
+   var b={d:iso(t.timestamp),red:"Solana",ty:t.type&&t.type!=="UNKNOWN"?String(t.type).toLowerCase():"tx",h:t.signature,est:t.transactionError?"error":"ok",dir:"",imp:"",act:"SOL",fee:"",cp:""};
    var ad=(t.accountData||[]).filter(function(x){return x.account===a})[0],fee=t.feePayer===a?(+t.fee||0)/1e9:0,dl=ad?(+ad.nativeBalanceChange||0)/1e9+fee:0,T={};
    (t.accountData||[]).forEach(function(x){(x.tokenBalanceChanges||[]).forEach(function(c){if(c.userAccount!==a)return;var ra=c.rawTokenAmount||{};T[c.mint]=(T[c.mint]||0)+Number(ra.tokenAmount||0)/Math.pow(10,+ra.decimals||0)})});
    var tk2=Object.keys(T).filter(function(k){return Math.abs(T[k])>1e-12});
@@ -1537,7 +1537,7 @@ async function histSolRpc(a,rg){
   if(!r.ok)throw new Error("HTTP "+r.status);var j=await r.json();if(j.error)throw new Error(j.error.message);var L=j.result||[];
   for(var n=0;n<L.length;n++){var bt=L[n].blockTime;if(bt&&bt<rg.f){stop=true;break}if(!bt||bt<=rg.t)sg.push(L[n])}
   if(L.length<1000||rg.id!==S.hq)break;before=L[L.length-1].signature;stt("Buscando movimientos del periodo… "+sg.length)}
- if(sg.length>HMAX){sg=sg.slice(0,HMAX);S.hcap=true}
+ if(sg.length>1500){sg=sg.slice(0,1500);S.hcap=true}
  var R=[];
  for(var i=0;i<sg.length;i+=10){var ch=sg.slice(i,i+10),txs=[];stt("Leyendo movimientos "+Math.min(i+10,sg.length)+" de "+sg.length+"…");
   /* Si el nodo limita las peticiones (429), espera y reintenta para no perder importes */
@@ -1552,7 +1552,7 @@ async function bsAll(u,rg){var out=[],np=null;
  for(var pg=0;pg<40;pg++){var q=np?(u.indexOf("?")<0?"?":"&")+Object.keys(np).map(function(k){return encodeURIComponent(k)+"="+encodeURIComponent(np[k])}).join("&"):"";
   var j=await jget(u+q),L=j.items||[],old=false;
   L.forEach(function(t){var ts=Date.parse(t.timestamp||"")/1e3;if(ts&&ts<rg.f){old=true;return}if(!ts||ts<=rg.t)out.push(t)});
-  if(out.length>=HMAX){S.hcap=true;break}if(old||!j.next_page_params||!L.length)break;np=j.next_page_params;stt("Leyendo movimientos de Ethereum… "+out.length)}
+  if(out.length>=2000){S.hcap=true;break}if(old||!j.next_page_params||!L.length)break;np=j.next_page_params;stt("Leyendo movimientos de Ethereum… "+out.length)}
  return out}
 async function histEth(a,rg){
  stt("Leyendo movimientos de Ethereum…");
@@ -1581,7 +1581,7 @@ async function loadHist(){
  try{var rows=net==="sol"?await histSol(a,rg):await histEth(a,rg);if(rg.id!==S.hq)return;S.rows=rows;showHist();
   var blank=net==="sol"&&S.rows.length&&S.rows.every(function(r){return r.imp===""});
   var miss=net==="sol"?S.rows.filter(function(r){return r.imp===""}).length:0;
-  stt(S.rows.length+" filas de "+(net==="sol"?"Solana":"Ethereum")+" entre "+hLbl()+" (UTC)."+(S.hcap?" Hay muchos movimientos: se muestran los "+HMAX+" más recientes del periodo; acorta las fechas para ver el resto.":"")+(blank?" El nodo no devolvió los importes; vuelve a intentarlo en un rato.":miss?" "+miss+" movimientos sin importe porque el nodo iba saturado; vuelve a cargar para completarlos.":""))}
+  stt(S.rows.length+" filas de "+(net==="sol"?"Solana":"Ethereum")+" entre "+hLbl()+" (UTC)."+(S.hcap?" Hay muchos movimientos: se muestran los más recientes del periodo; acorta las fechas para ver el resto.":"")+(blank?" El nodo no devolvió los importes; vuelve a intentarlo en un rato.":miss?" "+miss+" movimientos sin importe porque el nodo iba saturado; vuelve a cargar para completarlos.":""))}
  catch(e){if(rg.id===S.hq)stt(tt("No se pudo leer el historial.")+" "+tt(fe(e)))}
 }
 function dlCsv(){if(!CSV)return;var b=new Blob(["\ufeff"+CSV],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(b),l=document.createElement("a");l.href=u;var rg=hRange();l.download="movimientos-"+S.addr.slice(0,6)+"-"+iso(rg.f).slice(0,10)+"_"+iso(rg.t).slice(0,10)+".csv";document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);toast("Descarga iniciada. Si no aparece, usa Copiar CSV.")}
