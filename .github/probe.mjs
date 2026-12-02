@@ -8,7 +8,7 @@ const ev=(f,a)=>pg.evaluate(f,a);const click=a=>ev(s=>{const e=document.querySel
 const wait=async()=>{for(let i=0;i<20;i++){await pg.waitForTimeout(1200);const t=await ev(()=>document.getElementById("pfList").innerText);if(!/Cargando/.test(t))return}console.log("WAIT TIMEOUT",await ev(()=>document.getElementById("pfList").innerText.slice(0,300).replace(/\n+/g," | ")))};
 const cnt=()=>ev(()=>({bloques:document.querySelectorAll("#pfList .pos").length-1,filas:document.querySelectorAll("#pfList table tr").length-1,info:(document.querySelector("#pfList .two")||{}).previousElementSibling?.textContent}));
 await ev(()=>window.scrollTo(0,document.getElementById("pfList").getBoundingClientRect().top+window.scrollY-20));await pg.waitForTimeout(400);await pg.screenshot({path:"shots/h0.png"});
-await click('[data-pft="closed"]');await wait();console.log("INICIAL",JSON.stringify(await cnt()));
+await click('[data-pft="closed"]');await wait();console.log("INICIAL",JSON.stringify(await cnt()));console.log("RESUMEN",await ev(()=>document.getElementById("pfList").innerText.replace(/\n+/g," | ").slice(0,1500)));
 await ev(()=>window.scrollTo(0,document.getElementById("pfList").getBoundingClientRect().top+window.scrollY-20));await pg.waitForTimeout(300);await pg.screenshot({path:"shots/h1.png"});
 await click("[data-cpmore]");await pg.waitForTimeout(500);console.log("VER MAS",JSON.stringify(await cnt()));
 await click('[data-cpview="l"]');await pg.waitForTimeout(500);console.log("LISTA",JSON.stringify(await cnt()));

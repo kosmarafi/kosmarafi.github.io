@@ -2088,10 +2088,11 @@ function cpKey(w){var r=cpRange();return w+"|"+CP.per+"|"+(CP.per==="c"?r.f+"-"+
 async function cpPage(w,lim){var r=cpRange(),u="https://stats-api.mainnet.orca.so/api/pnl/history?wallet="+w+"&action_type=close_position&limit="+lim+(r.f?"&from="+encodeURIComponent(new Date(r.f*1e3).toISOString())+"&to="+encodeURIComponent(new Date(r.t*1e3).toISOString()):"")+(CP.cur?"&cursor="+encodeURIComponent(CP.cur):"");
  var res=await fetch(u);if(!res.ok)throw new Error("HTTP "+res.status);var j=await res.json(),D=j.data||[];await Promise.all(D.map(function(x){return cpPool(x.whirlpool_address)}));
  return{D:D,next:j.meta&&j.meta.cursor&&j.meta.cursor.next||null}}
-async function loadClosed(more){var w=hSol();console.log("DBG loadClosed",more,CP.busy,CP.key,cpKey(w));if(!w||CP.busy)return;var k=cpKey(w);if(CP.key!==k){CP.key=k;CP.L=[];CP.cur=null;CP.done=false;CP.err="";CP.show=3}
- if(!more&&(CP.L.length||CP.done))return;CP.busy=true;if(S.pfTab==="closed"&&$("pfList"))rPf();
- try{var P=await cpPage(w,20);if(CP.key!==k)return;CP.L=CP.L.concat(P.D);CP.cur=P.next;CP.done=!P.next||!P.D.length;CP.err=""}
- catch(e){console.log("DBG err",e&&e.message);CP.err=fe(e)}finally{CP.busy=false}console.log("DBG done",CP.L.length,CP.err,S.view,S.pfTab);try{if(S.pfTab==="closed"&&$("pfList"))rPf()}catch(e){console.log("DBG rPf",e.message,e.stack&&e.stack.slice(0,300))}}
+async function loadClosed(more){var w=hSol();if(!w||CP.busy)return;var k=cpKey(w);if(CP.key!==k){CP.key=k;CP.L=[];CP.cur=null;CP.done=false;CP.err="";CP.show=3}
+ if(!more&&CP.done)return;CP.busy=true;if(S.pfTab==="closed"&&$("pfList"))rPf();
+ try{while(!CP.done&&CP.L.length<5000){var P=await cpPage(w,100);if(CP.key!==k)return;CP.L=CP.L.concat(P.D);CP.cur=P.next;CP.done=!P.next||!P.D.length;CP.err="";
+   if(!CP.done&&S.pfTab==="closed"&&$("pfList"))rPf()}}
+ catch(e){CP.err=fe(e)}finally{CP.busy=false}if(S.pfTab==="closed"&&$("pfList"))rPf()}
 function cpDur(s){s=Math.max(0,s|0);var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?d+"d "+h+"h":h?h+"h "+m+"m":m+"m"}
 function cpLoc(){return (typeof I18!=="undefined"&&I18.lang)||"es"}
 function cpDate(t){var d=new Date(t*1e3);return d.toLocaleDateString(cpLoc(),{day:"2-digit",month:"short",year:"numeric"})+" "+d.toLocaleTimeString(cpLoc(),{hour:"2-digit",minute:"2-digit"})}
@@ -2102,12 +2103,20 @@ function cpPer(){var r=cpRange(),dd=function(t){var d=new Date(t*1e3);return d.g
   '<div class="srow" style="justify-content:space-between;align-items:center;margin-top:8px;gap:8px"><span class="dim" style="font-size:12px">'+(r.f?"Periodo: "+esc(dd(r.f))+" → "+esc(dd(r.t)):"Todo el historial")+'</span><span class="chips" style="margin:0;flex-wrap:nowrap"><button class="btn chip'+(CP.view==="b"?" on":"")+'" data-cpview="b">Bloques</button><button class="btn chip'+(CP.view==="l"?" on":"")+'" data-cpview="l">Lista</button></span></div>'}
 function closedHtml(){var w=hSol();if(!w)return '<div class="dim" style="margin-top:12px">'+(hEvm()?"El historial de posiciones está disponible para Orca (Solana). Conecta tu wallet de Solana.":"Conecta tu wallet de Solana para ver tu historial de posiciones.")+"</div>";
  var per=cpPer();
- if(CP.key!==cpKey(w)||(!CP.L.length&&!CP.done&&!CP.err)){setTimeout(function(){loadClosed(false)},0);return per+'<div class="dim" style="margin-top:12px">Cargando tu historial de posiciones…</div>'}
+ if(CP.key!==cpKey(w)||(!CP.done&&!CP.err)){if(!CP.busy)setTimeout(function(){loadClosed(false)},0);return per+'<div class="dim" style="margin-top:12px">Cargando tu historial de posiciones…</div>'+(CP.L.length?'<div class="dim" style="font-size:12px;margin-top:4px">Posiciones leídas: '+CP.L.length+"</div>":"")}
  if(CP.err&&!CP.L.length)return per+'<div class="dim" style="margin-top:12px">No se pudo leer tu historial de posiciones. '+esc(CP.err)+'</div><button class="btn" data-cpretry="1">Reintentar</button>';
  if(!CP.L.length)return per+'<div class="dim" style="margin-top:12px">No tienes posiciones cerradas en Orca en este periodo.</div>';
- var tp=0,td=0,tf=0,win=0;CP.L.forEach(function(x){var v=cpV(x);tp+=v.pnl;td+=v.dep;tf+=v.fee;if(v.pnl>0)win++});
+ var N=CP.L.length,tp=0,td=0,tf=0,win=0,ds=0,dn=0,best=null,worst=null,G={};CP.L.forEach(function(x){var v=cpV(x);tp+=v.pnl;td+=v.dep;tf+=v.fee;if(v.pnl>0)win++;if(v.dur!=null){ds+=v.dur;dn++}
+  if(v.pct!=null){if(!best||v.pct>best.pct)best=v;if(!worst||v.pct<worst.pct)worst=v}
+  var g=G[v.P.s]||(G[v.P.s]={s:v.P.s,n:0,pnl:0,dep:0,fee:0,win:0});g.n++;g.pnl+=v.pnl;g.dep+=v.dep;g.fee+=v.fee;if(v.pnl>0)g.win++});
  var sg=function(v){return '<span class="'+(v>=0?"up":"dn")+'">'+(v>=0?"+":"−")+usd(Math.abs(v))+"</span>"},pc=function(v){return v==null?"":'<span class="'+(v>=0?"up":"dn")+'">'+(v>=0?"+":"−")+f(Math.abs(v),2)+"%</span>"},R=function(k,v){return '<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">'+k+'</span><span class="v">'+v+"</span></div>"};
- var head='<div class="pos" style="margin-top:12px"><b style="font-size:15px">'+(CP.done?"Resumen del periodo · "+CP.L.length+" posiciones":"Resumen de las "+CP.L.length+" posiciones cargadas")+"</b>"+R("PNL total","<b>"+sg(tp)+"</b>")+R("Rendimiento cobrado",'<span class="up">'+usd(tf)+"</span>")+R("Con beneficio",win+" de "+CP.L.length)+R("Capital medio por posición",usd(td/CP.L.length))+"</div>";
+ var head='<div class="pos" style="margin-top:12px"><b style="font-size:15px">'+"Posiciones del periodo: "+N+(CP.done?"":"+")+"</b>"+R("PNL total","<b>"+sg(tp)+"</b>"+(td>0?" ("+pc(tp/td*100)+")":""))+R("Rendimiento cobrado",'<span class="up">'+usd(tf)+"</span>"+(td>0?' <small class="dim">'+f(tf/td*100,2)+"%</small>":""))+
+  R("Con beneficio",win+" / "+N+' <small class="dim">'+f(win/N*100,0)+"%</small>")+R("Capital aportado (suma)",usd(td))+R("Capital medio por posición",usd(td/N))+R("PNL medio por posición",sg(tp/N))+(dn?R("Duración media",cpDur(ds/dn)):"")+
+  (best&&N>1?R("Mejor posición",pc(best.pct)+' <small class="dim">'+esc(best.P.s)+"</small>")+R("Peor posición",pc(worst.pct)+' <small class="dim">'+esc(worst.P.s)+"</small>"):"")+
+  '<div class="dim" style="font-size:12px;margin-top:8px">Los % del resumen están ponderados por capital: PNL total ÷ capital aportado total, así las posiciones grandes pesan más que las pequeñas.</div></div>';
+ var GL=Object.keys(G).map(function(k){return G[k]}).sort(function(a,b){return b.dep-a.dep});
+ if(GL.length>1)head+='<div class="pos" style="margin-top:8px"><b style="font-size:15px">Por pool</b><div class="scroll"><table><tr><th>Pool</th><th>Posiciones</th><th>PNL</th><th>%</th><th>Cobrado</th><th>Capital medio</th><th>Con beneficio</th></tr>'+GL.map(function(g){
+   return "<tr><td>"+esc(g.s)+'</td><td class="num">'+g.n+'</td><td class="num">'+sg(g.pnl)+'</td><td class="num">'+(g.dep>0?pc(g.pnl/g.dep*100):"")+'</td><td class="num up">'+usd(g.fee)+'</td><td class="num">'+usd(g.dep/g.n)+'</td><td class="num">'+g.win+" / "+g.n+"</td></tr>"}).join("")+"</table></div></div>";
  var V=CP.L.slice(0,CP.show),body;
  if(CP.view==="l")body='<div class="scroll"><table><tr><th>Pool</th><th>Cierre</th><th>PNL</th><th>%</th><th>Capital aportado</th><th>Cobrado</th><th>Duración</th><th>Entrada media</th><th>Posición</th><th>Transacción</th></tr>'+V.map(function(x){var v=cpV(x);
    return "<tr><td>"+esc(v.P.s)+(v.P.fee!=null?' <span class="dim">'+f(v.P.fee,2)+"%</span>":"")+"</td><td>"+esc(cpDate(x.timestamp))+'</td><td class="num">'+sg(v.pnl)+'</td><td class="num">'+pc(v.pct)+'</td><td class="num">'+usd(v.dep)+'</td><td class="num up">'+usd(v.fee)+"</td><td>"+(v.dur!=null?cpDur(v.dur):"")+'</td><td class="num">'+(v.ep!=null?f(+v.ep,v.ep<1?6:3):"")+'</td><td><a class="lk" href="https://solscan.io/account/'+esc(x.position_address)+'" target="_blank" rel="noopener">'+esc(short(x.position_address))+'</a></td><td><a class="lk" href="https://solscan.io/tx/'+esc(x.transaction_signature)+'" target="_blank" rel="noopener">'+esc(short(x.transaction_signature))+"</a></td></tr>"}).join("")+"</table></div>";
@@ -2116,8 +2125,8 @@ function closedHtml(){var w=hSol();if(!w)return '<div class="dim" style="margin-
    R("PNL",'<b>'+sg(v.pnl)+(v.pct!=null?" ("+pc(v.pct)+")":"")+"</b>"+(x.pnl_reliable===false?' <small class="dim">aprox.</small>':""))+R("Capital aportado",usd(v.dep))+R("Rendimiento cobrado",'<span class="up">'+usd(v.fee)+"</span>")+
    (v.dur!=null?R("Duración",cpDur(v.dur)):"")+(v.ep!=null?R("Precio de entrada medio",f(+v.ep,v.ep<1?6:3)):"")+
    '<div class="srow" style="gap:8px;margin-top:10px;flex-wrap:wrap"><a class="btn" href="https://solscan.io/account/'+esc(x.position_address)+'" target="_blank" rel="noopener">Posición '+esc(short(x.position_address))+' ↗</a><a class="btn" href="https://solscan.io/tx/'+esc(x.transaction_signature)+'" target="_blank" rel="noopener">Transacción ↗</a></div></div>'}).join("");
- var more=CP.show<CP.L.length||!CP.done;
- return per+head+body+'<div class="dim" style="font-size:12px;margin-top:8px">Mostrando '+V.length+" de "+(CP.done?CP.L.length:CP.L.length+"+")+"</div>"+
+ var more=CP.show<CP.L.length;
+ return per+head+body+'<div class="dim" style="font-size:12px;margin-top:8px">Mostrando: '+V.length+" / "+N+"</div>"+
   '<div class="two" style="grid-template-columns:'+(more?"1fr 1fr":"1fr")+'">'+(more?'<button class="btn" data-cpmore="1"'+(CP.busy?" disabled":"")+">"+(CP.busy?"Cargando…":"Ver más")+"</button>":"")+'<button class="btn" data-act="cpcsv">Descargar CSV</button></div><div class="stat" id="cpst"></div>'+
   '<div class="dim" style="font-size:12px;margin-top:8px">Datos de Orca. Capital aportado = todo lo que depositaste en la posición, valorado al precio de cada depósito.</div>'}
 /* CSV del periodo completo: carga todas las páginas que falten */
