@@ -432,6 +432,11 @@ button.logo:focus-visible{outline:2px solid #7c5cff;outline-offset:4px}
 .wbar{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:14px;border:1px solid rgba(124,92,255,.45);background:rgba(124,92,255,.12)}
 .wbar>div{flex:1;min-width:0}.wbar b{display:block;font-size:14px}.wbar small{display:block;color:#c9cadb;font-size:12.5px}
 .wbar-e{font-size:18px}
+.wpan{margin:0 0 12px;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.16)}
+.wprow{display:flex;align-items:center;gap:8px;margin:0 0 8px}.wprow .wpn{width:62px;flex:none;font-size:13px;font-weight:600}.wprow .wpn small{display:block;font-weight:400;font-size:11px;color:#c9cadb}.wprow .wpn small.up{color:var(--up)}
+.wprow select{flex:1;min-width:0;font-size:13px;padding:8px;border-radius:10px}.wprow .wpe{flex:1}.wprow .btn{flex:none;margin:0;padding:8px 10px;font-size:12.5px;width:auto}
+.wpnet{margin:4px 0 8px}.wpadd{width:100%;margin:0;font-size:13px;padding:8px}
+.wx{background:none;border:0;color:#c9cadb;font-size:16px;line-height:1;padding:0 2px 0 6px;cursor:pointer}
 .wform{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .wform label{display:block;font-size:13px;color:var(--dim);margin-bottom:6px}
 .wform input{flex:1;min-width:0;text-align:left;font-size:13px}
@@ -857,15 +862,37 @@ document.addEventListener("change",function(e){var t=e.target;var n=SW.net;if(t.
 /* ---------- Tokens reales de la wallet: Solana vía Jupiter, EVM vía LI.FI (en todas sus redes) ---------- */
 var HD={sol:null,evm:null,ld:0,at:0,key:"",err:"",more:false},JL="https://lite-api.jup.ag";
 /* Portafolio de solo lectura: cualquier dirección pegada (no firma nada). */
-S.wch=(function(){try{var o=JSON.parse(LS("kz_watch")||"null");if(o&&o.a&&o.t)return o}catch(e){}return{a:"",t:""}})();
-function hSol(){return S.wch.a?(S.wch.t==="sol"?S.wch.a:""):S.pk}
-function hEvm(){return S.wch.a?(S.wch.t==="evm"?S.wch.a:""):S.eaddr}
+/* Varias direcciones guardadas (solo lectura) y, por red, cuál se ve: la wallet conectada ("") o una guardada. */
+S.wl=(function(){try{var o=JSON.parse(LS("kz_wl")||"null");if(Array.isArray(o))return o.filter(function(x){return x&&x.a&&x.t})}catch(e){}return[]})();
+S.wch=(function(){var r={s:"",e:"",a:""};try{var o=JSON.parse(LS("kz_wsel")||"null");if(o){r.s=o.s||"";r.e=o.e||""}else{var w=JSON.parse(LS("kz_watch")||"null");if(w&&w.a&&w.t){S.wl.push({a:w.a,t:w.t});if(w.t==="sol")r.s=w.a;else r.e=w.a}}}catch(e){}
+ r.s=S.wl.some(function(x){return x.a===r.s})?r.s:"";r.e=S.wl.some(function(x){return x.a===r.e})?r.e:"";r.a=r.s||r.e;return r})();
+S.pfNet=LS("kz_pfnet")||"all";S.wadd=false;
+function hSol(){return S.wch.s||S.pk}
+function hEvm(){return S.wch.e||S.eaddr}
+function pfOk(c){var n=S.pfNet;if(n==="all"||!(hSol()&&hEvm()))return true;return n==="sol"?c==="sol":c!=="sol"}
+function wSave(){S.wch.a=S.wch.s||S.wch.e;LS("kz_wl",JSON.stringify(S.wl));LS("kz_wsel",JSON.stringify({s:S.wch.s,e:S.wch.e}));LS("kz_watch","")}
+function wReload(){HD.sol=HD.evm=null;HD.key="";S.positions=[];S.posOk=false;S.posErr="";if(typeof EP!=="undefined")EP.ow=null;S.vlt=null;if(typeof VL!=="undefined")VL.at=0;loadHold(true);loadPos();rHold()}
 function wDetect(a){a=String(a||"").trim();if(/^0x[0-9a-fA-F]{40}$/.test(a))return "evm";if(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a))return "sol";return ""}
-function wSet(a){var t=wDetect(a);if(!t)return toast("Esa dirección no parece de Solana ni de Ethereum.");S.wch={a:a.trim(),t:t};LS("kz_watch",JSON.stringify(S.wch));HD.sol=HD.evm=null;HD.key="";S.positions=[];S.posOk=false;S.posErr="";S.pfTab="tok";loadHold(true);loadPos();rHold()}
-function wClear(){S.wch={a:"",t:""};LS("kz_watch","");HD.sol=HD.evm=null;HD.key="";S.positions=[];S.posOk=false;S.posErr="";loadHold(true);loadPos();rHold()}
-function wBar(){if(!S.wch.a)return "";return '<div class="wbar"><span class="wbar-e" aria-hidden="true">👁</span><div><b>Solo lectura</b><small class="num">'+esc(short(S.wch.a))+" · "+(S.wch.t==="sol"?"Solana":"Ethereum y redes EVM")+'</small></div><button class="btn" data-wclr>Dejar de ver</button></div>'}
-function wForm(){return '<div class="wform"><label for="wadr">'+(S.pk||S.eaddr?"Ver otra dirección (solo lectura)":"O mira cualquier dirección, sin conectar nada")+'</label><div class="srow"><input id="wadr" type="text" autocomplete="off" spellcheck="false" placeholder="Dirección de Solana o 0x…"><button class="btn" data-wgo>Ver</button></div></div>'}
-document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-wgo],[data-wclr]");if(!t)return;if(t.hasAttribute("data-wclr"))return wClear();var i=$("wadr");if(i)wSet(i.value)});
+function wSet(a){a=String(a||"").trim();var t=wDetect(a);if(!t)return toast("Esa dirección no parece de Solana ni de Ethereum.");if(t==="evm")a=a.toLowerCase();
+ if(!S.wl.some(function(x){return x.a===a}))S.wl.push({a:a,t:t});if(t==="sol")S.wch.s=a;else S.wch.e=a;S.wadd=false;wSave();S.pfTab="tok";wReload()}
+function wPick(k,v){if(k==="s")S.wch.s=v;else S.wch.e=v;wSave();wReload()}
+function wDel(a){S.wl=S.wl.filter(function(x){return x.a!==a});if(S.wch.s===a)S.wch.s="";if(S.wch.e===a)S.wch.e="";wSave();wReload()}
+function wClear(){S.wch.s=S.wch.e="";wSave();wReload()}
+function wPanOn(){return !!(S.pk||S.eaddr||S.wl.length)}
+function wRow(k){var me=k==="s"?S.pk:S.eaddr,nm=k==="s"?S.wname:S.ename,cur=k==="s"?S.wch.s:S.wch.e,L=S.wl.filter(function(x){return x.t===(k==="s"?"sol":"evm")});
+ var o='<option value="">'+esc(me?(nm||"Wallet")+" · "+short(me):"Sin wallet conectada")+"</option>"+L.map(function(x){return '<option value="'+esc(x.a)+'"'+(cur===x.a?" selected":"")+">👁 "+esc(short(x.a))+"</option>"}).join("");
+ var act=cur?'<button class="btn" data-wdel="'+esc(cur)+'">Quitar</button>':me?'<button class="btn" data-wout="'+k+'">Desconectar</button>':'<button class="btn" data-act="open">Conectar</button>';
+ return '<div class="wprow"><span class="wpn">'+(k==="s"?"Solana":"EVM")+(cur?'<small>Solo lectura</small>':me?'<small class="up">Conectada</small>':"")+'</span>'+(me||L.length?'<select data-wsel="'+k+'" aria-label="Dirección de '+(k==="s"?"Solana":"Ethereum y redes EVM")+'">'+o+"</select>":'<span class="dim wpe">—</span>')+act+"</div>"}
+function wBar(){if(!wPanOn())return "";var both=hSol()&&hEvm();
+ return '<div class="wpan">'+wRow("s")+wRow("e")+
+  (both?'<div class="chips wpnet">'+[["all","Todas"],["sol","Solana"],["evm","EVM"]].map(function(x){return '<button class="btn chip'+(S.pfNet===x[0]?" on":"")+'" data-pfnet="'+x[0]+'">'+x[1]+"</button>"}).join("")+"</div>":"")+
+  (S.wadd?wForm():'<button class="btn wpadd" data-wadd>+ Añadir dirección (solo lectura)</button>')+"</div>"}
+function wForm(){return '<div class="wform"><label for="wadr">'+(wPanOn()?"Añadir dirección (solo lectura). Se guarda y puedes cambiar entre ellas":"O mira cualquier dirección, sin conectar nada")+'</label><div class="srow"><input id="wadr" type="text" autocomplete="off" spellcheck="false" placeholder="Dirección de Solana o 0x…"><button class="btn" data-wgo>Ver</button></div></div>'}
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-wgo],[data-wclr],[data-wdel],[data-wout],[data-pfnet],[data-wadd]");if(!t)return;
+ if(t.hasAttribute("data-wclr"))return wClear();if(t.hasAttribute("data-wdel"))return wDel(t.getAttribute("data-wdel"));if(t.hasAttribute("data-wout"))return t.getAttribute("data-wout")==="s"?wOutS():wOutE();
+ if(t.hasAttribute("data-pfnet")){S.pfNet=t.getAttribute("data-pfnet");LS("kz_pfnet",S.pfNet);return rHold()}if(t.hasAttribute("data-wadd")){S.wadd=true;rHold();var w=$("wadr");if(w)w.focus();return}
+ var i=$("wadr");if(i)wSet(i.value)});
+document.addEventListener("change",function(e){var t=e.target;if(t&&t.hasAttribute&&t.hasAttribute("data-wsel"))wPick(t.getAttribute("data-wsel"),t.value)});
 document.addEventListener("keydown",function(e){if(e.target&&e.target.id==="wadr"&&e.key==="Enter")wSet(e.target.value)});
 async function loadHold(force){
  var hs=hSol(),he=hEvm(),key=hs+"|"+he;if(!hs&&!he){HD.sol=HD.evm=null;HD.key="";return}
@@ -876,7 +903,7 @@ async function loadHold(force){
    Object.keys(b).forEach(function(m){var v=b[m];if(v&&v.uiAmount>0)L.push({c:"sol",m:m==="SOL"?SOLM:m,a:v.uiAmount})});
    for(var i=0;i<L.length;i+=80){try{var q=await fetch(JL+"/tokens/v2/search?query="+L.slice(i,i+80).map(function(x){return x.m}).join(","));if(q.ok)(await q.json()).forEach(function(t){meta[t.id]=t})}catch(z){}}
    L.forEach(function(x){var t=meta[x.m]||{};x.d=t.decimals!=null?+t.decimals:x.m===SOLM?9:null;x.s=t.symbol||short(x.m);x.n=t.name||"";x.ic=t.icon||"";x.px=+t.usdPrice||0;x.v=x.a*x.px;x.ok=!!t.isVerified||(x.px>0&&(+t.liquidity||0)>5e4)});
-   if(!S.wch.a){var o={};L.forEach(function(x){o[x.m]=x.a});S.bal=Object.assign({},S.bal,o)}HD.sol=L}catch(e){er.push("Solana")}})(),
+   if(!S.wch.s){var o={};L.forEach(function(x){o[x.m]=x.a});S.bal=Object.assign({},S.bal,o)}HD.sol=L}catch(e){er.push("Solana")}})(),
   (async function(){if(!he){HD.evm=null;return}try{
    var r=await fetch(LIFI+"/wallets/"+he+"/balances?extended=true");if(!r.ok)throw new Error("HTTP "+r.status);var b=(await r.json()).balances||{},L=[];
    Object.keys(b).forEach(function(c){(b[c]||[]).forEach(function(t){var a=Number(t.amount)/Math.pow(10,t.decimals);if(!(a>0))return;var px=+t.priceUSD||0;
@@ -884,7 +911,7 @@ async function loadHold(force){
  HD.ld=2;HD.at=Date.now();HD.key=key;HD.err=er.length?(er.length>1?"No se pudieron leer tus tokens. Revisa tu conexión y vuelve a intentarlo.":"No se pudieron leer tus tokens de "+er[0]+". Revisa tu conexión y vuelve a intentarlo."):"";loadCH();rHold();
 }
 function rHold(){if(S.view==="portfolio")rPf();else if(S.view==="wallet")rWallet()}
-function hAll(){return (HD.sol||[]).concat(HD.evm||[]).filter(function(x){return x.a>0}).sort(function(a,b){return b.v-a.v})}
+function hAll(){return (HD.sol||[]).concat(HD.evm||[]).filter(function(x){return x.a>0&&pfOk(x.c)}).sort(function(a,b){return b.v-a.v})}
 function hSplit(){var A=hAll();return{show:A.filter(function(x){return x.v>=.01&&(x.ok||x.v>=1)}),rest:A.filter(function(x){return !(x.v>=.01&&(x.ok||x.v>=1))})}}
 function hTot(){return hSplit().show.reduce(function(s,x){return s+x.v},0)}
 function hRow(x){return '<div class="row hrw"><div class="hti">'+(x.ic?'<img alt="" src="'+esc(x.ic)+'" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'hlt\',textContent:\''+esc(String(x.s).charAt(0))+'\'}))">':'<span class="hlt">'+esc(String(x.s).charAt(0))+"</span>")+chIco(x.c,"hcb")+'</div><div class="hnm"><b>'+esc(x.s)+"</b><small>"+esc(chN(x.c))+'</small></div><div class="v"><b>'+(x.px?usd(x.v):"—")+'</b><small class="num">'+f(x.a,x.a>=1000?2:6)+"</small></div></div>"}
@@ -894,7 +921,7 @@ function hList(){
  var sp=hSplit(),h=sp.show.length?sp.show.map(hRow).join(""):'<div class="dim" style="margin-top:12px">'+(HD.err?"":S.wch.a?"Esta dirección no tiene tokens con saldo.":"No hay tokens con saldo en tu wallet.")+"</div>";
  if(sp.rest.length)h+='<button class="btn" style="margin-top:10px;width:100%" data-act="hmore" aria-expanded="'+HD.more+'">'+(HD.more?"Ocultar":"Ver")+" "+sp.rest.length+" tokens sin precio o sin verificar</button>"+(HD.more?'<div class="dim" style="font-size:12px;margin-top:8px">Pueden ser airdrops de spam: no firmes nada que venga de ellos.</div>'+sp.rest.map(hRow).join(""):"");
  if(HD.err)h+='<div class="stat dn" style="margin-top:8px">'+esc(HD.err)+rbtn("hold")+"</div>";
- return h+'<button class="btn p" style="background:rgba(255,255,255,.1);color:#fff" data-act="refbal">'+(HD.ld===1?"Actualizando…":"Actualizar saldos")+"</button>"+(S.wch.a?"":wForm())}
+ return h+'<button class="btn p" style="background:rgba(255,255,255,.1);color:#fff" data-act="refbal">'+(HD.ld===1?"Actualizando…":"Actualizar saldos")+"</button>"+(wPanOn()?"":wForm())}
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest('[data-act="hmore"]');if(t){HD.more=!HD.more;rHold()}});
 
 /* ---------- Swap entre redes (THORChain) ---------- */
@@ -1421,9 +1448,9 @@ function rSheet(){
   h='<div class="wvh"><b>Conectar wallet</b>'+X+'</div><p class="wsub">Kosmara nunca ve tus claves: cada operación la firmas tú.</p>'+
    '<div class="wgrid g3">'+wTile(WID("ph"),"Solana")+wTile(WID("mm"),"Ethereum y redes EVM")+
    '<button class="wt" data-wv="all" aria-label="Ver otras wallets"><span class="wt-i"><span class="wl wmini">'+ot.map(wIcon).join("")+"</span></span><span>Otras<small>Ledger y más</small></span></button></div>";
-  if(S.pk||S.eaddr)h+='<div class="wcon">'+(S.pk?'<div class="row"><span><span class="dot" style="background:var(--up)"></span>'+esc(S.wname)+' <small class="dim">Solana</small></span><span class="v num">'+short(S.pk)+"</span></div>":"")+
-   (S.eaddr?'<div class="row"><span><span class="dot" style="background:var(--up)"></span>'+esc(S.ename)+' <small class="dim">EVM</small></span><span class="v num">'+short(S.eaddr)+"</span></div>":"")+
-   '<button class="wbtn cn" data-act="wout" style="margin-top:12px">Desconectar</button></div>';
+  if(S.pk||S.eaddr)h+='<div class="wcon">'+(S.pk?'<div class="row"><span><span class="dot" style="background:var(--up)"></span>'+esc(S.wname)+' <small class="dim">Solana</small></span><span class="v num">'+short(S.pk)+' <button class="wx" data-wout="s" aria-label="Desconectar Solana">×</button></span></div>':"")+
+   (S.eaddr?'<div class="row"><span><span class="dot" style="background:var(--up)"></span>'+esc(S.ename)+' <small class="dim">EVM</small></span><span class="v num">'+short(S.eaddr)+' <button class="wx" data-wout="e" aria-label="Desconectar EVM">×</button></span></div>':"")+
+   '<button class="wbtn cn" data-act="wout" style="margin-top:12px">'+(S.pk&&S.eaddr?"Desconectar las dos":"Desconectar")+'</button></div>';
   else if(MOB)h+='<p class="dim" style="margin:20px 0 0;font-size:12.5px;text-align:center">En el móvil, tocar una wallet abre Kosmara dentro de su app.</p>';
  }else if(v==="all"){
   var L=WL.filter(function(w){return w.id!=="ph"&&w.id!=="mm"}).concat(HWL).sort(function(a,b){return (a.sn||a.n).localeCompare(b.sn||b.n)});
@@ -1464,6 +1491,11 @@ async function wallet(id){
   S.sheetOpen=false;$("sheet").hidden=true;
  }catch(x){toast((x&&x.message)||"No se pudo conectar.")}
 }
+function wOutS(){try{if(S.sw&&S.sw.p&&S.sw.p.disconnect)S.sw.p.disconnect()}catch(e){}
+ S.sw=null;S.pk="";S.wid="";S.wname="";S.bal={};LS("kz_w","-");HD.sol=null;HD.key="";S.positions=(S.positions||[]).filter(function(p){return p.evm});S.posOk=false;S.vlt=null;
+ rConn();rSwap();rWallet();rPf();rSheet();toast("Wallet de Solana desconectada.")}
+function wOutE(){S.ev=null;S.eaddr="";S.eid="";S.ename="";LS("kz_we","");HD.evm=null;HD.key="";S.positions=(S.positions||[]).filter(function(p){return !p.evm});if(typeof EP!=="undefined")EP.ow=null;
+ rConn();rSwap();rWallet();rPf();rSheet();toast("Wallet EVM desconectada.")}
 function wOut(){
  try{if(S.sw&&S.sw.p&&S.sw.p.disconnect)S.sw.p.disconnect()}catch(e){}
  HD.sol=HD.evm=null;HD.key="";S.sw=null;S.pk="";S.wid="";S.wname="";S.ev=null;S.eaddr="";S.eid="";S.ename="";S.bal={};S.positions=[];S.posOk=false;
@@ -2043,7 +2075,7 @@ function posCard(p){
  if(p.lp)return '<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:17px">'+esc(p.pair)+'</b><span class="tag o">'+esc(p.dex)+' · token LP</span></div>'+
   '<div class="row" style="margin-top:8px"><span class="dim" style="font-size:13px">Saldo</span><span class="v"><b>'+usd(p.usd)+"</b></span></div>"+(p.stakedUsd>0.01?'<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">En staking (gauge)</span><span class="v"><b>'+usd(p.stakedUsd)+"</b></span></div>":"")+
   '<div class="dim" style="font-size:13px;margin-top:8px">Las pools de '+esc(p.dex)+' no tienen rango: tu parte crece con las comisiones. De momento se gestionan en su web.</div><a class="btn" style="margin-top:8px;display:block;text-align:center" href="'+esc(p.url)+'" target="_blank" rel="noopener">Gestionar en '+esc(p.dex)+" ↗</a></div>";
- var own=p.evm?!!(!S.wch.a&&S.eaddr&&p.owner===String(S.eaddr).toLowerCase()):!!(p.mint&&S.pk&&hSol()===S.pk);
+ var own=p.evm?!!(!S.wch.e&&S.eaddr&&p.owner===String(S.eaddr).toLowerCase()):!!(p.mint&&S.pk&&hSol()===S.pk);
  var r=function(a,b){return '<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">'+a+'</span><span class="v"><b>'+b+"</b></span></div>"};
  return '<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:17px">'+esc(p.pair)+'</b><span class="srow" style="gap:8px"><span class="tag o">'+(p.dex?esc(p.dex)+" · ":"")+esc(p.fee)+'%</span>'+(p.auto?'<span class="tag" style="background:rgba(34,214,138,.14);color:#3fd69a" title="Auto-composición activada">&#8635; Auto</span>':"")+(own?'<button class="pmb" data-pmenu="'+esc(p.mint)+'" aria-label="Opciones de la posición" aria-expanded="'+(S.pmenu===p.mint)+'">•••</button>':"")+'</span></div>'+(own&&S.pmenu===p.mint?pMenu(p):"")+
   '<div id="pb_'+esc(p.mint||"")+'">'+posBar(p)+"</div>"+
@@ -2063,15 +2095,15 @@ function ypVal(p){var e=p.est;if(!e)return p.est24==null?"—":f(p.est24,3)+"%";
 document.addEventListener("change",function(e){var t=e.target;if(t&&t.hasAttribute&&t.hasAttribute("data-yp")){LS("kz_yp",t.value);rPf()}});
 function rPf(){
  if(window.kzEvmPos&&(hEvm()||"")!==EP.ow)setTimeout(loadEvmPos,0);
- var n=S.positions.length,ht=hTot(),tot=S.positions.reduce(function(a,p){return a+p.usd},0)+ht,nt=hSplit().show.length;loadHold();
+ var PP=S.positions.filter(function(p){return pfOk(p.evm?"evm":"sol")}),n=PP.length,ht=hTot(),tot=PP.reduce(function(a,p){return a+p.usd},0)+ht,nt=hSplit().show.length;loadHold();
  $("pfTot").innerHTML=wBar()+'<div class="row" style="margin-top:0"><span class="dim" style="font-size:14px">Valor total del portafolio</span><span class="v"><b>'+(n||nt?usd(tot):"—")+"</b>"+(nt&&n?'<small>'+usd(ht)+" en tokens · "+usd(tot-ht)+" en pools</small>":"")+"</span></div>";
  var body;
  if(S.pfTab==="tok")body=hList();
  else if(S.pfTab==="vault")body=vaultsHtml();
  else if(S.pfTab==="closed")body=closedHtml();
- else if(n){var G=[["sol","Solana",function(p){return !p.evm}],[1,"Ethereum",function(p){return p.chain==="ETH"}],[56,"BNB Chain",function(p){return p.chain==="BSC"}],[8453,"Base",function(p){return p.chain==="BASE"}],[42161,"Arbitrum",function(p){return p.chain==="ARB"}],[10,"Optimism",function(p){return p.chain==="OP"}]].map(function(g){return [g,S.positions.filter(g[2])]}).filter(function(x){return x[1].length});
+ else if(n){var G=[["sol","Solana",function(p){return !p.evm}],[1,"Ethereum",function(p){return p.chain==="ETH"}],[56,"BNB Chain",function(p){return p.chain==="BSC"}],[8453,"Base",function(p){return p.chain==="BASE"}],[42161,"Arbitrum",function(p){return p.chain==="ARB"}],[10,"Optimism",function(p){return p.chain==="OP"}]].map(function(g){return [g,PP.filter(g[2])]}).filter(function(x){return x[1].length});
   body=G.map(function(x){return (G.length>1||x[0][0]!=="sol"?'<div class="pfnet">'+chIco(x[0][0],"pfni")+esc(x[0][1])+'<span class="dim">'+x[1].length+"</span></div>":"")+x[1].map(posCard).join("")}).join("")+(EP.err?'<div class="stat dn" style="margin-top:8px">'+esc(EP.err)+"</div>":"")}
- else if(!hSol()&&!hEvm())body='<div class="dim" style="margin-top:12px">'+(S.wch.a?"Esta dirección no tiene posiciones abiertas.":"Conecta tu wallet para ver tus posiciones.")+"</div>"+(S.wch.a?"":'<button class="btn p" data-act="open">Conectar wallet</button>'+wForm());
+ else if(!hSol()&&!hEvm())body='<div class="dim" style="margin-top:12px">'+(S.wch.a?"Esta dirección no tiene posiciones abiertas.":"Conecta tu wallet para ver tus posiciones.")+"</div>"+(wPanOn()?"":'<button class="btn p" data-act="open">Conectar wallet</button>'+wForm());
  else body='<div class="dim" style="margin-top:12px;line-height:1.6">'+(S.posOk?(S.wch.a?"Esta dirección no tiene posiciones abiertas en Orca.":"No tienes posiciones abiertas en Orca."):S.posErr?"<span>No se pudieron leer tus posiciones.</span> <span>"+esc(S.posErr)+"</span>"+rbtn("pos"):"Tu wallet está conectada, pero la lectura de posiciones (NFT) aún no está activa.")+' También puedes verlas en <a class="lk" href="https://www.orca.so/portfolio" target="_blank" rel="noopener">orca.so ↗</a>.</div>';
  $("pfList").innerHTML='<div class="chips pftabs"><button class="btn chip'+(S.pfTab==="tok"?" on":"")+'" data-pft="tok">Tokens <span class="tag">'+nt+'</span></button><button class="btn chip'+(S.pfTab==="liq"?" on":"")+'" data-pft="liq">Posiciones <span class="tag">'+n+'</span></button><button class="btn chip'+(S.pfTab==="vault"?" on":"")+'" data-pft="vault">Vaults</button><button class="btn chip'+(S.pfTab==="closed"?" on":"")+'" data-pft="closed">Historial</button></div>'+body;
 }
@@ -2355,7 +2387,7 @@ async function jeWithdraw(tok,el){var p={id:tok.address,A:{m:tok.assetAddress||(
 var VL={at:0,busy:false,err:""};
 async function loadVaults(force){var ow=hSol();if(!ow){S.vlt=[];return}if(VL.busy||(!force&&Date.now()-VL.at<60000))return;VL.busy=true;
  try{var L=await jl("positions?users="+ow);S.vlt=(L||[]).filter(function(x){return +x.shares>0});VL.at=Date.now();VL.err=""}catch(e){VL.err=fe(e)}finally{VL.busy=false}if(S.view==="portfolio")rPf()}
-function vaultsHtml(){var e=vtHtml(),s=solVaultsHtml();if(!hSol()&&!hEvm())return '<div class="dim" style="margin-top:12px">Conecta una wallet para ver tus depósitos.</div>';
+function vaultsHtml(){var e=pfOk("evm")?vtHtml():"",s=pfOk("sol")?solVaultsHtml():"";if(!hSol()&&!hEvm())return '<div class="dim" style="margin-top:12px">Conecta una wallet para ver tus depósitos.</div>';
  if(!s&&!e)return '<div class="dim" style="margin-top:12px">'+(VL.err?esc(VL.err):"No tienes depósitos en vaults. Puedes depositar desde la pestaña Vault.")+"</div>";return s+e}
 function solVaultsHtml(){if(!hSol())return "";
  if(!S.vlt){loadVaults();return '<div class="dim" style="margin-top:12px">Cargando tus depósitos de Solana…</div>'}
@@ -2365,7 +2397,7 @@ function solVaultsHtml(){if(!hSol())return "";
    '<div class="row" style="margin-top:8px"><span class="dim" style="font-size:13px">Depositado</span><span class="v"><b>'+f(amt,6)+" "+esc(a.symbol||"")+"</b></span></div>"+
    '<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">Valor</span><span class="v"><b>'+usd(u)+"</b></span></div>"+
    '<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">Rendimiento anual</span><span class="v"><b>'+f(ap,2)+"%</b></span></div>"+
-   (S.wch.a?"":'<div class="srow" style="gap:8px;margin-top:10px"><button class="btn" data-vdep="'+esc(t.address)+'">Depositar más</button><button class="btn" data-vwd="'+esc(t.address)+'">Retirar</button></div><div class="stat" id="vr_'+esc(t.address)+'"></div>')+"</div>"}).join("")}
+   (S.wch.s?"":'<div class="srow" style="gap:8px;margin-top:10px"><button class="btn" data-vdep="'+esc(t.address)+'">Depositar más</button><button class="btn" data-vwd="'+esc(t.address)+'">Retirar</button></div><div class="stat" id="vr_'+esc(t.address)+'"></div>')+"</div>"}).join("")}
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-act='jedep'],[data-act='jemax'],[data-act='jewd'],[data-vdep],[data-vwd]");if(!t)return;
  if(t.hasAttribute("data-vdep")){var id=t.getAttribute("data-vdep"),k=Object.keys(S.pools).filter(function(k){return S.pools[k].id===id&&S.pools[k].pr==="Jupiter"})[0];if(k){S.sel=k;rPs()}else toast("Cargando los vaults; prueba en unos segundos.");return}
  if(t.hasAttribute("data-vwd")){var id2=t.getAttribute("data-vwd"),x=(S.vlt||[]).filter(function(y){return y.token.address===id2})[0];if(x)jeWithdraw(x.token,$("vr_"+id2));return}
@@ -2554,7 +2586,7 @@ function vtHtml(){if(!hEvm())return "";if(!S.vte||VTP.key!==hEvm()){loadVtPos();
    '<div class="row" style="margin-top:8px"><span class="dim" style="font-size:13px">Depositado</span><span class="v"><b>'+f(x.amt,6)+" "+esc(sy(x.sym))+"</b></span></div>"+
    '<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">Valor</span><span class="v"><b>'+usd(x.usd)+"</b></span></div>"+
    (ap!=null?'<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">Rendimiento anual</span><span class="v"><b>'+f(ap,2)+"%</b></span></div>":"")+
-   (S.wch.a?"":'<div class="srow" style="gap:8px;margin-top:10px">'+(pl?'<button class="btn" data-vtdep="'+esc(k)+'">Depositar más</button>':"")+'<button class="btn" data-vtwd="'+i+'">Retirar</button></div><div class="stat" id="vtr_'+i+'"></div>')+"</div>"}).join("")}
+   (S.wch.e?"":'<div class="srow" style="gap:8px;margin-top:10px">'+(pl?'<button class="btn" data-vtdep="'+esc(k)+'">Depositar más</button>':"")+'<button class="btn" data-vtwd="'+i+'">Retirar</button></div><div class="stat" id="vtr_'+i+'"></div>')+"</div>"}).join("")}
 
 /* ---------- SDK de Orca (sdk/kz-sdk.js, compilado aparte) ---------- */
 /* Crear posición: si falta uno de los dos tokens y el autoswap está activado, primero hace el cambio
