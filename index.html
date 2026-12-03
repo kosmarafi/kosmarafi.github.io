@@ -1449,10 +1449,10 @@ function rSheet(){
  var v=S.wv||"main",h,X='<button class="x" data-act="close" aria-label="Cerrar">×</button>',B=function(t){return '<button class="wbk" data-wv="'+t+'" aria-label="Volver">‹</button>'};
  if(v==="main"){
   var ot=["tw","okx","cb","rb"].map(WID);
-  h='<div class="wvh"><b>Conectar wallet</b>'+X+'</div><p class="wsub">'+(!MOB&&(S.pk?1:0)+(S.eaddr?1:0)===1?"Puedes tener conectadas a la vez una wallet de Solana y otra de Ethereum. Conecta la que te falta.":"Kosmara nunca ve tus claves: cada operación la firmas tú.")+'</p>'+
+  h='<div class="wvh"><b>Conectar wallet</b>'+X+'</div>'+(!MOB&&(S.pk?1:0)+(S.eaddr?1:0)===1?'<p class="wsub">Puedes tener conectadas a la vez una wallet de Solana y otra de Ethereum. Conecta la que te falta.</p>':"")+
    '<div class="wgrid g3">'+wTile(WID("ph"),"Solana")+wTile(WID("mm"),"Ethereum y redes EVM")+
    '<button class="wt" data-wv="all" aria-label="Ver otras wallets"><span class="wt-i"><span class="wl wmini">'+ot.map(wIcon).join("")+"</span></span><span>Otras<small>Ledger y más</small></span></button></div>";
-  var tw=wTwin();if(tw)h+='<button class="wbtn" data-w="'+tw[0].id+'" data-net="'+tw[1]+'" style="margin-top:12px;justify-content:center;background:rgba(171,159,242,.2);color:#fff;border:1px solid rgba(171,159,242,.5);font-size:15px">Conectar también '+esc(tw[0].n)+(tw[1]==="evm"?" en Ethereum y Base":" en Solana")+"</button>";
+  var tw=MOB?null:wTwin();if(tw)h+='<button class="wbtn" data-w="'+tw[0].id+'" data-net="'+tw[1]+'" style="margin-top:12px;justify-content:center;background:rgba(171,159,242,.2);color:#fff;border:1px solid rgba(171,159,242,.5);font-size:15px">Conectar también '+esc(tw[0].n)+(tw[1]==="evm"?" en Ethereum y Base":" en Solana")+"</button>";
   if(S.pk||S.eaddr)h+='<div class="wcon">'+(S.pk?'<div class="row"><span><span class="dot" style="background:var(--up)"></span>'+esc(S.wname)+' <small class="dim">Solana</small></span><span class="v num">'+short(S.pk)+' <button class="wx" data-wout="s" aria-label="Desconectar Solana">×</button></span></div>':"")+
    (S.eaddr?'<div class="row"><span><span class="dot" style="background:var(--up)"></span>'+esc(S.ename)+' <small class="dim">EVM</small></span><span class="v num">'+short(S.eaddr)+' <button class="wx" data-wout="e" aria-label="Desconectar EVM">×</button></span></div>':"")+
    '<button class="wbtn cn" data-act="wout" style="margin-top:12px">'+(S.pk&&S.eaddr?"Desconectar las dos":"Desconectar")+'</button></div>';
