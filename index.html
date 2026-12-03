@@ -659,7 +659,7 @@ function f(n,d){return n.toLocaleString("es-ES",{maximumFractionDigits:d==null?2
 /* Cantidades de los swaps: 2 decimales (céntimos); por debajo de 1, 4 cifras significativas para no mostrar 0,00 en BTC o ETH */
 function fs(n){n=+n||0;var a=Math.abs(n);return a>=1||a===0?n.toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2}):n.toLocaleString("es-ES",{maximumSignificantDigits:4})}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
-function toast(t){var e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(function(){e.hidden=true},4200)}
+function toast(t){var e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(function(){e.hidden=true},Math.max(4200,String(t).length*65))}
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k)||"";localStorage.setItem(k,v)}catch(e){return ""}}
 function fp(n){return !isFinite(n)?"—":n>=1?f(n,n>=100?2:4):f(n,6)}
 function short(a){return a&&a.length>12?a.slice(0,5)+"…"+a.slice(-4):a||""}
@@ -1431,8 +1431,11 @@ function wIcon(w){
  return '<span class="wl wl-l" style="background:'+w.c+(w.fc?";color:"+w.fc:"")+'" aria-hidden="true">'+esc(w.n.charAt(0))+"</span>";
 }
 function wGet(w){return solGet(w)||evmGet(w)}
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-wna]");if(!t)return;e.preventDefault();var w=WID(t.getAttribute("data-wna")),ia=wInApp(),tw=wTwin();
+ toast("Estás dentro del navegador de "+(ia?ia.n:"una wallet")+" y aquí no se puede abrir "+(w?w.n:"otra app")+"."+(tw?" "+tw[0].n+" también tiene cuenta "+(tw[1]==="evm"?"de Ethereum":"de Solana")+": conéctala con el botón de arriba.":"")+" Para usar "+(w?w.n:"otra wallet")+", abre Kosmara en su navegador o en Chrome con la extensión.")});
 function wOn(w){return S.wid===w.id||S.eid===w.id}
-function wTile(w,sub){
+function wTile(w,sub){var ia=wInApp();
+ if(ia&&ia.id!==w.id&&!w.hw&&!wGet(w)&&!wOn(w))return '<button class="wt off" data-wna="'+esc(w.id)+'" aria-label="'+esc(w.n)+', no disponible aquí"><span class="wt-i">'+wIcon(w)+"</span><span>"+esc(w.sn||w.n)+(sub?"<small>"+sub+"</small>":"")+"</span></button>";
  if(w.hw)return '<button class="wt" data-wv="'+w.id+'"><span class="wt-i">'+wIcon(w)+"</span><span>"+w.n+"</span></button>";
  var p=wGet(w),on=wOn(w),inner='<span class="wt-i'+(on?" on":p?" det":"")+'">'+wIcon(w)+"</span><span>"+esc(w.sn||w.n)+(sub?"<small>"+sub+"</small>":"")+"</span>";
  if(p||on)return '<button class="wt" data-w="'+esc(w.id)+'" aria-label="'+esc(w.n)+(on?", conectada":p?", detectada":"")+'">'+inner+"</button>";
@@ -1449,6 +1452,7 @@ function rSheet(){
   h='<div class="wvh"><b>Conectar wallet</b>'+X+'</div><p class="wsub">'+((S.pk?1:0)+(S.eaddr?1:0)===1?"Puedes tener conectadas a la vez una wallet de Solana y otra de Ethereum. Conecta la que te falta.":"Kosmara nunca ve tus claves: cada operación la firmas tú.")+'</p>'+
    '<div class="wgrid g3">'+wTile(WID("ph"),"Solana")+wTile(WID("mm"),"Ethereum y redes EVM")+
    '<button class="wt" data-wv="all" aria-label="Ver otras wallets"><span class="wt-i"><span class="wl wmini">'+ot.map(wIcon).join("")+"</span></span><span>Otras<small>Ledger y más</small></span></button></div>";
+  var tw=wTwin();if(tw)h+='<button class="wbtn" data-w="'+tw[0].id+'" data-net="'+tw[1]+'" style="margin-top:12px;justify-content:center;background:rgba(171,159,242,.2);color:#fff;border:1px solid rgba(171,159,242,.5);font-size:15px">Conectar también '+esc(tw[0].n)+(tw[1]==="evm"?" en Ethereum y Base":" en Solana")+"</button>";
   if(S.pk||S.eaddr)h+='<div class="wcon">'+(S.pk?'<div class="row"><span><span class="dot" style="background:var(--up)"></span>'+esc(S.wname)+' <small class="dim">Solana</small></span><span class="v num">'+short(S.pk)+' <button class="wx" data-wout="s" aria-label="Desconectar Solana">×</button></span></div>':"")+
    (S.eaddr?'<div class="row"><span><span class="dot" style="background:var(--up)"></span>'+esc(S.ename)+' <small class="dim">EVM</small></span><span class="v num">'+short(S.eaddr)+' <button class="wx" data-wout="e" aria-label="Desconectar EVM">×</button></span></div>':"")+
    '<button class="wbtn cn" data-act="wout" style="margin-top:12px">'+(S.pk&&S.eaddr?"Desconectar las dos":"Desconectar")+'</button></div>';
@@ -1484,8 +1488,12 @@ function solWrap(p){return{p:p,
   if(p.signAndSendTransaction){var r=await p.signAndSendTransaction(t);return{signature:typeof r==="string"?r:r&&r.signature}}
   var sg=await p.signTransaction(t);return{signature:await rc("sendTransaction",[u8b(sg.serialize()),{encoding:"base64",maxRetries:3}])}}}}
 function solOn(w,pk){RC_PEND=false;LS("kz_pk",pk);S.sw=solWrap(solGet(w));S.pk=pk;S.wid=w.id;S.wname=w.n;LS("kz_w",w.id);$("addr").value=S.pk;rConn();loadBal().then(function(){rSwap();sumPsSafe();rWallet();rPf();loadPos()})}
-async function wallet(id){
- try{var w=WID(id);if(!w)throw new Error("Wallet no disponible.");var sp=solGet(w),p=sp||evmGet(w);
+/* Dentro del navegador de una app de wallet en el móvil solo esa wallet existe: los enlaces a otras apps se quedan en blanco. */
+function wInApp(){if(!MOB)return null;for(var i=0;i<WL.length;i++){var w=WL[i];if(solGet(w)||evmGet(w))return w}return null}
+/* La misma wallet puede firmar en la otra red: Phantom tiene cuenta EVM; Trust y OKX, cuenta de Solana. */
+function wTwin(){var a=S.pk&&!S.eaddr&&WID(S.wid),b=S.eaddr&&!S.pk&&WID(S.eid);if(a&&evmGet(a))return[a,"evm"];if(b&&solGet(b))return[b,"sol"];return null}
+async function wallet(id,net){
+ try{var w=WID(id);if(!w)throw new Error("Wallet no disponible.");var sp=net==="evm"?null:solGet(w),p=net==="sol"?sp:(sp||evmGet(w));
   if(!p)throw new Error(w.n+" no está en este navegador."+(MOB?" Ábrela desde «Abrir en la app».":""));
   if(sp)solOn(w,await solConnect(sp,false));
   else{var a=(await p.request({method:"eth_requestAccounts"}))[0];if(!a)throw new Error("La wallet no devolvió ninguna dirección.");
@@ -1628,7 +1636,7 @@ document.addEventListener("click",function(e){
  var q=function(s){return e.target.closest(s)},a=q("[data-act]"),w=q("[data-w]"),pl=q("[data-pool]"),fl=q("[data-flt]"),pr=q("[data-pr]"),rt=q("[data-rt]"),pc=q("[data-pct]");
  if(e.target===$("sheet"))$("sheet").hidden=true;
  if(e.target===$("ps")){S.sel="";rPs()}
- if(w)return wallet(w.getAttribute("data-w"));
+ if(w)return wallet(w.getAttribute("data-w"),w.getAttribute("data-net")||"");
  if(pl){S.sel=pl.getAttribute("data-pool");var p=S.pools[S.sel];ST.r=5;ST.cmin="";ST.cmax="";RV.zoom=1;ST.pay=p&&p.B.s&&/USD/.test(p.B.s)?"B":"B";ST.amt="";rPs();if(S.pk)loadBal().then(sumPsSafe);return}
  if(fl){S.flt=fl.getAttribute("data-flt");S.focusQ=false;return rPools()}
  if(pr){var v=pr.getAttribute("data-pr");ST.r=v==="c"?"c":+v;return rPs()}
