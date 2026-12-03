@@ -1681,6 +1681,8 @@ window.kzP=335;
 S.positions=[];S.pfTab="tok";S.lotN="1000";S.lotP="6";S.vf="all";S.vs="tvl";S.vlim=6;S.view="home";
 window.kzP=336;
 window.kzAfter=function(v){S.view=v;if(v==="home"){rHome();if(window.kzDoor)window.kzDoor()}else if(v==="portfolio")rPf();else if(v==="wallet")rWallet();else if(v==="lottery")rLot()};
+/* Al abrir directamente #portfolio, #vault… la vista ya está puesta antes de que exista kzAfter: sincroniza S.view con la vista visible. */
+(function(){var o=document.querySelector(".view.on");if(o)S.view=o.getAttribute("data-view")||S.view})();
 
 /* ---------- inicio ---------- */
 /* APR: el de la fuente; si no lo da, estimado con volumen 24 h × comisión / TVL × 365 */
