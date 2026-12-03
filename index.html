@@ -518,7 +518,7 @@ Se detecta de dos formas: la marca kzdl=ph del enlace, o que la página ocupe ca
 <div class="view on" data-view="home">
 <header class="all hz">
 <canvas id="door" role="img" aria-label="Orca, Raydium, Jupiter, Kamino, Uniswap, Curve y PancakeSwap entran en el portal de Kosmara, y desde su fondo salen las 14 redes: Solana, Ethereum, BNB Chain, Base, Arbitrum, Avalanche, HyperEVM, Robinhood Chain, Polygon, Optimism, Unichain, Monad, Sonic y Linea, además de Bitcoin vía THORChain"></canvas>
-<div><h1><span><i>Todo DeFi</i></span><span><i>en un único</i></span><span><i>universo</i></span></h1>
+<div><h1><span><i>Lo sencillo</i></span><span><i>de un único</i></span><span><i>universo</i></span></h1>
 <p class="lead">Pools de liquidez, swaps en 14 redes y todo tu portafolio en un solo sitio. Tus fondos no salen de tu wallet: cada operación la firmas tú.</p>
 <div class="hz-cta"><button class="btn hz-go" data-v="pools">Explorar pools</button><button class="btn hz-alt" data-v="swap">Cambiar tokens</button></div>
 <p class="hz-live num" id="hLive"><span class="dot"></span>Conectando con los protocolos…</p></div>
@@ -2881,7 +2881,7 @@ var SOCI={x:'<path fill="currentColor" stroke="none" d="M17.8 3h3.1l-6.8 7.8L22 
 var SOCN={x:"X",telegram:"Telegram",discord:"Discord",github:"GitHub"};
 function rFoot(){var el=document.getElementById("kfoot");if(!el)return;var lg=document.querySelector(".logo img"),L=typeof curLang==="function"?curLang():["es","Español","🇪🇸"];
  var soc=Object.keys(SOCIAL).filter(function(k){return SOCIAL[k]}).map(function(k){return '<a href="'+esc(SOCIAL[k])+'" target="_blank" rel="noopener" aria-label="'+SOCN[k]+'" title="'+SOCN[k]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+SOCI[k]+"</svg></a>"}).join("");
- el.innerHTML='<div><div class="kf-top">'+(lg?'<img alt="" src="'+lg.src+'">':"")+'<div><b>KOSMARA</b><small>Todo DeFi en un único universo</small></div></div>'+(soc?'<div class="kf-soc" style="margin-top:14px">'+soc+"</div>":"")+"</div>"+
+ el.innerHTML='<div><div class="kf-top">'+(lg?'<img alt="" src="'+lg.src+'">':"")+'<div><b>KOSMARA</b><small>Lo sencillo de un único universo</small></div></div>'+(soc?'<div class="kf-soc" style="margin-top:14px">'+soc+"</div>":"")+"</div>"+
   '<div class="kf-cols"><div><h4>Producto</h4><button data-fgo="pools">Pools</button><button data-fgo="swap">Swap</button><button data-fgo="portfolio">Portafolio</button>'+(window.kzCanInstall&&kzCanInstall()?'<button data-pwa>Instalar app</button>':"")+'</div>'+
   '<div><h4>Kosmara</h4><button data-fgo="wp">White paper</button><button data-fgo="road">Hoja de ruta</button><button data-fgo="m:lang">'+L[2]+" "+esc(L[1])+'</button><button data-fgo="m:cur">'+(KZC.c==="eur"?"€ Euro":"$ Dólar")+'</button></div>'+
   '<div><h4>Ayuda</h4><button data-fgo="m:help">Soporte</button>'+(typeof SUPPORT_EMAIL!=="undefined"&&SUPPORT_EMAIL?'<a href="mailto:'+esc(SUPPORT_EMAIL)+'">'+esc(SUPPORT_EMAIL)+"</a>":"")+'<button data-fgo="m:risk">Riesgos y condiciones</button><button data-fgo="m:priv">Privacidad</button></div></div>'+
