@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kosmara</title>
 <meta name="theme-color" content="#0f2b2f">
-<meta name="description" content="Pools de liquidez, swaps en 14 redes y todo tu portafolio en un solo sitio. Sin custodia: cada operación la firmas tú.">
+<meta name="description" content="Pools de liquidez, swaps en 14 redes más THORChain y todo tu portafolio en un solo lugar. Sin custodia y sin KYC: tus fondos se quedan siempre en tu wallet y cada operación la firmas tú.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -433,6 +433,7 @@ button.logo:focus-visible{outline:2px solid #7c5cff;outline-offset:4px}
 .wbar{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:14px;border:1px solid rgba(124,92,255,.45);background:rgba(124,92,255,.12)}
 .wbar>div{flex:1;min-width:0}.wbar b{display:block;font-size:14px}.wbar small{display:block;color:#c9cadb;font-size:12.5px}
 .wbar-e{font-size:18px}
+.hz-live .nw{white-space:nowrap}
 .wpan{margin:0 0 12px;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.16)}
 .wprow{display:flex;align-items:center;gap:8px;margin:0 0 8px}.wprow .wpn{width:62px;flex:none;font-size:13px;font-weight:600}.wprow .wpn small{display:block;font-weight:400;font-size:11px;color:#c9cadb}.wprow .wpn small.up{color:var(--up)}
 .wprow select{flex:1;min-width:0;font-size:13px;padding:8px;border-radius:10px}.wprow .wpe{flex:1}.wprow .btn{flex:none;margin:0;padding:8px 10px;font-size:12.5px;width:auto}
@@ -519,7 +520,7 @@ Se detecta de dos formas: la marca kzdl=ph del enlace, o que la página ocupe ca
 <header class="all hz">
 <canvas id="door" role="img" aria-label="Orca, Raydium, Jupiter, Kamino, Uniswap, Curve y PancakeSwap entran en el portal de Kosmara, y desde su fondo salen las 14 redes: Solana, Ethereum, BNB Chain, Base, Arbitrum, Avalanche, HyperEVM, Robinhood Chain, Polygon, Optimism, Unichain, Monad, Sonic y Linea, además de Bitcoin vía THORChain"></canvas>
 <div><h1><span><i>Lo sencillo</i></span><span><i>de un único</i></span><span><i>universo</i></span></h1>
-<p class="lead">Pools de liquidez, swaps en 14 redes y todo tu portafolio en un solo sitio. Tus fondos no salen de tu wallet: cada operación la firmas tú.</p>
+<p class="lead">Pools de liquidez, swaps en 14 redes más THORChain y todo tu portafolio en un solo lugar. Sin custodia y sin KYC: tus fondos se quedan siempre en tu wallet y cada operación la firmas tú.</p>
 <div class="hz-cta"><button class="btn hz-go" data-v="pools">Explorar pools</button><button class="btn hz-alt" data-v="swap">Cambiar tokens</button></div>
 <p class="hz-live num" id="hLive"><span class="dot"></span>Conectando con los protocolos…</p></div>
 </header>
@@ -527,9 +528,9 @@ Se detecta de dos formas: la marca kzdl=ph del enlace, o que la página ocupe ca
 
 <h2 class="all hd">Abre una posición en tres pasos</h2>
 <div class="all steps"><i class="st-line" aria-hidden="true"><i></i></i>
-<div class="step"><b>Conecta tu wallet</b><span>Phantom, MetaMask, Trust Wallet, OKX, Coinbase o Rabby, y tu Ledger o Trezor a través de ellas. Sin registro ni cuenta.</span></div>
-<div class="step"><b>Elige pool y rango</b><span>Kosmara calcula cuánto necesitas de cada token y lo reparte por ti con un autoswap.</span></div>
-<div class="step"><b>Firma en tu wallet</b><span>Orca crea el NFT de tu posición y te lo envía directamente. Nunca pasa por Kosmara.</span></div>
+<div class="step"><b>Conecta tu wallet</b><span>Phantom, MetaMask y muchas otras wallets, y también tu cold wallet (Ledger o Trezor) a través de ellas. Sin KYC.</span></div>
+<div class="step"><b>Elige pool y rango</b><span>Kosmara calcula cuánto necesitas de cada token y lo reparte por ti con un autoswap automatizado.</span></div>
+<div class="step"><b>Firma en tu wallet</b><span>Se genera el NFT de tu posición y se envía directamente a tu wallet. Kosmara nunca custodia ni tiene acceso a tus activos.</span></div>
 </div>
 
 <section class="b all" id="hTop" style="--tc:45,212,191"></section>
@@ -1753,7 +1754,7 @@ function rHome(){
  if(!A.length)return;
  var tvl=0,pr={},nets={sol:1};A.forEach(function(p){if(!p.kind)tvl+=p.tvl||0;pr[p.pr]=1;if(p.net)nets[p.net]=1});
  var nN=Math.max(Object.keys(nets).length,typeof NETL!=="undefined"?NETL.length:0),nP=Object.keys(pr).length;
- $("hLive").innerHTML='<span class="dot"></span><span class="lv">En vivo</span> <b data-cu="pools" data-v="'+A.length+'">'+cuFmt("pools",A.length)+'</b> pools, <b data-cu="tvl" data-v="'+tvl+'">'+cuFmt("tvl",tvl)+'</b> de liquidez, <b data-cu="pr" data-v="'+nP+'">'+nP+'</b> protocolos, <b data-cu="nets" data-v="'+nN+'">'+nN+"</b> redes";cuRun($("hLive"));
+ $("hLive").innerHTML='<span class="dot"></span><span class="lv">En vivo</span> <span class="nw"><b data-cu="pools" data-v="'+A.length+'">'+cuFmt("pools",A.length)+'</b> pools,</span> <span class="nw"><b data-cu="tvl" data-v="'+tvl+'">'+cuFmt("tvl",tvl)+'</b> de liquidez,</span> <span class="nw"><b data-cu="pr" data-v="'+nP+'">'+nP+'</b> protocolos,</span> <span class="nw"><b data-cu="nets" data-v="'+nN+'">'+nN+"</b> redes</span>";cuRun($("hLive"));
  var T=A.filter(function(p){return p.apr>0&&p.apr<400&&p.tvl>=1e6}).sort(function(a,b){return b.apr-a.apr}).slice(0,5),sig=T.map(function(p){return p.k}).join();
  if(T.length>=3&&sig!==tickSig){tickSig=sig;var h=T.map(function(p){return '<button data-pool="'+esc(p.k)+'"><b>'+esc(p.A.s)+(p.B.s?"/"+esc(p.B.s):"")+"</b><small>"+p.pr+'</small><span class="num">'+f(p.apr,1)+"%</span><small>APR</small></button>"}).join('<i class="tsep" aria-hidden="true">◆</i>')+'<i class="tsep" aria-hidden="true">◆</i>';
   $("hTick").innerHTML='<div class="tick-in">'+h+h+h+h+"</div>";tickRun();$("hTick").hidden=false}
@@ -1769,7 +1770,7 @@ function tickRun(){if(tkOn||!window.requestAnimationFrame)return;tkOn=true;var b
    De vez en cuando sale Bitcoin, que llega por THORChain. */
 (function(){
  var cv=$("door");if(!cv||!cv.getContext)return;var x=cv.getContext("2d"),W=0,H=0,D=1,raf=0,t0=0,still=false,G=0,F=[];
- var SR=[["Orca","34,255,170"],["Raydium","34,255,170"],["Jupiter","34,255,170"],["Kamino","34,255,170"],["Uniswap","150,165,255"],["Curve","150,165,255"],["PancakeSwap","255,196,46"]],P=[];
+ var SR=[["Orca","176,112,255"],["Raydium","176,112,255"],["Jupiter","176,112,255"],["Kamino","176,112,255"],["Uniswap","70,150,255"],["Curve","70,150,255"],["PancakeSwap","255,196,46"]],P=[];
  var NW=[["solana","Solana"],["ethereum","Ethereum"],["bsc","BNB Chain"],["base","Base"],["arbitrum","Arbitrum"],["avalanche","Avalanche"],["hyperevm","HyperEVM"],["robinhood","Robinhood Chain"],["polygon","Polygon"],["optimism","Optimism"],["unichain","Unichain"],["monad","Monad"],["sonic","Sonic"],["linea","Linea"]].map(function(n){var im=new Image();im.src="./chains/"+n[0]+".svg";return{im:im,n:n[1]}});
  var BTC=new Image();BTC.src="./chains/bitcoin.svg";
  var R=[],L=[],nk=0,bt=4;for(var r=0;r<7;r++)R.push(r/7);
