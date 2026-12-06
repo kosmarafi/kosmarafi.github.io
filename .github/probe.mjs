@@ -10,3 +10,4 @@ async function run(file,view){const ctx=await b.newContext({viewport:{width:390,
 for(const f of ["index.html","v_nocos.html"])await run(f,"#home")
 await b.close();
 // r
+// r
