@@ -186,6 +186,9 @@ button:active,button:focus{outline:0;box-shadow:none}
  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
  animation:korb 10s linear infinite;animation-delay:var(--kd,0s);filter:drop-shadow(0 0 4px rgba(var(--tc),.8))}
 @keyframes korb{to{--kang:360deg}}
+html.kzs .b::before,html.kzs .kb::after{animation-play-state:paused}
+
+@media (pointer:coarse){.b::before,.kb::after{filter:none}.bar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(12,12,17,.97)}}
 .b::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:0;transition:opacity .45s;
  background:radial-gradient(240px circle at var(--mx,50%) var(--my,0%),rgba(var(--tc),.2),transparent 65%)}
 .b.lit::after{opacity:1}
@@ -1976,9 +1979,9 @@ if(window.MutationObserver&&document.body&&document.createTreeWalker)new Mutatio
    var s0=b._s==null?(k>=1?1:0):b._s,sv=s0+(k-s0)*.11;if(Math.abs(k-sv)<.003)sv=k;else mov=true;b._s=sv;
    if(sv>=1){if(b._k!==1){b.style.opacity="";b.style.transform="";b.style.filter="";b._k=1}continue}
    var e=sv*sv*(3-2*sv),up=ex<en,dy=up?-(1-e)*34:(1-e)*44,sc=up?1-(1-e)*.07:.93+.07*e;
-   b.style.opacity=(.08+.92*e).toFixed(3);b.style.transform="translateY("+dy.toFixed(1)+"px) scale("+sc.toFixed(3)+")";b.style.filter="blur("+((1-e)*(up?7:6)).toFixed(1)+"px)"+(up?" saturate("+(.6+.4*e).toFixed(2)+")":"");b._k=sv}
+   b.style.opacity=(.08+.92*e).toFixed(3);b.style.transform="translateY("+dy.toFixed(1)+"px) scale("+sc.toFixed(3)+")";b._k=sv}
   if(mov)req()}
- window.kzBlocks=fx;var pend=0;function req(){if(!pend){pend=1;requestAnimationFrame(function(){pend=0;fx()})}}
+ window.kzBlocks=fx;var pend=0,kzsT=0;window.addEventListener("scroll",function(){var h=document.documentElement;if(!h.classList.contains("kzs"))h.classList.add("kzs");clearTimeout(kzsT);kzsT=setTimeout(function(){h.classList.remove("kzs")},160)},{passive:true});function req(){if(!pend){pend=1;requestAnimationFrame(function(){pend=0;fx()})}}
  window.addEventListener("scroll",req,{passive:true});window.addEventListener("resize",req);document.addEventListener("click",function(){setTimeout(req,30);setTimeout(req,400)});req();
  if("IntersectionObserver" in window){
   var io=new IntersectionObserver(function(E){E.forEach(function(e){var b=e.target;if(e.isIntersecting&&!b._seen){b._seen=1;b.classList.add("kz-fresh");setTimeout(function(){b.classList.remove("kz-fresh")},1500)}})},{threshold:.08,rootMargin:"0px 0px -6% 0px"});
@@ -1992,8 +1995,8 @@ if(window.MutationObserver&&document.body&&document.createTreeWalker)new Mutatio
 (function(){
  var cv=$("cosmos");if(!cv||!cv.getContext||!window.requestAnimationFrame)return;var x=cv.getContext("2d"),W=0,H=0,D=1,st=[],sy=window.scrollY||0,vel=0,last=0,shoot=null,nextShoot=4,tt=0;
  var NEB=[[124,92,255],[45,212,191],[20,241,149],[243,186,47]];
- function size(){var nw=innerWidth,nh=Math.max(innerHeight,cv.clientHeight||0);if(W&&nw===W&&nh<=H)return;D=Math.min(1.5,window.devicePixelRatio||1);W=nw;H=nh;cv.width=W*D;cv.height=H*D;x.setTransform(D,0,0,D,0,0);
-  var n=Math.round(Math.min(230,W*H/4200));st=[];for(var i=0;i<n;i++){var z=Math.random();st.push({x:Math.random(),y:Math.random(),z:.15+z*z*.85,r:.35+Math.random()*.85,ph:Math.random()*6.3,c:Math.random()<.18?NEB[(Math.random()*4)|0]:null})}}
+ function size(){var nw=innerWidth,nh=Math.max(innerHeight,cv.clientHeight||0);if(W&&nw===W&&nh<=H)return;D=Math.min(matchMedia("(pointer:coarse)").matches?1:1.5,window.devicePixelRatio||1);W=nw;H=nh;cv.width=W*D;cv.height=H*D;x.setTransform(D,0,0,D,0,0);
+  var n=Math.round(Math.min(230,W*H/(matchMedia("(pointer:coarse)").matches?6000:4200)));st=[];for(var i=0;i<n;i++){var z=Math.random();st.push({x:Math.random(),y:Math.random(),z:.15+z*z*.85,r:.35+Math.random()*.85,ph:Math.random()*6.3,c:Math.random()<.18?NEB[(Math.random()*4)|0]:null})}}
  function mix(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t].map(Math.round)}
  function neb(p){var k=p*(NEB.length-1),i=Math.min(NEB.length-2,Math.floor(k));return mix(NEB[i],NEB[i+1],k-i)}
  function draw(ts){
