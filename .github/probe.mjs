@@ -7,6 +7,6 @@ async function run(file,view){const ctx=await b.newContext({viewport:{width:390,
   const H=document.documentElement.scrollHeight-innerHeight;for(let k=0;k<2;k++){for(let i=0;i<=60;i++){scrollTo(0,H*i/60);await new Promise(r=>setTimeout(r,16))}for(let i=60;i>=0;i--){scrollTo(0,H*i/60);await new Promise(r=>setTimeout(r,16))}}
   run=false;T.shift();T.sort((a,b)=>a-b);const n=T.length,avg=T.reduce((a,b)=>a+b,0)/n;return{n,avg:avg.toFixed(1),p50:T[n>>1].toFixed(1),p95:T[Math.floor(n*.95)].toFixed(1),long:T.filter(x=>x>50).length}});
  console.log("RES",file,view,JSON.stringify(r));await ctx.close()}
-for(const v of ["#home","#portfolio"]){await run("index_old.html",v);await run("index.html",v)}
+for(const f of ["index.html","v_nocos.html","v_nofx.html","v_nodoor.html","v_noorb.html"])await run(f,"#home")
 await b.close();
 // r
