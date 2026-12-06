@@ -1830,12 +1830,12 @@ function tickRun(){if(tkOn||!window.requestAnimationFrame)return;tkOn=true;var b
   }catch(err){}
   if(!still&&run())raf=requestAnimationFrame(draw);else raf=0;
  }
- function run(){return !document.hidden&&S.view==="home"}
+ function run(){if(document.hidden||S.view!=="home")return false;var r=cv.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight}
  function kick(){if(!raf&&(run()||still)){t0=0;raf=requestAnimationFrame(draw)}}
  size();kick();
  window.addEventListener("resize",function(){LW=0;size();if(still||!raf){raf=0;t0=0;requestAnimationFrame(draw)}});
  document.addEventListener("visibilitychange",kick);
- window.kzDoor=kick;
+ window.kzDoor=kick;window.addEventListener("scroll",function(){if(!raf&&S.view==="home")kick()},{passive:true});
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){LW=0});
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(still){raf=0;requestAnimationFrame(draw)}});
 })();
@@ -1993,7 +1993,7 @@ if(window.MutationObserver&&document.body&&document.createTreeWalker)new Mutatio
 /* Universo de fondo: estrellas en tres profundidades que se desplazan al bajar (paralaje),
    se estiran en rayos de luz al hacer scroll rápido y una nebulosa que cambia de color con el recorrido. */
 (function(){
- var cv=$("cosmos");if(!cv||!cv.getContext||!window.requestAnimationFrame)return;var x=cv.getContext("2d"),W=0,H=0,D=1,st=[],sy=window.scrollY||0,vel=0,last=0,shoot=null,nextShoot=4,tt=0;
+ var cv=$("cosmos");if(!cv||!cv.getContext||!window.requestAnimationFrame)return;var x=cv.getContext("2d"),NB=null,NBX=null,NBp=-1,W=0,H=0,D=1,st=[],sy=window.scrollY||0,vel=0,last=0,shoot=null,nextShoot=4,tt=0;
  var NEB=[[124,92,255],[45,212,191],[20,241,149],[243,186,47]];
  function size(){var nw=innerWidth,nh=Math.max(innerHeight,cv.clientHeight||0);if(W&&nw===W&&nh<=H)return;D=Math.min(matchMedia("(pointer:coarse)").matches?1:1.5,window.devicePixelRatio||1);W=nw;H=nh;cv.width=W*D;cv.height=H*D;x.setTransform(D,0,0,D,0,0);
   var n=Math.round(Math.min(230,W*H/(matchMedia("(pointer:coarse)").matches?6000:4200)));st=[];for(var i=0;i<n;i++){var z=Math.random();st.push({x:Math.random(),y:Math.random(),z:.15+z*z*.85,r:.35+Math.random()*.85,ph:Math.random()*6.3,c:Math.random()<.18?NEB[(Math.random()*4)|0]:null})}}
@@ -2004,9 +2004,12 @@ if(window.MutationObserver&&document.body&&document.createTreeWalker)new Mutatio
   var y=window.scrollY||0,dy=y-sy;sy=y;vel+=((dt?dy/dt:0)-vel)*.18;var sp=Math.min(1,Math.abs(vel)/2600);
   var doc=Math.max(1,document.documentElement.scrollHeight-H),p=Math.max(0,Math.min(1,y/doc)),c=neb(p),c2=neb(Math.min(1,p+.3));
   x.clearRect(0,0,W,H);
-  // nebulosas que se desplazan y cambian de color al bajar
-  var g=x.createRadialGradient(W*(.15+.5*p),H*(.3-.2*p),0,W*(.15+.5*p),H*(.3-.2*p),Math.max(W,H)*.75);g.addColorStop(0,"rgba("+c+",.16)");g.addColorStop(1,"rgba("+c+",0)");x.fillStyle=g;x.fillRect(0,0,W,H);
-  var g2=x.createRadialGradient(W*(.9-.4*p),H*(.85-.3*p),0,W*(.9-.4*p),H*(.85-.3*p),Math.max(W,H)*.6);g2.addColorStop(0,"rgba("+c2+",.11)");g2.addColorStop(1,"rgba("+c2+",0)");x.fillStyle=g2;x.fillRect(0,0,W,H);
+  // nebulosas que se desplazan y cambian de color al bajar: se pintan en un lienzo pequeño (son difusas) y solo cuando cambia el progreso
+  var nw=Math.max(16,Math.round(W/8)),nh=Math.max(16,Math.round(H/8));if(!NB){NB=document.createElement("canvas");NBX=NB.getContext("2d")}
+  if(NB.width!==nw||NB.height!==nh||Math.abs(p-NBp)>.003){NB.width=nw;NB.height=nh;NBp=p;var X=NBX;X.clearRect(0,0,nw,nh);
+   var g=X.createRadialGradient(nw*(.15+.5*p),nh*(.3-.2*p),0,nw*(.15+.5*p),nh*(.3-.2*p),Math.max(nw,nh)*.75);g.addColorStop(0,"rgba("+c+",.16)");g.addColorStop(1,"rgba("+c+",0)");X.fillStyle=g;X.fillRect(0,0,nw,nh);
+   var g2=X.createRadialGradient(nw*(.9-.4*p),nh*(.85-.3*p),0,nw*(.9-.4*p),nh*(.85-.3*p),Math.max(nw,nh)*.6);g2.addColorStop(0,"rgba("+c2+",.11)");g2.addColorStop(1,"rgba("+c2+",0)");X.fillStyle=g2;X.fillRect(0,0,nw,nh)}
+  x.imageSmoothingEnabled=true;x.drawImage(NB,0,0,W,H);
   // estrellas con paralaje y estela según la velocidad
   x.lineCap="round";
   for(var i=0;i<st.length;i++){var s=st[i],py=((s.y*H-y*s.z*.45)%H+H)%H,px=s.x*W,a=Math.min(.75,(.28+.42*s.z)*(.78+.22*Math.sin(tt*1.6+s.ph))),col=s.c?s.c.join(","):"255,255,255";

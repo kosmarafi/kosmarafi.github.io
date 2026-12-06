@@ -9,3 +9,4 @@ async function run(file,view){const ctx=await b.newContext({viewport:{width:390,
  console.log("RES",file,view,JSON.stringify(r));await ctx.close()}
 for(const v of ["#home","#portfolio"]){await run("index_old.html",v);await run("index.html",v)}
 await b.close();
+// r
