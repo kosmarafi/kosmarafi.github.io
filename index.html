@@ -186,6 +186,9 @@ button:active,button:focus{outline:0;box-shadow:none}
  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
  animation:korb 10s linear infinite;animation-delay:var(--kd,0s);filter:drop-shadow(0 0 4px rgba(var(--tc),.8))}
 @keyframes korb{to{--kang:360deg}}
+html.kzs .b::before,html.kzs .kb::after{animation-play-state:paused}
+
+@media (pointer:coarse){.b::before,.kb::after{filter:none}.bar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(12,12,17,.97)}}
 .b::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:0;transition:opacity .45s;
  background:radial-gradient(240px circle at var(--mx,50%) var(--my,0%),rgba(var(--tc),.2),transparent 65%)}
 .b.lit::after{opacity:1}
@@ -213,6 +216,7 @@ button:active,button:focus{outline:0;box-shadow:none}
 .mout{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:18px;padding:14px;border-radius:12px;border:1px solid rgba(255,90,110,.45);background:rgba(255,90,110,.08);color:#ff7a8a;font:inherit;font-weight:600;font-size:15px;cursor:pointer}
 .mout svg{color:#ff7a8a}.mver{text-align:center;color:#55566a;font-size:12px;margin-top:14px}
 @media (prefers-reduced-motion:reduce){#kmenu,#kmenu .mpan{transition:none}}
+#neb{position:fixed;inset:0;z-index:-2;pointer-events:none}
 #cosmos{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100lvh;z-index:-1;pointer-events:none;transform:translateZ(0)}
 .hz h1{font-family:"Unbounded","Space Grotesk",sans-serif;font-weight:700;font-size:clamp(31px,9.6vw,68px);line-height:1.02;letter-spacing:-.03em;margin:0 0 14px}
 .hz h1 span{display:block;overflow:hidden}
@@ -1781,14 +1785,14 @@ function tickRun(){if(tkOn||!window.requestAnimationFrame)return;tkOn=true;var b
    avanzan hacia ti en bucle y desde el fondo salen las 14 redes, que crecen al acercarse y muestran su nombre.
    De vez en cuando sale Bitcoin, que llega por THORChain. */
 (function(){
- var cv=$("door");if(!cv||!cv.getContext)return;var x=cv.getContext("2d"),W=0,H=0,D=1,raf=0,t0=0,still=false,G=0,F=[];
+ var cv=$("door");if(!cv||!cv.getContext)return;var LOW=matchMedia("(pointer:coarse)").matches,x=cv.getContext("2d"),W=0,H=0,D=1,raf=0,t0=0,still=false,G=0,F=[];
  var SR=[["Orca","176,112,255"],["Raydium","176,112,255"],["Jupiter","176,112,255"],["Kamino","176,112,255"],["Uniswap","70,150,255"],["Curve","70,150,255"],["PancakeSwap","255,196,46"]],P=[];
  var NW=[["solana","Solana"],["ethereum","Ethereum"],["bsc","BNB Chain"],["base","Base"],["arbitrum","Arbitrum"],["avalanche","Avalanche"],["hyperevm","HyperEVM"],["robinhood","Robinhood Chain"],["polygon","Polygon"],["optimism","Optimism"],["unichain","Unichain"],["monad","Monad"],["sonic","Sonic"],["linea","Linea"]].map(function(n){var im=new Image();im.src="./chains/"+n[0]+".svg";return{im:im,n:n[1]}});
  var BTC=new Image();BTC.src="./chains/bitcoin.svg";
  var R=[],L=[],nk=0,bt=4;for(var r=0;r<7;r++)R.push(r/7);
  SR.forEach(function(s,i){for(var k=0;k<3;k++)P.push({s:i,t:(k/3+i*.137)%1,v:.08+((i*7+k*3)%5)*.012})});
  var FN='"Space Grotesk",system-ui,sans-serif';
- function size(){D=Math.min(2,window.devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*D;cv.height=H*D;x.setTransform(D,0,0,D,0,0)}
+ function size(){D=Math.min(LOW?1.5:2,window.devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*D;cv.height=H*D;x.setTransform(D,0,0,D,0,0)}
  function geo(){var S=Math.min(W*.34,H*.48);return{cx:Math.min(W*.66,W-S*.75),cy:H*.5,S:S}}
  /* inicio de las corrientes: deja sitio al nombre más largo (PancakeSwap) para que nunca se corte por la izquierda */
  var LW=0;function lw(){if(LW)return LW;x.save();x.font='600 11.5px "Space Grotesk",system-ui,sans-serif';SR.forEach(function(s){LW=Math.max(LW,x.measureText(s[0]).width)});x.restore();return LW}
@@ -1813,7 +1817,7 @@ function tickRun(){if(tkOn||!window.requestAnimationFrame)return;tkOn=true;var b
    x.beginPath();x.moveTo(a[0],a[1]);for(var q=1;q<=28;q++){var pp=pt(g,k,q/28);x.lineTo(pp[0],pp[1])}x.strokeStyle=sg;x.lineWidth=2;x.lineCap="round";x.stroke();
    x.fillStyle="rgb("+c+")";x.beginPath();x.arc(a[0]-7,a[1],2.6,0,6.3);x.fill();x.fillStyle="#c9cadb";x.textAlign="right";x.fillText(SR[k][0],a[0]-15,a[1])}
   P.forEach(function(p){p.t+=p.v*dt*(.6+1.6*p.t);if(p.t>1){p.t-=1;G+=.18}var h=pt(g,p.s,p.t),c2=SR[p.s][1],f=p.t>.9?(1-p.t)/.1:Math.min(1,p.t/.06);
-   x.fillStyle="rgba(255,255,255,"+f.toFixed(2)+")";x.shadowColor="rgba("+c2+",1)";x.shadowBlur=6;x.beginPath();x.arc(h[0],h[1],1.6+1.3*p.t,0,6.3);x.fill();x.shadowBlur=0});
+   x.fillStyle="rgba(255,255,255,"+f.toFixed(2)+")";x.shadowColor="rgba("+c2+",1)";x.shadowBlur=LOW?0:6;x.beginPath();x.arc(h[0],h[1],1.6+1.3*p.t,0,6.3);x.fill();x.shadowBlur=0});
   /* redes saliendo del fondo hacia ti */
   if(L.length<6&&Math.random()<dt*2.2){L.push({k:nk%NW.length,a:-1.75+((nk++*.618034)%1)*3.5/* repartidas por ángulo áureo para que no se pisen; hacia arriba, abajo y la derecha: no pasan por encima de los protocolos */,z:0})}
   bt-=dt;if(bt<=0){L.push({btc:1,a:-.75,z:0});bt=7+Math.random()*3}
@@ -1827,12 +1831,12 @@ function tickRun(){if(tkOn||!window.requestAnimationFrame)return;tkOn=true;var b
   }catch(err){}
   if(!still&&run())raf=requestAnimationFrame(draw);else raf=0;
  }
- function run(){return !document.hidden&&S.view==="home"}
+ function run(){if(document.hidden||S.view!=="home")return false;var r=cv.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight}
  function kick(){if(!raf&&(run()||still)){t0=0;raf=requestAnimationFrame(draw)}}
  size();kick();
  window.addEventListener("resize",function(){LW=0;size();if(still||!raf){raf=0;t0=0;requestAnimationFrame(draw)}});
  document.addEventListener("visibilitychange",kick);
- window.kzDoor=kick;
+ window.kzDoor=kick;window.addEventListener("scroll",function(){if(!raf&&S.view==="home")kick()},{passive:true});
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){LW=0});
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(still){raf=0;requestAnimationFrame(draw)}});
 })();
@@ -1976,9 +1980,9 @@ if(window.MutationObserver&&document.body&&document.createTreeWalker)new Mutatio
    var s0=b._s==null?(k>=1?1:0):b._s,sv=s0+(k-s0)*.11;if(Math.abs(k-sv)<.003)sv=k;else mov=true;b._s=sv;
    if(sv>=1){if(b._k!==1){b.style.opacity="";b.style.transform="";b.style.filter="";b._k=1}continue}
    var e=sv*sv*(3-2*sv),up=ex<en,dy=up?-(1-e)*34:(1-e)*44,sc=up?1-(1-e)*.07:.93+.07*e;
-   b.style.opacity=(.08+.92*e).toFixed(3);b.style.transform="translateY("+dy.toFixed(1)+"px) scale("+sc.toFixed(3)+")";b.style.filter="blur("+((1-e)*(up?7:6)).toFixed(1)+"px)"+(up?" saturate("+(.6+.4*e).toFixed(2)+")":"");b._k=sv}
+   b.style.opacity=(.08+.92*e).toFixed(3);b.style.transform="translateY("+dy.toFixed(1)+"px) scale("+sc.toFixed(3)+")";b._k=sv}
   if(mov)req()}
- window.kzBlocks=fx;var pend=0;function req(){if(!pend){pend=1;requestAnimationFrame(function(){pend=0;fx()})}}
+ window.kzBlocks=fx;var pend=0,kzsT=0;window.addEventListener("scroll",function(){var h=document.documentElement;if(!h.classList.contains("kzs"))h.classList.add("kzs");clearTimeout(kzsT);kzsT=setTimeout(function(){h.classList.remove("kzs")},160)},{passive:true});function req(){if(!pend){pend=1;requestAnimationFrame(function(){pend=0;fx()})}}
  window.addEventListener("scroll",req,{passive:true});window.addEventListener("resize",req);document.addEventListener("click",function(){setTimeout(req,30);setTimeout(req,400)});req();
  if("IntersectionObserver" in window){
   var io=new IntersectionObserver(function(E){E.forEach(function(e){var b=e.target;if(e.isIntersecting&&!b._seen){b._seen=1;b.classList.add("kz-fresh");setTimeout(function(){b.classList.remove("kz-fresh")},1500)}})},{threshold:.08,rootMargin:"0px 0px -6% 0px"});
@@ -1990,10 +1994,10 @@ if(window.MutationObserver&&document.body&&document.createTreeWalker)new Mutatio
 /* Universo de fondo: estrellas en tres profundidades que se desplazan al bajar (paralaje),
    se estiran en rayos de luz al hacer scroll rápido y una nebulosa que cambia de color con el recorrido. */
 (function(){
- var cv=$("cosmos");if(!cv||!cv.getContext||!window.requestAnimationFrame)return;var x=cv.getContext("2d"),W=0,H=0,D=1,st=[],sy=window.scrollY||0,vel=0,last=0,shoot=null,nextShoot=4,tt=0;
+ var cv=$("cosmos");if(!cv||!cv.getContext||!window.requestAnimationFrame)return;var x=cv.getContext("2d"),NB=null,NBX=null,NBp=-1,W=0,H=0,D=1,st=[],sy=window.scrollY||0,vel=0,last=0,shoot=null,nextShoot=4,tt=0;
  var NEB=[[124,92,255],[45,212,191],[20,241,149],[243,186,47]];
- function size(){var nw=innerWidth,nh=Math.max(innerHeight,cv.clientHeight||0);if(W&&nw===W&&nh<=H)return;D=Math.min(1.5,window.devicePixelRatio||1);W=nw;H=nh;cv.width=W*D;cv.height=H*D;x.setTransform(D,0,0,D,0,0);
-  var n=Math.round(Math.min(230,W*H/4200));st=[];for(var i=0;i<n;i++){var z=Math.random();st.push({x:Math.random(),y:Math.random(),z:.15+z*z*.85,r:.35+Math.random()*.85,ph:Math.random()*6.3,c:Math.random()<.18?NEB[(Math.random()*4)|0]:null})}}
+ function size(){var nw=innerWidth,nh=Math.max(innerHeight,cv.clientHeight||0);if(W&&nw===W&&nh<=H)return;D=Math.min(matchMedia("(pointer:coarse)").matches?1:1.5,window.devicePixelRatio||1);W=nw;H=nh;cv.width=W*D;cv.height=H*D;x.setTransform(D,0,0,D,0,0);
+  var n=Math.round(Math.min(230,W*H/(matchMedia("(pointer:coarse)").matches?6000:4200)));st=[];for(var i=0;i<n;i++){var z=Math.random();st.push({x:Math.random(),y:Math.random(),z:.15+z*z*.85,r:.35+Math.random()*.85,ph:Math.random()*6.3,c:Math.random()<.18?NEB[(Math.random()*4)|0]:null})}}
  function mix(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t].map(Math.round)}
  function neb(p){var k=p*(NEB.length-1),i=Math.min(NEB.length-2,Math.floor(k));return mix(NEB[i],NEB[i+1],k-i)}
  function draw(ts){
@@ -2001,9 +2005,9 @@ if(window.MutationObserver&&document.body&&document.createTreeWalker)new Mutatio
   var y=window.scrollY||0,dy=y-sy;sy=y;vel+=((dt?dy/dt:0)-vel)*.18;var sp=Math.min(1,Math.abs(vel)/2600);
   var doc=Math.max(1,document.documentElement.scrollHeight-H),p=Math.max(0,Math.min(1,y/doc)),c=neb(p),c2=neb(Math.min(1,p+.3));
   x.clearRect(0,0,W,H);
-  // nebulosas que se desplazan y cambian de color al bajar
-  var g=x.createRadialGradient(W*(.15+.5*p),H*(.3-.2*p),0,W*(.15+.5*p),H*(.3-.2*p),Math.max(W,H)*.75);g.addColorStop(0,"rgba("+c+",.16)");g.addColorStop(1,"rgba("+c+",0)");x.fillStyle=g;x.fillRect(0,0,W,H);
-  var g2=x.createRadialGradient(W*(.9-.4*p),H*(.85-.3*p),0,W*(.9-.4*p),H*(.85-.3*p),Math.max(W,H)*.6);g2.addColorStop(0,"rgba("+c2+",.11)");g2.addColorStop(1,"rgba("+c2+",0)");x.fillStyle=g2;x.fillRect(0,0,W,H);
+  // nebulosas: capa CSS fija detrás del lienzo, que solo se repinta cuando cambia el progreso del scroll (no en cada fotograma)
+  if(Math.abs(p-NBp)>.004){NBp=p;if(!NB){NB=document.createElement("div");NB.id="neb";document.body.insertBefore(NB,document.body.firstChild)}
+   NB.style.background="radial-gradient(circle at "+((.15+.5*p)*100).toFixed(1)+"% "+((.3-.2*p)*100).toFixed(1)+"%,rgba("+c+",.16),rgba("+c+",0) 75vmax),radial-gradient(circle at "+((.9-.4*p)*100).toFixed(1)+"% "+((.85-.3*p)*100).toFixed(1)+"%,rgba("+c2+",.11),rgba("+c2+",0) 60vmax)"}
   // estrellas con paralaje y estela según la velocidad
   x.lineCap="round";
   for(var i=0;i<st.length;i++){var s=st[i],py=((s.y*H-y*s.z*.45)%H+H)%H,px=s.x*W,a=Math.min(.75,(.28+.42*s.z)*(.78+.22*Math.sin(tt*1.6+s.ph))),col=s.c?s.c.join(","):"255,255,255";
