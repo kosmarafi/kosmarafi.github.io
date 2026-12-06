@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kosmara</title>
 <meta name="theme-color" content="#0f2b2f">
-<meta name="description" content="Pools de liquidez, swaps en 14 redes y todo tu portafolio en un solo sitio. Sin custodia: cada operación la firmas tú.">
+<meta name="description" content="Pools de liquidez, vaults con rendimiento, swaps en 14 redes más THORChain y todo tu portafolio en un solo lugar. Sin custodia ni KYC: tus fondos se quedan siempre en tu wallet y cada operación la firmas tú.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -43,7 +43,8 @@ button,.btn{font:inherit;font-weight:700;cursor:pointer}
 #ptr i{width:18px;height:18px;border:2.5px solid #22d68a;border-right-color:transparent;border-radius:50%;display:block}#ptr.go i{animation:ptrs .8s linear infinite}@keyframes ptrs{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#ptr.go i{animation:none}}
 html,body{overscroll-behavior-y:contain}
-.pmck{margin-left:auto;width:20px;height:20px;border-radius:6px;border:2px solid rgba(255,255,255,.35);flex:none;display:inline-flex;align-items:center;justify-content:center}.pmck.on{background:#22d68a;border-color:#22d68a}.pmck.on:after{content:"";width:5px;height:10px;border:solid #06140f;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}.pmsep{height:1px;background:rgba(255,255,255,.08);margin:4px 6px}.kzc input{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:10px;padding:10px;font:inherit}.kzc .row{display:flex;justify-content:space-between;gap:12px}.kzc .kzpct{flex:1;margin:0;padding:8px}.kzcus{display:flex;align-items:center;gap:8px;margin-top:8px;padding:6px 12px;border:1px solid rgba(34,214,138,.45);border-radius:12px;background:rgba(255,255,255,.04)}.kzcus[hidden],.kzcer[hidden]{display:none}.kzcus input{flex:1;min-width:0;background:transparent;border:0;color:#fff;font:inherit;font-size:16px;padding:6px 0;outline:none}.kzcus span{color:var(--dim,#9aa)}.kzcer{margin-top:6px;font-size:13px}.kzc .kzpct.on{background:rgba(34,214,138,.18);border-color:#22d68a;color:#3fd69a}.kzc{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top,0px)) 16px max(12px,env(safe-area-inset-bottom,0px))}.kzc-b{--tc:20,241,149;width:100%;max-width:400px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;background:#10201d;border:1px solid rgba(34,214,138,.25);border-radius:22px;padding:20px 20px 16px;box-shadow:0 16px 48px rgba(0,0,0,.5)}.kzc-h{display:flex;align-items:center;gap:12px;font-size:18px}.kzc-h img{width:40px;height:40px;object-fit:contain}.kzc-t{margin-top:14px;line-height:1.55;font-size:15px;color:#d7dbe0}.kzc-a{display:flex;gap:10px;margin-top:18px}.kzc-a .btn{flex:1;margin:0;padding:14px;font-size:16px;border-radius:14px}.wchip{display:inline-flex;align-items:center;gap:10px;background:rgba(20,22,30,.82);color:#c9cad6;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:7px 14px 7px 8px;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;letter-spacing:.02em;cursor:pointer}.wchip:hover{background:rgba(32,35,46,.9)}.wc-i{position:relative;display:inline-flex;width:30px;height:30px;flex:none}.wc-i .wl{width:30px!important;height:30px!important;min-width:0;border-radius:50%!important;overflow:hidden;display:flex;align-items:center;justify-content:center;margin:0}.wc-i .wl img,.wc-i .wl svg{width:100%;height:100%;object-fit:cover;border-radius:0}.wc-dot{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#22d68a;border:2px solid #14161e}
+.pmck{margin-left:auto;width:20px;height:20px;border-radius:6px;border:2px solid rgba(255,255,255,.35);flex:none;display:inline-flex;align-items:center;justify-content:center}.pmck.on{background:#22d68a;border-color:#22d68a}.pmck.on:after{content:"";width:5px;height:10px;border:solid #06140f;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}.pmsep{height:1px;background:rgba(255,255,255,.08);margin:4px 6px}.kzc input{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:10px;padding:10px;font:inherit}.kzc .row{display:flex;justify-content:space-between;gap:12px}.kzc .kzpct{flex:1;margin:0;padding:8px}.kzcus{display:flex;align-items:center;gap:8px;margin-top:8px;padding:6px 12px;border:1px solid rgba(34,214,138,.45);border-radius:12px;background:rgba(255,255,255,.04)}.kzcus[hidden],.kzcer[hidden]{display:none}.kzcus input{flex:1;min-width:0;background:transparent;border:0;color:#fff;font:inherit;font-size:16px;padding:6px 0;outline:none}.kzcus span{color:var(--dim,#9aa)}.kzcer{margin-top:6px;font-size:13px}.kzc .kzpct.on{background:rgba(34,214,138,.18);border-color:#22d68a;color:#3fd69a}.kzc{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top,0px)) 16px max(12px,env(safe-area-inset-bottom,0px))}.kzc-b{--tc:20,241,149;width:100%;max-width:400px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;background:#10201d;border:1px solid rgba(34,214,138,.25);border-radius:22px;padding:20px 20px 16px;box-shadow:0 16px 48px rgba(0,0,0,.5)}.kzc-h{display:flex;align-items:center;gap:12px;font-size:18px}.kzc-h img{width:40px;height:40px;object-fit:contain}.kzc-t{margin-top:14px;line-height:1.55;font-size:15px;color:#d7dbe0}.kzc-a{display:flex;gap:10px;margin-top:18px}.kzc-a .btn{flex:1;margin:0;padding:14px;font-size:16px;border-radius:14px}.wchip{display:inline-flex;align-items:center;gap:10px;background:rgba(20,22,30,.82);color:#c9cad6;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:7px 14px 7px 8px;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;letter-spacing:.02em;cursor:pointer}.wchip:hover{background:rgba(32,35,46,.9)}.wc-i{position:relative;display:inline-flex;width:30px;height:30px;flex:none}.wc-i .wl{width:30px!important;height:30px!important;min-width:0;border-radius:50%!important;overflow:hidden;display:flex;align-items:center;justify-content:center;margin:0}.wc-i .wl img,.wc-i .wl svg{width:100%;height:100%;object-fit:cover;border-radius:0}.wchip.wico{gap:6px;padding:5px 6px;margin-left:auto}.wc-add{width:30px;height:30px;flex:none;border-radius:50%;border:1.5px dashed rgba(255,255,255,.45);display:inline-flex;align-items:center;justify-content:center;font:600 18px/1 system-ui,sans-serif;color:#e8e8f0}
+.wc-dot{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#22d68a;border:2px solid #14161e}
 h1{margin:6px 0 8px;font-size:clamp(28px,7.5vw,48px);line-height:1.04;letter-spacing:-.035em}
 h1 em{font-style:normal;background:linear-gradient(180deg,#b7a6ff,#2dd4bf);-webkit-background-clip:text;background-clip:text;color:transparent}
 .lead{color:#b4b5c6;max-width:46ch;margin:0 0 12px}
@@ -432,6 +433,12 @@ button.logo:focus-visible{outline:2px solid #7c5cff;outline-offset:4px}
 .wbar{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:14px;border:1px solid rgba(124,92,255,.45);background:rgba(124,92,255,.12)}
 .wbar>div{flex:1;min-width:0}.wbar b{display:block;font-size:14px}.wbar small{display:block;color:#c9cadb;font-size:12.5px}
 .wbar-e{font-size:18px}
+.hz-live .nw{white-space:nowrap}
+.hz-live .hl-h{display:flex;align-items:center;margin:0 0 8px 2px}
+.hz-live .hl-g{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:8px}
+.hz-live .hl-g>span{display:flex;flex-direction:column;align-items:flex-start;padding:7px 11px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.16);line-height:1.25}
+.hz-live .hl-g b{font-size:14px;white-space:nowrap}.hz-live .hl-g small{font-size:11px;color:var(--dim);font-family:inherit}
+@media(max-width:420px){.hz-live .hl-g{grid-template-columns:1fr 1fr;justify-content:stretch}}
 .wpan{margin:0 0 12px;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.16)}
 .wprow{display:flex;align-items:center;gap:8px;margin:0 0 8px}.wprow .wpn{width:62px;flex:none;font-size:13px;font-weight:600}.wprow .wpn small{display:block;font-weight:400;font-size:11px;color:#c9cadb}.wprow .wpn small.up{color:var(--up)}
 .wprow select{flex:1;min-width:0;font-size:13px;padding:8px;border-radius:10px}.wprow .wpe{flex:1}.wprow .btn{flex:none;margin:0;padding:8px 10px;font-size:12.5px;width:auto}
@@ -517,8 +524,8 @@ Se detecta de dos formas: la marca kzdl=ph del enlace, o que la página ocupe ca
 <div class="view on" data-view="home">
 <header class="all hz">
 <canvas id="door" role="img" aria-label="Orca, Raydium, Jupiter, Kamino, Uniswap, Curve y PancakeSwap entran en el portal de Kosmara, y desde su fondo salen las 14 redes: Solana, Ethereum, BNB Chain, Base, Arbitrum, Avalanche, HyperEVM, Robinhood Chain, Polygon, Optimism, Unichain, Monad, Sonic y Linea, además de Bitcoin vía THORChain"></canvas>
-<div><h1><span><i>La sencillez</i></span><span><i>de un único</i></span><span><i>universo</i></span></h1>
-<p class="lead">Pools de liquidez, swaps en 14 redes y todo tu portafolio en un solo sitio. Tus fondos no salen de tu wallet: cada operación la firmas tú.</p>
+<div><h1><span><i>Lo sencillo</i></span><span><i>de un único</i></span><span><i>universo</i></span></h1>
+<p class="lead">Pools de liquidez, vaults con rendimiento, swaps en 14 redes más THORChain y todo tu portafolio en un solo lugar. Sin custodia ni KYC: tus fondos se quedan siempre en tu wallet y cada operación la firmas tú.</p>
 <div class="hz-cta"><button class="btn hz-go" data-v="pools">Explorar pools</button><button class="btn hz-alt" data-v="swap">Cambiar tokens</button></div>
 <p class="hz-live num" id="hLive"><span class="dot"></span>Conectando con los protocolos…</p></div>
 </header>
@@ -526,9 +533,9 @@ Se detecta de dos formas: la marca kzdl=ph del enlace, o que la página ocupe ca
 
 <h2 class="all hd">Abre una posición en tres pasos</h2>
 <div class="all steps"><i class="st-line" aria-hidden="true"><i></i></i>
-<div class="step"><b>Conecta tu wallet</b><span>Phantom, MetaMask, Trust Wallet, OKX, Coinbase o Rabby, y tu Ledger o Trezor a través de ellas. Sin registro ni cuenta.</span></div>
-<div class="step"><b>Elige pool y rango</b><span>Kosmara calcula cuánto necesitas de cada token y lo reparte por ti con un autoswap.</span></div>
-<div class="step"><b>Firma en tu wallet</b><span>Orca crea el NFT de tu posición y te lo envía directamente. Nunca pasa por Kosmara.</span></div>
+<div class="step"><b>Conecta tu wallet</b><span>Phantom, MetaMask, muchas otras wallets y también a través de tu Ledger o Trezor. Sin KYC.</span></div>
+<div class="step"><b>Elige pool y rango</b><span>Entra con un solo token: Kosmara calcula cuánto necesitas de cada uno y hace el autoswap por ti.</span></div>
+<div class="step"><b>Firma en tu wallet</b><span>Se genera el NFT de tu posición y se envía directamente a tu wallet. Kosmara nunca custodia ni tiene acceso a tus activos.</span></div>
 </div>
 
 <section class="b all" id="hTop" style="--tc:45,212,191"></section>
@@ -536,7 +543,7 @@ Se detecta de dos formas: la marca kzdl=ph del enlace, o que la página ocupe ca
 <h2 class="all hd">El papel de Kosmara</h2>
 <p class="all sub">Qué es, cómo funciona y hacia dónde va, explicado sin tecnicismos.</p>
 <div class="all wp">
-<details open><summary>Qué es Kosmara</summary><div class="tx"><p>Kosmara reúne las finanzas descentralizadas en un único universo. En lugar de saltar entre Orca, Raydium, Jupiter, Kamino, Uniswap o PancakeSwap, ves sus pools en una sola lista, los comparas y operas desde aquí.</p><p>Nació en Solana y ya trabaja en 14 redes: pools en Solana, Ethereum y BNB Chain; swaps también en Base, Arbitrum, Avalanche, HyperEVM y más; y cambios entre redes, incluido Bitcoin, con THORChain. Todo se usa de la misma forma.</p></div></details>
+<details open><summary>Qué es Kosmara</summary><div class="tx"><p>Kosmara reúne las finanzas descentralizadas en un único universo. En lugar de saltar entre Orca, Raydium, Jupiter, Kamino, Uniswap o PancakeSwap, ves sus pools en una sola lista, los comparas y operas desde aquí.</p><p>Nació en Solana y ya trabaja en 14 redes: pools en Solana, Ethereum y BNB Chain; swaps también en Base, Arbitrum, Avalanche, HyperEVM y más; y cambios entre redes, incluido Bitcoin, con THORChain. Todo se usa de la misma forma.</p><p>Puedes tener conectadas a la vez tu wallet de Solana y la de Ethereum, por ejemplo Phantom y MetaMask. Kosmara las une en un solo portafolio: ves tus tokens, posiciones y vaults juntos o por red, y cada operación la firma sola la wallet que toca, sin desconectar ni cambiar nada.</p><p>En el ordenador funciona con las extensiones de cada wallet; en el móvil entras desde la app de tu wallet y firmas con ella.</p></div></details>
 <details><summary>Qué problema resuelve</summary><div class="tx"><p>DeFi está repartido en decenas de webs, cada una con su interfaz, su red y su wallet. Comparar rendimientos, mover liquidez y llevar la cuenta de lo que has hecho obliga a abrir muchas pestañas y a fiarse de la memoria.</p><p>Kosmara junta los cuatro pasos en un sitio: <b>buscar</b> dónde rinde tu dinero, <b>comparar</b> entre protocolos, <b>operar</b> sin salir y <b>exportar</b> tus movimientos cuando toque hacer cuentas.</p></div></details>
 <details><summary>Cómo funciona por dentro</summary><div class="tx"><p>Kosmara no es un banco ni un exchange: es una interfaz. Prepara cada transacción con las herramientas oficiales del protocolo de destino y te la entrega para que la firmes en tu wallet.</p><p>Quien ejecuta la operación es ese protocolo. Si abres una posición en Orca, es Orca quien crea el NFT y lo deposita en tu wallet.</p><ul><li><b>Sin custodia.</b> Kosmara no guarda fondos, claves ni NFT.</li><li><b>Sin registro.</b> No hay cuentas ni datos personales.</li><li><b>Código abierto.</b> El código de la web es público y cualquiera puede revisarlo.</li></ul></div></details>
 <details><summary>Cómo se sostiene</summary><div class="tx"><p>Ver, comparar y abrir pools será siempre gratis.</p><p>Los ingresos previstos vienen de una pequeña comisión en los swaps y, más adelante, de servicios opcionales como alertas o informes. A día de hoy Kosmara no cobra ninguna comisión propia: solo pagas las del protocolo que uses y las de la red.</p><p>El Vault Kosmara, aún en estudio, añadirá otra vía: el 80 % del interés de cada depósito será para quien deposita y el 20 % recomprará y quemará el token.</p></div></details>
@@ -658,7 +665,7 @@ function f(n,d){return n.toLocaleString("es-ES",{maximumFractionDigits:d==null?2
 /* Cantidades de los swaps: 2 decimales (céntimos); por debajo de 1, 4 cifras significativas para no mostrar 0,00 en BTC o ETH */
 function fs(n){n=+n||0;var a=Math.abs(n);return a>=1||a===0?n.toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2}):n.toLocaleString("es-ES",{maximumSignificantDigits:4})}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
-function toast(t){var e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(function(){e.hidden=true},4200)}
+function toast(t){var e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(function(){e.hidden=true},Math.max(4200,String(t).length*65))}
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k)||"";localStorage.setItem(k,v)}catch(e){return ""}}
 function fp(n){return !isFinite(n)?"—":n>=1?f(n,n>=100?2:4):f(n,6)}
 function short(a){return a&&a.length>12?a.slice(0,5)+"…"+a.slice(-4):a||""}
@@ -1430,8 +1437,11 @@ function wIcon(w){
  return '<span class="wl wl-l" style="background:'+w.c+(w.fc?";color:"+w.fc:"")+'" aria-hidden="true">'+esc(w.n.charAt(0))+"</span>";
 }
 function wGet(w){return solGet(w)||evmGet(w)}
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-wna]");if(!t)return;e.preventDefault();var w=WID(t.getAttribute("data-wna")),ia=wInApp(),tw=wTwin();
+ toast("Estás dentro del navegador de "+(ia?ia.n:"una wallet")+" y aquí no se puede abrir "+(w?w.n:"otra app")+"."+(tw?" "+tw[0].n+" también tiene cuenta "+(tw[1]==="evm"?"de Ethereum":"de Solana")+": conéctala con el botón de arriba.":"")+" Para usar "+(w?w.n:"otra wallet")+", abre Kosmara en su navegador o en Chrome con la extensión.")});
 function wOn(w){return S.wid===w.id||S.eid===w.id}
-function wTile(w,sub){
+function wTile(w,sub){var ia=wInApp();
+ if(ia&&ia.id!==w.id&&!w.hw&&!wGet(w)&&!wOn(w))return '<button class="wt off" data-wna="'+esc(w.id)+'" aria-label="'+esc(w.n)+', no disponible aquí"><span class="wt-i">'+wIcon(w)+"</span><span>"+esc(w.sn||w.n)+(sub?"<small>"+sub+"</small>":"")+"</span></button>";
  if(w.hw)return '<button class="wt" data-wv="'+w.id+'"><span class="wt-i">'+wIcon(w)+"</span><span>"+w.n+"</span></button>";
  var p=wGet(w),on=wOn(w),inner='<span class="wt-i'+(on?" on":p?" det":"")+'">'+wIcon(w)+"</span><span>"+esc(w.sn||w.n)+(sub?"<small>"+sub+"</small>":"")+"</span>";
  if(p||on)return '<button class="wt" data-w="'+esc(w.id)+'" aria-label="'+esc(w.n)+(on?", conectada":p?", detectada":"")+'">'+inner+"</button>";
@@ -1445,9 +1455,10 @@ function rSheet(){
  var v=S.wv||"main",h,X='<button class="x" data-act="close" aria-label="Cerrar">×</button>',B=function(t){return '<button class="wbk" data-wv="'+t+'" aria-label="Volver">‹</button>'};
  if(v==="main"){
   var ot=["tw","okx","cb","rb"].map(WID);
-  h='<div class="wvh"><b>Conectar wallet</b>'+X+'</div><p class="wsub">Kosmara nunca ve tus claves: cada operación la firmas tú.</p>'+
+  h='<div class="wvh"><b>Conectar wallet</b>'+X+'</div>'+(!MOB&&(S.pk?1:0)+(S.eaddr?1:0)===1?'<p class="wsub">Puedes tener conectadas a la vez una wallet de Solana y otra de Ethereum. Conecta la que te falta.</p>':"")+
    '<div class="wgrid g3">'+wTile(WID("ph"),"Solana")+wTile(WID("mm"),"Ethereum y redes EVM")+
    '<button class="wt" data-wv="all" aria-label="Ver otras wallets"><span class="wt-i"><span class="wl wmini">'+ot.map(wIcon).join("")+"</span></span><span>Otras<small>Ledger y más</small></span></button></div>";
+  var tw=MOB?null:wTwin();if(tw)h+='<button class="wbtn" data-w="'+tw[0].id+'" data-net="'+tw[1]+'" style="margin-top:12px;justify-content:center;background:rgba(171,159,242,.2);color:#fff;border:1px solid rgba(171,159,242,.5);font-size:15px">Conectar también '+esc(tw[0].n)+(tw[1]==="evm"?" en Ethereum y Base":" en Solana")+"</button>";
   if(S.pk||S.eaddr)h+='<div class="wcon">'+(S.pk?'<div class="row"><span><span class="dot" style="background:var(--up)"></span>'+esc(S.wname)+' <small class="dim">Solana</small></span><span class="v num">'+short(S.pk)+' <button class="wx" data-wout="s" aria-label="Desconectar Solana">×</button></span></div>':"")+
    (S.eaddr?'<div class="row"><span><span class="dot" style="background:var(--up)"></span>'+esc(S.ename)+' <small class="dim">EVM</small></span><span class="v num">'+short(S.eaddr)+' <button class="wx" data-wout="e" aria-label="Desconectar EVM">×</button></span></div>':"")+
    '<button class="wbtn cn" data-act="wout" style="margin-top:12px">'+(S.pk&&S.eaddr?"Desconectar las dos":"Desconectar")+'</button></div>';
@@ -1469,10 +1480,14 @@ var RC_PEND=(function(){try{var id=localStorage.getItem("kz_w");return id!=="-"&
 setTimeout(function(){if(RC_PEND){RC_PEND=false;rConn()}},4000);
 function rConn(){if(window.rBurger)rBurger();var b=$("bConn"),a=S.pk||S.eaddr,w=a&&WID(S.pk?S.wid:S.eid);
  if(!a&&RC_PEND){var sa=LS("kz_pk")||"",sw=WID(LS("kz_w")||"ph");b.className="wchip";b.setAttribute("aria-label","Reconectando tu wallet");
-  b.innerHTML='<span class="wc-i">'+(sw?wIcon(sw):"")+'</span><span class="wc-a" style="opacity:.6">'+esc(sa.slice(0,4)+"..."+sa.slice(-4))+"</span>";return}
+  b.innerHTML='<span class="wc-i" style="opacity:.6">'+(sw?wIcon(sw):"")+"</span>";b.className="wchip wico";return}
  if(!a){b.className="ywallet";b.textContent="Conectar wallet";b.removeAttribute("aria-label");return}
- b.className="wchip";b.setAttribute("aria-label",(w?w.n:(S.pk?S.wname:S.ename))+" conectada: "+a+". Tocar para gestionar");
- b.innerHTML='<span class="wc-i">'+(w?wIcon(w):"")+'<i class="wc-dot"></i></span><span class="wc-a">'+esc(a.slice(0,4)+"..."+a.slice(-4))+"</span>"}
+ /* Solo iconos: una wallet por red con su punto verde; con una sola, un "+" invita a conectar la de la otra red. */
+ var I=[];if(S.pk)I.push([WID(S.wid),S.wname,"Solana"]);if(S.eaddr)I.push([WID(S.eid),S.ename,"EVM"]);
+ /* En el móvil se entra desde la app de una wallet: un solo logo, el de la wallet conectada. */
+ if(MOB||(I.length>1&&S.wid===S.eid))I=I.slice(0,1);
+ b.className="wchip wico";b.setAttribute("aria-label",I.map(function(x){return (x[0]?x[0].n:x[1])+" ("+x[2]+")"}).join(" y ")+(I.length>1||MOB?" conectada"+(I.length>1?"s":"")+". Tocar para gestionar":" conectada. Tocar para gestionar o conectar otra wallet"));
+ b.innerHTML=I.map(function(x){return '<span class="wc-i">'+(x[0]?wIcon(x[0]):"")+'<i class="wc-dot"></i></span>'}).join("")+(I.length<2&&!MOB&&!(S.pk&&S.eaddr)?'<span class="wc-add" aria-hidden="true">+</span>':"")}
 async function solConnect(p,silent){var r=await p.connect(silent?{onlyIfTrusted:true}:undefined),k=(r&&r.publicKey)||p.publicKey;if(!k)throw new Error("La wallet no devolvió ninguna dirección.");return k.toString()}
 /* Misma interfaz para todas las wallets de Solana: si no firman y envían a la vez, firmamos y enviamos por RPC. */
 function solWrap(p){return{p:p,
@@ -1481,8 +1496,12 @@ function solWrap(p){return{p:p,
   if(p.signAndSendTransaction){var r=await p.signAndSendTransaction(t);return{signature:typeof r==="string"?r:r&&r.signature}}
   var sg=await p.signTransaction(t);return{signature:await rc("sendTransaction",[u8b(sg.serialize()),{encoding:"base64",maxRetries:3}])}}}}
 function solOn(w,pk){RC_PEND=false;LS("kz_pk",pk);S.sw=solWrap(solGet(w));S.pk=pk;S.wid=w.id;S.wname=w.n;LS("kz_w",w.id);$("addr").value=S.pk;rConn();loadBal().then(function(){rSwap();sumPsSafe();rWallet();rPf();loadPos()})}
-async function wallet(id){
- try{var w=WID(id);if(!w)throw new Error("Wallet no disponible.");var sp=solGet(w),p=sp||evmGet(w);
+/* Dentro del navegador de una app de wallet en el móvil solo esa wallet existe: los enlaces a otras apps se quedan en blanco. */
+function wInApp(){if(!MOB)return null;for(var i=0;i<WL.length;i++){var w=WL[i];if(solGet(w)||evmGet(w))return w}return null}
+/* La misma wallet puede firmar en la otra red: Phantom tiene cuenta EVM; Trust y OKX, cuenta de Solana. */
+function wTwin(){var a=S.pk&&!S.eaddr&&WID(S.wid),b=S.eaddr&&!S.pk&&WID(S.eid);if(a&&evmGet(a))return[a,"evm"];if(b&&solGet(b))return[b,"sol"];return null}
+async function wallet(id,net){
+ try{var w=WID(id);if(!w)throw new Error("Wallet no disponible.");var sp=net==="evm"?null:solGet(w),p=net==="sol"?sp:(sp||evmGet(w));
   if(!p)throw new Error(w.n+" no está en este navegador."+(MOB?" Ábrela desde «Abrir en la app».":""));
   if(sp)solOn(w,await solConnect(sp,false));
   else{var a=(await p.request({method:"eth_requestAccounts"}))[0];if(!a)throw new Error("La wallet no devolvió ninguna dirección.");
@@ -1625,7 +1644,7 @@ document.addEventListener("click",function(e){
  var q=function(s){return e.target.closest(s)},a=q("[data-act]"),w=q("[data-w]"),pl=q("[data-pool]"),fl=q("[data-flt]"),pr=q("[data-pr]"),rt=q("[data-rt]"),pc=q("[data-pct]");
  if(e.target===$("sheet"))$("sheet").hidden=true;
  if(e.target===$("ps")){S.sel="";rPs()}
- if(w)return wallet(w.getAttribute("data-w"));
+ if(w)return wallet(w.getAttribute("data-w"),w.getAttribute("data-net")||"");
  if(pl){S.sel=pl.getAttribute("data-pool");var p=S.pools[S.sel];ST.r=5;ST.cmin="";ST.cmax="";RV.zoom=1;ST.pay=p&&p.B.s&&/USD/.test(p.B.s)?"B":"B";ST.amt="";rPs();if(S.pk)loadBal().then(sumPsSafe);return}
  if(fl){S.flt=fl.getAttribute("data-flt");S.focusQ=false;return rPools()}
  if(pr){var v=pr.getAttribute("data-pr");ST.r=v==="c"?"c":+v;return rPs()}
@@ -1731,16 +1750,23 @@ function rRoad(){
 }
 document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("[data-rdmore]")){RDA=true;rRoad();return}var b=e.target.closest&&e.target.closest("[data-rdt]");if(!b)return;RDT=b.getAttribute("data-rdt");RDA=false;rRoad();var l=document.querySelector("#hRoad .road-l");if(l){l.classList.remove("in");void l.offsetWidth;l.classList.add("in")}});
 var tickSig="";
+/* La pool ANTHROPIC (ANT)/USDC de Orca no siempre entra en la lista general: se carga aparte. */
+var ANT_MINT="ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe",ANT_POOLS=["J7mEHdBtAKGUsfiGnk3bL9cRVxqqcqx4HTxXb4wNnrsk"],hxAnt={done:false};
+async function hxLoad(){if(hxAnt.done)return;hxAnt.done=true;for(var i=0;i<ANT_POOLS.length;i++){try{var j=await (await fetch("https://api.orca.so/v2/solana/pools/"+ANT_POOLS[i])).json(),d=j.data||j,q=SRC.Orca.n(d);if(q&&q.k){hxAnt.p=hxAnt.p||[];hxAnt.p.push(q);if(!S.pools[q.k])S.pools[q.k]=q}}catch(e){}}if(S.view==="home")rHome()}
 function rHome(){
+ (hxAnt.p||[]).forEach(function(q){if(!S.pools[q.k])S.pools[q.k]=q});
  var A=Object.keys(S.pools).map(function(k){return S.pools[k]}),P=A.filter(function(p){return !p.kind}),used={},L=[];
- /* 1) mayor TVL, 2) mayor volumen 24 h, 3) mayor APR (con al menos 250.000 $ de liquidez para evitar pools vacías) */
- [["Mayor TVL",function(p){return +p.tvl||0},function(){return true}],["Mayor volumen 24 h",function(p){return +p.vol||0},function(){return true}],["Mayor APR",function(p){return aprOf(p)||0},function(p){return (+p.tvl||0)>=250000&&(+p.vol||0)>0}]].forEach(function(c){
-  var b=P.filter(function(p){return !used[p.k]&&c[2](p)}).sort(function(x,y){return c[1](y)-c[1](x)})[0];if(b&&c[1](b)>0){used[b.k]=1;L.push([c[0],b])}});
+ /* Destacados fijos: activos sólidos y muy usados. De cada par sale la pool con más volumen en 24 h (con liquidez mínima). */
+ function pr2(p,a,b){var x=p.A||{},y=p.B||{};return (a(x)&&b(y))||(a(y)&&b(x))}
+ var isS=function(t){return t.s==="SOL"},isU=function(t){return /^USDC$/.test(t.s)},isAnt=function(t){return t.m===ANT_MINT},isB=function(t){return /^(WBTC|cbBTC|BTCB|tBTC|BTC|zBTC)$/i.test(t.s)},isE=function(t){return /^(WETH|ETH)$/i.test(t.s)};
+ [["SOL/USDC con más volumen",function(p){return !p.net&&pr2(p,isS,isU)&&p.tvl>=100000}],["ANTHROPIC/USDC con más volumen",function(p){return !p.net&&pr2(p,isAnt,isU)&&p.tvl>=10000}],["BTC/ETH con más volumen",function(p){return pr2(p,isB,isE)&&p.tvl>=250000}],["ETH/USDC con más volumen",function(p){return pr2(p,isE,isU)&&p.tvl>=250000}]].forEach(function(c){
+  if(L.length>=3)return;var b=P.filter(function(p){return !used[p.k]&&c[1](p)}).sort(function(x,y){return (y.vol-x.vol)||(y.tvl-x.tvl)})[0];if(b){used[b.k]=1;L.push([c[0],b])}});
+ if(!L.some(function(x){return /^ANTHROPIC/.test(x[0])})&&!hxAnt.done)hxLoad();
  $("hTop").innerHTML='<div class="k">Pools destacados</div>'+(L.length?'<div class="plist">'+L.map(function(x){return '<div class="hbest">'+esc(x[0])+"</div>"+poolRow(x[1])}).join("")+"</div>":'<div class="dim">Cargando pools…</div>');
  if(!A.length)return;
  var tvl=0,pr={},nets={sol:1};A.forEach(function(p){if(!p.kind)tvl+=p.tvl||0;pr[p.pr]=1;if(p.net)nets[p.net]=1});
  var nN=Math.max(Object.keys(nets).length,typeof NETL!=="undefined"?NETL.length:0),nP=Object.keys(pr).length;
- $("hLive").innerHTML='<span class="dot"></span><span class="lv">En vivo</span> <b data-cu="pools" data-v="'+A.length+'">'+cuFmt("pools",A.length)+'</b> pools, <b data-cu="tvl" data-v="'+tvl+'">'+cuFmt("tvl",tvl)+'</b> de liquidez, <b data-cu="pr" data-v="'+nP+'">'+nP+'</b> protocolos, <b data-cu="nets" data-v="'+nN+'">'+nN+"</b> redes";cuRun($("hLive"));
+ $("hLive").innerHTML='<span class="hl-h"><span class="dot"></span><span class="lv">En vivo</span></span><span class="hl-g"><span><b data-cu="pools" data-v="'+A.length+'">'+cuFmt("pools",A.length)+'</b><small>pools</small></span><span><b data-cu="tvl" data-v="'+tvl+'">'+cuFmt("tvl",tvl)+'</b><small>liquidez</small></span><span><b data-cu="pr" data-v="'+nP+'">'+nP+'</b><small>protocolos</small></span><span><b data-cu="nets" data-v="'+nN+'">'+nN+"</b><small>redes</small></span></span>";cuRun($("hLive"));
  var T=A.filter(function(p){return p.apr>0&&p.apr<400&&p.tvl>=1e6}).sort(function(a,b){return b.apr-a.apr}).slice(0,5),sig=T.map(function(p){return p.k}).join();
  if(T.length>=3&&sig!==tickSig){tickSig=sig;var h=T.map(function(p){return '<button data-pool="'+esc(p.k)+'"><b>'+esc(p.A.s)+(p.B.s?"/"+esc(p.B.s):"")+"</b><small>"+p.pr+'</small><span class="num">'+f(p.apr,1)+"%</span><small>APR</small></button>"}).join('<i class="tsep" aria-hidden="true">◆</i>')+'<i class="tsep" aria-hidden="true">◆</i>';
   $("hTick").innerHTML='<div class="tick-in">'+h+h+h+h+"</div>";tickRun();$("hTick").hidden=false}
@@ -1756,7 +1782,7 @@ function tickRun(){if(tkOn||!window.requestAnimationFrame)return;tkOn=true;var b
    De vez en cuando sale Bitcoin, que llega por THORChain. */
 (function(){
  var cv=$("door");if(!cv||!cv.getContext)return;var x=cv.getContext("2d"),W=0,H=0,D=1,raf=0,t0=0,still=false,G=0,F=[];
- var SR=[["Orca","34,255,170"],["Raydium","34,255,170"],["Jupiter","34,255,170"],["Kamino","34,255,170"],["Uniswap","150,165,255"],["Curve","150,165,255"],["PancakeSwap","255,196,46"]],P=[];
+ var SR=[["Orca","176,112,255"],["Raydium","176,112,255"],["Jupiter","176,112,255"],["Kamino","176,112,255"],["Uniswap","70,150,255"],["Curve","70,150,255"],["PancakeSwap","255,196,46"]],P=[];
  var NW=[["solana","Solana"],["ethereum","Ethereum"],["bsc","BNB Chain"],["base","Base"],["arbitrum","Arbitrum"],["avalanche","Avalanche"],["hyperevm","HyperEVM"],["robinhood","Robinhood Chain"],["polygon","Polygon"],["optimism","Optimism"],["unichain","Unichain"],["monad","Monad"],["sonic","Sonic"],["linea","Linea"]].map(function(n){var im=new Image();im.src="./chains/"+n[0]+".svg";return{im:im,n:n[1]}});
  var BTC=new Image();BTC.src="./chains/bitcoin.svg";
  var R=[],L=[],nk=0,bt=4;for(var r=0;r<7;r++)R.push(r/7);
@@ -1967,7 +1993,7 @@ if(window.MutationObserver&&document.body&&document.createTreeWalker)new Mutatio
  var cv=$("cosmos");if(!cv||!cv.getContext||!window.requestAnimationFrame)return;var x=cv.getContext("2d"),W=0,H=0,D=1,st=[],sy=window.scrollY||0,vel=0,last=0,shoot=null,nextShoot=4,tt=0;
  var NEB=[[124,92,255],[45,212,191],[20,241,149],[243,186,47]];
  function size(){var nw=innerWidth,nh=Math.max(innerHeight,cv.clientHeight||0);if(W&&nw===W&&nh<=H)return;D=Math.min(1.5,window.devicePixelRatio||1);W=nw;H=nh;cv.width=W*D;cv.height=H*D;x.setTransform(D,0,0,D,0,0);
-  var n=Math.round(Math.min(230,W*H/4200));st=[];for(var i=0;i<n;i++){var z=Math.random();st.push({x:Math.random(),y:Math.random(),z:.15+z*z*.85,r:.4+Math.random()*1.3,ph:Math.random()*6.3,c:Math.random()<.18?NEB[(Math.random()*4)|0]:null})}}
+  var n=Math.round(Math.min(230,W*H/4200));st=[];for(var i=0;i<n;i++){var z=Math.random();st.push({x:Math.random(),y:Math.random(),z:.15+z*z*.85,r:.35+Math.random()*.85,ph:Math.random()*6.3,c:Math.random()<.18?NEB[(Math.random()*4)|0]:null})}}
  function mix(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t].map(Math.round)}
  function neb(p){var k=p*(NEB.length-1),i=Math.min(NEB.length-2,Math.floor(k));return mix(NEB[i],NEB[i+1],k-i)}
  function draw(ts){
@@ -1980,8 +2006,8 @@ if(window.MutationObserver&&document.body&&document.createTreeWalker)new Mutatio
   var g2=x.createRadialGradient(W*(.9-.4*p),H*(.85-.3*p),0,W*(.9-.4*p),H*(.85-.3*p),Math.max(W,H)*.6);g2.addColorStop(0,"rgba("+c2+",.11)");g2.addColorStop(1,"rgba("+c2+",0)");x.fillStyle=g2;x.fillRect(0,0,W,H);
   // estrellas con paralaje y estela según la velocidad
   x.lineCap="round";
-  for(var i=0;i<st.length;i++){var s=st[i],py=((s.y*H-y*s.z*.45)%H+H)%H,px=s.x*W,a=Math.min(1,(.55+.6*s.z)*(.78+.22*Math.sin(tt*1.6+s.ph))),col=s.c?s.c.join(","):"255,255,255";
-   {var rr=s.r*(.75+s.z*.85);if(s.z>.55){x.fillStyle="rgba("+col+","+(a*.22).toFixed(2)+")";x.beginPath();x.arc(px,py,rr*3.2,0,6.3);x.fill()}x.fillStyle="rgba("+col+","+a.toFixed(2)+")";x.beginPath();x.arc(px,py,rr,0,6.3);x.fill()}}
+  for(var i=0;i<st.length;i++){var s=st[i],py=((s.y*H-y*s.z*.45)%H+H)%H,px=s.x*W,a=Math.min(.75,(.28+.42*s.z)*(.78+.22*Math.sin(tt*1.6+s.ph))),col=s.c?s.c.join(","):"255,255,255";
+   {var rr=s.r*(.75+s.z*.6);if(s.z>.7){x.fillStyle="rgba("+col+","+(a*.12).toFixed(2)+")";x.beginPath();x.arc(px,py,rr*2.2,0,6.3);x.fill()}x.fillStyle="rgba("+col+","+a.toFixed(2)+")";x.beginPath();x.arc(px,py,rr,0,6.3);x.fill()}}
   // estrella fugaz de vez en cuando
   nextShoot-=dt;if(sp>.02){nextShoot=Math.max(nextShoot,2);shoot=null}if(!shoot&&nextShoot<=0){shoot={x:Math.random()*W*.7+W*.2,y:Math.random()*H*.45,t:0,L:120+Math.random()*90};nextShoot=3.5+Math.random()*5}
   if(shoot){shoot.t+=dt;var q=shoot.t/1.25;if(q>=1)shoot=null;else{var sx=shoot.x-q*W*.42,sy2=shoot.y+q*H*.22,al=Math.sin(q*Math.PI),Ls=shoot.L,ex=sx+Ls,ey=sy2-Ls*.52;
@@ -2868,7 +2894,7 @@ var SOCI={x:'<path fill="currentColor" stroke="none" d="M17.8 3h3.1l-6.8 7.8L22 
 var SOCN={x:"X",telegram:"Telegram",discord:"Discord",github:"GitHub"};
 function rFoot(){var el=document.getElementById("kfoot");if(!el)return;var lg=document.querySelector(".logo img"),L=typeof curLang==="function"?curLang():["es","Español","🇪🇸"];
  var soc=Object.keys(SOCIAL).filter(function(k){return SOCIAL[k]}).map(function(k){return '<a href="'+esc(SOCIAL[k])+'" target="_blank" rel="noopener" aria-label="'+SOCN[k]+'" title="'+SOCN[k]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+SOCI[k]+"</svg></a>"}).join("");
- el.innerHTML='<div><div class="kf-top">'+(lg?'<img alt="" src="'+lg.src+'">':"")+'<div><b>KOSMARA</b><small>La sencillez de un único universo</small></div></div>'+(soc?'<div class="kf-soc" style="margin-top:14px">'+soc+"</div>":"")+"</div>"+
+ el.innerHTML='<div><div class="kf-top">'+(lg?'<img alt="" src="'+lg.src+'">':"")+'<div><b>KOSMARA</b><small>Lo sencillo de un único universo</small></div></div>'+(soc?'<div class="kf-soc" style="margin-top:14px">'+soc+"</div>":"")+"</div>"+
   '<div class="kf-cols"><div><h4>Producto</h4><button data-fgo="pools">Pools</button><button data-fgo="swap">Swap</button><button data-fgo="portfolio">Portafolio</button>'+(window.kzCanInstall&&kzCanInstall()?'<button data-pwa>Instalar app</button>':"")+'</div>'+
   '<div><h4>Kosmara</h4><button data-fgo="wp">White paper</button><button data-fgo="road">Hoja de ruta</button><button data-fgo="m:lang">'+L[2]+" "+esc(L[1])+'</button><button data-fgo="m:cur">'+(KZC.c==="eur"?"€ Euro":"$ Dólar")+'</button></div>'+
   '<div><h4>Ayuda</h4><button data-fgo="m:help">Soporte</button>'+(typeof SUPPORT_EMAIL!=="undefined"&&SUPPORT_EMAIL?'<a href="mailto:'+esc(SUPPORT_EMAIL)+'">'+esc(SUPPORT_EMAIL)+"</a>":"")+'<button data-fgo="m:risk">Riesgos y condiciones</button><button data-fgo="m:priv">Privacidad</button></div></div>'+

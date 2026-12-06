@@ -1,4 +1,5 @@
-for (const q of ["ANTHROPIC","ANT"]) {
-  const j=await (await fetch("https://api.orca.so/v2/solana/pools/search?q="+q+"&limit=8")).json();
-  for (const p of (j.data||[])) console.log("Q",q,p.address,p.tokenA.symbol,p.tokenA.address,p.tokenB.symbol,Math.round(p.tvlUsdc),Math.round((p.stats?.["24h"]?.volume)||0),p.feeRate);
-}
+import { chromium } from "playwright";
+const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:390,height:844},locale:"es-ES"})).newPage();const errs=[];pg.on("pageerror",e=>errs.push(e.message));
+await pg.goto("http://127.0.0.1:8080/",{waitUntil:"domcontentloaded"});
+for(const t of [8000,15000,25000]){await pg.waitForTimeout(t===8000?8000:t-8000);console.log("TOP",t,await pg.evaluate(()=>document.getElementById("hTop").innerText.replace(/\n+/g," | ")))}
+console.log("ERRS",JSON.stringify(errs));await b.close();
