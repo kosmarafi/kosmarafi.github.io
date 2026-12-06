@@ -1784,14 +1784,14 @@ function tickRun(){if(tkOn||!window.requestAnimationFrame)return;tkOn=true;var b
    avanzan hacia ti en bucle y desde el fondo salen las 14 redes, que crecen al acercarse y muestran su nombre.
    De vez en cuando sale Bitcoin, que llega por THORChain. */
 (function(){
- var cv=$("door");if(!cv||!cv.getContext)return;var x=cv.getContext("2d"),W=0,H=0,D=1,raf=0,t0=0,still=false,G=0,F=[];
+ var cv=$("door");if(!cv||!cv.getContext)return;var LOW=matchMedia("(pointer:coarse)").matches,x=cv.getContext("2d"),W=0,H=0,D=1,raf=0,t0=0,still=false,G=0,F=[];
  var SR=[["Orca","176,112,255"],["Raydium","176,112,255"],["Jupiter","176,112,255"],["Kamino","176,112,255"],["Uniswap","70,150,255"],["Curve","70,150,255"],["PancakeSwap","255,196,46"]],P=[];
  var NW=[["solana","Solana"],["ethereum","Ethereum"],["bsc","BNB Chain"],["base","Base"],["arbitrum","Arbitrum"],["avalanche","Avalanche"],["hyperevm","HyperEVM"],["robinhood","Robinhood Chain"],["polygon","Polygon"],["optimism","Optimism"],["unichain","Unichain"],["monad","Monad"],["sonic","Sonic"],["linea","Linea"]].map(function(n){var im=new Image();im.src="./chains/"+n[0]+".svg";return{im:im,n:n[1]}});
  var BTC=new Image();BTC.src="./chains/bitcoin.svg";
  var R=[],L=[],nk=0,bt=4;for(var r=0;r<7;r++)R.push(r/7);
  SR.forEach(function(s,i){for(var k=0;k<3;k++)P.push({s:i,t:(k/3+i*.137)%1,v:.08+((i*7+k*3)%5)*.012})});
  var FN='"Space Grotesk",system-ui,sans-serif';
- function size(){D=Math.min(2,window.devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*D;cv.height=H*D;x.setTransform(D,0,0,D,0,0)}
+ function size(){D=Math.min(LOW?1.5:2,window.devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*D;cv.height=H*D;x.setTransform(D,0,0,D,0,0)}
  function geo(){var S=Math.min(W*.34,H*.48);return{cx:Math.min(W*.66,W-S*.75),cy:H*.5,S:S}}
  /* inicio de las corrientes: deja sitio al nombre más largo (PancakeSwap) para que nunca se corte por la izquierda */
  var LW=0;function lw(){if(LW)return LW;x.save();x.font='600 11.5px "Space Grotesk",system-ui,sans-serif';SR.forEach(function(s){LW=Math.max(LW,x.measureText(s[0]).width)});x.restore();return LW}
@@ -1816,7 +1816,7 @@ function tickRun(){if(tkOn||!window.requestAnimationFrame)return;tkOn=true;var b
    x.beginPath();x.moveTo(a[0],a[1]);for(var q=1;q<=28;q++){var pp=pt(g,k,q/28);x.lineTo(pp[0],pp[1])}x.strokeStyle=sg;x.lineWidth=2;x.lineCap="round";x.stroke();
    x.fillStyle="rgb("+c+")";x.beginPath();x.arc(a[0]-7,a[1],2.6,0,6.3);x.fill();x.fillStyle="#c9cadb";x.textAlign="right";x.fillText(SR[k][0],a[0]-15,a[1])}
   P.forEach(function(p){p.t+=p.v*dt*(.6+1.6*p.t);if(p.t>1){p.t-=1;G+=.18}var h=pt(g,p.s,p.t),c2=SR[p.s][1],f=p.t>.9?(1-p.t)/.1:Math.min(1,p.t/.06);
-   x.fillStyle="rgba(255,255,255,"+f.toFixed(2)+")";x.shadowColor="rgba("+c2+",1)";x.shadowBlur=6;x.beginPath();x.arc(h[0],h[1],1.6+1.3*p.t,0,6.3);x.fill();x.shadowBlur=0});
+   x.fillStyle="rgba(255,255,255,"+f.toFixed(2)+")";x.shadowColor="rgba("+c2+",1)";x.shadowBlur=LOW?0:6;x.beginPath();x.arc(h[0],h[1],1.6+1.3*p.t,0,6.3);x.fill();x.shadowBlur=0});
   /* redes saliendo del fondo hacia ti */
   if(L.length<6&&Math.random()<dt*2.2){L.push({k:nk%NW.length,a:-1.75+((nk++*.618034)%1)*3.5/* repartidas por ángulo áureo para que no se pisen; hacia arriba, abajo y la derecha: no pasan por encima de los protocolos */,z:0})}
   bt-=dt;if(bt<=0){L.push({btc:1,a:-.75,z:0});bt=7+Math.random()*3}
