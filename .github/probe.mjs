@@ -7,3 +7,4 @@ await pg.evaluate(()=>document.querySelector('[data-pft="vault"]').click());awai
 console.log("VAULT",await pg.evaluate(()=>document.getElementById("pfList").innerText.replace(/\n+/g," | ").slice(0,2500)));
 await pg.screenshot({path:"s.png"});const j=(await pg.screenshot({type:"jpeg",quality:50})).toString("base64");j.match(/.{1,3000}/g).forEach((c,i)=>console.log("IMG v "+i+" "+c));
 console.log("ERRS",JSON.stringify(errs));await b.close();
+// r
