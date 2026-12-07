@@ -2263,13 +2263,17 @@ document.addEventListener("input",function(e){var id=e.target.id;if(id==="lotN"|
 var NET={eth:{n:"Ethereum",el:"poolsEth",dx:["Uniswap","PancakeSwap","Curve"],x:"ethereum",ds:["uniswap_v3","curve"]},base:{n:"Base",el:"poolsBase",dx:["Uniswap","PancakeSwap"],x:"base",ds:[]},arbitrum:{n:"Arbitrum",el:"poolsArb",dx:["Uniswap","PancakeSwap"],x:"arbitrum",ds:[]},optimism:{n:"Optimism",el:"poolsOp",dx:["Uniswap"],x:"optimism",ds:[]},bsc:{n:"BNB Chain",el:"poolsBnb",dx:["PancakeSwap","Uniswap"],x:"bnb",ds:["pancakeswap-v3-bsc"]}},NS={eth:{q:"",f:"all",lim:3,st:""},bsc:{q:"",f:"all",lim:3,st:""},base:{q:"",f:"all",lim:3,st:""},arbitrum:{q:"",f:"all",lim:3,st:""},optimism:{q:"",f:"all",lim:3,st:""}},GT="https://api.geckoterminal.com/api/v2/",nT=null;
 function dxn(id,net){var d=/pancake/i.test(id)?"PancakeSwap":/uniswap/i.test(id)?"Uniswap":/curve/i.test(id)?"Curve":/thena/i.test(id)?"THENA":/aerodrome/i.test(id)?"Aerodrome":/velodrome/i.test(id)?"Velodrome":/sushi/i.test(id)?"Sushi":/camelot/i.test(id)?"Camelot":"";return NET[net].dx.indexOf(d)<0?"":d}
 function dxu(pr,net,a){return pr==="Uniswap"?"https://app.uniswap.org/explore/pools/"+NET[net].x+"/"+a:pr==="PancakeSwap"?"https://pancakeswap.finance/liquidity/pools":pr==="Curve"?"https://www.curve.finance/dex/ethereum/pools":pr==="Aerodrome"?"https://aerodrome.finance/liquidity":pr==="Velodrome"?"https://velodrome.finance/liquidity":pr==="Sushi"?"https://www.sushi.com/pool":pr==="Camelot"?"https://app.camelot.exchange/liquidity":"https://thena.fi/liquidity"}
-async function loadNet(net,q){
+/* Caché local de las pools EVM: al abrir Kosmara se pintan al instante y luego se refrescan en segundo plano. */
+function gtSave(net){try{var L=Object.keys(S.pools).map(function(k){return S.pools[k]}).filter(function(p){return p.net===net&&!p.kind});if(L.length)localStorage.setItem("kz_gt_"+net,JSON.stringify({t:Date.now(),L:L}))}catch(e){}}
+function gtLoad(net){try{var o=JSON.parse(localStorage.getItem("kz_gt_"+net)||"null");if(!o||!o.L||Date.now()-o.t>864e5)return false;o.L.forEach(function(p){if(p&&p.k&&!S.pools[p.k])S.pools[p.k]=p});NS[net].st="Actualizando…";return true}catch(e){return false}}
+async function loadNet(net,q,part){
  var st=NS[net],b="include=base_token,quote_token,dex",us=q?[GT+"search/pools?query="+encodeURIComponent(q)+"&network="+net+"&"+b]:[1,2].map(function(i){return GT+"networks/"+net+"/pools?"+b+"&sort=h24_volume_usd_desc&page="+i}).concat(NET[net].ds.map(function(d){return GT+"networks/"+net+"/dexes/"+d+"/pools?"+b+"&sort=h24_volume_usd_desc"}));
+ if(!q&&part==="first")us=us.slice(0,1);else if(!q&&part==="rest")us=us.slice(1);if(!us.length)return;
  try{var c=0;for(var i=0;i<us.length;i++){var r=null;for(var t=0;t<4;t++){try{r=await fetch(us[i])}catch(z){r=null}if(r&&r.status!==429)break;await new Promise(function(z){setTimeout(z,4000*(t+1))})}if(i<us.length-1)await new Promise(function(z){setTimeout(z,2200)});if(!r||!r.ok){if(c)break;throw new Error(r?"HTTP "+r.status:"sin conexión")}var j=await r.json(),T={};
    (j.included||[]).forEach(function(x){T[x.id]=x.attributes||{}});
    (j.data||[]).forEach(function(d){var a=d.attributes||{},rl=d.relationships||{},id=function(k){return (rl[k]&&rl[k].data&&rl[k].data.id)||""},pr=dxn(id("dex"),net),A=T[id("base_token")],B=T[id("quote_token")];if(!pr||!A||!B||!a.address)return;
     var fee=(/([\d.]+)%/.exec(a.name||"")||[])[1]||(/_v2$/.test(id("dex"))?(pr==="Uniswap"?.3:.25):0),tvl=+a.reserve_in_usd||0;if(tvl<50000)return;var vol=+(a.volume_usd&&a.volume_usd.h24)||0,o=mk(pr,a.address,tk(A),tk(B),a.base_token_price_quote_token,tvl,vol,fee&&tvl?vol*fee*365/tvl:null,fee?+fee:null,dxu(pr,net,a.address));o.k=net+":"+a.address;o.net=net;S.pools[o.k]=o;c++})}
-  st.err=0;st.st=q?c+" resultados para “"+q+"”":"Top por volumen 24 h · datos de GeckoTerminal"}catch(e){st.st=fe(e);st.err=1}
+  st.err=0;st.st=q?c+" resultados para “"+q+"”":"Top por volumen 24 h · datos de GeckoTerminal";if(!q)gtSave(net)}catch(e){if(!Object.keys(S.pools).some(function(k){return S.pools[k].net===net})){st.st=fe(e);st.err=1}else st.st="Top por volumen 24 h · datos de GeckoTerminal"}
  rNet(net);if(S.view==="home")rHome();
 }
 function rNet(net){
@@ -2793,7 +2797,9 @@ try{var kzM=document.createElement("script");kzM.type="module";kzM.src="./sdk/kz
 try{var kzE=document.createElement("script");kzE.src="./evm-pos.js?v=3";kzE.onload=function(){loadEvmPos(true);loadAave()};document.head.appendChild(kzE)}catch(e){}
 
 window.kzP=400;
-rRoad();rHome();rPf();rWallet();rLot();rPer();rNet("eth");rNet("bsc");rNet("base");rNet("arbitrum");loadNet("eth").then(function(){return loadNet("bsc")}).then(function(){return loadNet("base")}).then(function(){return loadNet("arbitrum")});
+rRoad();rHome();rPf();rWallet();rLot();rPer();["eth","bsc","base","arbitrum"].forEach(function(n){gtLoad(n);rNet(n)});
+/* Primero la página principal de cada red a la vez (al instante); después el resto, de una en una para no pasar el límite de GeckoTerminal. */
+Promise.all(["eth","bsc","base","arbitrum"].map(function(n){return loadNet(n,null,"first")})).then(function(){return loadNet("eth",null,"rest")}).then(function(){return loadNet("bsc",null,"rest")}).then(function(){return loadNet("base",null,"rest")}).then(function(){return loadNet("arbitrum",null,"rest")});
 window.kzOK=true;
 }catch(e){window.onerror("Principal: "+(e&&e.message)+" (paso "+window.kzP+")","",0,0)}</script>
 <script>
