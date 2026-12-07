@@ -107,16 +107,21 @@
       if (!A4C) { try { A4C = ((await g4("{chains(request:{query:{filter:ALL}}){chainId isTestnet}}")).chains || []).filter(function (c) { return !c.isTestnet; }).map(function (c) { return c.chainId; }); } catch (e) { A4C = [1, 8453, 43114, 5042]; } }
       var rq = { r: { query: { userChains: { user: owner, chainIds: A4C } } } };
       var R = await Promise.all([
-        g4("query($r:UserSuppliesRequest!){userSupplies(request:$r){reserve{chain{chainId name} spoke{displayName} summary{supplyApy{normalized} rewards{__typename ... on MerklBorrowReward{userEffectiveDiscountApy{normalized} userEligible endDate} ... on MerklSupplyReward{userEffectiveExtraApy{normalized} userEligible endDate}}}} balance{amount{value} exchange{value} token{address info{symbol decimals}}} isCollateral}}", rq),
-        g4("query($r:UserBorrowsRequest!){userBorrows(request:$r){reserve{chain{chainId name} spoke{displayName} summary{borrowApy{normalized} rewards{__typename ... on MerklBorrowReward{userEffectiveDiscountApy{normalized} userEligible endDate} ... on MerklSupplyReward{userEffectiveExtraApy{normalized} userEligible endDate}}}} debt{amount{value} exchange{value} token{address info{symbol decimals}}}}}", rq).catch(function () { return {}; })]);
+        g4("query($r:UserSuppliesRequest!){userSupplies(request:$r){reserve{chain{chainId name} spoke{displayName} summary{supplyApy{normalized} rewards{__typename ... on MerklBorrowReward{userEffectiveDiscountApy{normalized} userEligible endDate} ... on MerklSupplyReward{userEffectiveExtraApy{normalized} userEligible endDate}}}} balance{amount{value} exchange{value} token{address info{symbol decimals}}} interest{exchange{value}} isCollateral}}", rq),
+        g4("query($r:UserPositionsRequest!){userPositions(request:$r){spoke{displayName chain{chainId name}} netBalance{current{value}} totalSupplied{current{value}} totalDebt{current{value}} netApy{normalized} netAccruedInterest{value} healthFactor{current}}}", { r: { user: owner, filter: { chainIds: A4C } } }).catch(function () { return {}; }),
+        g4("query($r:UserBorrowsRequest!){userBorrows(request:$r){reserve{chain{chainId name} spoke{displayName} summary{borrowApy{normalized} rewards{__typename ... on MerklBorrowReward{userEffectiveDiscountApy{normalized} userEligible endDate} ... on MerklSupplyReward{userEffectiveExtraApy{normalized} userEligible endDate}}}} debt{amount{value} exchange{value} token{address info{symbol decimals}}} interest{exchange{value}}}}", rq).catch(function () { return {}; })]);
       /* Recompensas de Merkl que aplican a este usuario: suman al rendimiento del depósito o rebajan el interés del préstamo */
       var rw = function (x, k) { var t = 0, end = ""; (x.reserve.summary.rewards || []).forEach(function (r) { var v = r[k]; if (r.userEligible && v && +v.normalized > 0) { t += +v.normalized; end = end || r.endDate || ""; } }); return { v: t, end: end }; };
       (R[0].userSupplies || []).forEach(function (x) { var b = x.balance, t = b.token, i = t.info || {}; if (!(+b.amount.value > 0)) return;
         out.push({ pr: "Aave", v4: true, ro: true, chain: x.reserve.chain.chainId, cn: x.reserve.chain.name, asset: t.address, sym: i.symbol, dec: i.decimals, amt: +b.amount.value, usd: +b.exchange.value, apy: +x.reserve.summary.supplyApy.normalized, name: "Aave V4 · " + (x.reserve.spoke.displayName || ""), col: !!x.isCollateral });
-        var e = rw(x, "userEffectiveExtraApy"), o = out[out.length - 1]; if (e.v > 0) { o.base = o.apy; o.rw = e.v; o.rwEnd = e.end; o.apy = o.base + e.v; } });
-      (R[1].userBorrows || []).forEach(function (x) { var b = x.debt, t = b.token, i = t.info || {}; if (!(+b.amount.value > 0)) return;
+        var e = rw(x, "userEffectiveExtraApy"), o = out[out.length - 1]; o.int = x.interest ? +x.interest.exchange.value : null; if (e.v > 0) { o.base = o.apy; o.rw = e.v; o.rwEnd = e.end; o.apy = o.base + e.v; } });
+      /* Resumen de cada posición de V4 (balance, APY, intereses netos, factor de salud) */
+      out.v4 = (R[1].userPositions || []).filter(function (p) { return +p.totalSupplied.current.value > 0 || +p.totalDebt.current.value > 0; }).map(function (p) {
+        return { name: "Aave V4 · " + (p.spoke.displayName || ""), chain: p.spoke.chain.chainId, cn: p.spoke.chain.name, net: +p.netBalance.current.value, sup: +p.totalSupplied.current.value, debt: +p.totalDebt.current.value,
+          apy: p.netApy ? +p.netApy.normalized : null, acc: p.netAccruedInterest ? +p.netAccruedInterest.value : null, hf: p.healthFactor && p.healthFactor.current != null ? +p.healthFactor.current : null }; });
+      (R[2].userBorrows || []).forEach(function (x) { var b = x.debt, t = b.token, i = t.info || {}; if (!(+b.amount.value > 0)) return;
         out.push({ pr: "Aave", v4: true, ro: true, kind: "borrow", chain: x.reserve.chain.chainId, cn: x.reserve.chain.name, asset: t.address, sym: i.symbol, dec: i.decimals, amt: +b.amount.value, usd: +b.exchange.value, apy: +x.reserve.summary.borrowApy.normalized, name: "Aave V4 · " + (x.reserve.spoke.displayName || "") });
-        var e = rw(x, "userEffectiveDiscountApy"), o = out[out.length - 1]; if (e.v > 0) { o.base = o.apy; o.rw = e.v; o.rwEnd = e.end; o.apy = Math.max(0, o.base - e.v); } });
+        var e = rw(x, "userEffectiveDiscountApy"), o = out[out.length - 1]; o.int = x.interest ? +x.interest.exchange.value : null; if (e.v > 0) { o.base = o.apy; o.rw = e.v; o.rwEnd = e.end; o.apy = Math.max(0, o.base - e.v); } });
     })().catch(function () { out.err = (out.err || []).concat(["Aave V4"]); });
     var M = (async function () {
       var R = await Promise.all([mo("/v0/vaults-v1/users/" + owner + "/positions?limit=100"), mo("/v0/vaults-v2/users/" + owner + "/positions?limit=100")]);
@@ -135,7 +140,14 @@
       var a = U((await calls(v.chain, [[v.vault, SEL.convertToAssets + w(sh)]]))[0]), px = await price(v.chain, v.asset), amt = Number(a) / Math.pow(10, v.dec);
       out.push(Object.assign({}, v, { pr: "Kosmara", shares: sh.toString(), amt: amt, usd: amt * px }));
     })).catch(function () {});
-    await Promise.all([A, A4, M, K]);
+    /* Recompensas de Merkl pendientes de reclamar (las de Aave y cualquier otra campaña) */
+    var MK = (async function () {
+      var r = await fetch("https://api.merkl.xyz/v4/users/" + owner + "/rewards?chainId=" + [1, 8453, 42161, 10, 56, 43114].join(",")), j = await r.json(), T = {};
+      (Array.isArray(j) ? j : []).forEach(function (c) { (c.rewards || []).forEach(function (x) { var t = x.token || {}, d = Math.pow(10, t.decimals || 18), cl = (Number(x.amount) - Number(x.claimed)) / d, pe = Number(x.pending || 0) / d; if (cl <= 0 && pe <= 0) return;
+        var k = (c.chain && c.chain.id) + ":" + t.address, o = T[k] || (T[k] = { sym: t.symbol, chain: c.chain && c.chain.id, amt: 0, pend: 0, px: +t.price || 0 }); o.amt += cl; o.pend += pe; }); });
+      out.mk = Object.keys(T).map(function (k) { var o = T[k]; o.usd = o.amt * o.px; o.pusd = o.pend * o.px; return o; }).filter(function (o) { return o.usd >= 0.01 || o.pusd >= 0.01; }).sort(function (a, b) { return b.usd - a.usd; });
+    })().catch(function () {});
+    await Promise.all([A, A4, M, K, MK]);
     return out;
   }
 

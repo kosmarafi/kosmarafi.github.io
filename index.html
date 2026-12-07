@@ -437,6 +437,7 @@ button.logo:focus-visible{outline:2px solid #7c5cff;outline-offset:4px}
 .wbar{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:14px;border:1px solid rgba(124,92,255,.45);background:rgba(124,92,255,.12)}
 .wbar>div{flex:1;min-width:0}.wbar b{display:block;font-size:14px}.wbar small{display:block;color:#c9cadb;font-size:12.5px}
 .wbar-e{font-size:18px}
+.hfo{color:#f5a524}
 .hz-live .nw{white-space:nowrap}
 .hz-live .hl-h{display:flex;align-items:center;margin:0 0 8px 2px}
 .hz-live .hl-g{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:8px}
@@ -2443,6 +2444,8 @@ function kamHtml(){if(!hSol())return "";if(!KM.L||KM.key!==hSol()){loadKamino();
    :R("Depositado",usd(x.dep))+(x.bor>0?R("Prestado","−"+usd(x.bor),"dn"):"")+R("Valor neto",usd(x.usd))+(x.bor>0&&x.ltv!=null?R("Préstamo sobre garantía",f(x.ltv,1)+"%"):""))+
   '<div class="dim" style="font-size:12px;margin-top:8px">Para gestionarlo, usa la <a href="https://app.kamino.finance/" target="_blank" rel="noopener">app de Kamino ↗</a>.</div></div>'}).join("")}
 /* Número de depósitos y préstamos en vaults (Jupiter, Kamino, Aave, Morpho, Kosmara) para la pestaña; se cargan en segundo plano. */
+/* Tiempo real: mientras miras la pestaña Vaults, los datos se refrescan cada 30 s */
+setInterval(function(){if(S.view==="portfolio"&&S.pfTab==="vault"&&!document.hidden){if(hEvm())loadVtPos(true);if(hSol()){loadVaults(true);loadKamino(true)}}},30000);
 function vtCount(){var n=0;
  if(hSol()&&pfOk("sol")){if(S.vlt)n+=S.vlt.length;else loadVaults();if(KM.L&&KM.key===hSol())n+=KM.L.length;else loadKamino()}
  if(hEvm()&&pfOk("evm")){if(S.vte&&VTP.key===hEvm())n+=S.vte.length;else loadVtPos()}
@@ -2469,7 +2472,7 @@ document.addEventListener("change",function(e){if(e.target.id==="jepay"){JE.pay=
    Depositar y retirar es gratis. El autoswap cobra el 0,2 % de Kosmara: KyberSwap dentro de la misma red y LI.FI entre redes.
    Kosmara elige el camino con menos firmas: si la wallet admite agrupar operaciones (EIP-5792), todo va en una sola confirmación. */
 var VC={1:"Ethereum",56:"BNB Chain",8453:"Base",42161:"Arbitrum",10:"Optimism",sol:"Solana"},VTC={1:"ETH",56:"BSC",8453:"BASE"},VX=null,VT={},NAT0="0x0000000000000000000000000000000000000000",UMAX=(1n<<256n)-1n,ATOM={};
-function vtLoad(){if(window.kzVault)return Promise.resolve(kzVault);if(!VX)VX=new Promise(function(ok,ko){var s=document.createElement("script");s.src="./evm-vault.js?v=4";s.onload=function(){ok(window.kzVault)};s.onerror=function(){VX=null;ko(new Error("No se pudo cargar el módulo de vaults."))};document.head.appendChild(s)});return VX}
+function vtLoad(){if(window.kzVault)return Promise.resolve(kzVault);if(!VX)VX=new Promise(function(ok,ko){var s=document.createElement("script");s.src="./evm-vault.js?v=5";s.onload=function(){ok(window.kzVault)};s.onerror=function(){VX=null;ko(new Error("No se pudo cargar el módulo de vaults."))};document.head.appendChild(s)});return VX}
 function vRaw(v,d){v=String(v).replace(",",".").trim();if(!/^\d*\.?\d*$/.test(v)||v===""||v===".")return 0n;var p=v.split("."),fr=(p[1]||"").slice(0,d).padEnd(d,"0");return BigInt(p[0]||"0")*(10n**BigInt(d))+BigInt(fr||"0")}
 function vNat(c){return c===56?"BNB":"ETH"}
 /* ¿La wallet puede agrupar varias operaciones en una sola confirmación en esta red? */
@@ -2640,12 +2643,22 @@ async function loadVtPos(force){var ow=hEvm();if(!ow){S.vte=[];return}if(VTP.bus
  try{var V=await vtLoad(),L=await V.positions(ow);if(ow!==hEvm())return;S.vte=L.sort(function(a,b){return ((a.kind==="borrow")-(b.kind==="borrow"))||((b.usd||0)-(a.usd||0))});VTP.err=L.err&&!L.length?"No se pudieron leer tus depósitos de "+L.err.join(" y ")+".":"";VTP.at=Date.now();VTP.key=ow}
  catch(e){VTP.err=fe(e);VTP.at=Date.now();VTP.key=ow;S.vte=S.vte||[]}finally{VTP.busy=false}if(S.view==="portfolio")rPf()}
 function vtHtml(){if(!hEvm())return "";if(!S.vte||VTP.key!==hEvm()){loadVtPos();return '<div class="dim" style="margin-top:12px">Cargando tus depósitos en Ethereum y otras redes…</div>'}
- if(!S.vte.length)return VTP.err?'<div class="dim" style="margin-top:12px">'+esc(VTP.err)+"</div>":"";
- return S.vte.map(function(x,i){var k="vt:"+x.chain+":"+String(x.pr==="Aave"?x.asset:x.vault).toLowerCase(),pl=S.pools[k],ap=x.apy!=null?x.apy:pl&&pl.apr;
+ var MK=S.vte.mk||[];if(!S.vte.length&&!MK.length)return VTP.err?'<div class="dim" style="margin-top:12px">'+esc(VTP.err)+"</div>":"";
+ var RW=function(l,v,c){return '<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">'+l+'</span><span class="v"><b'+(c?' class="'+c+'"':"")+">"+v+"</b></span></div>"},sgu=function(v){return (v<0?"−":"+")+usd(Math.abs(v))};
+ /* Resumen de cada posición de Aave V4 y recompensas por reclamar; se refresca solo cada 30 s */
+ var H=(S.vte.v4||[]).map(function(p){var hc=p.hf==null?"":p.hf<1.1?"dn":p.hf<1.5?"hfo":"up";
+  return '<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:17px">Tu posición</b><span class="tag o">Aave V4</span></div><div class="dim" style="font-size:13px;margin-top:2px">'+esc(p.name)+" · "+esc(p.cn||VC[p.chain]||"")+"</div>"+
+   RW("Balance neto",usd(p.net))+RW("Depositado",usd(p.sup))+(p.debt>0?RW("Deuda","−"+usd(p.debt),"dn"):"")+(p.apy!=null?RW("APY de la posición",p2(p.apy)+"%"):"")+(p.acc!=null?RW("Intereses netos acumulados",sgu(p.acc),p.acc<0?"dn":"up"):"")+
+   (p.hf!=null&&p.debt>0?RW("Factor de salud",'♥ '+f(p.hf,3),hc):"")+"</div>"}).join("");
+ if(MK.length)H+='<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:17px">Recompensas</b><span class="tag o">Merkl</span></div>'+
+  MK.map(function(m){return RW(esc(m.sym)+(m.chain&&m.chain!==1?" · "+esc(VC[m.chain]||CHF[m.chain]||""):""),f(m.amt,4)+" "+esc(m.sym)+' <small class="dim">'+usd(m.usd)+"</small>","up")+(m.pend>0?'<div class="dim" style="font-size:12px;margin-top:2px;text-align:right">+ '+f(m.pend,4)+" "+esc(m.sym)+" en camino ("+usd(m.pusd)+")</div>":"")}).join("")+
+  '<div class="dim" style="font-size:12px;margin-top:8px">Por reclamar. Merkl actualiza las recompensas cada ~8 h; se reclaman en la app del protocolo (Aave Pro) o en merkl.xyz.</div></div>';
+ return H+S.vte.map(function(x,i){var k="vt:"+x.chain+":"+String(x.pr==="Aave"?x.asset:x.vault).toLowerCase(),pl=S.pools[k],ap=x.apy!=null?x.apy:pl&&pl.apr;
   var bw=x.kind==="borrow";
   return '<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:17px">'+esc(sy(x.sym))+'</b><span class="tag o">'+esc(x.pr==="Aave"?(bw?"Aave · préstamo":"Aave"):x.pr==="Kosmara"?"Vault Kosmara":"Morpho")+'</span></div><div class="dim" style="font-size:13px;margin-top:2px">'+esc(x.pr==="Aave"?(x.name||"Aave v3"):x.name)+" · "+esc(VC[x.chain]||CHF[x.chain]||x.cn||"")+"</div>"+
    '<div class="row" style="margin-top:8px"><span class="dim" style="font-size:13px">'+(bw?"Prestado":"Depositado")+'</span><span class="v"><b>'+f(x.amt,6)+" "+esc(sy(x.sym))+"</b></span></div>"+
    '<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">'+(bw?"Deuda":"Valor")+'</span><span class="v"><b'+(bw?' class="dn"':"")+">"+(bw?"−":"")+usd(x.usd)+"</b></span></div>"+
+   (x.int!=null&&x.int>0?RW(bw?"Intereses pagados":"Intereses ganados",bw?"−"+usd(x.int):"+"+usd(x.int),bw?"dn":"up"):"")+
    (ap!=null?'<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">'+(bw?"Interés anual":"Rendimiento anual")+'</span><span class="v"><b>'+p2(ap)+"%</b></span></div>":"")+
    (x.rw?'<div class="dim" style="font-size:12px;margin-top:4px;text-align:right">'+(bw?"Base "+p2(x.base)+" % − recompensa "+p2(x.rw)+" %":"Base "+p2(x.base)+" % + recompensa "+p2(x.rw)+" %")+(x.rwEnd?" (hasta el "+new Date(x.rwEnd).toLocaleDateString(I18.lang||"es-ES",{day:"numeric",month:"short"})+")":"")+"</div>":"")+
    (x.ro?'<div class="dim" style="font-size:12px;margin-top:8px">'+(bw?"Para devolver o ampliar el préstamo, usa la app de Aave"+(x.v4?" (Aave Pro)":"")+".":(x.col?"Usado como garantía. ":"")+"Para gestionarlo, usa la app de "+esc(x.pr)+(x.v4?" (Aave Pro)":"")+".")+"</div>":S.wch.e?"":'<div class="srow" style="gap:8px;margin-top:10px">'+(pl?'<button class="btn" data-vtdep="'+esc(k)+'">Depositar más</button>':"")+'<button class="btn" data-vtwd="'+i+'">Retirar</button></div><div class="stat" id="vtr_'+i+'"></div>')+"</div>"}).join("")}
