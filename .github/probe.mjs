@@ -1,5 +1,8 @@
-const q=async(query,variables)=>{const r=await fetch("https://api.v3.aave.com/graphql",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query,variables})});return r.json()};
-const mk=[{address:"0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2",chainId:1},{address:"0x4e033931ad43597d96D6bcc25c280717730B58B1",chainId:1},{address:"0x0AA97c284e98396202b6A04024F5E2c65026F3c0",chainId:1}];
-for(const u of ["0x176F3DAb24a159341c0509bB36B833E7fdd0a132","0x3DdfA8eC3052539b6C9549F12cEA2C295cfF5296","0x9026A229b535ecF0162Dfe48fDeb3c75f7b2A7AE","0x2fb6ac2bA1FB5B8f6c4BD0fE6fE7a2c1d71Fa6D1","0x197F0a20c1d96f7dffd5c7B5453544947e717d66"]){
- const j=await q("query($r:UserBorrowsRequest!){userBorrows(request:$r){market{address chain{chainId}} currency{symbol address decimals imageUrl} debt{amount{value} usd} apy{value}}}",{r:{markets:mk,user:u}});
- console.log("B",u,JSON.stringify(j).slice(0,500));}
+const E="https://api.v4.aave.com/graphql";
+const q=async(query,variables)=>{const r=await fetch(E,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query,variables})});return r.json()};
+const T=async n=>{const j=await q(`{__type(name:"${n}"){name kind fields{name args{name type{name kind ofType{name kind ofType{name}}}} type{name kind ofType{name kind ofType{name kind ofType{name}}}}} inputFields{name type{name kind ofType{name kind ofType{name}}}} enumValues{name} possibleTypes{name}}}`);const t=j.data&&j.data.__type;if(!t){console.log("T",n,JSON.stringify(j).slice(0,300));return}
+ const ty=x=>x.type?(x.type.name||(x.type.ofType&&(x.type.ofType.name||(x.type.ofType.ofType&&(x.type.ofType.ofType.name||x.type.ofType.ofType.ofType&&x.type.ofType.ofType.ofType.name))))):"";
+ console.log("T",n,t.kind,"F:",(t.fields||[]).map(f=>f.name+":"+ty(f)+(f.args&&f.args.length?"("+f.args.map(a=>a.name+":"+ty(a)).join(",")+")":"")).join(" "),"I:",(t.inputFields||[]).map(f=>f.name+":"+ty(f)).join(" "),"E:",(t.enumValues||[]).map(e=>e.name).join(","),"P:",(t.possibleTypes||[]).map(e=>e.name).join(","))};
+const Q=(await q(`{__schema{queryType{fields{name args{name type{name ofType{name}}} type{name kind ofType{name ofType{name ofType{name}}}}}}}}`));
+console.log("Q",JSON.stringify(Q.data.__schema.queryType.fields.map(f=>f.name+"("+f.args.map(a=>a.name+":"+(a.type.name||(a.type.ofType&&a.type.ofType.name))).join(",")+")")));
+for(const n of ["UserPositionsRequest","UserPositionsRequestFilter","UserPosition","UserSuppliesRequest","UserSuppliesRequestQuery","UserBorrowsRequest","UserBorrowsRequestQuery","UserSupplyItem","UserBorrowItem","Erc20Amount","Reserve","Spoke","Erc20Token","TokenInfo","DecimalNumber","ExchangeAmount","FiatAmount","PercentNumber","Hub","ReserveSummary"]) await T(n);
