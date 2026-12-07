@@ -2136,7 +2136,7 @@ function rPf(){
   body=G.map(function(x){return (G.length>1||x[0][0]!=="sol"?'<div class="pfnet">'+chIco(x[0][0],"pfni")+esc(x[0][1])+'<span class="dim">'+x[1].length+"</span></div>":"")+x[1].map(posCard).join("")}).join("")+(EP.err?'<div class="stat dn" style="margin-top:8px">'+esc(EP.err)+"</div>":"")}
  else if(!hSol()&&!hEvm())body='<div class="dim" style="margin-top:12px">'+(S.wch.a?"Esta dirección no tiene posiciones abiertas.":"Conecta tu wallet para ver tus posiciones.")+"</div>"+(wPanOn()?"":'<button class="btn p" data-act="open">Conectar wallet</button>'+wForm());
  else body='<div class="dim" style="margin-top:12px;line-height:1.6">'+(S.posOk?(S.wch.a?"Esta dirección no tiene posiciones abiertas en Orca.":"No tienes posiciones abiertas en Orca."):S.posErr?"<span>No se pudieron leer tus posiciones.</span> <span>"+esc(S.posErr)+"</span>"+rbtn("pos"):"Tu wallet está conectada, pero la lectura de posiciones (NFT) aún no está activa.")+' También puedes verlas en <a class="lk" href="https://www.orca.so/portfolio" target="_blank" rel="noopener">orca.so ↗</a>.</div>';
- $("pfList").innerHTML='<div class="chips pftabs"><button class="btn chip'+(S.pfTab==="tok"?" on":"")+'" data-pft="tok">Tokens <span class="tag">'+nt+'</span></button><button class="btn chip'+(S.pfTab==="liq"?" on":"")+'" data-pft="liq">Posiciones <span class="tag">'+n+'</span></button><button class="btn chip'+(S.pfTab==="vault"?" on":"")+'" data-pft="vault">Vaults</button><button class="btn chip'+(S.pfTab==="closed"?" on":"")+'" data-pft="closed">Historial</button></div>'+body;
+ $("pfList").innerHTML='<div class="chips pftabs"><button class="btn chip'+(S.pfTab==="tok"?" on":"")+'" data-pft="tok">Tokens <span class="tag">'+nt+'</span></button><button class="btn chip'+(S.pfTab==="liq"?" on":"")+'" data-pft="liq">Posiciones <span class="tag">'+n+'</span></button><button class="btn chip'+(S.pfTab==="vault"?" on":"")+'" data-pft="vault">Vaults <span class="tag">'+vtCount()+'</span></button><button class="btn chip'+(S.pfTab==="closed"?" on":"")+'" data-pft="closed">Historial</button></div>'+body;
 }
 window.kzP=366;
 document.addEventListener("click",function(e){var t=e.target.closest("[data-pft]");if(t){S.pfTab=t.getAttribute("data-pft");rPf()}});
@@ -2421,7 +2421,7 @@ async function jeWithdraw(tok,el){var p={id:tok.address,A:{m:tok.assetAddress||(
 /* Portafolio → Vaults: depósitos en Jupiter Earn */
 var VL={at:0,busy:false,err:""};
 async function loadVaults(force){var ow=hSol();if(!ow){S.vlt=[];return}if(VL.busy||(!force&&Date.now()-VL.at<60000))return;VL.busy=true;
- try{var L=await jl("positions?users="+ow);S.vlt=(L||[]).filter(function(x){return +x.shares>0});VL.at=Date.now();VL.err=""}catch(e){VL.err=fe(e)}finally{VL.busy=false}if(S.view==="portfolio")rPf()}
+ try{var L=await jl("positions?users="+ow);S.vlt=(L||[]).filter(function(x){return +x.shares>0});VL.at=Date.now();VL.err=""}catch(e){VL.err=fe(e);VL.at=Date.now();S.vlt=S.vlt||[]}finally{VL.busy=false}if(S.view==="portfolio")rPf()}
 /* ---------- Kamino (solo lectura): vaults de Kamino Earn y préstamos de Kamino Lend ---------- */
 var KM={busy:false,at:0,key:"",L:null,err:"",mk:null,vs:null},KMS={So11111111111111111111111111111111111111112:"SOL",EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v:"USDC",Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB:"USDT",JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN:"JUP",USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB:"USD1",ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe:"ANT"};
 async function loadKamino(force){var ow=hSol();if(!ow){KM.L=[];return}if(KM.busy||(!force&&KM.key===ow&&Date.now()-KM.at<60000))return;KM.busy=true;
@@ -2433,13 +2433,18 @@ async function loadKamino(force){var ow=hSol();if(!ow){KM.L=[];return}if(KM.busy
   var P2=Promise.all((KM.mk||[]).map(async function(m){var O=await g("/kamino-market/"+m.lendingMarket+"/users/"+ow+"/obligations").catch(function(){return []});
    (O||[]).forEach(function(o){var r=o.refreshedStats||{},d=+r.userTotalDeposit||0,b=+r.userTotalBorrow||0;if(d<=0.01&&b<=0.01)return;out.push({kind:"lend",name:m.name||"Kamino Lend",dep:d,bor:b,usd:r.netAccountValue!=null?+r.netAccountValue:d-b,ltv:r.loanToValue!=null?+r.loanToValue*100:null})})}));
   await Promise.all([P1,P2]);if(ow!==hSol())return;KM.L=out.sort(function(a,b){return (b.usd||0)-(a.usd||0)});KM.at=Date.now();KM.key=ow;KM.err=""}
- catch(e){KM.err=fe(e);KM.L=KM.L||[];KM.key=ow}finally{KM.busy=false}if(S.view==="portfolio"&&S.pfTab==="vault")rPf()}
+ catch(e){KM.err=fe(e);KM.L=KM.L||[];KM.key=ow}finally{KM.busy=false}if(S.view==="portfolio")rPf()}
 function kamHtml(){if(!hSol())return "";if(!KM.L||KM.key!==hSol()){loadKamino();return ""}
  var R=function(l,v,c){return '<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">'+l+'</span><span class="v"><b'+(c?' class="'+c+'"':"")+">"+v+"</b></span></div>"};
  return KM.L.map(function(x){return '<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:17px">'+esc(x.kind==="vault"?(x.sym||x.name):x.name)+'</b><span class="tag o">'+(x.kind==="vault"?"Kamino Earn":"Kamino Lend")+'</span></div><div class="dim" style="font-size:13px;margin-top:2px">'+esc(x.kind==="vault"?x.name:"Préstamos")+" · Solana</div>"+
   (x.kind==="vault"?(x.amt?R("Depositado",f(x.amt,6)+" "+esc(x.sym)):"")+R("Valor",usd(x.usd))+(x.apy!=null?R("Rendimiento anual",f(x.apy,2)+"%"):"")
    :R("Depositado",usd(x.dep))+(x.bor>0?R("Prestado","−"+usd(x.bor),"dn"):"")+R("Valor neto",usd(x.usd))+(x.bor>0&&x.ltv!=null?R("Préstamo sobre garantía",f(x.ltv,1)+"%"):""))+
   '<div class="dim" style="font-size:12px;margin-top:8px">Para gestionarlo, usa la <a href="https://app.kamino.finance/" target="_blank" rel="noopener">app de Kamino ↗</a>.</div></div>'}).join("")}
+/* Número de depósitos y préstamos en vaults (Jupiter, Kamino, Aave, Morpho, Kosmara) para la pestaña; se cargan en segundo plano. */
+function vtCount(){var n=0;
+ if(hSol()&&pfOk("sol")){if(S.vlt)n+=S.vlt.length;else loadVaults();if(KM.L&&KM.key===hSol())n+=KM.L.length;else loadKamino()}
+ if(hEvm()&&pfOk("evm")){if(S.vte&&VTP.key===hEvm())n+=S.vte.length;else loadVtPos()}
+ return n}
 function vaultsHtml(){var e=pfOk("evm")?vtHtml():"",s=pfOk("sol")?solVaultsHtml()+kamHtml():"";if(!hSol()&&!hEvm())return '<div class="dim" style="margin-top:12px">Conecta una wallet para ver tus depósitos.</div>';
  if(!s&&!e)return '<div class="dim" style="margin-top:12px">'+(VL.err?esc(VL.err):"No tienes depósitos en vaults. Puedes depositar desde la pestaña Vault.")+"</div>";return s+e}
 function solVaultsHtml(){if(!hSol())return "";
@@ -2631,7 +2636,7 @@ async function vtWithdraw(x,el){var r=function(h){if(el)el.innerHTML=h},nat=x.pr
 var VTP={at:0,busy:false,err:"",key:""};
 async function loadVtPos(force){var ow=hEvm();if(!ow){S.vte=[];return}if(VTP.busy||(!force&&VTP.key===ow&&Date.now()-VTP.at<60000))return;VTP.busy=true;
  try{var V=await vtLoad(),L=await V.positions(ow);if(ow!==hEvm())return;S.vte=L.sort(function(a,b){return ((a.kind==="borrow")-(b.kind==="borrow"))||((b.usd||0)-(a.usd||0))});VTP.err=L.err&&!L.length?"No se pudieron leer tus depósitos de "+L.err.join(" y ")+".":"";VTP.at=Date.now();VTP.key=ow}
- catch(e){VTP.err=fe(e)}finally{VTP.busy=false}if(S.view==="portfolio"&&S.pfTab==="vault")rPf()}
+ catch(e){VTP.err=fe(e);VTP.at=Date.now();VTP.key=ow;S.vte=S.vte||[]}finally{VTP.busy=false}if(S.view==="portfolio")rPf()}
 function vtHtml(){if(!hEvm())return "";if(!S.vte||VTP.key!==hEvm()){loadVtPos();return '<div class="dim" style="margin-top:12px">Cargando tus depósitos en Ethereum y otras redes…</div>'}
  if(!S.vte.length)return VTP.err?'<div class="dim" style="margin-top:12px">'+esc(VTP.err)+"</div>":"";
  return S.vte.map(function(x,i){var k="vt:"+x.chain+":"+String(x.pr==="Aave"?x.asset:x.vault).toLowerCase(),pl=S.pools[k],ap=x.apy!=null?x.apy:pl&&pl.apr;
