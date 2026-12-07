@@ -665,6 +665,8 @@ setTimeout(function(){if(!window.kzOK)window.onerror("Principal parado en paso "
 
 function $(i){return document.getElementById(i)}
 function f(n,d){return n.toLocaleString("es-ES",{maximumFractionDigits:d==null?2:d})}
+/* Porcentajes con 2 decimales siempre (5,10 y no 5,1) */
+function p2(n){return (+n||0).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2})}
 /* Cantidades de los swaps: 2 decimales (céntimos); por debajo de 1, 4 cifras significativas para no mostrar 0,00 en BTC o ETH */
 function fs(n){n=+n||0;var a=Math.abs(n);return a>=1||a===0?n.toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2}):n.toLocaleString("es-ES",{maximumSignificantDigits:4})}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
@@ -2437,7 +2439,7 @@ async function loadKamino(force){var ow=hSol();if(!ow){KM.L=[];return}if(KM.busy
 function kamHtml(){if(!hSol())return "";if(!KM.L||KM.key!==hSol()){loadKamino();return ""}
  var R=function(l,v,c){return '<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">'+l+'</span><span class="v"><b'+(c?' class="'+c+'"':"")+">"+v+"</b></span></div>"};
  return KM.L.map(function(x){return '<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:17px">'+esc(x.kind==="vault"?(x.sym||x.name):x.name)+'</b><span class="tag o">'+(x.kind==="vault"?"Kamino Earn":"Kamino Lend")+'</span></div><div class="dim" style="font-size:13px;margin-top:2px">'+esc(x.kind==="vault"?x.name:"Préstamos")+" · Solana</div>"+
-  (x.kind==="vault"?(x.amt?R("Depositado",f(x.amt,6)+" "+esc(x.sym)):"")+R("Valor",usd(x.usd))+(x.apy!=null?R("Rendimiento anual",f(x.apy,2)+"%"):"")
+  (x.kind==="vault"?(x.amt?R("Depositado",f(x.amt,6)+" "+esc(x.sym)):"")+R("Valor",usd(x.usd))+(x.apy!=null?R("Rendimiento anual",p2(x.apy)+"%"):"")
    :R("Depositado",usd(x.dep))+(x.bor>0?R("Prestado","−"+usd(x.bor),"dn"):"")+R("Valor neto",usd(x.usd))+(x.bor>0&&x.ltv!=null?R("Préstamo sobre garantía",f(x.ltv,1)+"%"):""))+
   '<div class="dim" style="font-size:12px;margin-top:8px">Para gestionarlo, usa la <a href="https://app.kamino.finance/" target="_blank" rel="noopener">app de Kamino ↗</a>.</div></div>'}).join("")}
 /* Número de depósitos y préstamos en vaults (Jupiter, Kamino, Aave, Morpho, Kosmara) para la pestaña; se cargan en segundo plano. */
@@ -2454,7 +2456,7 @@ function solVaultsHtml(){if(!hSol())return "";
   return '<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:17px">'+esc(a.symbol||t.symbol)+'</b><span class="tag o">Jupiter Earn</span></div>'+
    '<div class="row" style="margin-top:8px"><span class="dim" style="font-size:13px">Depositado</span><span class="v"><b>'+f(amt,6)+" "+esc(a.symbol||"")+"</b></span></div>"+
    '<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">Valor</span><span class="v"><b>'+usd(u)+"</b></span></div>"+
-   '<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">Rendimiento anual</span><span class="v"><b>'+f(ap,2)+"%</b></span></div>"+
+   '<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">Rendimiento anual</span><span class="v"><b>'+p2(ap)+"%</b></span></div>"+
    (S.wch.s?"":'<div class="srow" style="gap:8px;margin-top:10px"><button class="btn" data-vdep="'+esc(t.address)+'">Depositar más</button><button class="btn" data-vwd="'+esc(t.address)+'">Retirar</button></div><div class="stat" id="vr_'+esc(t.address)+'"></div>')+"</div>"}).join("")}
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-act='jedep'],[data-act='jemax'],[data-act='jewd'],[data-vdep],[data-vwd]");if(!t)return;
  if(t.hasAttribute("data-vdep")){var id=t.getAttribute("data-vdep"),k=Object.keys(S.pools).filter(function(k){return S.pools[k].id===id&&S.pools[k].pr==="Jupiter"})[0];if(k){S.sel=k;rPs()}else toast("Cargando los vaults; prueba en unos segundos.");return}
@@ -2467,7 +2469,7 @@ document.addEventListener("change",function(e){if(e.target.id==="jepay"){JE.pay=
    Depositar y retirar es gratis. El autoswap cobra el 0,2 % de Kosmara: KyberSwap dentro de la misma red y LI.FI entre redes.
    Kosmara elige el camino con menos firmas: si la wallet admite agrupar operaciones (EIP-5792), todo va en una sola confirmación. */
 var VC={1:"Ethereum",56:"BNB Chain",8453:"Base",42161:"Arbitrum",10:"Optimism",sol:"Solana"},VTC={1:"ETH",56:"BSC",8453:"BASE"},VX=null,VT={},NAT0="0x0000000000000000000000000000000000000000",UMAX=(1n<<256n)-1n,ATOM={};
-function vtLoad(){if(window.kzVault)return Promise.resolve(kzVault);if(!VX)VX=new Promise(function(ok,ko){var s=document.createElement("script");s.src="./evm-vault.js?v=3";s.onload=function(){ok(window.kzVault)};s.onerror=function(){VX=null;ko(new Error("No se pudo cargar el módulo de vaults."))};document.head.appendChild(s)});return VX}
+function vtLoad(){if(window.kzVault)return Promise.resolve(kzVault);if(!VX)VX=new Promise(function(ok,ko){var s=document.createElement("script");s.src="./evm-vault.js?v=4";s.onload=function(){ok(window.kzVault)};s.onerror=function(){VX=null;ko(new Error("No se pudo cargar el módulo de vaults."))};document.head.appendChild(s)});return VX}
 function vRaw(v,d){v=String(v).replace(",",".").trim();if(!/^\d*\.?\d*$/.test(v)||v===""||v===".")return 0n;var p=v.split("."),fr=(p[1]||"").slice(0,d).padEnd(d,"0");return BigInt(p[0]||"0")*(10n**BigInt(d))+BigInt(fr||"0")}
 function vNat(c){return c===56?"BNB":"ETH"}
 /* ¿La wallet puede agrupar varias operaciones en una sola confirmación en esta red? */
@@ -2644,7 +2646,8 @@ function vtHtml(){if(!hEvm())return "";if(!S.vte||VTP.key!==hEvm()){loadVtPos();
   return '<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:17px">'+esc(sy(x.sym))+'</b><span class="tag o">'+esc(x.pr==="Aave"?(bw?"Aave · préstamo":"Aave"):x.pr==="Kosmara"?"Vault Kosmara":"Morpho")+'</span></div><div class="dim" style="font-size:13px;margin-top:2px">'+esc(x.pr==="Aave"?(x.name||"Aave v3"):x.name)+" · "+esc(VC[x.chain]||CHF[x.chain]||x.cn||"")+"</div>"+
    '<div class="row" style="margin-top:8px"><span class="dim" style="font-size:13px">'+(bw?"Prestado":"Depositado")+'</span><span class="v"><b>'+f(x.amt,6)+" "+esc(sy(x.sym))+"</b></span></div>"+
    '<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">'+(bw?"Deuda":"Valor")+'</span><span class="v"><b'+(bw?' class="dn"':"")+">"+(bw?"−":"")+usd(x.usd)+"</b></span></div>"+
-   (ap!=null?'<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">'+(bw?"Interés anual":"Rendimiento anual")+'</span><span class="v"><b>'+f(ap,2)+"%</b></span></div>":"")+
+   (ap!=null?'<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">'+(bw?"Interés anual":"Rendimiento anual")+'</span><span class="v"><b>'+p2(ap)+"%</b></span></div>":"")+
+   (x.rw?'<div class="dim" style="font-size:12px;margin-top:4px;text-align:right">'+(bw?"Base "+p2(x.base)+" % − recompensa "+p2(x.rw)+" %":"Base "+p2(x.base)+" % + recompensa "+p2(x.rw)+" %")+(x.rwEnd?" (hasta el "+new Date(x.rwEnd).toLocaleDateString(I18.lang||"es-ES",{day:"numeric",month:"short"})+")":"")+"</div>":"")+
    (x.ro?'<div class="dim" style="font-size:12px;margin-top:8px">'+(bw?"Para devolver o ampliar el préstamo, usa la app de Aave"+(x.v4?" (Aave Pro)":"")+".":(x.col?"Usado como garantía. ":"")+"Para gestionarlo, usa la app de "+esc(x.pr)+(x.v4?" (Aave Pro)":"")+".")+"</div>":S.wch.e?"":'<div class="srow" style="gap:8px;margin-top:10px">'+(pl?'<button class="btn" data-vtdep="'+esc(k)+'">Depositar más</button>':"")+'<button class="btn" data-vtwd="'+i+'">Retirar</button></div><div class="stat" id="vtr_'+i+'"></div>')+"</div>"}).join("")}
 
 /* ---------- SDK de Orca (sdk/kz-sdk.js, compilado aparte) ---------- */
