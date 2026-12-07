@@ -1,9 +1,13 @@
-import { chromium } from "playwright";
-const b=await chromium.launch();const pg=await (await b.newContext()).newPage();
-await pg.goto("http://127.0.0.1:8080/",{waitUntil:"domcontentloaded"});await pg.waitForTimeout(3000);
-await pg.addScriptTag({url:"/evm-vault.js?v=1"});await pg.waitForTimeout(1000);
-for(const a of ["0x3DdfA8eC3052539b6C9549F12cEA2C295cfF5296","0x3ddfa8ec3052539b6c9549f12cea2c295cff5296","0x176F3DAb24a159341c0509bB36B833E7fdd0a132"]){
- const r=await pg.evaluate(async a=>{try{const L=await window.kzVault.positions(a);return {n:L.length,err:L.err,L:L.slice(0,6).map(x=>[x.pr,x.chain,x.sym,Math.round(x.usd)])}}catch(e){return {e:String(e)}}},a);console.log("POS",a,JSON.stringify(r))}
-const K=["https://api.kamino.finance/kvaults/users/8AMfcuNiwoQH8xKiytkujH5JVjiskER8eRTK7XAfhQ21/positions","https://api.kamino.finance/v2/kamino-market/7u3HeHxYDLhnCoErrtycNokbQYbWGzLs6JSDqGAv5PfF/users/8AMfcuNiwoQH8xKiytkujH5JVjiskER8eRTK7XAfhQ21/obligations","https://api.kamino.finance/kamino-market/7u3HeHxYDLhnCoErrtycNokbQYbWGzLs6JSDqGAv5PfF/users/8AMfcuNiwoQH8xKiytkujH5JVjiskER8eRTK7XAfhQ21/obligations","https://api.kamino.finance/kvaults/vaults?limit=2","https://api.kamino.finance/v2/kamino-market"];
-for(const u of K){try{const r=await fetch(u);const t=await r.text();console.log("K",r.status,u.slice(27,90),t.slice(0,400).replace(/\n/g," "))}catch(e){console.log("K ERR",u,String(e))}}
-await b.close();
+const g=async u=>{try{const r=await fetch(u);const t=await r.text();console.log("K",r.status,u.replace("https://api.kamino.finance",""),t.slice(0,700).replace(/\n/g," "));try{return JSON.parse(t)}catch(e){return null}}catch(e){console.log("KERR",u,String(e))}};
+const V=await g("https://api.kamino.finance/kvaults/vaults?limit=3");
+const v=(V||[])[0]&&V[0].address||"5YxwKgsvyTdT8q2CBgwA4L9BKbnKNrB66K9wUzij5wH";
+await g("https://api.kamino.finance/kvaults/"+v+"/metrics");
+const H=await g("https://api.kamino.finance/kvaults/"+v+"/holders");
+const h=Array.isArray(H)&&H[0]&&(H[0].holderPubkey||H[0].holder||H[0].owner||H[0].address);
+if(h){await g("https://api.kamino.finance/kvaults/users/"+h+"/positions");}
+const M=await g("https://api.kamino.finance/v2/kamino-market");
+console.log("MARKETS",(M||[]).length,(M||[]).filter(m=>m.isPrimary||m.isCurated).map(m=>m.name+"="+m.lendingMarket).join(" | ").slice(0,900));
+await g("https://api.kamino.finance/kamino-market/7u3HeHxYDLhnCoErrtycNokbQYbWGzLs6JSDqGAv5PfF/obligations?limit=1");
+for (const q of ["chainIds:[1,8453,42161,10,56,137,43114,100,146,59144,534352,324,1868,9745,57073,5000,1101]"]) {
+ const r=await fetch("https://api.v3.aave.com/graphql",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:"{markets(request:{"+q+"}){name address chain{chainId}}}"})});const j=await r.json();console.log("AAVE",r.status,JSON.stringify(j).slice(0,1500));}
+{const r=await fetch("https://api.v3.aave.com/graphql",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:"{chains{chainId name}}"})});console.log("CHAINS",(await r.text()).slice(0,1200));}
