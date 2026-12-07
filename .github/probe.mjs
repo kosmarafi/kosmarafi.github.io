@@ -1,10 +1,7 @@
-const B="https://api.kamino.finance",U="AxqtG9SHDkZTLSWg81Sp7VqAzQpRqXtR9ziJ3VQAS8As";
-const j=async u=>{const r=await fetch(B+u);return r.ok?r.json():{status:r.status}};
-const P=await j("/kvaults/users/"+U+"/positions");console.log("KV",JSON.stringify(P).slice(0,600));
-const V=await j("/kvaults/vaults");console.log("VAULTS",V.length,JSON.stringify(Object.keys(V[0]||{})),JSON.stringify(Object.keys((V[0]||{}).state||{})).slice(0,900));
-const v0=V.find(x=>P[0]&&x.address===P[0].vaultAddress)||V[0];console.log("V0",JSON.stringify(v0).slice(0,300), "NAME?",v0&&v0.state&&v0.state.name);
-const M=await j("/v2/kamino-market");console.log("NMK",M.length);
-const t=Date.now();const R=await Promise.all(M.map(async m=>[m.name,await j("/kamino-market/"+m.lendingMarket+"/users/"+U+"/obligations")]));console.log("OBT",Date.now()-t,"ms");
-for(const [n,o] of R) if(Array.isArray(o)&&o.length) console.log("OB",n,JSON.stringify(o[0]).slice(0,1500));
-const r=await fetch("https://api.v3.aave.com/graphql",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:"{markets(request:{chainIds:[1,8453,42161,10,56,137,43114,100,59144,534352,146,324,9745,57073,5000,1868,143,42220,1088,196,4326]}){name address chain{chainId}}}"})});console.log("AAVEM",(await r.text()).slice(0,2500));
-const q="query($r:UserSuppliesRequest!,$b:UserBorrowsRequest!){userSupplies(request:$r){market{name address chain{chainId}} currency{symbol} balance{amount{value} usd}} userBorrows(request:$b){market{name} currency{symbol} debt{amount{value} usd}}}";
+import { chromium } from "playwright";
+const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:390,height:844},locale:"es-ES"})).newPage();const errs=[];pg.on("pageerror",e=>errs.push(e.message));
+await pg.addInitScript(()=>{localStorage.setItem("kz_wl",JSON.stringify([{a:"8AMfcuNiwoQH8xKiytkujH5JVjiskER8eRTK7XAfhQ21",t:"sol"},{a:"0x176f3dab24a159341c0509bb36b833e7fdd0a132",t:"evm"}]));localStorage.setItem("kz_wsel",JSON.stringify({s:"8AMfcuNiwoQH8xKiytkujH5JVjiskER8eRTK7XAfhQ21",e:"0x176f3dab24a159341c0509bb36b833e7fdd0a132"}))});
+await pg.goto("http://127.0.0.1:8080/#portfolio",{waitUntil:"domcontentloaded"});await pg.waitForTimeout(6000);
+await pg.evaluate(()=>document.querySelector('[data-pft="vault"]').click());
+for(const t of [8000,12000]){await pg.waitForTimeout(t);console.log("VAULT",await pg.evaluate(()=>document.getElementById("pfList").innerText.replace(/\n+/g," | ").slice(0,2500)))}
+console.log("ERRS",JSON.stringify(errs));await b.close();
