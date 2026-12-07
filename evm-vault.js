@@ -142,7 +142,7 @@
     })).catch(function () {});
     /* Recompensas de Merkl pendientes de reclamar (las de Aave y cualquier otra campaña) */
     var MK = (async function () {
-      var r = await fetch("https://api.merkl.xyz/v4/users/" + owner + "/rewards?chainId=" + [1, 8453, 42161, 10, 56, 43114].join(",")), j = await r.json(), T = {};
+      var j = [].concat.apply([], await Promise.all([1, 8453, 42161, 10, 56, 43114].map(function (c) { return fetch("https://api.merkl.xyz/v4/users/" + owner + "/rewards?chainId=" + c).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }); }))), T = {};
       (Array.isArray(j) ? j : []).forEach(function (c) { (c.rewards || []).forEach(function (x) { var t = x.token || {}, d = Math.pow(10, t.decimals || 18), cl = (Number(x.amount) - Number(x.claimed)) / d, pe = Number(x.pending || 0) / d; if (cl <= 0 && pe <= 0) return;
         var k = (c.chain && c.chain.id) + ":" + t.address, o = T[k] || (T[k] = { sym: t.symbol, chain: c.chain && c.chain.id, amt: 0, pend: 0, px: +t.price || 0 }); o.amt += cl; o.pend += pe; }); });
       out.mk = Object.keys(T).map(function (k) { var o = T[k]; o.usd = o.amt * o.px; o.pusd = o.pend * o.px; return o; }).filter(function (o) { return o.usd >= 0.01 || o.pusd >= 0.01; }).sort(function (a, b) { return b.usd - a.usd; });
