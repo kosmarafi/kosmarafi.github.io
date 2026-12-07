@@ -7,7 +7,8 @@
   var KEY = { 1: "ETH", 56: "BSC", 8453: "BASE", 42161: "ARB", 10: "OP" };
   var NET = { 1: "eth", 56: "bsc", 8453: "base", 42161: "arbitrum", 10: "optimism" };
   var WETH = { 1: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", 8453: "0x4200000000000000000000000000000000000006", 10: "0x4200000000000000000000000000000000000006", 42161: "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1", 56: "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c" };
-  var AMK = null, AAVE_CH = [1, 8453, 42161, 10, 56, 137, 43114, 100, 59144, 534352, 146, 324, 9745, 57073, 5000, 1868, 143, 42220, 1088, 196];
+  var CHN = { 1: "Ethereum", 8453: "Base", 42161: "Arbitrum", 10: "Optimism", 56: "BNB Chain", 137: "Polygon", 43114: "Avalanche", 100: "Gnosis", 59144: "Linea", 534352: "Scroll", 146: "Sonic", 324: "zkSync", 9745: "Plasma", 57073: "Ink", 5000: "Mantle", 1868: "Soneium", 143: "Monad", 42220: "Celo", 1088: "Metis", 196: "X Layer", 4326: "MegaETH" };
+  var A4C = null, AMK = null, AAVE_CH = [1, 8453, 42161, 10, 56, 137, 43114, 100, 59144, 534352, 146, 324, 9745, 57073, 5000, 1868, 143, 42220, 1088, 196];
   var AAVE_MK = { AaveV3Ethereum: 1, AaveV3Base: 8453, AaveV3Arbitrum: 42161, AaveV3Optimism: 10, AaveV3BNB: 56 };
   /* Vaults de Morpho elegidas (curadores Steakhouse, Gauntlet y Re7; más de ~1 M$ depositados). fee = comisión del curador en %. */
   var MV = [
@@ -87,18 +88,32 @@
           var c = x.market.chain.chainId, own = AM[c] && String(AM[c].market).toLowerCase() === String(x.market.address).toLowerCase(), r = own && AM[c].reserves[String(x.currency.address).toLowerCase()] || {};
           if (!(+x.balance.amount.value > 0)) return;
           out.push({ pr: "Aave", chain: c, market: x.market.address, asset: x.currency.address, sym: x.currency.symbol, dec: x.currency.decimals, img: x.currency.imageUrl || "", native: r.native || "",
-            amt: +x.balance.amount.value, raw: x.balance.amount.raw, usd: +x.balance.usd, apy: +x.apy.value * 100, name: mn(x.market), ro: !own });
+            amt: +x.balance.amount.value, raw: x.balance.amount.raw, usd: +x.balance.usd, apy: +x.apy.value * 100, name: mn(x.market), cn: CHN[c] || "", ro: !own });
         });
       });
       var S2 = gql("query($r:UserBorrowsRequest!){userBorrows(request:$r){market{address chain{chainId}} currency{symbol address decimals imageUrl} debt{amount{value} usd} apy{value}}}", { r: { markets: mk, user: owner } }).then(function (d) {
         (d.userBorrows || []).forEach(function (x) {
           if (!(+x.debt.amount.value > 0)) return;
-          out.push({ pr: "Aave", kind: "borrow", ro: true, chain: x.market.chain.chainId, market: x.market.address, asset: x.currency.address, sym: x.currency.symbol, dec: x.currency.decimals, img: x.currency.imageUrl || "",
-            amt: +x.debt.amount.value, usd: +x.debt.usd, apy: +x.apy.value * 100, name: mn(x.market) });
+          var c = x.market.chain.chainId;
+          out.push({ pr: "Aave", kind: "borrow", ro: true, chain: c, market: x.market.address, asset: x.currency.address, sym: x.currency.symbol, dec: x.currency.decimals, img: x.currency.imageUrl || "",
+            amt: +x.debt.amount.value, usd: +x.debt.usd, apy: +x.apy.value * 100, name: mn(x.market), cn: CHN[c] || "" });
         });
       }).catch(function () {});
       await S1; await S2;
     })().catch(function (e) { out.err = (out.err || []).concat(["Aave"]); });
+    /* Aave V4 (hubs y spokes, API propia): depósitos y préstamos, solo lectura */
+    var A4 = (async function () {
+      var E4 = "https://api.v4.aave.com/graphql", g4 = async function (q, v) { var r = await fetch(E4, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q, variables: v }) }), j = await r.json(); if (!r.ok || j.errors) throw new Error("Aave V4"); return j.data; };
+      if (!A4C) { try { A4C = ((await g4("{chains(request:{query:{filter:ALL}}){chainId isTestnet}}")).chains || []).filter(function (c) { return !c.isTestnet; }).map(function (c) { return c.chainId; }); } catch (e) { A4C = [1, 8453, 43114, 5042]; } }
+      var rq = { r: { query: { userChains: { user: owner, chainIds: A4C } } } };
+      var R = await Promise.all([
+        g4("query($r:UserSuppliesRequest!){userSupplies(request:$r){reserve{chain{chainId name} spoke{displayName} summary{supplyApy{normalized}}} balance{amount{value} exchange{value} token{address info{symbol decimals}}} isCollateral}}", rq),
+        g4("query($r:UserBorrowsRequest!){userBorrows(request:$r){reserve{chain{chainId name} spoke{displayName} summary{borrowApy{normalized}}} debt{amount{value} exchange{value} token{address info{symbol decimals}}}}}", rq).catch(function () { return {}; })]);
+      (R[0].userSupplies || []).forEach(function (x) { var b = x.balance, t = b.token, i = t.info || {}; if (!(+b.amount.value > 0)) return;
+        out.push({ pr: "Aave", v4: true, ro: true, chain: x.reserve.chain.chainId, cn: x.reserve.chain.name, asset: t.address, sym: i.symbol, dec: i.decimals, amt: +b.amount.value, usd: +b.exchange.value, apy: +x.reserve.summary.supplyApy.normalized, name: "Aave V4 · " + (x.reserve.spoke.displayName || ""), col: !!x.isCollateral }); });
+      (R[1].userBorrows || []).forEach(function (x) { var b = x.debt, t = b.token, i = t.info || {}; if (!(+b.amount.value > 0)) return;
+        out.push({ pr: "Aave", v4: true, ro: true, kind: "borrow", chain: x.reserve.chain.chainId, cn: x.reserve.chain.name, asset: t.address, sym: i.symbol, dec: i.decimals, amt: +b.amount.value, usd: +b.exchange.value, apy: +x.reserve.summary.borrowApy.normalized, name: "Aave V4 · " + (x.reserve.spoke.displayName || "") }); });
+    })().catch(function () { out.err = (out.err || []).concat(["Aave V4"]); });
     var M = (async function () {
       var R = await Promise.all([mo("/v0/vaults-v1/users/" + owner + "/positions?limit=100"), mo("/v0/vaults-v2/users/" + owner + "/positions?limit=100")]);
       var L = [];
@@ -116,7 +131,7 @@
       var a = U((await calls(v.chain, [[v.vault, SEL.convertToAssets + w(sh)]]))[0]), px = await price(v.chain, v.asset), amt = Number(a) / Math.pow(10, v.dec);
       out.push(Object.assign({}, v, { pr: "Kosmara", shares: sh.toString(), amt: amt, usd: amt * px }));
     })).catch(function () {});
-    await Promise.all([A, M, K]);
+    await Promise.all([A, A4, M, K]);
     return out;
   }
 
