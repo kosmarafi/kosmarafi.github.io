@@ -583,7 +583,6 @@ Se detecta de dos formas: la marca kzdl=ph del enlace, o que la página ocupe ca
 <section class="b all" id="poolsBnb" style="--tc:243,186,47"></section>
 <section class="b all" id="poolsBase" style="--tc:0,82,255"></section>
 <section class="b all" id="poolsArb" style="--tc:40,160,240"></section>
-<section class="b all" id="poolsOp" style="--tc:255,4,32"></section>
 
 </div>
 
@@ -2794,7 +2793,7 @@ try{var kzM=document.createElement("script");kzM.type="module";kzM.src="./sdk/kz
 try{var kzE=document.createElement("script");kzE.src="./evm-pos.js?v=3";kzE.onload=function(){loadEvmPos(true);loadAave()};document.head.appendChild(kzE)}catch(e){}
 
 window.kzP=400;
-rRoad();rHome();rPf();rWallet();rLot();rPer();rNet("eth");rNet("bsc");rNet("base");rNet("arbitrum");rNet("optimism");loadNet("eth").then(function(){return loadNet("bsc")}).then(function(){return loadNet("base")}).then(function(){return loadNet("arbitrum")}).then(function(){return loadNet("optimism")});
+rRoad();rHome();rPf();rWallet();rLot();rPer();rNet("eth");rNet("bsc");rNet("base");rNet("arbitrum");loadNet("eth").then(function(){return loadNet("bsc")}).then(function(){return loadNet("base")}).then(function(){return loadNet("arbitrum")});
 window.kzOK=true;
 }catch(e){window.onerror("Principal: "+(e&&e.message)+" (paso "+window.kzP+")","",0,0)}</script>
 <script>
