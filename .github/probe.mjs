@@ -1,7 +1,7 @@
 const E="https://api.v4.aave.com/graphql";
 const q=async(query,variables)=>{const r=await fetch(E,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query,variables})});return r.json()};
-const T=async n=>{const j=await q(`{__type(name:"${n}"){name kind fields{name args{name} type{name kind ofType{name kind ofType{name kind ofType{name}}}}} possibleTypes{name}}}`);const t=j.data&&j.data.__type;if(!t){console.log("T",n,"null");return}
- const ty=x=>x.type?(x.type.name||(x.type.ofType&&(x.type.ofType.name||(x.type.ofType.ofType&&(x.type.ofType.ofType.name||x.type.ofType.ofType.ofType&&x.type.ofType.ofType.ofType.name))))):"";
- console.log("T",n,t.kind,"F:",(t.fields||[]).map(f=>f.name+":"+ty(f)+(f.args&&f.args.length?"("+f.args.map(a=>a.name).join(",")+")":"")).join(" "),"P:",(t.possibleTypes||[]).map(e=>e.name).join(","))};
-for(const n of ["Reward","MerklBorrowReward","MerklSupplyReward","PointsBorrowReward","PercentNumberWithChange","UserPositionRiskPremium","NetApyBreakdown"]) await T(n);
-const j=await q(`{__type(name:"Reward"){possibleTypes{name fields{name}}}}`);console.log("RT",JSON.stringify(j).slice(0,1500));
+const RW=`rewards{__typename ... on MerklBorrowReward{discountApy{normalized} userEffectiveDiscountApy{normalized} userEligible endDate} ... on MerklSupplyReward{extraApy{normalized} userEffectiveExtraApy{normalized} userEligible endDate}}`;
+const u="0xc91FC9Dd7f1Bb6Ec429edDB577b9Ace6236B2147",rq={r:{query:{userChains:{user:u,chainIds:[1]}}}};
+console.log("B",JSON.stringify(await q(`query($r:UserBorrowsRequest!){userBorrows(request:$r){reserve{id summary{borrowApy{normalized} ${RW}}} debt{token{info{symbol}}}}}`,rq)).slice(0,1500));
+console.log("S",JSON.stringify(await q(`query($r:UserSuppliesRequest!){userSupplies(request:$r){reserve{id summary{supplyApy{normalized} ${RW}}} balance{token{info{symbol}}}}}`,rq)).slice(0,1500));
+console.log("P",JSON.stringify(await q(`query($r:UserPositionsRequest!){userPositions(request:$r){id spoke{displayName} netBorrowApy{current{normalized}} netSupplyApy{current{normalized}} netApyBreakdown{base{normalized} rewards{normalized} total{normalized}} riskPremium{current{normalized}}}}`,{r:{user:u,filter:{chainIds:[1]}}})).slice(0,1500));
