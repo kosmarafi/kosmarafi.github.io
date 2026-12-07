@@ -6,8 +6,7 @@ const T=async n=>{const j=await q(`{__type(name:"${n}"){name kind fields{name ar
 await T("PageSize");
 const Rs=await q(`{reserves(request:{query:{chainIds:[1]}}){id spoke{name displayName} summary{supplied{amount{value} token{info{symbol}}}}}}`);console.log("RS",JSON.stringify(Rs).slice(0,700));
 const L=(Rs.data&&Rs.data.reserves)||[];const r0=L.find(r=>/USDC|WETH/.test(JSON.stringify(r)))||L[0];
-const H=await q(`query($r:PaginatedReserveHoldersRequest!){reserveHolders(request:$r){items{address amount{amount{value}}}}}`,{r:{reserve:{reserveId:r0.id},pageSize:"TEN"}});console.log("H",JSON.stringify(H).slice(0,600));
-const u=H.data&&H.data.reserveHolders&&H.data.reserveHolders.items[0]&&H.data.reserveHolders.items[0].address;
+let u=null;for(const r of L.slice(0,25)){const H=await q(`query($r:PaginatedReserveHoldersRequest!){reserveHolders(request:$r){items{address amount{amount{value}}}}}`,{r:{reserve:{reserveId:r.id},pageSize:"TEN"}});const it=H.data&&H.data.reserveHolders&&H.data.reserveHolders.items||[];if(!H.data)console.log("HERR",JSON.stringify(H).slice(0,300));if(it.length){u=it[it.length-1].address;console.log("HOLDER",u,JSON.stringify(it[it.length-1]));break}}
 const SQ=`query($r:UserSuppliesRequest!){userSupplies(request:$r){reserve{chain{chainId name} spoke{name displayName} summary{supplyApy{normalized value}}} balance{amount{value} exchange{value} token{address info{symbol decimals}}} isCollateral}}`;
 const BQ=`query($r:UserBorrowsRequest!){userBorrows(request:$r){reserve{chain{chainId name} spoke{name displayName} summary{borrowApy{normalized value}}} debt{amount{value} exchange{value} token{address info{symbol decimals}}}}}`;
 for(const a of [u,"0x176F3DAb24a159341c0509bB36B833E7fdd0a132"]){if(!a)continue;
