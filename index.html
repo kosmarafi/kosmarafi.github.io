@@ -545,6 +545,13 @@ Se detecta de dos formas: la marca kzdl=ph del enlace, o que la página ocupe ca
 
 <section class="b all" id="hTop" style="--tc:45,212,191"></section>
 
+<h2 class="all hd">Deposita en una vault en tres pasos</h2>
+<div class="all steps"><i class="st-line" aria-hidden="true"><i></i></i>
+<div class="step"><b>Elige la vault</b><span>Aave, Morpho, Jupiter o Kamino: compara el rendimiento anual y elige dónde quieres que trabaje tu dinero.</span></div>
+<div class="step"><b>Paga con el token que tengas</b><span>¿La vault es de USDC y tú tienes ETH, SOL u otro token? No hace falta cambiarlo antes: el autoswap de Kosmara lo convierte por ti, incluso desde otra red.</span></div>
+<div class="step"><b>Firma y empieza a ganar</b><span>Tu depósito va directo de tu wallet al protocolo y lo retiras cuando quieras. Kosmara nunca custodia ni tiene acceso a tus activos.</span></div>
+</div>
+
 <h2 class="all hd">El papel de Kosmara</h2>
 <p class="all sub">Qué es, cómo funciona y hacia dónde va, explicado sin tecnicismos.</p>
 <div class="all wp">
@@ -2860,9 +2867,10 @@ window.kzOK=true;
    if(alive&&k<2)requestAnimationFrame(fr);else cv.remove()})(t0)};
  document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest('[data-act="flip"],[data-act="eflip"],[data-act="xflip"]');if(!b)return;var a=b.getAttribute("data-act");
   requestAnimationFrame(function(){var nb=document.querySelector('[data-act="'+a+'"]');if(nb){nb.classList.remove("spin");void nb.offsetWidth;nb.classList.add("spin")}})});
- var sx=document.querySelector(".steps"),ln=sx&&sx.querySelector(".st-line"),ST=sx?sx.querySelectorAll(".step"):[];
- function stp(){if(!sx||!ln)return;var r=sx.getBoundingClientRect(),vh=innerHeight,p=Math.min(1,Math.max(0,(vh*.72-r.top)/Math.max(1,r.height-40)));if(RM)p=1;ln.style.setProperty("--sp",p.toFixed(3));
-  for(var i=0;i<ST.length;i++){var c=ST.length>1?i/(ST.length-1):0;ST[i].classList.toggle("lit",p>=c-.02)}}
+ /* Línea de progreso de cada bloque de pasos (posición y vault) */
+ var SXS=[].slice.call(document.querySelectorAll(".steps"));
+ function stp(){SXS.forEach(function(sx){var ln=sx.querySelector(".st-line"),ST=sx.querySelectorAll(".step");if(!ln)return;var r=sx.getBoundingClientRect(),vh=innerHeight,p=Math.min(1,Math.max(0,(vh*.72-r.top)/Math.max(1,r.height-40)));if(RM)p=1;ln.style.setProperty("--sp",p.toFixed(3));
+  for(var i=0;i<ST.length;i++){var c=ST.length>1?i/(ST.length-1):0;ST[i].classList.toggle("lit",p>=c-.02)}})}
  addEventListener("scroll",stp,{passive:true});addEventListener("resize",stp);setTimeout(stp,300);
  var pu=document.querySelector(".pts-c"),pd=document.querySelector(".pts-dots");
  if(pu&&pd){var LI=pu.children;for(var i=0;i<LI.length;i++)pd.appendChild(document.createElement("i"));
