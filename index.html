@@ -753,7 +753,10 @@ async function jupBuild(q,feeL){
   ixs.push(new W.TransactionInstruction({programId:W.SystemProgram.programId,keys:[{pubkey:new W.PublicKey(S.pk),isSigner:true,isWritable:true},{pubkey:new W.PublicKey(JFEE_TO),isSigner:false,isWritable:true}],data:d}))}
  var alts=[];for(var i=0;i<(si.addressLookupTableAddresses||[]).length;i++){var a=si.addressLookupTableAddresses[i],ai=await rc("getAccountInfo",[a,{encoding:"base64"}]);var v=ai&&ai.value;if(v){/* tabla de direcciones leída a mano: cabecera de 56 bytes y luego direcciones de 32 bytes (evita el decodificador de web3, que falla en el navegador) */var raw=b64u(v.data[0]),ad=[];for(var o=56;o+32<=raw.length;o+=32)ad.push(new W.PublicKey(raw.slice(o,o+32)));alts.push(new W.AddressLookupTableAccount({key:new W.PublicKey(a),state:{deactivationSlot:BigInt("18446744073709551615"),lastExtendedSlot:0,lastExtendedSlotStartIndex:0,authority:undefined,addresses:ad}}))}}
  var bh=await rc("getLatestBlockhash",[{commitment:"confirmed"}]);
- return new W.VersionedTransaction(new W.TransactionMessage({payerKey:new W.PublicKey(S.pk),recentBlockhash:(bh.value||bh).blockhash,instructions:ixs}).compileToV0Message(alts))}
+ var mk=function(L){return new W.VersionedTransaction(new W.TransactionMessage({payerKey:new W.PublicKey(S.pk),recentBlockhash:(bh.value||bh).blockhash,instructions:L}).compileToV0Message(alts))};
+ /* Marca de Kosmara (Memo) para los puntos; si con ella no cabe, se envía sin ella */
+ try{var tm=mk(ixs.concat([new W.TransactionInstruction({programId:new W.PublicKey(MEMO_P),keys:[],data:new TextEncoder().encode("kosmara:v1:swap")})]));if(tm.serialize().length<=1232)return tm}catch(e){}
+ return mk(ixs)}
 async function execSwap(v,im,om,amt,slip){
  var pv=S.sw;if(!pv||!S.pk)throw new Error("Conecta una wallet de Solana primero");
  if(!window.solanaWeb3)throw new Error("No se cargó la librería de Solana");
@@ -1081,7 +1084,7 @@ async function tcSolSend(fr,q,to,res){
  var lam=q.amt8*10n;await loadBal();var have=BigInt(Math.floor((S.bal[SOLM]||0)*1e9));
  if(lam+10000000n>have)throw new Error("No tienes saldo suficiente de SOL (se reservan 0,01 SOL para las comisiones de red).");
  res((fr.x?"Paso 2 de 2: ":"")+"firma el envío a THORChain en tu wallet…");
- var o=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:[solTxTo(q.inbound_address,lam),memoIx(q.memo)],cuLimit:200000});
+ var o=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:[solTxTo(q.inbound_address,lam),memoIx(q.memo)],cuLimit:200000,memo:false});
  return{signature:o.signature,q:q}}
 function swTabs(){return '<div class="smode" role="tablist"><button role="tab" data-sm="sol" class="'+(SW.mode!=="x"?"on":"")+'">En una red</button><button role="tab" data-sm="x" class="'+(SW.mode==="x"?"on":"")+'">Entre redes</button></div>'}
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-sm],[data-act^='x']");if(!b)return;
@@ -2410,10 +2413,10 @@ async function jeDeposit(){var p=JE.p,res=function(h){var e=$("jeres");if(e)e.in
   try{fee+=await jeFeeL(p.A.m,depRaw,p.A.d)}catch(e){}
   if(fee>0){var ub=(S.bal[SOLM]||0)*1e9-(isSol?raw:0);if(ub>fee+3e6)ixs.push(solTx(fee));else fee=0}
   res("Firma en tu wallet…");var o;
-  try{o=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:ixs,alts:alts,sol:sol})}
+  try{o=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:ixs,alts:alts,sol:sol,memo:"kosmara:v1:vault:dep"})}
   catch(e){if(!e.kzBig)throw e;res("No cabe en una firma: se hace en dos pasos. Firma el autoswap (1 de 2)…");
-   var sw=ixs.slice(0,ixs.length-(dx.instructions||[]).length-(fee>0?1:0)),o1=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:sw,alts:alts});await waitSig(o1.signature);
-   res("Firma el depósito (2 de 2)…");o=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:(dx.instructions||[]).concat(fee>0?[solTx(fee)]:[]),sol:depSol?{ata:true,close:true}:null})}
+   var sw=ixs.slice(0,ixs.length-(dx.instructions||[]).length-(fee>0?1:0)),o1=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:sw,alts:alts,memo:"kosmara:v1:swap"});await waitSig(o1.signature);
+   res("Firma el depósito (2 de 2)…");o=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:(dx.instructions||[]).concat(fee>0?[solTx(fee)]:[]),sol:depSol?{ata:true,close:true}:null,memo:"kosmara:v1:vault:dep"})}
   if(fee>0)window.kzLastFee=fee;
   res((o.confirmed?"Depositado en Jupiter Earn.":"Depósito enviado; aún sin confirmar.")+' <a class="lk" href="https://solscan.io/tx/'+esc(o.signature)+'" target="_blank" rel="noopener">Ver transacción ↗</a>');kzCelebrate(1);JE.amt="";
   setTimeout(function(){loadBal();loadVaults(true);jePos().then(function(){rJe()}).catch(function(){})},2000)}
@@ -2427,7 +2430,7 @@ async function jeWithdraw(tok,el){var p={id:tok.address,A:{m:tok.assetAddress||(
  try{if(!(await needSol()))return;r("Preparando la retirada…");var isS=p.A.m===SOLM,ix;
   if(form.pct>=100)ix=await jl("redeem-instructions",{asset:p.A.m,signer:S.pk,shares:String(pos.shares)});
   else ix=await jl("withdraw-instructions",{asset:p.A.m,signer:S.pk,amount:String(Math.floor(+pos.underlyingAssets*form.pct/100))});
-  r("Firma en tu wallet…");var o=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:ix.instructions||[],sol:isS?{ata:true,close:true}:null});
+  r("Firma en tu wallet…");var o=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:ix.instructions||[],sol:isS?{ata:true,close:true}:null,memo:"kosmara:v1:vault:wd"});
   r((o.confirmed?"Retirado.":"Retirada enviada; aún sin confirmar.")+' <a class="lk" href="https://solscan.io/tx/'+esc(o.signature)+'" target="_blank" rel="noopener">Ver transacción ↗</a>');kzCelebrate(1);
   setTimeout(function(){loadBal();loadVaults(true);if(JE.p)jePos().then(function(){rJe()}).catch(function(){})},2000)}
  catch(e){r('<span class="dn">'+esc(fe(e))+"</span>")}}
@@ -2975,6 +2978,6 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
 if(KZC.c==="eur")curRate().then(function(ok){if(ok)kzRedraw()});
 (function(){if(typeof setLang!=="function")return;var o=setLang;setLang=function(c){return o(c).then(function(x){try{rFoot()}catch(e){}return x})}})();
 </script>
-<script src="./faq.js?v=1" defer></script>
+<script src="./faq.js?v=2" defer></script>
 </body>
 </html>

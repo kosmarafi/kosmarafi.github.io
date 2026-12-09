@@ -1,0 +1,35 @@
+-- Kosmara · base de datos de puntos (Cloudflare D1). Pégalo en la consola de la base de datos y pulsa Execute.
+CREATE TABLE IF NOT EXISTS wallets (
+  w TEXT PRIMARY KEY,          -- dirección de Solana
+  ref TEXT,                    -- quién le invitó
+  created INTEGER,
+  last_sig TEXT,               -- última transacción revisada
+  scanned INTEGER DEFAULT 0,   -- cuándo se revisó por última vez
+  swap REAL DEFAULT 0,         -- puntos por swaps
+  lp REAL DEFAULT 0,           -- puntos por posiciones
+  refp REAL DEFAULT 0,         -- puntos por referidos
+  day TEXT,                    -- día del contador diario de swaps
+  day_swap REAL DEFAULT 0,
+  flagged INTEGER DEFAULT 0    -- 1 = excluida (abuso)
+);
+CREATE TABLE IF NOT EXISTS positions (
+  pos TEXT PRIMARY KEY,        -- cuenta de la posición en Orca
+  w TEXT,
+  opened INTEGER,
+  last_acc INTEGER,            -- hasta cuándo se han contado los días
+  closed INTEGER DEFAULT 0,
+  usd REAL DEFAULT 0,
+  in_range INTEGER DEFAULT 0,
+  pts REAL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS events (
+  sig TEXT PRIMARY KEY,        -- firma de la transacción (cada una cuenta una sola vez)
+  w TEXT,
+  kind TEXT,
+  usd REAL,
+  pts REAL,
+  ts INTEGER
+);
+CREATE INDEX IF NOT EXISTS wallets_scan ON wallets (flagged, scanned);
+CREATE INDEX IF NOT EXISTS wallets_ref ON wallets (ref);
+CREATE INDEX IF NOT EXISTS positions_w ON positions (w, closed);

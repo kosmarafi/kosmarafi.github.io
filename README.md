@@ -15,4 +15,6 @@ Interfaz DeFi sin custodia: pools de liquidez, swaps en 14 redes y swaps entre r
 - `chains/`, `wallets/` — logos de redes y wallets
 - `sdk/` — SDK de Orca empaquetado para el navegador
 - `okx-proxy/` — Worker de Cloudflare para OKX DEX (opcional)
+- `points-worker/` — Worker de Cloudflare + D1 que cuenta los puntos de la temporada (ver su LEEME.md)
+- `faq.js` — burbuja flotante: Puntos, Ayuda y Soporte
 - `manifest.webmanifest`, `sw.js` — app instalable (PWA)

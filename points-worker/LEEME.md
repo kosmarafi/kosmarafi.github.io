@@ -1,0 +1,34 @@
+# Contador de puntos de Kosmara
+
+Pequeño servidor gratuito (Cloudflare Workers + base de datos D1) que cuenta los puntos de la Temporada 1. Lee la cadena con Helius y la web solo muestra lo que guarda.
+
+Las operaciones de Kosmara ya llevan la marca «kosmara» en la cadena desde el 9-12-2026, así que los puntos cuentan desde ese día aunque el contador se active después.
+
+## Qué puntúa (v1)
+
+- **Swaps** desde Kosmara (Solana): 1 punto por dólar. Mínimo 10 $ por swap y máximo 5.000 puntos de swaps al día por wallet. El volumen sale de la comisión del 0,2 % que llega a la cuenta KOSMARA SOL.
+- **Posiciones de Orca** abiertas desde Kosmara: 1 punto por cada 10 $ y día, ×2 si está en rango, ×1,5 desde los 30 días. Mínimo 20 $ por posición.
+- **Referidos**: quien invita recibe el 10 % de los puntos de sus invitados (enlace `https://kosmarafi.github.io/?ref=TU_DIRECCION`).
+
+Pendiente para la v2: vaults, borrows, Raydium/Meteora, redes EVM y multiplicador premium.
+
+## Pasos (una vez, unos 15 minutos)
+
+1. **Helius:** en dashboard.helius.dev crea una clave API nueva **sin restricción de dominio** (la de la web solo funciona desde kosmarafi.github.io). Copia la URL del RPC (`https://mainnet.helius-rpc.com/?api-key=...`).
+2. **Base de datos:** en Cloudflare → Storage & Databases → D1 → Create database → nombre `kosmara-points`. Entra en ella, pestaña *Console*, pega el contenido de `schema.sql` y pulsa *Execute*.
+3. **Worker:** Workers & Pages → Create → Worker → nombre `kosmara-points` → Deploy. Luego *Edit code*, borra lo que haya, pega `worker.js` y *Deploy*.
+4. **Enlazar la base de datos:** en el Worker → Settings → Bindings → Add → D1 database → nombre de variable `DB` → base de datos `kosmara-points`.
+5. **Variables** (Settings → Variables and Secrets):
+   - `HELIUS_RPC` (tipo *Secret*): la URL del paso 1.
+   - `ADMIN_KEY` (tipo *Secret*): una clave larga inventada, para excluir wallets tramposas.
+   - `ALLOWED_ORIGIN`: `https://kosmarafi.github.io`
+   - `SEASON_START`: `2026-12-09`
+6. **Programar:** Settings → Trigger Events → Add → Cron Triggers → `0 * * * *` (cada hora).
+7. Pásale a Claude la URL del Worker (algo como `https://kosmara-points.<tu-usuario>.workers.dev`) para activarlo en la burbuja de Puntos.
+
+## Mantenimiento
+
+- Excluir una wallet: abre `https://TU-WORKER/admin/flag?w=DIRECCION&key=TU_ADMIN_KEY` (con `&on=0` la vuelves a incluir).
+- Ver la clasificación: `https://TU-WORKER/top`.
+- Plan gratuito: revisa 12 wallets por hora y 100 posiciones por pasada. Con muchos usuarios, sube `WALLETS_PER_RUN` y pasa al plan de pago de Workers (5 $/mes).
+- Nunca pegues las claves en el chat: van solo en Cloudflare.

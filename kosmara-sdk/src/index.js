@@ -35,6 +35,16 @@ if (typeof globalThis.Buffer === "undefined") {
 }
 
 const COMPUTE_BUDGET = address("ComputeBudget111111111111111111111111111111");
+// Marca de Kosmara (programa Memo, sin cuentas): permite contar en la cadena las operaciones hechas desde Kosmara (puntos).
+// Si con la marca la transacción no cabe, se envía sin ella: nunca bloquea una operación.
+const MEMO_PROGRAM = address("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
+function memoIx(text) {
+  return { programAddress: MEMO_PROGRAM, accounts: [], data: new TextEncoder().encode(String(text)) };
+}
+function memoOf(o, def) {
+  if (o && o.memo === false) return [];
+  return [memoIx((o && o.memo) || def || "kosmara:v1:tx")];
+}
 const STABLES = {
   EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v: "USDC",
   Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB: "USDT",
@@ -132,7 +142,9 @@ async function openPosition(o) {
   };
   // Con comision de prioridad (mejora la entrada en bloque). Si la transaccion
   // no cabe en el limite de Solana (1232 bytes), se envia sin ella.
-  let bytes = await build([budgetIx(3, PRIORITY_MICROLAMPORTS, 8)].concat(res.instructions));
+  const mo = memoOf(o, "kosmara:v1:lp:open");
+  let bytes = await build([budgetIx(3, PRIORITY_MICROLAMPORTS, 8)].concat(res.instructions, mo));
+  if (bytes.length > MAX_TX_BYTES) bytes = await build(res.instructions.concat(mo));
   if (bytes.length > MAX_TX_BYTES) bytes = await build(res.instructions);
   if (bytes.length > MAX_TX_BYTES) throw new Error("La transacción es demasiado grande para enviarla de una vez (" + bytes.length + " bytes)");
 
@@ -197,7 +209,9 @@ async function sendIxs(o, instructions) {
     return new Uint8Array(getTransactionEncoder().encode(partial));
   };
   const head = (o.cuLimit ? [budgetIx(2, o.cuLimit, 4)] : []);
-  let bytes = await build(head.concat([budgetIx(3, PRIORITY_MICROLAMPORTS, 8)], instructions));
+  const mo = memoOf(o);
+  let bytes = await build(head.concat([budgetIx(3, PRIORITY_MICROLAMPORTS, 8)], instructions, mo));
+  if (bytes.length > MAX_TX_BYTES && mo.length) bytes = await build(head.concat(instructions, mo));
   if (bytes.length > MAX_TX_BYTES) bytes = await build(head.concat(instructions));
   if (bytes.length > MAX_TX_BYTES) {
     const e = new Error("La transacción es demasiado grande (" + bytes.length + " bytes)");
@@ -284,7 +298,7 @@ async function swapAndOpen(o) {
     setNativeMintWrappingStrategy("keypair");
   }
   const pre = (o.pre || []).map((ix) => jupIx(ix, signer));
-  const out = await sendIxs(Object.assign({}, o, { signer, cuLimit: o.cuLimit || 1000000 }), wrapPre.concat(pre, res.instructions, wrapPost));
+  const out = await sendIxs(Object.assign({ memo: "kosmara:v1:lp:open" }, o, { signer, cuLimit: o.cuLimit || 1000000 }), wrapPre.concat(pre, res.instructions, wrapPost));
   return Object.assign(out, { positionMint: String(res.positionMint) });
 }
 
@@ -322,7 +336,7 @@ async function increase(o) {
     slippageToleranceBps: Math.max(1, Math.round(o.slipBps || 100)),
     authority: signer,
   });
-  return sendIxs(Object.assign({}, o, { signer }), res.instructions);
+  return sendIxs(Object.assign({ memo: "kosmara:v1:lp:add" }, o, { signer }), res.instructions);
 }
 
 /**
@@ -338,7 +352,7 @@ async function decrease(o) {
     slippageToleranceBps: Math.max(1, Math.round(o.slipBps || 100)),
     authority: signer,
   });
-  return sendIxs(Object.assign({}, o, { signer }), res.instructions);
+  return sendIxs(Object.assign({ memo: "kosmara:v1:lp:dec" }, o, { signer }), res.instructions);
 }
 
 /**
@@ -371,7 +385,7 @@ async function closePosition(o) {
       return sendIxs(Object.assign({}, o, { signer }), again.instructions);
     }
   }
-  return sendIxs(Object.assign({}, o, { signer }), res.instructions);
+  return sendIxs(Object.assign({ memo: "kosmara:v1:lp:close" }, o, { signer }), res.instructions);
 }
 
 /**
@@ -410,7 +424,7 @@ async function harvest(o) {
   const rpc = createSolanaRpc(o.rpc);
   const signer = createNoopSigner(address(o.owner));
   const res = await harvestPositionInstructions(rpc, address(o.mint), { authority: signer });
-  return sendIxs(Object.assign({}, o, { signer }), res.instructions);
+  return sendIxs(Object.assign({ memo: "kosmara:v1:lp:harvest" }, o, { signer }), res.instructions);
 }
 
 const YIELD_WINDOWS = ["5m", "15m", "30m", "1h", "4h", "8h", "24h", "7d", "30d", "365d"];

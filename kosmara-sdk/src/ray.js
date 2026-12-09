@@ -111,8 +111,14 @@ async function withPre(conn, tx, pre, alts, owner) {
   // tablas de Jupiter + la tabla pública de Raydium (programas y cuentas comunes)
   for (const a of alts.concat([RAY_LUT])) { try { const r = await conn.getAddressLookupTable(new PublicKey(a)); if (r.value && !luts.some((x) => x.key.equals(r.value.key))) luts.push(r.value); } catch (e) {} }
   const ixs = [ComputeBudgetProgram.setComputeUnitLimit({ units: 1100000 }), ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 20000 })].concat(jup, rest);
-  const m2 = new TransactionMessage({ payerKey: new PublicKey(owner), recentBlockhash: dec.recentBlockhash, instructions: ixs }).compileToV0Message(luts);
-  return new VersionedTransaction(m2);
+  // Marca de Kosmara (Memo) para los puntos; si no cabe, se envía sin ella.
+  const memo = new TransactionInstruction({ programId: new PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"), keys: [], data: Buffer.from("kosmara:v1:lp:open:ray", "utf8") });
+  const mk = (list) => new VersionedTransaction(new TransactionMessage({ payerKey: new PublicKey(owner), recentBlockhash: dec.recentBlockhash, instructions: list }).compileToV0Message(luts));
+  try {
+    const t = mk(ixs.concat([memo]));
+    if (t.serialize().length <= 1232) return t;
+  } catch (e) {}
+  return mk(ixs);
 }
 
 

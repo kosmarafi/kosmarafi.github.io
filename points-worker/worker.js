@@ -1,0 +1,298 @@
+/* Kosmara · contador de puntos (Cloudflare Worker + base de datos D1).
+ *
+ * Qué hace:
+ *  - La web registra la wallet conectada (POST /register) y muestra sus puntos (GET /me) y la clasificación (GET /top).
+ *  - Cada hora (Cron Trigger) revisa en la cadena las transacciones de esas wallets que llevan la marca
+ *    «kosmara» (programa Memo) y suma puntos:
+ *      · Swap: 1 punto por cada dólar movido. El volumen se calcula a partir de la comisión de Kosmara
+ *        (0,2 %) que llega a la cuenta de cobro, así que no se puede inflar desde fuera.
+ *      · Posición de liquidez en Orca abierta desde Kosmara: 1 punto por cada 10 $ y día;
+ *        x2 si está en rango y x1,5 a partir de 30 días abierta. El valor se lee de la cadena cada día.
+ *      · Referidos: quien invita recibe el 10 % de los puntos de sus invitados (sin quitárselos a ellos).
+ *  - Límites contra abusos: volumen mínimo por swap, tope diario de puntos por swaps, valor mínimo
+ *    por posición y wallets marcadas a mano (GET /admin/flag).
+ *
+ * Variables (Settings → Variables and Secrets):
+ *  HELIUS_RPC      (secreto) URL completa del RPC de Helius con su clave, SIN restricción de dominio.
+ *  ALLOWED_ORIGIN  https://kosmarafi.github.io
+ *  ADMIN_KEY       (secreto) clave larga para /admin/flag
+ *  SEASON_START    fecha de inicio de la temporada, p. ej. 2026-12-09
+ * Enlace a la base de datos D1 con el nombre DB (ver schema.sql y LEEME.md).
+ */
+
+const FEE_TO = "7ZeR8DKhdDDXsYHk5oBWPvf9edAzF6cvaJBmuJsry9Uw"; // cuenta KOSMARA SOL (comisiones de swap)
+const FEE_RATE = 0.002; // 0,2 %
+const WHIRLPOOL = "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc";
+const SOL_MINT = "So11111111111111111111111111111111111111112";
+const STABLE = { EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v: 1, Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB: 1 };
+
+const RULES = {
+  swapPerUsd: 1, // puntos por dólar de swap
+  swapMinUsd: 10, // swaps más pequeños no puntúan
+  swapDailyCap: 5000, // máximo de puntos por swaps al día y wallet
+  lpUsdPerPoint: 10, // 1 punto por cada 10 $ y día
+  lpInRange: 2,
+  lpLongDays: 30,
+  lpLongMult: 1.5,
+  lpMinUsd: 20, // posiciones más pequeñas no puntúan
+  refShare: 0.1, // 10 % para quien invita
+};
+const WALLETS_PER_RUN = 12; // límite de peticiones del plan gratuito (50 por ejecución)
+const POSITIONS_PER_RUN = 100;
+const DAY = 86400;
+
+/* ---------- utilidades ---------- */
+const now = () => Math.floor(Date.now() / 1000);
+const today = () => new Date().toISOString().slice(0, 10);
+const isAddr = (a) => typeof a === "string" && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a);
+
+function cors(env, res) {
+  const h = new Headers(res.headers);
+  h.set("Access-Control-Allow-Origin", env.ALLOWED_ORIGIN || "*");
+  h.set("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+  h.set("Access-Control-Allow-Headers", "content-type");
+  h.set("Cache-Control", "no-store");
+  return new Response(res.body, { status: res.status, headers: h });
+}
+const json = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json" } });
+
+async function rpc(env, method, params) {
+  const r = await fetch(env.HELIUS_RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+  const j = await r.json();
+  if (j.error) throw new Error(method + ": " + (j.error.message || "error"));
+  return j.result;
+}
+// Varias llamadas en una sola petición HTTP (cuenta como una sola para el límite del plan gratuito).
+async function rpcBatch(env, calls) {
+  if (!calls.length) return [];
+  const body = calls.map((c, i) => ({ jsonrpc: "2.0", id: i, method: c[0], params: c[1] }));
+  const r = await fetch(env.HELIUS_RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!Array.isArray(j)) throw new Error("El RPC no admite lotes");
+  const out = [];
+  for (const x of j) out[x.id] = x.error ? null : x.result;
+  return out;
+}
+
+async function prices(mints) {
+  const ids = [...new Set(mints)].filter(Boolean);
+  const P = {};
+  for (const m of ids) if (STABLE[m]) P[m] = 1;
+  const ask = ids.filter((m) => !P[m]);
+  if (ask.length) {
+    try {
+      const r = await fetch("https://lite-api.jup.ag/price/v3?ids=" + ask.slice(0, 50).join(","));
+      const j = await r.json();
+      for (const m of ask) if (j[m] && j[m].usdPrice) P[m] = +j[m].usdPrice;
+    } catch (e) {}
+  }
+  return P;
+}
+
+const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+function b58(bytes) {
+  let n = 0n;
+  for (const b of bytes) n = n * 256n + BigInt(b);
+  let s = "";
+  while (n > 0n) {
+    s = B58[Number(n % 58n)] + s;
+    n /= 58n;
+  }
+  for (const b of bytes) {
+    if (b !== 0) break;
+    s = "1" + s;
+  }
+  return s;
+}
+const u128 = (d, o) => {
+  let v = 0n;
+  for (let i = 15; i >= 0; i--) v = (v << 8n) + BigInt(d[o + i]);
+  return v;
+};
+const i32 = (d, o) => new DataView(d.buffer, d.byteOffset).getInt32(o, true);
+
+/* ---------- puntos ---------- */
+async function addPoints(env, w, kind, pts) {
+  if (!(pts > 0)) return;
+  const col = kind === "swap" ? "swap" : "lp";
+  await env.DB.prepare(`UPDATE wallets SET ${col}=${col}+?1 WHERE w=?2`).bind(pts, w).run();
+  const row = await env.DB.prepare("SELECT ref FROM wallets WHERE w=?1").bind(w).first();
+  if (row && row.ref) await env.DB.prepare("UPDATE wallets SET refp=refp+?1 WHERE w=?2 AND flagged=0").bind(pts * RULES.refShare, row.ref).run();
+}
+
+/* Lee las transacciones nuevas de una wallet y apunta swaps y posiciones abiertas desde Kosmara */
+async function scanWallet(env, wr, solUsd) {
+  const opt = { limit: 100 };
+  if (wr.last_sig) opt.until = wr.last_sig;
+  const sigs = (await rpc(env, "getSignaturesForAddress", [wr.w, opt])) || [];
+  const mine = sigs.filter((s) => !s.err && s.memo && /kosmara:v1/.test(s.memo) && (s.blockTime || 0) >= (wr.since || 0));
+  if (sigs.length) await env.DB.prepare("UPDATE wallets SET last_sig=?1 WHERE w=?2").bind(sigs[0].signature, wr.w).run();
+  if (!mine.length) return;
+  const txs = await rpcBatch(env, mine.map((s) => ["getTransaction", [s.signature, { encoding: "jsonParsed", maxSupportedTransactionVersion: 0, commitment: "confirmed" }]]));
+  for (let i = 0; i < mine.length; i++) {
+    const tx = txs[i];
+    if (!tx || (tx.meta && tx.meta.err)) continue;
+    const sig = mine[i].signature;
+    const seen = await env.DB.prepare("SELECT 1 FROM events WHERE sig=?1").bind(sig).first();
+    if (seen) continue;
+    const all = [].concat(tx.transaction.message.instructions || [], ...((tx.meta && tx.meta.innerInstructions) || []).map((x) => x.instructions || []));
+    // 1) comisión de Kosmara → volumen del swap
+    let lam = 0;
+    for (const ix of all) {
+      const p = ix.parsed;
+      if (ix.program === "system" && p && p.type === "transfer" && p.info && p.info.destination === FEE_TO && p.info.source === wr.w) lam += +p.info.lamports || 0;
+    }
+    let pts = 0, usd = 0, kind = "tx";
+    if (lam > 0 && solUsd > 0) {
+      kind = "swap";
+      usd = ((lam / 1e9) * solUsd) / FEE_RATE;
+      if (usd >= RULES.swapMinUsd) {
+        const d = today();
+        const cur = await env.DB.prepare("SELECT day, day_swap FROM wallets WHERE w=?1").bind(wr.w).first();
+        const used = cur && cur.day === d ? cur.day_swap : 0;
+        pts = Math.max(0, Math.min(usd * RULES.swapPerUsd, RULES.swapDailyCap - used));
+        await env.DB.prepare("UPDATE wallets SET day=?1, day_swap=?2 WHERE w=?3").bind(d, used + pts, wr.w).run();
+      }
+    }
+    // 2) posición de Orca creada en esta transacción (cuenta nueva del programa Whirlpool de 216 bytes)
+    for (const ix of all) {
+      const p = ix.parsed;
+      if (ix.program === "system" && p && p.type === "createAccount" && p.info && p.info.owner === WHIRLPOOL && +p.info.space === 216) {
+        kind = kind === "swap" ? "swap+lp" : "lp";
+        const t = mine[i].blockTime || now();
+        await env.DB.prepare("INSERT OR IGNORE INTO positions (pos, w, opened, last_acc) VALUES (?1, ?2, ?3, ?3)").bind(p.info.newAccount, wr.w, t).run();
+      }
+    }
+    await env.DB.prepare("INSERT OR IGNORE INTO events (sig, w, kind, usd, pts, ts) VALUES (?1, ?2, ?3, ?4, ?5, ?6)").bind(sig, wr.w, kind, usd, pts, mine[i].blockTime || now()).run();
+    if (pts > 0) await addPoints(env, wr.w, "swap", pts);
+  }
+}
+
+/* Una vez al día por posición: lee su valor y si está en rango, y suma los puntos de los días completos */
+async function accruePositions(env) {
+  const t = now();
+  const { results } = await env.DB.prepare("SELECT p.pos, p.w, p.opened, p.last_acc FROM positions p JOIN wallets w ON w.w=p.w WHERE p.closed=0 AND w.flagged=0 AND p.last_acc<=?1 LIMIT ?2").bind(t - DAY, POSITIONS_PER_RUN).all();
+  if (!results.length) return;
+  const pa = (await rpc(env, "getMultipleAccounts", [results.map((r) => r.pos), { encoding: "base64" }])).value;
+  const P = [];
+  results.forEach((r, i) => {
+    const a = pa[i];
+    if (!a || a.owner !== WHIRLPOOL) return P.push({ r, closed: true });
+    const d = b64(a.data[0]);
+    P.push({ r, pool: b58(d.slice(8, 40)), liq: u128(d, 72), lo: i32(d, 88), hi: i32(d, 92) });
+  });
+  const pools = [...new Set(P.filter((x) => x.pool).map((x) => x.pool))];
+  const W = {};
+  if (pools.length) {
+    const wa = (await rpc(env, "getMultipleAccounts", [pools, { encoding: "base64" }])).value;
+    pools.forEach((k, i) => {
+      if (!wa[i]) return;
+      const d = b64(wa[i].data[0]);
+      W[k] = { sp: Number(u128(d, 65)) / 2 ** 64, tick: i32(d, 81), mA: b58(d.slice(101, 133)), mB: b58(d.slice(181, 213)) };
+    });
+  }
+  const mints = [...new Set(Object.values(W).flatMap((w) => [w.mA, w.mB]))];
+  const DEC = {};
+  if (mints.length) {
+    const ma = (await rpc(env, "getMultipleAccounts", [mints, { encoding: "base64" }])).value;
+    mints.forEach((m, i) => {
+      if (ma[i]) DEC[m] = b64(ma[i].data[0])[44];
+    });
+  }
+  const PX = await prices(mints);
+  for (const x of P) {
+    const r = x.r;
+    if (x.closed) {
+      await env.DB.prepare("UPDATE positions SET closed=1 WHERE pos=?1").bind(r.pos).run();
+      continue;
+    }
+    const w = W[x.pool];
+    const days = Math.floor((t - r.last_acc) / DAY);
+    if (!w || days < 1) continue;
+    const L = Number(x.liq);
+    const sa = Math.pow(1.0001, x.lo / 2), sb = Math.pow(1.0001, x.hi / 2), sp = w.sp;
+    let a = 0, b = 0;
+    if (sp <= sa) a = (L * (sb - sa)) / (sa * sb);
+    else if (sp >= sb) b = L * (sb - sa);
+    else {
+      a = (L * (sb - sp)) / (sp * sb);
+      b = L * (sp - sa);
+    }
+    const usd = (a / 10 ** (DEC[w.mA] ?? 9)) * (PX[w.mA] || 0) + (b / 10 ** (DEC[w.mB] ?? 6)) * (PX[w.mB] || 0);
+    const inRange = w.tick >= x.lo && w.tick < x.hi;
+    const long = t - r.opened >= RULES.lpLongDays * DAY;
+    const pts = usd >= RULES.lpMinUsd ? (usd / RULES.lpUsdPerPoint) * days * (inRange ? RULES.lpInRange : 1) * (long ? RULES.lpLongMult : 1) : 0;
+    await env.DB.prepare("UPDATE positions SET last_acc=last_acc+?1, usd=?2, in_range=?3, pts=pts+?4 WHERE pos=?5").bind(days * DAY, usd, inRange ? 1 : 0, pts, r.pos).run();
+    if (pts > 0) await addPoints(env, r.w, "lp", pts);
+  }
+}
+
+async function cron(env) {
+  const P = await prices([SOL_MINT]);
+  const solUsd = P[SOL_MINT] || 0;
+  const since = Math.floor(Date.parse(env.SEASON_START || "2026-12-09") / 1000);
+  const { results } = await env.DB.prepare("SELECT w, last_sig FROM wallets WHERE flagged=0 ORDER BY scanned ASC LIMIT ?1").bind(WALLETS_PER_RUN).all();
+  for (const wr of results) {
+    try {
+      await scanWallet(env, Object.assign({ since }, wr), solUsd);
+    } catch (e) {}
+    await env.DB.prepare("UPDATE wallets SET scanned=?1 WHERE w=?2").bind(now(), wr.w).run();
+  }
+  try {
+    await accruePositions(env);
+  } catch (e) {}
+}
+
+/* ---------- API para la web ---------- */
+const TOTAL = "(swap+lp+refp)";
+async function api(req, env) {
+  const u = new URL(req.url);
+  if (req.method === "OPTIONS") return new Response(null, { status: 204 });
+  if (u.pathname === "/register" && req.method === "POST") {
+    let b = {};
+    try {
+      b = await req.json();
+    } catch (e) {}
+    if (!isAddr(b.w)) return json({ error: "Dirección no válida" }, 400);
+    const ref = isAddr(b.ref) && b.ref !== b.w ? b.ref : null;
+    await env.DB.prepare("INSERT OR IGNORE INTO wallets (w, ref, created) VALUES (?1, ?2, ?3)").bind(b.w, ref, now()).run();
+    return json({ ok: true });
+  }
+  if (u.pathname === "/me") {
+    const w = u.searchParams.get("w");
+    if (!isAddr(w)) return json({ error: "Dirección no válida" }, 400);
+    const r = await env.DB.prepare(`SELECT w, swap, lp, refp, ${TOTAL} AS total, flagged, created FROM wallets WHERE w=?1`).bind(w).first();
+    if (!r) return json({ registered: false });
+    const rank = await env.DB.prepare(`SELECT COUNT(*) AS n FROM wallets WHERE flagged=0 AND ${TOTAL} > ?1`).bind(r.total).first();
+    const inv = await env.DB.prepare("SELECT COUNT(*) AS n FROM wallets WHERE ref=?1").bind(w).first();
+    const pos = await env.DB.prepare("SELECT pos, usd, in_range, pts, opened FROM positions WHERE w=?1 AND closed=0").bind(w).all();
+    return json({ registered: true, total: r.total, swap: r.swap, lp: r.lp, ref: r.refp, flagged: !!r.flagged, rank: r.total > 0 ? rank.n + 1 : null, invited: inv.n, positions: pos.results, season: { n: 1, start: env.SEASON_START || "2026-12-09" } });
+  }
+  if (u.pathname === "/top") {
+    const { results } = await env.DB.prepare(`SELECT w, ${TOTAL} AS total FROM wallets WHERE flagged=0 AND ${TOTAL} > 0 ORDER BY total DESC LIMIT 20`).all();
+    const s = await env.DB.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(${TOTAL}),0) AS pts FROM wallets WHERE flagged=0`).first();
+    return json({ top: results, wallets: s.n, points: s.pts });
+  }
+  if (u.pathname === "/admin/flag") {
+    if (!env.ADMIN_KEY || u.searchParams.get("key") !== env.ADMIN_KEY) return json({ error: "No autorizado" }, 401);
+    const w = u.searchParams.get("w"), on = u.searchParams.get("on") !== "0";
+    if (!isAddr(w)) return json({ error: "Dirección no válida" }, 400);
+    await env.DB.prepare("UPDATE wallets SET flagged=?1 WHERE w=?2").bind(on ? 1 : 0, w).run();
+    return json({ ok: true, w, flagged: on });
+  }
+  return json({ ok: true, service: "kosmara-points" });
+}
+
+export default {
+  async fetch(req, env) {
+    try {
+      return cors(env, await api(req, env));
+    } catch (e) {
+      return cors(env, json({ error: String((e && e.message) || e) }, 500));
+    }
+  },
+  async scheduled(ev, env, ctx) {
+    ctx.waitUntil(cron(env));
+  },
+};
