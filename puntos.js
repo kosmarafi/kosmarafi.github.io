@@ -51,7 +51,7 @@
     "<li><b>Posición en Orca</b>: 1 punto por cada 10 $ y día. ×2 si está en rango y ×1,5 a partir de 30 días.</li>" +
     "<li><b>Invitar</b>: te llevas el 10 % de los puntos de quien invites, sin quitárselos.</li>" +
     "<li>Tope de 5.000 puntos al día por swaps. Las trampas (cambios de ida y vuelta, wallets duplicadas) se excluyen.</li>" +
-    "<li>Al cerrar la temporada, los puntos se convertirán en tokens Kosmic de forma proporcional. Las cantidades se anunciarán antes del reparto.</li>" +
+    "<li>Al cerrar la temporada, los puntos se convertirán en tokens KORA de forma proporcional. Las cantidades se anunciarán antes del reparto.</li>" +
     "</ul><p class='kzp-mut'>Por ahora cuentan Solana y Orca. Vaults, préstamos, Raydium y redes EVM llegarán más adelante. Los puntos no se compran ni se venden y no tienen valor económico por sí mismos.</p></details>";
   var ME = { w: "", at: 0, d: null, err: "" }, TOP = { at: 0, d: null }, REG = {};
 
@@ -78,7 +78,7 @@
     var w = wallet();
     var head = '<span class="kzp-pill">Temporada ' + SEASON.n + "</span> <span class='kzp-mut'>desde el " + esc(SEASON.start) + "</span>";
     if (!w) {
-      card(head + '<p style="margin:8px 0 10px">Gana puntos usando Kosmara: swaps y posiciones de liquidez en Solana. Al final de la temporada se convertirán en tokens Kosmic.</p><button type="button" class="kzp-btn" data-h="conn">Conectar wallet de Solana</button>');
+      card(head + '<p style="margin:8px 0 10px">Gana puntos usando Kosmara: swaps y posiciones de liquidez en Solana. Al final de la temporada se convertirán en tokens KORA.</p><button type="button" class="kzp-btn" data-h="conn">Conectar wallet de Solana</button>');
       card(RULES_HTML);
       return;
     }
