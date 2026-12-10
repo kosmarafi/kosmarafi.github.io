@@ -16,17 +16,17 @@
   var css = "#kzh{position:fixed;right:14px;bottom:calc(78px + min(env(safe-area-inset-bottom,0px),4px));z-index:45;width:52px;height:52px;border-radius:50%;border:1px solid rgba(20,241,149,.55);background:radial-gradient(circle at 30% 25%,#1f6b5a,#0b2a26);color:#eafff6;display:grid;place-items:center;box-shadow:0 6px 22px rgba(0,0,0,.45);cursor:pointer;-webkit-tap-highlight-color:transparent}" +
     "#kzh svg{width:24px;height:24px}#kzh:focus-visible{outline:2px solid #14f195;outline-offset:3px}" +
     "#kzhp{position:fixed;right:10px;left:10px;bottom:calc(140px + min(env(safe-area-inset-bottom,0px),4px));z-index:46;max-width:420px;margin-left:auto;max-height:min(72vh,600px);display:flex;flex-direction:column;background:rgba(9,24,23,.97);border:1px solid rgba(255,255,255,.14);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);overflow:hidden}" +
-    "#kzhp[hidden]{display:none}#kzhp .hd{display:flex;align-items:center;gap:10px;padding:12px 12px 8px}#kzhp .hd button.x{background:none;border:0;color:#cfe;font-size:22px;line-height:1;padding:2px 6px;cursor:pointer}" +
+    "#kzhp[hidden]{display:none}#kzhp .kzp-hd{display:flex;align-items:center;gap:10px;padding:12px 12px 8px}#kzhp .kzp-hd button.kzp-x{background:none;border:0;color:#cfe;font-size:22px;line-height:1;padding:2px 6px;cursor:pointer}" +
     "#kzhp input{width:100%;box-sizing:border-box;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:12px;color:#fff;padding:10px 12px;font:inherit;font-size:14px}#kzhp input:focus{outline:none;border-color:rgba(20,241,149,.6)}" +
-    "#kzhp .bd{overflow-y:auto;padding:4px 14px 14px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}" +
+    "#kzhp .kzp-bd{overflow-y:auto;padding:4px 14px 14px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}" +
     "#kzhp a{color:#14f195}" +
-    "#kzhp .card{background:linear-gradient(180deg,rgba(20,241,149,.12),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px;font-size:14px;line-height:1.5;color:#e9f3f1}" +
-    "#kzhp .big{font-size:30px;font-weight:800;color:#fff;letter-spacing:-.5px;line-height:1.1}#kzhp .mut{color:#9fb7b2;font-size:12.5px}" +
-    "#kzhp .row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid rgba(255,255,255,.07)}#kzhp .row:first-child{border-top:0}#kzhp .row b{color:#fff;font-weight:600}" +
-    "#kzhp .pill{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(20,241,149,.16);color:#7dffc9;border:1px solid rgba(20,241,149,.35)}" +
-    "#kzhp .btn{display:block;width:100%;box-sizing:border-box;text-align:center;background:#14f195;color:#032019;border:0;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;text-decoration:none}#kzhp .btn.sec{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.16)}" +
-    "#kzhp .ref{display:flex;gap:6px;margin-top:8px}#kzhp .ref input{font-size:12px;padding:8px 10px}#kzhp .ref button{flex:none;width:auto;padding:8px 12px}" +
-    "#kzhp ol{margin:6px 0 0;padding-left:22px}#kzhp ol li{padding:2px 0}#kzhp ol li.me{color:#7dffc9;font-weight:700}" +
+    "#kzhp .kzp-card{background:linear-gradient(180deg,rgba(20,241,149,.12),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px;font-size:14px;line-height:1.5;color:#e9f3f1}" +
+    "#kzhp .kzp-big{font-size:30px;font-weight:800;color:#fff;letter-spacing:-.5px;line-height:1.1}#kzhp .kzp-mut{color:#9fb7b2;font-size:12.5px}" +
+    "#kzhp .kzp-row{margin:0;border:0;border-radius:0;background:none;box-shadow:none;min-height:0;display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid rgba(255,255,255,.07)}#kzhp .kzp-row:first-child{border-top:0}#kzhp .kzp-row b{color:#fff;font-weight:600}" +
+    "#kzhp .kzp-pill{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(20,241,149,.16);color:#7dffc9;border:1px solid rgba(20,241,149,.35)}" +
+    "#kzhp .kzp-btn{display:block;width:100%;box-sizing:border-box;text-align:center;background:#14f195;color:#032019;border:0;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;text-decoration:none}#kzhp .kzp-btn.kzp-sec{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.16)}" +
+    "#kzhp .kzp-ref{display:flex;gap:6px;margin-top:8px}#kzhp .kzp-ref input{font-size:12px;padding:8px 10px}#kzhp .kzp-ref button{flex:none;width:auto;padding:8px 12px}" +
+    "#kzhp ol{margin:6px 0 0;padding-left:22px}#kzhp ol li{padding:2px 0}#kzhp ol li.kzp-me{color:#7dffc9;font-weight:700}" +
     "#kzhp details summary{cursor:pointer;font-weight:600;color:#fff}#kzhp ul{margin:6px 0 0;padding-left:18px}#kzhp ul li{padding:2px 0}";
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
@@ -35,7 +35,7 @@
   btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>';
   var pn = document.createElement("div");
   pn.id = "kzhp"; pn.hidden = true; pn.setAttribute("role", "dialog"); pn.setAttribute("aria-label", "Puntos de Kosmara");
-  pn.innerHTML = '<div class="hd"><b style="flex:1;font-size:16px">Puntos</b><button type="button" class="x" data-h="x" aria-label="Cerrar">×</button></div><div class="bd" id="kzhb" aria-live="polite"></div>';
+  pn.innerHTML = '<div class="kzp-hd"><b style="flex:1;font-size:16px">Puntos</b><button type="button" class="kzp-x" data-h="x" aria-label="Cerrar">×</button></div><div class="kzp-bd" id="kzhb" aria-live="polite"></div>';
   document.body.appendChild(btn); document.body.appendChild(pn);
   var bd = pn.querySelector("#kzhb");
 
@@ -43,7 +43,7 @@
   function nf(n) { return (Math.round(+n || 0)).toLocaleString("es-ES"); }
   function short(a) { return a ? a.slice(0, 4) + "…" + a.slice(-4) : ""; }
   function wallet() { try { return (window.S && window.S.pk) || ""; } catch (e) { return ""; } }
-  function card(h) { var d = document.createElement("div"); d.className = "card"; d.innerHTML = h; bd.appendChild(d); return d; }
+  function card(h) { var d = document.createElement("div"); d.className = "kzp-card"; d.innerHTML = h; bd.appendChild(d); return d; }
 
   /* ---------- Puntos ---------- */
   var RULES_HTML = "<details><summary>¿Cómo funciona?</summary><ul>" +
@@ -52,7 +52,7 @@
     "<li><b>Invitar</b>: te llevas el 10 % de los puntos de quien invites, sin quitárselos.</li>" +
     "<li>Tope de 5.000 puntos al día por swaps. Las trampas (cambios de ida y vuelta, wallets duplicadas) se excluyen.</li>" +
     "<li>Al cerrar la temporada, los puntos se convertirán en tokens Kosmic de forma proporcional. Las cantidades se anunciarán antes del reparto.</li>" +
-    "</ul><p class='mut'>Por ahora cuentan Solana y Orca. Vaults, préstamos, Raydium y redes EVM llegarán más adelante. Los puntos no se compran ni se venden y no tienen valor económico por sí mismos.</p></details>";
+    "</ul><p class='kzp-mut'>Por ahora cuentan Solana y Orca. Vaults, préstamos, Raydium y redes EVM llegarán más adelante. Los puntos no se compran ni se venden y no tienen valor económico por sí mismos.</p></details>";
   var ME = { w: "", at: 0, d: null, err: "" }, TOP = { at: 0, d: null }, REG = {};
 
   function refLink(w) { return SITE + "?ref=" + w; }
@@ -76,42 +76,42 @@
   function points() {
     bd.innerHTML = "";
     var w = wallet();
-    var head = '<span class="pill">Temporada ' + SEASON.n + "</span> <span class='mut'>desde el " + esc(SEASON.start) + "</span>";
+    var head = '<span class="kzp-pill">Temporada ' + SEASON.n + "</span> <span class='kzp-mut'>desde el " + esc(SEASON.start) + "</span>";
     if (!w) {
-      card(head + '<p style="margin:8px 0 10px">Gana puntos usando Kosmara: swaps y posiciones de liquidez en Solana. Al final de la temporada se convertirán en tokens Kosmic.</p><button type="button" class="btn" data-h="conn">Conectar wallet de Solana</button>');
+      card(head + '<p style="margin:8px 0 10px">Gana puntos usando Kosmara: swaps y posiciones de liquidez en Solana. Al final de la temporada se convertirán en tokens Kosmic.</p><button type="button" class="kzp-btn" data-h="conn">Conectar wallet de Solana</button>');
       card(RULES_HTML);
       return;
     }
     if (!PTS_API) {
-      card(head + '<p style="margin:8px 0 0">Tu wallet <b>' + esc(short(w)) + "</b> ya está participando. Cada operación que hagas desde Kosmara queda marcada en la blockchain y contará desde el inicio de la temporada.</p><p class='mut' style='margin:6px 0 0'>El contador se activará muy pronto. Aquí verás tus puntos, tu puesto y la clasificación.</p>");
+      card(head + '<p style="margin:8px 0 0">Tu wallet <b>' + esc(short(w)) + "</b> ya está participando. Cada operación que hagas desde Kosmara queda marcada en la blockchain y contará desde el inicio de la temporada.</p><p class='kzp-mut' style='margin:6px 0 0'>El contador se activará muy pronto. Aquí verás tus puntos, tu puesto y la clasificación.</p>");
       refCard(w, null);
       card(RULES_HTML);
       return;
     }
-    var box = card(head + '<p class="mut" style="margin:8px 0 0">Cargando tus puntos…</p>');
+    var box = card(head + '<p class="kzp-mut" style="margin:8px 0 0">Cargando tus puntos…</p>');
     Promise.all([loadMe(w), loadTop()]).then(function () {
       if (pn.hidden) return;
       bd.innerHTML = "";
       var d = ME.d;
       if (!d || ME.err) { card(head + '<p style="margin:8px 0 0">' + esc(ME.err || "No se pudo cargar el contador.") + "</p>"); card(RULES_HTML); return; }
       var pos = d.positions || [], inR = pos.filter(function (p) { return p.in_range; }).length;
-      card(head + '<div class="big" style="margin-top:8px">' + nf(d.total) + ' <span style="font-size:15px;font-weight:600;color:#9fb7b2">puntos</span></div>' +
-        '<div class="mut" style="margin:2px 0 8px">' + (d.rank ? "Puesto #" + nf(d.rank) + (TOP.d ? " de " + nf(TOP.d.wallets) : "") : "Aún sin puntos: haz tu primer swap o abre una posición") + "</div>" +
-        '<div class="row"><span>Swaps</span><b>' + nf(d.swap) + '</b></div><div class="row"><span>Posiciones de liquidez</span><b>' + nf(d.lp) + '</b></div><div class="row"><span>Invitados (' + nf(d.invited) + ')</span><b>' + nf(d.ref) + "</b></div>" +
-        (pos.length ? '<div class="row"><span>Posiciones que suman</span><b>' + pos.length + " · " + inR + " en rango</b></div>" : "") +
-        (d.flagged ? '<p class="mut" style="margin:6px 0 0">Esta wallet está en revisión. Si crees que es un error, escríbenos a ' + MAIL + '.</p>' : "") +
-        '<p class="mut" style="margin:8px 0 0">Los swaps se suman en unas horas y las posiciones una vez al día.</p>');
+      card(head + '<div class="kzp-big" style="margin-top:8px">' + nf(d.total) + ' <span style="font-size:15px;font-weight:600;color:#9fb7b2">puntos</span></div>' +
+        '<div class="kzp-mut" style="margin:2px 0 8px">' + (d.rank ? "Puesto #" + nf(d.rank) + (TOP.d ? " de " + nf(TOP.d.wallets) : "") : "Aún sin puntos: haz tu primer swap o abre una posición") + "</div>" +
+        '<div class="kzp-row"><span>Swaps</span><b>' + nf(d.swap) + '</b></div><div class="kzp-row"><span>Posiciones de liquidez</span><b>' + nf(d.lp) + '</b></div><div class="kzp-row"><span>Invitados (' + nf(d.invited) + ')</span><b>' + nf(d.ref) + "</b></div>" +
+        (pos.length ? '<div class="kzp-row"><span>Posiciones que suman</span><b>' + pos.length + " · " + inR + " en rango</b></div>" : "") +
+        (d.flagged ? '<p class="kzp-mut" style="margin:6px 0 0">Esta wallet está en revisión. Si crees que es un error, escríbenos a ' + MAIL + '.</p>' : "") +
+        '<p class="kzp-mut" style="margin:8px 0 0">Los swaps se suman en unas horas y las posiciones una vez al día.</p>');
       refCard(w, d);
       if (TOP.d && TOP.d.top && TOP.d.top.length) {
-        card("<details><summary>Clasificación</summary><ol>" + TOP.d.top.slice(0, 10).map(function (r) { return '<li class="' + (r.w === w ? "me" : "") + '">' + esc(short(r.w)) + " · " + nf(r.total) + "</li>"; }).join("") + "</ol></details>");
+        card("<details><summary>Clasificación</summary><ol>" + TOP.d.top.slice(0, 10).map(function (r) { return '<li class="' + (r.w === w ? "kzp-me" : "") + '">' + esc(short(r.w)) + " · " + nf(r.total) + "</li>"; }).join("") + "</ol></details>");
       }
       card(RULES_HTML);
     });
     void box;
   }
   function refCard(w, d) {
-    card("<b>Invita y gana el 10 %</b><div class='mut'>Comparte tu enlace. Te llevas el 10 % de los puntos de quien entre con él, sin quitarle nada.</div>" +
-      '<div class="ref"><input type="text" readonly value="' + esc(refLink(w)) + '" aria-label="Tu enlace de invitación"><button type="button" class="btn" data-h="copy">Copiar</button></div>');
+    card("<b>Invita y gana el 10 %</b><div class='kzp-mut'>Comparte tu enlace. Te llevas el 10 % de los puntos de quien entre con él, sin quitarle nada.</div>" +
+      '<div class="kzp-ref"><input type="text" readonly value="' + esc(refLink(w)) + '" aria-label="Tu enlace de invitación"><button type="button" class="kzp-btn" data-h="copy">Copiar</button></div>');
   }
 
   /* ---------- eventos ---------- */
