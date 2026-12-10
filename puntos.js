@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   var MAIL = "kosmara.soporte@gmail.com";
-  var PTS_API = ""; /* URL del Worker de puntos, p. ej. https://kosmara-points.<usuario>.workers.dev */
+  var PTS_API = "https://kosmara-points.kosmarafi.workers.dev"; /* URL del Worker de puntos, p. ej. https://kosmara-points.<usuario>.workers.dev */
   var SEASON = { n: 1, start: "9 de diciembre de 2026" };
   var SITE = "https://kosmarafi.github.io/";
 
