@@ -10,7 +10,7 @@ Las operaciones de Kosmara ya llevan la marca «kosmara» en la cadena desde el 
 - **Posiciones de Orca** abiertas desde Kosmara: 1 punto por cada 10 $ y día, ×2 si está en rango, ×1,5 desde los 30 días. Mínimo 20 $ por posición.
 - **Referidos**: quien invita recibe el 10 % de los puntos de sus invitados (enlace `https://kosmarafi.github.io/?ref=TU_DIRECCION`).
 
-Pendiente para la v2: vaults, borrows, Raydium/Meteora, redes EVM y multiplicador premium.
+Pendiente para la v2: vaults, borrows, Raydium/Meteora y redes EVM.
 
 ## Pasos (una vez, unos 15 minutos)
 
