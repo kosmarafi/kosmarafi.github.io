@@ -5,5 +5,6 @@ const t=await pg.evaluate(()=>document.querySelector('[data-view="lottery"]').in
 console.log("VAULT",t.slice(0,1500));
 const chips=await pg.evaluate(()=>[...document.querySelectorAll('[data-view="lottery"] button')].map(b=>b.innerText).filter(x=>/Aave/.test(x)).slice(0,3));console.log("CHIPS",JSON.stringify(chips));
 await pg.evaluate(()=>{const b=[...document.querySelectorAll('[data-view="lottery"] button')].find(b=>b.innerText.trim()==="Aave");if(b)b.click()});await pg.waitForTimeout(1500);
-const t2=await pg.evaluate(()=>document.querySelector('[data-view="lottery"]').innerText.replace(/\n+/g," | "));const i=t2.indexOf("V4");console.log("AAVE",t2.slice(Math.max(0,i-300),i+900));
+for(let k=0;k<8;k++){const ok=await pg.evaluate(()=>{const b=[...document.querySelectorAll('[data-view="lottery"] button')].find(b=>/^Ver más/.test(b.innerText.trim()));if(b){b.click();return true}return false});if(!ok)break;await pg.waitForTimeout(400)}
+const t2=await pg.evaluate(()=>document.querySelector('[data-view="lottery"]').innerText.replace(/\n+/g," | "));console.log("AAVE",(t2.match(/[^|]*\| [^|]*\| Aave \| [^|]*\| APY \| [^|]*\| [^|]*V4[^|]*/g)||[]).slice(0,10).join(" ## "));console.log("NV4",(t2.match(/V4/g)||[]).length,"NV3",(t2.match(/Aave v3|Horizon|Lido/g)||[]).length);
 console.log("ERRS",JSON.stringify(errs));await b.close();
