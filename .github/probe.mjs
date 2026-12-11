@@ -1,7 +1,13 @@
 const E="https://api.v4.aave.com/graphql";
 const q=async(query,variables)=>{const r=await fetch(E,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query,variables})});return r.json()};
-const ty=x=>x&&(x.name||(x.ofType&&ty(x.ofType)));
-const T=async n=>{const j=await q(`{__type(name:"${n}"){name kind fields{name args{name type{name kind ofType{name kind ofType{name}}}} type{name kind ofType{name kind ofType{name kind ofType{name}}}}} inputFields{name type{name kind ofType{name kind ofType{name}}}} enumValues{name} possibleTypes{name}}}`);const t=j.data&&j.data.__type;if(!t){console.log("T",n,"null");return}
- console.log("T",n,t.kind,"F:",(t.fields||[]).map(f=>f.name+":"+ty(f.type)+(f.args&&f.args.length?"("+f.args.map(a=>a.name+":"+ty(a.type)).join(",")+")":"")).join(" "),"I:",(t.inputFields||[]).map(f=>f.name+":"+ty(f.type)).join(" "),"E:",(t.enumValues||[]).map(e=>e.name).join(","),"P:",(t.possibleTypes||[]).map(e=>e.name).join(","))};
-for(const n of ["ReserveAmountInputWithPermit","WithdrawReserveAmountInput","ReserveErc20AmountInputWithPermit","ReserveNativeAmountInput","Erc20Approval","PreContractActionRequired","ReserveId","PermitInput","OperationType","ReservesRequest","ReservesRequestFilter","ReserveWithdrawAmountInput","WithdrawErc20AmountInput"]) await T(n);
-const R=await q(`{reserves(request:{query:{chainIds:[1]}}){id onChainId canSupply status{paused frozen active} spoke{name displayName address} asset{underlying{address info{symbol decimals}}} summary{supplyApy{normalized} supplied{exchange{value}}}}}`);console.log("R",JSON.stringify(R).slice(0,1500));
+const R=await q(`{reserves(request:{query:{chainIds:[1]}}){id onChainId spoke{displayName address} asset{underlying{address isWrappedNativeToken info{symbol decimals}}} summary{supplyApy{normalized} supplied{exchange{value}}}}}`);
+const L=R.data.reserves;const u=L.find(r=>r.asset.underlying.info.symbol==="USDC"),e=L.find(r=>/WETH/.test(r.asset.underlying.info.symbol));
+console.log("USDC",JSON.stringify(u));console.log("WETH",JSON.stringify(e));
+const P=`query($r:SupplyRequest!){supply(request:$r){__typename ... on TransactionRequest{to data value} ... on Erc20ApprovalRequired{approvals{byTransaction{to data}} originalTransaction{to data value}} ... on PreContractActionRequired{reason transaction{to data value} originalTransaction{to data value}} ... on InsufficientBalanceError{required{value}}}}`;
+const W="0x28C6c06298d514Db089934071355E5743bf21d60";
+console.log("S1",JSON.stringify(await q(P,{r:{reserve:u.id,sender:W,amount:{erc20:{value:"10"}}}})).slice(0,1500));
+console.log("S2",JSON.stringify(await q(P,{r:{reserve:e.id,sender:W,amount:{native:"0.01"}}})).slice(0,1500));
+const WQ=`query($r:WithdrawRequest!){withdraw(request:$r){__typename ... on TransactionRequest{to data value} ... on Erc20ApprovalRequired{approvals{byTransaction{to data}} originalTransaction{to data value}} ... on PreContractActionRequired{reason transaction{to data value} originalTransaction{to data value}} ... on InsufficientBalanceError{required{value}}}}`;
+const H="0xc91FC9Dd7f1Bb6Ec429edDB577b9Ace6236B2147";const cb=L.find(r=>r.asset.underlying.info.symbol==="cbBTC"&&r.spoke.displayName==="Main");
+console.log("W1",JSON.stringify(await q(WQ,{r:{reserve:cb.id,sender:H,amount:{erc20:{exact:"0.001"}}}})).slice(0,1200));
+console.log("W2",JSON.stringify(await q(WQ,{r:{reserve:cb.id,sender:H,amount:{erc20:{max:true}}}})).slice(0,1200));
