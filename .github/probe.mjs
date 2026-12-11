@@ -1,7 +1,7 @@
 const E="https://api.v4.aave.com/graphql";
 const q=async(query,variables)=>{const r=await fetch(E,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query,variables})});return r.json()};
 const R=await q(`{reserves(request:{query:{chainIds:[1]}}){id onChainId spoke{displayName address} asset{underlying{address isWrappedNativeToken info{symbol decimals}}} summary{supplyApy{normalized} supplied{exchange{value}}}}}`);
-const L=R.data.reserves;const u=L.find(r=>r.asset.underlying.info.symbol==="USDC"),e=L.find(r=>/WETH/.test(r.asset.underlying.info.symbol));
+const L=R.data.reserves;const u=L.find(r=>r.asset.underlying.info.symbol==="USDC"&&r.spoke.displayName==="Main"),e=L.find(r=>/WETH/.test(r.asset.underlying.info.symbol)&&r.spoke.displayName==="Main");
 console.log("USDC",JSON.stringify(u));console.log("WETH",JSON.stringify(e));
 const P=`query($r:SupplyRequest!){supply(request:$r){__typename ... on TransactionRequest{to data value} ... on Erc20ApprovalRequired{approvals{byTransaction{to data}} originalTransaction{to data value}} ... on PreContractActionRequired{reason transaction{to data value} originalTransaction{to data value}} ... on InsufficientBalanceError{required{value}}}}`;
 const W="0x28C6c06298d514Db089934071355E5743bf21d60";
@@ -9,5 +9,5 @@ console.log("S1",JSON.stringify(await q(P,{r:{reserve:u.id,sender:W,amount:{erc2
 console.log("S2",JSON.stringify(await q(P,{r:{reserve:e.id,sender:W,amount:{native:"0.01"}}})).slice(0,1500));
 const WQ=`query($r:WithdrawRequest!){withdraw(request:$r){__typename ... on TransactionRequest{to data value} ... on Erc20ApprovalRequired{approvals{byTransaction{to data}} originalTransaction{to data value}} ... on PreContractActionRequired{reason transaction{to data value} originalTransaction{to data value}} ... on InsufficientBalanceError{required{value}}}}`;
 const H="0xc91FC9Dd7f1Bb6Ec429edDB577b9Ace6236B2147";const cb=L.find(r=>r.asset.underlying.info.symbol==="cbBTC"&&r.spoke.displayName==="Main");
-console.log("W1",JSON.stringify(await q(WQ,{r:{reserve:cb.id,sender:H,amount:{erc20:{exact:"0.001"}}}})).slice(0,1200));
+console.log("SPK",JSON.stringify([...new Set(L.map(r=>r.spoke.displayName+"="+r.spoke.address))]));//,JSON.stringify(await q(WQ,{r:{reserve:cb.id,sender:H,amount:{erc20:{exact:"0.001"}}}})).slice(0,1200));
 console.log("W2",JSON.stringify(await q(WQ,{r:{reserve:cb.id,sender:H,amount:{erc20:{max:true}}}})).slice(0,1200));
