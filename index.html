@@ -1792,7 +1792,7 @@ function rHome(){
  var nN=Math.max(Object.keys(nets).length,typeof NETL!=="undefined"?NETL.length:0),nP=Object.keys(pr).length;
  $("hLive").innerHTML='<span class="hl-h"><span class="dot"></span><span class="lv">En vivo</span></span><span class="hl-g"><span><b data-cu="pools" data-v="'+A.length+'">'+cuFmt("pools",A.length)+'</b><small>pools</small></span><span><b data-cu="tvl" data-v="'+tvl+'">'+cuFmt("tvl",tvl)+'</b><small>liquidez</small></span><span><b data-cu="pr" data-v="'+nP+'">'+nP+'</b><small>protocolos</small></span><span><b data-cu="nets" data-v="'+nN+'">'+nN+"</b><small>redes</small></span></span>";cuRun($("hLive"));
  /* Cinta: las 10 pools más usadas (más volumen en 24 h, con al menos 1 M$ de liquidez), una por par */
- var seen={},MAJ=/^(SOL|WSOL|JitoSOL|mSOL|jupSOL|bSOL|INF|JUP|RAY|ORCA|JTO|BONK|WETH|ETH|wstETH|weETH|stETH|rETH|cbETH|WBTC|cbBTC|BTCB|BTC|tBTC|zBTC|WBNB|BNB|LINK|AAVE|UNI|ARB|OP|CAKE|HYPE|AVAX|POL|PENDLE|ENA|ANT)$/,STB=/^(USDC|USDT|USDS|DAI|PYUSD|USD1|USDe|FDUSD|USDG|RLUSD|GHO|frxUSD|crvUSD|USDC\.e|USDbC|TUSD|LUSD|sUSD|USDtb)$/i,T=A.filter(function(p){return !p.kind&&(+p.vol||0)>0&&p.tvl>=1e6&&p.apr>0&&p.apr<1000&&!(STB.test(p.A.s)&&STB.test(p.B.s))&&[p.A,p.B].every(function(t){return STB.test(t.s)||MAJ.test(t.s)||t.m===ANT_MINT})}).sort(function(a,b){return (+b.vol||0)-(+a.vol||0)}).filter(function(p){var k=[p.A.s,p.B.s].sort().join("/");if(seen[k])return false;seen[k]=1;return true}).slice(0,10),sig=T.map(function(p){return p.k}).join();
+ var seen={},MAJ=/^(SOL|WSOL|JitoSOL|mSOL|jupSOL|bSOL|INF|JUP|RAY|ORCA|JTO|BONK|WETH|ETH|wstETH|weETH|stETH|rETH|cbETH|WBTC|cbBTC|BTCB|BTC|tBTC|zBTC|WBNB|BNB|LINK|AAVE|UNI|ARB|OP|CAKE|HYPE|AVAX|POL|PENDLE|ENA|ANT)$/,STB=/^(USDC|USDT|USDS|DAI|PYUSD|USD1|USDe|FDUSD|USDG|RLUSD|GHO|frxUSD|crvUSD|USDC\.e|USDbC|TUSD|LUSD|sUSD|USDtb)$/i,T=A.filter(function(p){return !p.kind&&(+p.vol||0)>0&&p.tvl>=1e6&&p.apr>0&&p.apr<1000&&!(STB.test(p.A.s)&&STB.test(p.B.s))&&[p.A,p.B].every(function(t){return STB.test(t.s)||MAJ.test(t.s)||t.m===ANT_MINT})}).sort(function(a,b){return (+b.vol||0)-(+a.vol||0)}).filter(function(p){var nz=function(x){return String(x).replace(/^W(ETH|SOL|BNB)$/,"$1")},k=[nz(p.A.s),nz(p.B.s)].sort().join("/");if(seen[k])return false;seen[k]=1;return true}).slice(0,10),sig=T.map(function(p){return p.k}).join();
  if(T.length>=3&&sig!==tickSig){tickSig=sig;var h=T.map(function(p){return '<button data-pool="'+esc(p.k)+'"><b>'+esc(p.A.s)+(p.B.s?"/"+esc(p.B.s):"")+"</b><small>"+p.pr+'</small><span class="num">'+f(p.apr,1)+"%</span><small>APR</small></button>"}).join('<i class="tsep" aria-hidden="true">◆</i>')+'<i class="tsep" aria-hidden="true">◆</i>';
   $("hTick").innerHTML='<div class="tick-in">'+h+h+h+h+"</div>";tickRun();$("hTick").hidden=false}
 }
@@ -2494,7 +2494,7 @@ document.addEventListener("change",function(e){if(e.target.id==="jepay"){JE.pay=
    Depositar y retirar es gratis. El autoswap cobra el 0,2 % de Kosmara: KyberSwap dentro de la misma red y LI.FI entre redes.
    Kosmara elige el camino con menos firmas: si la wallet admite agrupar operaciones (EIP-5792), todo va en una sola confirmación. */
 var VC={1:"Ethereum",56:"BNB Chain",8453:"Base",42161:"Arbitrum",10:"Optimism",sol:"Solana"},VTC={1:"ETH",56:"BSC",8453:"BASE"},VX=null,VT={},NAT0="0x0000000000000000000000000000000000000000",UMAX=(1n<<256n)-1n,ATOM={};
-function vtLoad(){if(window.kzVault)return Promise.resolve(kzVault);if(!VX)VX=new Promise(function(ok,ko){var s=document.createElement("script");s.src="./evm-vault.js?v=6";s.onload=function(){ok(window.kzVault)};s.onerror=function(){VX=null;ko(new Error("No se pudo cargar el módulo de vaults."))};document.head.appendChild(s)});return VX}
+function vtLoad(){if(window.kzVault)return Promise.resolve(kzVault);if(!VX)VX=new Promise(function(ok,ko){var s=document.createElement("script");s.src="./evm-vault.js?v=7";s.onload=function(){ok(window.kzVault)};s.onerror=function(){VX=null;ko(new Error("No se pudo cargar el módulo de vaults."))};document.head.appendChild(s)});return VX}
 function vRaw(v,d){v=String(v).replace(",",".").trim();if(!/^\d*\.?\d*$/.test(v)||v===""||v===".")return 0n;var p=v.split("."),fr=(p[1]||"").slice(0,d).padEnd(d,"0");return BigInt(p[0]||"0")*(10n**BigInt(d))+BigInt(fr||"0")}
 function vNat(c){return c===56?"BNB":"ETH"}
 /* ¿La wallet puede agrupar varias operaciones en una sola confirmación en esta red? */
@@ -2515,8 +2515,8 @@ async function evRun(c,txs,r){if(!txs.length)return null;var C=kzEvmPos.CH[kzVau
 async function loadAave(){
  try{var V=await vtLoad(),aE="",R=await Promise.all([V.aaveMarkets().catch(function(e){aE=fe(e);return[]}),V.morphoVaults().catch(function(){return[]})]),n=0;
   Object.keys(S.pools).forEach(function(k){if(k.indexOf("vt:")===0||k.indexOf("aave:")===0)delete S.pools[k]});
-  R[0].concat(R[1]).forEach(function(it){var id=it.pr==="Aave"?it.asset:it.vault,o=mk(it.pr,id,{m:it.asset,s:sy(it.sym),d:it.dec,i:it.img||""},{m:"-",s:"",d:0,i:""},0,it.tvl,0,it.apy,null,"");
-   o.k="vt:"+it.chain+":"+String(id).toLowerCase();o.net=V.NET[it.chain];o.kind=(it.pr==="Aave"?"Depósito":it.name.replace(it.sym,"").replace(/\s+/g," ").trim())+" · "+VC[it.chain];o.vt=it;S.pools[o.k]=o;n++});
+  R[0].concat(R[1]).forEach(function(it){var id=it.pr==="Aave"?(it.key||it.asset):it.vault,o=mk(it.pr,id,{m:it.asset,s:sy(it.sym),d:it.dec,i:it.img||""},{m:"-",s:"",d:0,i:""},0,it.tvl,0,it.apy,null,"");
+   o.k="vt:"+it.chain+":"+String(id).toLowerCase();o.net=V.NET[it.chain];o.kind=(it.pr==="Aave"?(it.sub||"Depósito"):it.name.replace(it.sym,"").replace(/\s+/g," ").trim())+" · "+VC[it.chain];o.vt=it;S.pools[o.k]=o;n++});
   S.aaveErr=aE&&!n?1:0;S.aaveSt=aE&&!n?"Aave y Morpho: "+aE:""}catch(e){S.aaveSt="Vaults: "+fe(e);S.aaveErr=1}
  if(S.view==="lottery")rLot();if(S.view==="home")rHome();if(S.view==="portfolio"&&S.pfTab==="vault")rPf()}
 /* Con qué puede pagar: el token del vault, el nativo de la red y lo que tengas en esta u otras redes */
@@ -2541,7 +2541,7 @@ function vtMode(it,pay){return pay.c==="sol"?(vtTc(it)?"thor":"solx"):pay.c!==it
 function vOpen(p,el){if(XS.ld!==2)loadTC().then(function(){if(VT.p===p)rVt()});VT={p:p,pay:"",amt:"",perm:LS("kz_vperm")==="1",sig:""};el.style.setProperty("--tc","20,241,149");
  var it=p.vt,L=vtPays(it),pick=L.filter(function(x){return !x.far&&x.a>0&&String(x.m).toLowerCase()===String(it.asset).toLowerCase()})[0]||L.filter(function(x){return !x.far&&x.a>0&&vtMode(it,x)==="wrap"})[0]||L.filter(function(x){return x.a>0})[0]||L[0];VT.pay=pick.c+":"+pick.m;
  rVt(el);el.hidden=false;if(hEvm()&&!HD.evm)loadHold(true).then(function(){if(VT.p===p){var L2=vtPays(it),q=L2.filter(function(x){return String(x.m).toLowerCase()===String(it.asset).toLowerCase()&&x.a>0})[0]||L2.filter(function(x){return x.a>0})[0];if(q)VT.pay=q.c+":"+q.m;rVt()}}).catch(function(){})}
-function rVt(el){el=el||$("ps");var p=VT.p;if(!el||!p)return;var it=p.vt,L=vtPays(it),pay=vtPay(),md=vtMode(it,pay),who=it.pr==="Aave"?"Aave v3":it.pr==="Kosmara"?"Vault Kosmara":"Morpho · "+it.name;
+function rVt(el){el=el||$("ps");var p=VT.p;if(!el||!p)return;var it=p.vt,L=vtPays(it),pay=vtPay(),md=vtMode(it,pay),who=it.pr==="Aave"?(it.name||"Aave v3"):it.pr==="Kosmara"?"Vault Kosmara":"Morpho · "+it.name;
  el.innerHTML='<div class="mb"><button class="x" data-act="closeps" aria-label="Cerrar">×</button><b style="font-size:20px">Depositar '+esc(sy(it.sym))+'</b><div class="dim">'+esc(who)+" · "+esc(VC[it.chain])+" · rendimiento anual "+(it.apy!=null?f(it.apy,2)+"%":"—")+" · variable</div>"+
   '<div class="srow" style="margin-top:12px;justify-content:space-between;align-items:center"><label for="vtpay">Pagas con</label><button class="btn chip" type="button" data-act="vtany">⚡ Entrar con cualquier token</button></div>'+(md!=="direct"&&md!=="wrap"?'<div class="dim" style="font-size:12px;margin:2px 0 6px">Kosmara cambia '+esc(pay.s)+(pay.far?" de "+esc(VC[pay.c]):"")+" a "+esc(sy(it.sym))+(md!=="swap"?", lo pasa a "+esc(VC[it.chain]):"")+" y lo deposita en el vault. Todo desde tu wallet, sin custodia.</div>":"")+'<div class="box"><div class="srow"><select id="vtpay">'+vtOpts(L,it)+'</select><input id="vtamt" class="num" type="text" inputmode="decimal" value="'+esc(VT.amt)+'" placeholder="0.0"></div>'+
   '<div class="dim" style="margin-top:6px">'+(!hEvm()?"Conecta tu wallet de Ethereum para ver tu saldo.":!HD.evm?"Leyendo saldo…":"Saldo: "+f(pay.a,6)+" "+esc(pay.s)+(pay.far?" en "+esc(VC[pay.c]):"")+' · <a href="#" class="lk" data-act="vtmax">Máx</a>')+"</div></div>"+
@@ -2558,7 +2558,7 @@ var VTS=0;
 async function vtSig(){var n=++VTS,e=function(){var x=$("vtsig");if(x&&n===VTS)x.textContent=VT.sig};var it=VT.p.vt,pay=vtPay(),md=vtMode(it,pay),a=+String(VT.amt).replace(",",".")||0;if(!(a>0)){VT.sig="";return e()}
  var ow=S.eaddr,raw=vRaw(VT.amt,pay.d),needA=true,needP=pay.m!==NAT0;
  try{if(ow&&window.kzVault){var sp=it.pr==="Aave"?it.market:it.vault;needA=(await kzVault.allowance(it.chain,it.asset,ow,sp))<(md==="direct"?raw:1n)}}catch(z){}
- var A=md==="direct"?(needA?1:0)+1:md==="wrap"?(it.pr==="Aave"?1:1+(needA?1:0)+1):md==="swap"?(needP?1:0)+1+(needA?1:0)+1:0;
+ var A=md==="direct"?(needA?1:0)+1:md==="wrap"?(it.pr==="Aave"&&!it.v4?1:1+(needA?1:0)+1):md==="swap"?(needP?1:0)+1+(needA?1:0)+1:0;
  if(md==="bridge"){VT.sig="Firmas: "+(needP?"permiso y ":"")+"envío entre redes en "+VC[pay.c]+"; cuando llegue, "+(needA?"permiso y ":"")+"depósito en "+VC[it.chain]+".";return e()}
  if(md==="solx"){VT.sig="Firmas: envío desde Solana (cambio y puente en una sola firma); cuando llegue (1-10 min), "+(needA?"permiso y ":"")+"depósito en "+VC[it.chain]+". Necesitas un poco de "+vNat(it.chain)+" en "+VC[it.chain]+" para el gas del depósito.";return e()}
  if(md==="thor"){VT.sig="Firmas: "+(pay.m!==SOLM?"cambio a SOL y ":"")+"envío desde Solana; cuando llegue (5-20 min), "+(needA?"permiso y ":"")+"depósito en "+VC[it.chain]+". Necesitas un poco de "+vNat(it.chain)+" en "+VC[it.chain]+" para el gas del depósito.";return e()}
@@ -2592,7 +2592,7 @@ async function vtDeposit(){var p=VT.p,it=p.vt,c=it.chain,C0=kzEvmPos.CH[kzVault.
    var dep=BigInt(rv.amount||"0");res("Cambiando tu wallet a "+esc(C0.name)+" para depositar…");await evSwitch(c);h=await evRun(c,await vtDepB(it,dep),res)}
   else{res("Cambiando tu wallet a "+esc(C0.name)+"…");await evSwitch(c);
    if(md==="direct")h=await evRun(c,await vtDepB(it,raw),res);
-   else if(md==="wrap"&&it.pr==="Aave"){var t=await kzVault.depositTx(it,ow,raw,true);h=await evRun(c,[{to:t.to,data:t.data,value:t.value,lbl:"Depósito"}],res)}
+   else if(md==="wrap"&&it.pr==="Aave"&&!it.v4){var t=await kzVault.depositTx(it,ow,raw,true);h=await evRun(c,[{to:t.to,data:t.data,value:t.value,lbl:"Depósito"}],res)}
    else{var A2,min,b0=await kzVault.balance(c,it.asset,ow);
     if(md==="wrap"){A2=[Object.assign(kzVault.wrapTx(c,raw),{lbl:"Convertir "+vNat(c)+" a "+sy(it.sym)})];min=raw}
     else{res("Buscando el mejor precio para el autoswap…");var K=await kyRoute(c,pay.m===NAT0?KSE:pay.m,it.asset,raw,sl);A2=(pay.m===NAT0?[]:await vtAppr(c,pay.m,K.router,raw,false,pay.s)).concat([K.tx]);min=K.min}
@@ -2622,7 +2622,7 @@ async function vtThor(it,pay,raw,res){var c=it.chain,C0=kzEvmPos.CH[kzVault.KEY[
   await new Promise(function(z){setTimeout(z,10000)});try{var B1=await kzEvmPos.balances(kzVault.KEY[c],ow,T.nat?[]:[it.asset]),v=T.nat?B1.native:(B1[it.asset]||B1[String(it.asset).toLowerCase()]||0n);got=v-b0;if(got>=exp/2n)break}catch(z){}}
  if(got<=0n)throw new Error("Aún no ha llegado. THORChain lo enviará a tu wallet en "+VC[c]+"; cuando llegue, deposita desde aquí.");
  res("Ha llegado. Cambiando tu wallet a "+esc(C0.name)+" para depositar…");if(!(await needEvm()))return;await evSwitch(c);var h;
- if(T.nat){var g2=got>gas?got-gas/4n:got;if(it.pr==="Aave"){var t=await kzVault.depositTx(it,ow,g2,true);h=await evRun(c,[{to:t.to,data:t.data,value:t.value,lbl:"Depósito"}],res)}
+ if(T.nat){var g2=got>gas?got-gas/4n:got;if(it.pr==="Aave"&&!it.v4){var t=await kzVault.depositTx(it,ow,g2,true);h=await evRun(c,[{to:t.to,data:t.data,value:t.value,lbl:"Depósito"}],res)}
   else h=await evRun(c,[Object.assign(kzVault.wrapTx(c,g2),{lbl:"Convertir "+vNat(c)+" a "+sy(it.sym)})].concat(await vtDepB(it,g2)),res)}
  else h=await evRun(c,await vtDepB(it,got),res);
  res("Depositado. "+(h?'<a class="lk" href="'+C0.tx+esc(h)+'" target="_blank" rel="noopener">Ver transacción ↗</a> ':"")+"Lo verás en Portafolio → Vaults.");kzCelebrate(1);VT.amt="";setTimeout(function(){loadVtPos(true);try{loadHold(true);loadBal()}catch(z){}},3000)}
@@ -2675,7 +2675,7 @@ function vtHtml(){if(!hEvm())return "";if(!S.vte||VTP.key!==hEvm()){loadVtPos();
  if(MK.length)H+='<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:17px">Recompensas</b><span class="tag o">Merkl</span></div>'+
   MK.map(function(m){return RW(esc(m.sym)+(m.chain&&m.chain!==1?" · "+esc(VC[m.chain]||CHF[m.chain]||""):""),f(m.amt,4)+" "+esc(m.sym)+' <small class="dim">'+usd(m.usd)+"</small>","up")+(m.pend>0?'<div class="dim" style="font-size:12px;margin-top:2px;text-align:right">+ '+f(m.pend,4)+" "+esc(m.sym)+" en camino ("+usd(m.pusd)+")</div>":"")}).join("")+
   '<div class="dim" style="font-size:12px;margin-top:8px">Por reclamar. Merkl actualiza las recompensas cada ~8 h; se reclaman en la app del protocolo (Aave Pro) o en merkl.xyz.</div></div>';
- return H+S.vte.map(function(x,i){var k="vt:"+x.chain+":"+String(x.pr==="Aave"?x.asset:x.vault).toLowerCase(),pl=S.pools[k],ap=x.apy!=null?x.apy:pl&&pl.apr;
+ return H+S.vte.map(function(x,i){var k="vt:"+x.chain+":"+String(x.pr==="Aave"?(x.key||x.asset):x.vault).toLowerCase(),pl=S.pools[k],ap=x.apy!=null?x.apy:pl&&pl.apr;
   var bw=x.kind==="borrow";
   return '<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:17px">'+esc(sy(x.sym))+'</b><span class="tag o">'+esc(x.pr==="Aave"?(bw?"Aave · préstamo":"Aave"):x.pr==="Kosmara"?"Vault Kosmara":"Morpho")+'</span></div><div class="dim" style="font-size:13px;margin-top:2px">'+esc(x.pr==="Aave"?(x.name||"Aave v3"):x.name)+" · "+esc(VC[x.chain]||CHF[x.chain]||x.cn||"")+"</div>"+
    '<div class="row" style="margin-top:8px"><span class="dim" style="font-size:13px">'+(bw?"Prestado":"Depositado")+'</span><span class="v"><b>'+f(x.amt,6)+" "+esc(sy(x.sym))+"</b></span></div>"+

@@ -1,13 +1,15 @@
-const E="https://api.v4.aave.com/graphql";
-const q=async(query,variables)=>{const r=await fetch(E,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query,variables})});return r.json()};
-const R=await q(`{reserves(request:{query:{chainIds:[1]}}){id onChainId spoke{displayName address} asset{underlying{address isWrappedNativeToken info{symbol decimals}}} summary{supplyApy{normalized} supplied{exchange{value}}}}}`);
-const L=R.data.reserves;const u=L.find(r=>r.asset.underlying.info.symbol==="USDC"&&r.spoke.displayName==="Main"),e=L.find(r=>/WETH/.test(r.asset.underlying.info.symbol)&&r.spoke.displayName==="Main");
-console.log("USDC",JSON.stringify(u));console.log("WETH",JSON.stringify(e));
-const P=`query($r:SupplyRequest!){supply(request:$r){__typename ... on TransactionRequest{to data value} ... on Erc20ApprovalRequired{approvals{byTransaction{to data}} originalTransaction{to data value}} ... on PreContractActionRequired{reason transaction{to data value} originalTransaction{to data value}} ... on InsufficientBalanceError{required{value}}}}`;
-const W="0x28C6c06298d514Db089934071355E5743bf21d60";
-console.log("S1",JSON.stringify(await q(P,{r:{reserve:u.id,sender:W,amount:{erc20:{value:"10"}}}})).slice(0,1500));
-console.log("S2",JSON.stringify(await q(P,{r:{reserve:e.id,sender:W,amount:{native:"0.01"}}})).slice(0,1500));
-const WQ=`query($r:WithdrawRequest!){withdraw(request:$r){__typename ... on TransactionRequest{to data value} ... on Erc20ApprovalRequired{approvals{byTransaction{to data}} originalTransaction{to data value}} ... on PreContractActionRequired{reason transaction{to data value} originalTransaction{to data value}} ... on InsufficientBalanceError{required{value}}}}`;
-const H="0xc91FC9Dd7f1Bb6Ec429edDB577b9Ace6236B2147";const cb=L.find(r=>r.asset.underlying.info.symbol==="cbBTC"&&r.spoke.displayName==="Main");
-console.log("SPK",JSON.stringify([...new Set(L.map(r=>r.spoke.displayName+"="+r.spoke.address))]));//,JSON.stringify(await q(WQ,{r:{reserve:cb.id,sender:H,amount:{erc20:{exact:"0.001"}}}})).slice(0,1200));
-console.log("W2",JSON.stringify(await q(WQ,{r:{reserve:cb.id,sender:H,amount:{erc20:{max:true}}}})).slice(0,1200));
+import fs from "fs";
+eval(fs.readFileSync("evm-vault.js","utf8"));const V=globalThis.kzVault;
+const L=await V.aaveMarkets();const v3=L.filter(x=>!x.v4),v4=L.filter(x=>x.v4);
+console.log("V3",v3.length,[...new Set(v3.map(x=>x.chain+" "+x.name))].join(" | "));
+console.log("V4",v4.length,v4.map(x=>x.name+" "+x.sym+" "+x.apy.toFixed(2)+"%").join(" | "));
+const rpc=async(m,p)=>{const r=await fetch("http://127.0.0.1:8545",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:m,params:p})});const j=await r.json();if(j.error)throw new Error(m+": "+JSON.stringify(j.error));return j.result};
+const W="0x28C6c06298d514Db089934071355E5743bf21d60";await rpc("anvil_impersonateAccount",[W]);await rpc("anvil_setBalance",[W,"0x56BC75E2D63100000"]);
+const send=async t=>{const h=await rpc("eth_sendTransaction",[{from:W,to:t.to,data:t.data,value:t.value||"0x0",gas:"0x1E8480"}]);const r=await rpc("eth_getTransactionReceipt",[h]);return r.status};
+const it=v4.find(x=>x.sym==="USDC"&&/Main/.test(x.name));console.log("IT",JSON.stringify(it));
+const raw=10000000n;const tx=await V.depositTx(it,W,raw,false);
+console.log("APPROVE",await send({to:it.asset,data:V.approveData(tx.spender,raw)}));
+console.log("SUPPLY",await send(tx));
+// leer posición en el fork: llamada a getUserSuppliedAssets(reserveId,user) desconocida -> usar balance de USDC del spoke antes/después
+const W2=await V.withdrawTxs({v4:true,spoke:it.spoke,rid:it.rid,raw:raw.toString()},W,100,false);console.log("WITHDRAW",await send(W2[0]));
+const W3=await V.withdrawTxs({v4:true,spoke:it.spoke,rid:it.rid,raw:raw.toString()},W,50,false);console.log("WITHDRAW-AGAIN(should fail or 0)",await send(W3[0]).catch(e=>String(e).slice(0,150)));
