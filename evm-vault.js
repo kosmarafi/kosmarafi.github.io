@@ -8,7 +8,7 @@
   var NET = { 1: "eth", 56: "bsc", 8453: "base", 42161: "arbitrum", 10: "optimism" };
   var WETH = { 1: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", 8453: "0x4200000000000000000000000000000000000006", 10: "0x4200000000000000000000000000000000000006", 42161: "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1", 56: "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c" };
   var CHN = { 1: "Ethereum", 8453: "Base", 42161: "Arbitrum", 10: "Optimism", 56: "BNB Chain", 137: "Polygon", 43114: "Avalanche", 100: "Gnosis", 59144: "Linea", 534352: "Scroll", 146: "Sonic", 324: "zkSync", 9745: "Plasma", 57073: "Ink", 5000: "Mantle", 1868: "Soneium", 143: "Monad", 42220: "Celo", 1088: "Metis", 196: "X Layer", 4326: "MegaETH" };
-  var A4C = null, AMK = null, AAVE_CH = [1, 8453, 42161, 10, 56, 137, 43114, 100, 59144, 534352, 146, 324, 9745, 57073, 5000, 1868, 143, 42220, 1088, 196];
+  var AMM = {}, A4C = null, AMK = null, AAVE_CH = [1, 8453, 42161, 10, 56, 137, 43114, 100, 59144, 534352, 146, 324, 9745, 57073, 5000, 1868, 143, 42220, 1088, 196];
   var AAVE_MK = { AaveV3Ethereum: 1, AaveV3Base: 8453, AaveV3Arbitrum: 42161, AaveV3Optimism: 10, AaveV3BNB: 56 };
   /* Vaults de Morpho elegidas (curadores Steakhouse, Gauntlet y Re7; más de ~1 M$ depositados). fee = comisión del curador en %. */
   var MV = [
@@ -51,16 +51,34 @@
     var d = await gql("{markets(request:{chainIds:[1,8453,42161,10,56]}){name address chain{chainId} reserves(request:{reserveType:SUPPLY}){underlyingToken{symbol address decimals imageUrl} aToken{address} acceptsNative{symbol} permitSupported isFrozen isPaused size{usd} usdExchangeRate supplyInfo{apy{value} supplyCapReached}}}}");
     var M = {}, out = [];
     (d.markets || []).forEach(function (m) {
-      var c = AAVE_MK[m.name]; if (!c || m.chain.chainId !== c) return; M[c] = { market: m.address, reserves: {} };
+      var c = m.chain.chainId; if (!KEY[c]) return; var core = AAVE_MK[m.name] === c, x = /^AaveV3(?:Ethereum|Base|Arbitrum|Optimism|BNB)?(.*)$/.exec(m.name || ""), sub = core ? "" : (x && x[1] ? x[1] : m.name);
+      var R0 = { market: m.address, reserves: {} }; if (core) M[c] = R0; AMM[String(m.address).toLowerCase()] = R0;
       (m.reserves || []).forEach(function (r) {
         var t = r.underlyingToken || {}, it = { pr: "Aave", chain: c, market: m.address, asset: t.address, sym: t.symbol, dec: t.decimals, img: t.imageUrl || "", aToken: r.aToken && r.aToken.address,
-          native: r.acceptsNative ? r.acceptsNative.symbol : "", permit: !!r.permitSupported, apy: +r.supplyInfo.apy.value * 100, tvl: +r.size.usd, px: +r.usdExchangeRate || 0, capped: !!r.supplyInfo.supplyCapReached, off: r.isFrozen || r.isPaused };
-        M[c].reserves[String(t.address).toLowerCase()] = it;
+          native: r.acceptsNative ? r.acceptsNative.symbol : "", permit: !!r.permitSupported, apy: +r.supplyInfo.apy.value * 100, tvl: +r.size.usd, px: +r.usdExchangeRate || 0, capped: !!r.supplyInfo.supplyCapReached, off: r.isFrozen || r.isPaused,
+          name: "Aave v3" + (sub ? " · " + sub : ""), sub: sub, key: core ? t.address : m.address + ":" + t.address };
+        R0.reserves[String(t.address).toLowerCase()] = it;
         if (!it.off && !it.capped && it.tvl >= 2e6 && it.apy > 0.05) out.push(it);
       });
     });
-    AM = M; return out;
+    AM = M;
+    /* Aave V4: reservas de cada spoke (Main, Lido, EtherFi…) en las redes donde Kosmara deposita */
+    try {
+      var d4 = await g4("query($r:ReservesRequest!){reserves(request:$r){id onChainId canSupply status{paused frozen active} chain{chainId} spoke{displayName address} asset{underlying{address info{symbol decimals icon}}} summary{supplyApy{normalized} supplied{exchange{value}} suppliable{amount{value}}}}}", { r: { query: { chainIds: Object.keys(KEY).map(Number) } } });
+      (d4.reserves || []).forEach(function (r) {
+        var u = r.asset.underlying, i = u.info || {}, c = r.chain.chainId, tvl = +r.summary.supplied.exchange.value || 0, ap = +r.summary.supplyApy.normalized || 0;
+        if (!KEY[c] || !r.canSupply || r.status.paused || r.status.frozen || !r.status.active || tvl < 1e6 || ap < 0.05) return;
+        if (r.summary.suppliable && !(+r.summary.suppliable.amount.value > 0)) return;
+        out.push({ pr: "Aave", v4: true, chain: c, rid: r.onChainId, reserveId: r.id, spoke: r.spoke.address, market: r.spoke.address, asset: u.address, sym: i.symbol, dec: i.decimals, img: i.icon || "", native: "", apy: ap, tvl: tvl, px: 0,
+          name: "Aave V4 · " + (r.spoke.displayName || ""), sub: "V4 · " + (r.spoke.displayName || ""), key: "v4:" + r.spoke.address + ":" + r.onChainId });
+      });
+    } catch (e) {}
+    return out;
   }
+  /* API de Aave V4 */
+  async function g4(q, v) { var r = await fetch("https://api.v4.aave.com/graphql", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q, variables: v }) }), j = await r.json(); if (!r.ok || j.errors) throw new Error((j.errors && j.errors[0] && j.errors[0].message) || "Aave V4"); return j.data; }
+  /* "1.234" con dec decimales -> BigInt en unidades mínimas */
+  function draw(v, dec) { var s = String(v || "0").split("."), f = (s[1] || "").slice(0, dec).padEnd(dec, "0"); return BigInt((s[0] || "0") + f); }
   var PX = {};
   async function price(chain, asset) { var k = chain + ":" + asset; if (PX[k] && Date.now() - PX[k].t < 600000) return PX[k].v; try { var j = await mo("/v0/tokens/" + k + "/price"), v = +(j.data && j.data.price) || 0; PX[k] = { v: v, t: Date.now() }; return v; } catch (e) { return PX[k] ? PX[k].v : 0; } }
   async function vaultStat(v) {
@@ -85,10 +103,10 @@
       var mn = function (m) { var n = nm[m.chain.chainId + ":" + String(m.address).toLowerCase()] || "", x = /AaveV3(?:Ethereum|Base|Arbitrum|Optimism|BNB|Polygon|Avalanche|Gnosis|Linea|Scroll|Sonic|ZkSync|Plasma|Ink|Mantle|Soneium|Monad|Celo|Metis|XLayer|MegaETH)?(.*)$/.exec(n); return "Aave v3" + (x && x[1] ? " " + x[1] : ""); };
       var S1 = gql("query($r:UserSuppliesRequest!){userSupplies(request:$r){market{address chain{chainId}} currency{symbol address decimals imageUrl} balance{amount{value raw} usd} apy{value}}}", { r: { markets: mk, user: owner } }).then(function (d) {
         (d.userSupplies || []).forEach(function (x) {
-          var c = x.market.chain.chainId, own = AM[c] && String(AM[c].market).toLowerCase() === String(x.market.address).toLowerCase(), r = own && AM[c].reserves[String(x.currency.address).toLowerCase()] || {};
+          var c = x.market.chain.chainId, mm = AMM[String(x.market.address).toLowerCase()], own = !!mm, r = own && mm.reserves[String(x.currency.address).toLowerCase()] || {};
           if (!(+x.balance.amount.value > 0)) return;
           out.push({ pr: "Aave", chain: c, market: x.market.address, asset: x.currency.address, sym: x.currency.symbol, dec: x.currency.decimals, img: x.currency.imageUrl || "", native: r.native || "",
-            amt: +x.balance.amount.value, raw: x.balance.amount.raw, usd: +x.balance.usd, apy: +x.apy.value * 100, name: mn(x.market), cn: CHN[c] || "", ro: !own });
+            amt: +x.balance.amount.value, raw: x.balance.amount.raw, usd: +x.balance.usd, apy: +x.apy.value * 100, key: r.key || "", name: mn(x.market), cn: CHN[c] || "", ro: !own });
         });
       });
       var S2 = gql("query($r:UserBorrowsRequest!){userBorrows(request:$r){market{address chain{chainId}} currency{symbol address decimals imageUrl} debt{amount{value} usd} apy{value}}}", { r: { markets: mk, user: owner } }).then(function (d) {
@@ -107,13 +125,13 @@
       if (!A4C) { try { A4C = ((await g4("{chains(request:{query:{filter:ALL}}){chainId isTestnet}}")).chains || []).filter(function (c) { return !c.isTestnet; }).map(function (c) { return c.chainId; }); } catch (e) { A4C = [1, 8453, 43114, 5042]; } }
       var rq = { r: { query: { userChains: { user: owner, chainIds: A4C } } } };
       var R = await Promise.all([
-        g4("query($r:UserSuppliesRequest!){userSupplies(request:$r){reserve{chain{chainId name} spoke{displayName} summary{supplyApy{normalized} rewards{__typename ... on MerklBorrowReward{userEffectiveDiscountApy{normalized} userEligible endDate} ... on MerklSupplyReward{userEffectiveExtraApy{normalized} userEligible endDate}}}} balance{amount{value} exchange{value} token{address info{symbol decimals}}} interest{exchange{value}} isCollateral}}", rq),
+        g4("query($r:UserSuppliesRequest!){userSupplies(request:$r){reserve{onChainId chain{chainId name} spoke{displayName address} summary{supplyApy{normalized} rewards{__typename ... on MerklBorrowReward{userEffectiveDiscountApy{normalized} userEligible endDate} ... on MerklSupplyReward{userEffectiveExtraApy{normalized} userEligible endDate}}}} balance{amount{value} exchange{value} token{address info{symbol decimals}}} interest{exchange{value}} isCollateral}}", rq),
         g4("query($r:UserPositionsRequest!){userPositions(request:$r){spoke{displayName chain{chainId name}} netBalance{current{value}} totalSupplied{current{value}} totalDebt{current{value}} netApy{normalized} netAccruedInterest{value} healthFactor{current}}}", { r: { user: owner, filter: { chainIds: A4C } } }).catch(function () { return {}; }),
         g4("query($r:UserBorrowsRequest!){userBorrows(request:$r){reserve{chain{chainId name} spoke{displayName} summary{borrowApy{normalized} rewards{__typename ... on MerklBorrowReward{userEffectiveDiscountApy{normalized} userEligible endDate} ... on MerklSupplyReward{userEffectiveExtraApy{normalized} userEligible endDate}}}} debt{amount{value} exchange{value} token{address info{symbol decimals}}} interest{exchange{value}}}}", rq).catch(function () { return {}; })]);
       /* Recompensas de Merkl que aplican a este usuario: suman al rendimiento del depósito o rebajan el interés del préstamo */
       var rw = function (x, k) { var t = 0, end = ""; (x.reserve.summary.rewards || []).forEach(function (r) { var v = r[k]; if (r.userEligible && v && +v.normalized > 0) { t += +v.normalized; end = end || r.endDate || ""; } }); return { v: t, end: end }; };
       (R[0].userSupplies || []).forEach(function (x) { var b = x.balance, t = b.token, i = t.info || {}; if (!(+b.amount.value > 0)) return;
-        out.push({ pr: "Aave", v4: true, ro: true, chain: x.reserve.chain.chainId, cn: x.reserve.chain.name, asset: t.address, sym: i.symbol, dec: i.decimals, amt: +b.amount.value, usd: +b.exchange.value, apy: +x.reserve.summary.supplyApy.normalized, name: "Aave V4 · " + (x.reserve.spoke.displayName || ""), col: !!x.isCollateral });
+        out.push({ pr: "Aave", v4: true, ro: !KEY[x.reserve.chain.chainId], rid: x.reserve.onChainId, spoke: x.reserve.spoke.address, key: "v4:" + x.reserve.spoke.address + ":" + x.reserve.onChainId, raw: draw(b.amount.value, i.decimals).toString(), native: "", chain: x.reserve.chain.chainId, cn: x.reserve.chain.name, asset: t.address, sym: i.symbol, dec: i.decimals, amt: +b.amount.value, usd: +b.exchange.value, apy: +x.reserve.summary.supplyApy.normalized, name: "Aave V4 · " + (x.reserve.spoke.displayName || ""), col: !!x.isCollateral });
         var e = rw(x, "userEffectiveExtraApy"), o = out[out.length - 1]; o.int = x.interest ? +x.interest.exchange.value : null; if (e.v > 0) { o.base = o.apy; o.rw = e.v; o.rwEnd = e.end; o.apy = o.base + e.v; } });
       /* Resumen de cada posición de V4 (balance, APY, intereses netos, factor de salud) */
       out.v4 = (R[1].userPositions || []).filter(function (p) { return +p.totalSupplied.current.value > 0 || +p.totalDebt.current.value > 0; }).map(function (p) {
@@ -158,6 +176,7 @@
   /* Depósito: devuelve { spender, to, data, value } (spender = a quién hay que dar permiso; vacío si se paga en nativo) */
   async function depositTx(it, owner, raw, useNative) {
     raw = BigInt(raw);
+    if (it.v4) return { spender: it.spoke, token: it.asset, to: it.spoke, data: "0x852a56a5" + w(it.rid) + w(raw) + w(owner), value: "0x0" };
     if (it.pr === "Aave") {
       if (!useNative) return { spender: it.market, token: it.asset, to: it.market, data: SEL.supply + w(it.asset) + w(raw) + w(owner) + w(0), value: "0x0" };
       var d = await gql("query($r:SupplyRequest!){supply(request:$r){__typename ...on TransactionRequest{to data value} ...on ApprovalRequired{originalTransaction{to data value}} ...on InsufficientBalanceError{required{value}}}}",
@@ -169,6 +188,7 @@
   }
   /* Retirada: pct 1-100. Devuelve una lista de pasos [{to,data,value,why}] */
   async function withdrawTxs(p, owner, pct, toNative) {
+    if (p.v4) { var mx = pct >= 100, r4 = mx ? 0n : BigInt(p.raw) * BigInt(pct) / 100n; return [{ to: p.spoke, data: "0x0ad58d2f" + w(p.rid) + (mx ? "7" + "f".repeat(63) : w(r4)) + w(owner), value: "0x0" }]; }
     if (p.pr === "Aave") {
       var max = pct >= 100, raw = max ? 0n : BigInt(p.raw) * BigInt(pct) / 100n;
       if (!toNative) return [{ to: p.market, data: SEL.withdrawAave + w(p.asset) + (max ? "f".repeat(64) : w(raw)) + w(owner), value: "0x0" }];
