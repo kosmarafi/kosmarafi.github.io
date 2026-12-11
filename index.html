@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kosmara</title>
 <meta name="theme-color" content="#0f2b2f">
-<meta name="description" content="Pools de liquidez, vaults con rendimiento, swaps en 14 redes más THORChain y todo tu portafolio en un solo lugar. Sin custodia ni KYC: tus fondos se quedan siempre en tu wallet y cada operación la firmas tú.">
+<meta name="description" content="Una interfaz para la unión de los mejores protocolos DeFi. Pools de liquidez, vaults con rendimiento como Aave y swaps en más de 10 redes, incluyendo THORChain como puente entre ellas. Accede con el token que quieras a Kosmara, con el autoswap tendrás libertad total para entrar a todos los servicios ofrecidos. Sin custodia, sin cuenta ni KYC. Tus fondos nunca salen de tu wallet.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -263,6 +263,11 @@ html.kzs .b::before,html.kzs .kb::after{animation-play-state:paused}
 .wp .tx p{margin:0 0 10px}.wp .tx p:last-child{margin:0}
 .wp .tx ul{margin:0 0 10px;padding-left:18px}.wp .tx li{margin-bottom:5px}
 .wp .tx b{color:#eeeef5}
+.wp .tk-bar{display:flex;gap:2px;height:14px;border-radius:999px;overflow:hidden;margin:14px 0}.wp .tk-bar i{display:block;min-width:4px}
+.wp .tk-list{display:grid;gap:8px;margin:0 0 12px}.wp .tk-it{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:rgba(255,255,255,.03)}
+.wp .tk-h{display:flex;align-items:center;gap:8px}.wp .tk-dot{width:10px;height:10px;border-radius:50%;flex:none}.wp .tk-pc{margin-left:auto;font:700 15px "JetBrains Mono",monospace;color:#eeeef5}
+.wp .tk-b{padding-left:18px}.wp .tk-n{font:500 12.5px "JetBrains Mono",monospace;color:var(--dim);margin:2px 0 4px}.wp .tk-d{font-size:14px;line-height:1.5}
+.wp .tk-tbl{border:1px solid var(--line);border-radius:14px;padding:4px 12px;margin:4px 0 12px;background:rgba(255,255,255,.03)}.wp .tk-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line)}.wp .tk-row:first-child{border-top:0}.wp .tk-row b{font-family:"JetBrains Mono",monospace;font-weight:600}.wp .tk-th span{color:var(--dim);font-size:13px}
 .wp-foot{padding:12px 18px;border-top:1px solid var(--line);font-size:12px;color:var(--dim)}
 
 .road{border:1px solid var(--line);border-radius:20px;background:rgba(12,12,16,.78);padding:6px 18px 10px}
@@ -530,8 +535,8 @@ Se detecta de dos formas: la marca kzdl=ph del enlace, o que la página ocupe ca
 <header class="all hz">
 <canvas id="door" role="img" aria-label="Orca, Raydium, Jupiter, Kamino, Uniswap, Curve y PancakeSwap entran en el portal de Kosmara, y desde su fondo salen las 14 redes: Solana, Ethereum, BNB Chain, Base, Arbitrum, Avalanche, HyperEVM, Robinhood Chain, Polygon, Optimism, Unichain, Monad, Sonic y Linea, además de Bitcoin vía THORChain"></canvas>
 <div><h1><span><i>Lo sencillo</i></span><span><i>de un único</i></span><span><i>universo</i></span></h1>
-<p class="lead">Pools de liquidez, vaults con rendimiento, swaps en 14 redes más THORChain y todo tu portafolio en un solo lugar. Sin custodia ni KYC: tus fondos se quedan siempre en tu wallet y cada operación la firmas tú.</p>
-<div class="hz-cta"><button class="btn hz-go" data-v="pools">Explorar pools</button><button class="btn hz-alt" data-v="swap">Cambiar tokens</button></div>
+<p class="lead">Una interfaz para la unión de los mejores protocolos DeFi. Pools de liquidez, vaults con rendimiento como Aave y swaps en más de 10 redes, incluyendo THORChain como puente entre ellas. Accede con el token que quieras a Kosmara, con el autoswap tendrás libertad total para entrar a todos los servicios ofrecidos.<br>Sin custodia, sin cuenta ni KYC.<br>Tus fondos nunca salen de tu wallet.</p>
+<div class="hz-cta"><button class="btn hz-go" data-v="pools">Explorar pools</button><button class="btn hz-alt" data-v="swap">Swap</button></div>
 <p class="hz-live num" id="hLive"><span class="dot"></span>Conectando con los protocolos…</p></div>
 </header>
 <div class="all tick" id="hTick" hidden></div>
@@ -545,16 +550,25 @@ Se detecta de dos formas: la marca kzdl=ph del enlace, o que la página ocupe ca
 
 <section class="b all" id="hTop" style="--tc:45,212,191"></section>
 
+<h2 class="all hd">Deposita en una vault en tres pasos</h2>
+<div class="all steps"><i class="st-line" aria-hidden="true"><i></i></i>
+<div class="step"><b>Elige la vault</b><span>Aave, Morpho, Jupiter o Kamino. Compara el rendimiento anual y elige dónde quieres que trabajen tus activos.</span></div>
+<div class="step"><b>Accede con el token que tengas</b><span>¿La vault es de USDC y tú tienes ETH, SOL u otro token? No hace falta cambiarlo antes, el autoswap de Kosmara lo convierte por ti, incluso desde otra red.</span></div>
+<div class="step"><b>Empieza a obtener beneficios</b><span>Tu depósito va directo de tu wallet al protocolo y lo retiras cuando quieras. Kosmara nunca custodia ni tiene acceso a tus activos.</span></div>
+</div>
+
 <h2 class="all hd">El papel de Kosmara</h2>
 <p class="all sub">Qué es, cómo funciona y hacia dónde va, explicado sin tecnicismos.</p>
 <div class="all wp">
-<details open><summary>Qué es Kosmara</summary><div class="tx"><p>Kosmara reúne las finanzas descentralizadas en un único universo. En lugar de saltar entre Orca, Raydium, Jupiter, Kamino, Uniswap o PancakeSwap, ves sus pools en una sola lista, los comparas y operas desde aquí.</p><p>Nació en Solana y ya trabaja en 14 redes: pools en Solana, Ethereum y BNB Chain; swaps también en Base, Arbitrum, Avalanche, HyperEVM y más; y cambios entre redes, incluido Bitcoin, con THORChain. Todo se usa de la misma forma.</p><p>Puedes tener conectadas a la vez tu wallet de Solana y la de Ethereum, por ejemplo Phantom y MetaMask. Kosmara las une en un solo portafolio: ves tus tokens, posiciones y vaults juntos o por red, y cada operación la firma sola la wallet que toca, sin desconectar ni cambiar nada.</p><p>En el ordenador funciona con las extensiones de cada wallet; en el móvil entras desde la app de tu wallet y firmas con ella.</p></div></details>
-<details><summary>Qué problema resuelve</summary><div class="tx"><p>DeFi está repartido en decenas de webs, cada una con su interfaz, su red y su wallet. Comparar rendimientos, mover liquidez y llevar la cuenta de lo que has hecho obliga a abrir muchas pestañas y a fiarse de la memoria.</p><p>Kosmara junta los cuatro pasos en un sitio: <b>buscar</b> dónde rinde tu dinero, <b>comparar</b> entre protocolos, <b>operar</b> sin salir y <b>exportar</b> tus movimientos cuando toque hacer cuentas.</p></div></details>
+<details open><summary>Qué es Kosmara</summary><div class="tx"><p>Kosmara es una interfaz que conecta con los principales protocolos DeFi (Orca, Raydium, Jupiter, Kamino, Uniswap, PancakeSwap, Aave o Morpho) y los reúne en un único universo. No sustituye a esos protocolos ni guarda tus fondos: te da un acceso más fácil a ellos, con sus pools y vaults en una sola lista para comparar y operar desde aquí.</p><p>Lo que la hace única es el autoswap de Kosmara: entras en cualquier pool de liquidez o vault con el token que ya tienes. ¿Quieres depositar en una vault de USDC en Ethereum? No hace falta cambiar antes a USDC: Kosmara hace el cambio y el depósito por ti, desde cualquier token e incluso desde otra red como Solana.</p><p>Nació en Solana y ya trabaja en 14 redes: pools en Solana, Ethereum, BNB Chain, Base y Arbitrum; vaults de Jupiter, Kamino, Aave y Morpho; swaps también en Avalanche, HyperEVM y más; y cambios entre redes, incluido Bitcoin, con THORChain. Todo se usa de la misma forma.</p><p>Puedes tener conectadas a la vez tu wallet de Solana y la de Ethereum, por ejemplo Phantom y MetaMask. Kosmara las une en un solo portafolio: ves tus tokens, posiciones y vaults juntos o por red, y cada operación la firma sola la wallet que toca, sin desconectar ni cambiar nada.</p><p>En el ordenador funciona con las extensiones de cada wallet; en el móvil entras desde la app de tu wallet y firmas con ella.</p></div></details>
+<details><summary>Qué problema resuelve</summary><div class="tx"><p>DeFi está repartido en decenas de webs, cada una con su interfaz, su red y su wallet. Comparar rendimientos, mover liquidez y llevar la cuenta de lo que has hecho obliga a abrir muchas pestañas y a fiarse de la memoria.</p><p>Además, cada protocolo te exige tener justo los tokens que usa. Si tienes SOL y quieres entrar en una vault de USDC en Ethereum, lo normal es hacer un swap, cruzar de red y depositar después: varias webs, varias firmas y más comisiones.</p><p>Kosmara resuelve las dos cosas. Junta los cuatro pasos en un sitio: <b>buscar</b> dónde rinde tu dinero, <b>comparar</b> entre protocolos, <b>operar</b> sin salir y <b>exportar</b> tus movimientos cuando toque hacer cuentas.</p><p>Y con su autoswap entras en cualquier pool o vault pagando con el token que tengas: Kosmara hace el cambio en el mismo proceso, con el mínimo de firmas.</p></div></details>
 <details><summary>Cómo funciona por dentro</summary><div class="tx"><p>Kosmara no es un banco ni un exchange: es una interfaz. Prepara cada transacción con las herramientas oficiales del protocolo de destino y te la entrega para que la firmes en tu wallet.</p><p>Quien ejecuta la operación es ese protocolo. Si abres una posición en Orca, es Orca quien crea el NFT y lo deposita en tu wallet.</p><ul><li><b>Sin custodia.</b> Kosmara no guarda fondos, claves ni NFT.</li><li><b>Sin registro.</b> No hay cuentas ni datos personales.</li><li><b>Código abierto.</b> El código de la web es público y cualquiera puede revisarlo.</li></ul></div></details>
-<details><summary>Cómo se sostiene</summary><div class="tx"><p>Ver, comparar y abrir pools será siempre gratis.</p><p>Los ingresos previstos vienen de una pequeña comisión en los swaps y, más adelante, de servicios opcionales como alertas o informes. A día de hoy Kosmara no cobra ninguna comisión propia: solo pagas las del protocolo que uses y las de la red.</p><p>El Vault Kosmara, aún en estudio, añadirá otra vía: el 80 % del interés de cada depósito será para quien deposita y el 20 % recomprará y quemará el token.</p></div></details>
-<details><summary>Puntos y token MARA</summary><div class="tx"><p>Kosmara premiará el uso real del protocolo con puntos: cambiar tokens, abrir posiciones, mantenerlas en rango. El plan es que esos puntos sean la base del reparto de MARA, el token del protocolo, cuando se lance.</p><p>MARA está pensado para dar ventajas dentro de Kosmara, como descuentos en comisiones y acceso a funciones avanzadas. Todavía no existe: no hay fecha, cantidades ni precio, y nadie debería comprar nada con ese nombre.</p></div></details>
+<details><summary>Cómo se sostiene</summary><div class="tx"><p>Ver, comparar y abrir pools es gratis, igual que depositar y retirar de las vaults.</p><p>Kosmara cobra una pequeña comisión, ya incluida en el precio que ves antes de firmar:</p><ul><li><b>0,2 %</b> en los swaps y en el autoswap dentro de la misma red.</li><li><b>0,3 %</b> en los cambios entre redes.</li></ul><p>Más adelante llegará el Vault Kosmara, que cobrará el 10 % del rendimiento y solo cuando haya beneficio.</p><p>Está previsto destinar una parte de estos ingresos a recomprar KORA en el mercado y quemarlo.</p></div></details>
+<details><summary>Token KORA y puntos</summary><div class="tx"><p>KORA será el token de Kosmara, en la red Solana. Está pensado para dar ventajas dentro de la app, como descuentos en comisiones, y para recompensar a quienes usan el protocolo.</p><p><b>Puntos.</b> Cada operación hecha desde Kosmara suma puntos: swaps, posiciones de liquidez y amigos invitados. Al cerrar cada temporada, los puntos se convertirán en KORA de forma proporcional. Puedes ver los tuyos en el botón de la estrella.</p><p>Los puntos están en fase de pruebas: antes del lanzamiento oficial se pondrán a cero y la fecha de inicio de la Temporada 1 se anunciará aquí.</p><p><b>Todavía no existe.</b> KORA no se ha creado ni se vende, y no tiene fecha ni precio. Su dirección oficial se publicará solo aquí: si alguien te ofrece KORA antes, es una estafa.</p></div></details>
+<details><summary>Suministro y reparto de KORA</summary><div class="tx"><p>El suministro total será fijo: <b>10.000.000 KORA</b>, creados una sola vez.</p><ul><li><b>Sin emisión nueva.</b> Después de crearlos se retirará el permiso de emisión: nadie podrá crear más KORA.</li><li><b>Sin congelación.</b> Nadie podrá bloquear los KORA de tu wallet.</li></ul><div class="tk-bar" role="img" aria-label="Reparto de KORA: comunidad 40 %, staking 10 %, liquidez 10 %, fundador 10 %, sostener Kosmara 10 %, socios e inversores 10 %, listados y seguridad 10 %"><i style="flex:40;background:#14f195"></i><i style="flex:10;background:#2dd4bf"></i><i style="flex:10;background:#f5c451"></i><i style="flex:10;background:#a78bfa"></i><i style="flex:10;background:#22d3ee"></i><i style="flex:10;background:#f472b6"></i><i style="flex:10;background:#94a3b8"></i></div><div class="tk-list"><div class="tk-it"><div class="tk-h"><span class="tk-dot" style="background:#14f195"></span><b>Comunidad</b><span class="tk-pc">40 %</span></div><div class="tk-b"><div class="tk-n">4.000.000 KORA</div><div class="tk-d">Recompensas por usar Kosmara: 1.500.000 para el primer reparto por puntos y 2.500.000 que se irán repartiendo durante 3–4 años por mantener posiciones, vaults y préstamos.</div></div></div><div class="tk-it"><div class="tk-h"><span class="tk-dot" style="background:#2dd4bf"></span><b>Staking</b><span class="tk-pc">10 %</span></div><div class="tk-b"><div class="tk-n">1.000.000 KORA</div><div class="tk-d">Recompensas para quien deja sus KORA en staking: 200.000 al año durante al menos 5 años. Se explica abajo, en «Staking de KORA».</div></div></div><div class="tk-it"><div class="tk-h"><span class="tk-dot" style="background:#f5c451"></span><b>Liquidez</b><span class="tk-pc">10 %</span></div><div class="tk-b"><div class="tk-n">1.000.000 KORA</div><div class="tk-d">Se emparejan con USDC en una pool para que cualquiera pueda comprar y vender KORA. Se añaden por fases, a medida que haya USDC de las comisiones, y la posición de liquidez queda bloqueada. No se venden.</div></div></div><div class="tk-it"><div class="tk-h"><span class="tk-dot" style="background:#a78bfa"></span><b>Fundador</b><span class="tk-pc">10 %</span></div><div class="tk-b"><div class="tk-n">1.000.000 KORA</div><div class="tk-d">Bloqueados durante 2 años. Después se liberarán poco a poco, con un calendario que se publicará al crear el token.</div></div></div><div class="tk-it"><div class="tk-h"><span class="tk-dot" style="background:#22d3ee"></span><b>Sostener Kosmara</b><span class="tk-pc">10 %</span></div><div class="tk-b"><div class="tk-n">1.000.000 KORA</div><div class="tk-d">Desarrollo, auditorías y gastos del proyecto. Guardados en una cartera multifirma y vendidos de forma muy controlada: como máximo 20.000 KORA al mes, en órdenes escalonadas.</div></div></div><div class="tk-it"><div class="tk-h"><span class="tk-dot" style="background:#f472b6"></span><b>Socios e inversores</b><span class="tk-pc">10 %</span></div><div class="tk-b"><div class="tk-n">1.000.000 KORA</div><div class="tk-d">Integraciones con otros protocolos, campañas y la entrada de inversores. La parte de inversores quedará bloqueada.</div></div></div><div class="tk-it"><div class="tk-h"><span class="tk-dot" style="background:#94a3b8"></span><b>Listados y seguridad</b><span class="tk-pc">10 %</span></div><div class="tk-b"><div class="tk-n">1.000.000 KORA</div><div class="tk-d">Listados en exchanges y liquidez profesional, un fondo para proteger a los usuarios si algo falla y recompensas para quien encuentre errores en el código.</div></div></div></div><p><b>Transparencia.</b> Cada bloque estará en un contrato de bloqueo o en una wallet pública, con sus direcciones publicadas aquí, para que cualquiera pueda comprobar los saldos en la blockchain.</p><p>Este reparto es el plan actual y puede ajustarse antes del lanzamiento. No es una oferta de venta ni una recomendación de inversión.</p></div></details>
+<details><summary>Staking de KORA</summary><div class="tx"><p>El staking premia a quien guarda KORA en lugar de venderlo. Dejas tus KORA en staking y recibes más KORA como recompensa. <b>Sin plazos de bloqueo:</b> tus tokens siguen siendo tuyos y los retiras cuando quieras, junto con las recompensas acumuladas.</p><p><b>De dónde salen las recompensas.</b> De una bolsa fija de <b>1.000.000 KORA</b>, reservada solo para el staking. Se reparten <b>200.000 KORA al año</b>, de forma que la bolsa dure como mínimo 5 años. No salen de los ingresos de Kosmara ni se crean tokens nuevos para pagarlas.</p><p><b>Cuánto se gana.</b> Entre un 2 % y un 10 % anual, según cuántos KORA haya en staking. Los 200.000 del año se reparten entre todos, con un máximo del 10 %: cuanta más gente participe, menor es el porcentaje para cada uno.</p><div class="tk-tbl"><div class="tk-row tk-th"><span>KORA en staking</span><span>Rentabilidad anual</span></div><div class="tk-row"><span>hasta 2.000.000</span><b>10 %</b></div><div class="tk-row"><span>3.000.000</span><b>6,7 %</b></div><div class="tk-row"><span>4.000.000</span><b>5 %</b></div><div class="tk-row"><span>6.000.000</span><b>3,3 %</b></div><div class="tk-row"><span>8.000.000</span><b>2,5 %</b></div></div><p>Si hay pocos KORA en staking, sobra presupuesto y la bolsa dura más de 5 años. La rentabilidad no está garantizada: depende de la participación en cada momento.</p><p><b>Ventajas por tener KORA en staking:</b></p><ul><li><b>Comisiones más bajas</b> en los swaps: 0,15 % desde 1.000 KORA en staking y 0,1 % desde 10.000.</li><li><b>Más puntos</b> en las temporadas siguientes.</li></ul><p>Las cifras de este apartado son el plan inicial y se revisarán antes del lanzamiento.</p></div></details>
 <details><summary>Riesgos que debes conocer</summary><div class="tx"><ul><li><b>Es un prototipo sin auditar.</b> Úsalo con importes pequeños.</li><li><b>Los pools tienen riesgo.</b> El precio puede salir de tu rango y puedes acabar con menos valor que si hubieras guardado los tokens (pérdida impermanente).</li><li><b>Dependes de terceros.</b> Cada protocolo tiene sus propios contratos y sus propios riesgos.</li><li><b>Las operaciones son irreversibles.</b> Revisa siempre lo que firmas en tu wallet.</li></ul><p>Nada de lo que ves aquí es asesoramiento financiero.</p></div></details>
-<div class="wp-foot">Documento vivo, versión 0.2, noviembre de 2026</div>
+<div class="wp-foot">Documento vivo, versión 0.5, diciembre de 2026</div>
 </div>
 
 <h2 class="all hd">Hoja de ruta</h2>
@@ -746,7 +760,10 @@ async function jupBuild(q,feeL){
   ixs.push(new W.TransactionInstruction({programId:W.SystemProgram.programId,keys:[{pubkey:new W.PublicKey(S.pk),isSigner:true,isWritable:true},{pubkey:new W.PublicKey(JFEE_TO),isSigner:false,isWritable:true}],data:d}))}
  var alts=[];for(var i=0;i<(si.addressLookupTableAddresses||[]).length;i++){var a=si.addressLookupTableAddresses[i],ai=await rc("getAccountInfo",[a,{encoding:"base64"}]);var v=ai&&ai.value;if(v){/* tabla de direcciones leída a mano: cabecera de 56 bytes y luego direcciones de 32 bytes (evita el decodificador de web3, que falla en el navegador) */var raw=b64u(v.data[0]),ad=[];for(var o=56;o+32<=raw.length;o+=32)ad.push(new W.PublicKey(raw.slice(o,o+32)));alts.push(new W.AddressLookupTableAccount({key:new W.PublicKey(a),state:{deactivationSlot:BigInt("18446744073709551615"),lastExtendedSlot:0,lastExtendedSlotStartIndex:0,authority:undefined,addresses:ad}}))}}
  var bh=await rc("getLatestBlockhash",[{commitment:"confirmed"}]);
- return new W.VersionedTransaction(new W.TransactionMessage({payerKey:new W.PublicKey(S.pk),recentBlockhash:(bh.value||bh).blockhash,instructions:ixs}).compileToV0Message(alts))}
+ var mk=function(L){return new W.VersionedTransaction(new W.TransactionMessage({payerKey:new W.PublicKey(S.pk),recentBlockhash:(bh.value||bh).blockhash,instructions:L}).compileToV0Message(alts))};
+ /* Marca de Kosmara (Memo) para los puntos; si con ella no cabe, se envía sin ella */
+ try{var tm=mk(ixs.concat([new W.TransactionInstruction({programId:new W.PublicKey(MEMO_P),keys:[],data:new TextEncoder().encode("kosmara:v1:swap")})]));if(tm.serialize().length<=1232)return tm}catch(e){}
+ return mk(ixs)}
 async function execSwap(v,im,om,amt,slip){
  var pv=S.sw;if(!pv||!S.pk)throw new Error("Conecta una wallet de Solana primero");
  if(!window.solanaWeb3)throw new Error("No se cargó la librería de Solana");
@@ -903,7 +920,7 @@ function wBar(){if(!wPanOn())return "";var both=hSol()&&hEvm();
 function wForm(){return '<div class="wform"><label for="wadr">'+(wPanOn()?"Añadir dirección (solo lectura). Se guarda y puedes cambiar entre ellas":"O mira cualquier dirección, sin conectar nada")+'</label><div class="srow"><input id="wadr" type="text" autocomplete="off" spellcheck="false" placeholder="Dirección de Solana o 0x…"><button class="btn" data-wgo>Ver</button></div></div>'}
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-wgo],[data-wclr],[data-wdel],[data-wout],[data-pfnet],[data-wadd]");if(!t)return;
  if(t.hasAttribute("data-wclr"))return wClear();if(t.hasAttribute("data-wdel"))return wDel(t.getAttribute("data-wdel"));if(t.hasAttribute("data-wout"))return t.getAttribute("data-wout")==="s"?wOutS():wOutE();
- if(t.hasAttribute("data-pfnet")){S.pfNet=t.getAttribute("data-pfnet");LS("kz_pfnet",S.pfNet);return rHold()}if(t.hasAttribute("data-wadd")){S.wadd=true;rHold();var w=$("wadr");if(w)w.focus();return}
+ if(t.hasAttribute("data-pfnet")){e.preventDefault();S.pfNet=t.getAttribute("data-pfnet");LS("kz_pfnet",S.pfNet);return rHold()}if(t.hasAttribute("data-wadd")){S.wadd=true;rHold();var w=$("wadr");if(w)w.focus();return}
  var i=$("wadr");if(i)wSet(i.value)});
 document.addEventListener("change",function(e){var t=e.target;if(t&&t.hasAttribute&&t.hasAttribute("data-wsel"))wPick(t.getAttribute("data-wsel"),t.value)});
 document.addEventListener("keydown",function(e){if(e.target&&e.target.id==="wadr"&&e.key==="Enter")wSet(e.target.value)});
@@ -1074,7 +1091,7 @@ async function tcSolSend(fr,q,to,res){
  var lam=q.amt8*10n;await loadBal();var have=BigInt(Math.floor((S.bal[SOLM]||0)*1e9));
  if(lam+10000000n>have)throw new Error("No tienes saldo suficiente de SOL (se reservan 0,01 SOL para las comisiones de red).");
  res((fr.x?"Paso 2 de 2: ":"")+"firma el envío a THORChain en tu wallet…");
- var o=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:[solTxTo(q.inbound_address,lam),memoIx(q.memo)],cuLimit:200000});
+ var o=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:[solTxTo(q.inbound_address,lam),memoIx(q.memo)],cuLimit:200000,memo:false});
  return{signature:o.signature,q:q}}
 function swTabs(){return '<div class="smode" role="tablist"><button role="tab" data-sm="sol" class="'+(SW.mode!=="x"?"on":"")+'">En una red</button><button role="tab" data-sm="x" class="'+(SW.mode==="x"?"on":"")+'">Entre redes</button></div>'}
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-sm],[data-act^='x']");if(!b)return;
@@ -1737,12 +1754,13 @@ var ROAD=[
  ["soon","Cuentas de fondeo","Demuestra tu estrategia y opera con capital del programa, con reparto de beneficios."],
  ["soon","Alertas de rango","Aviso cuando una posición deja de trabajar."],
  ["soon","Informe fiscal","Ganancias y pérdidas listas para la declaración."],
- ["soon","Puntos Kosmara","Recompensas por usar el protocolo."],
+ ["test","Puntos Kosmara","Temporada de pruebas: los swaps y las posiciones de Orca hechos desde Kosmara suman puntos."],
  ["soon","Predicciones con puntos","Juego gratuito, sin dinero."],
  ["soon","Staking de SOL",""],
- ["soon","Token MARA","Reparto inicial a partir de los puntos."],
+ ["soon","Token KORA","10 millones de suministro fijo, con reparto inicial a partir de los puntos."],
+ ["soon","Staking de KORA","Sin bloqueo: recompensas en KORA, comisiones más bajas y más puntos."],
  ["soon","Earn de Kosmara en Kamino","Primer vault propio, en USDC: depósitos retirables con parte del rendimiento a recompra."],
- ["idea","Vault Kosmara en más redes","Ethereum, BNB y Base: 80 % del interés para ti, 20 % a recompra y quema del token."],
+ ["idea","Vault Kosmara en más redes","Ethereum, BNB y Base: 80 % del interés para ti, 20 % a recompra y quema de KORA."],
  ["idea","Préstamos con recompensas","Pedir prestado desde Kosmara ganando puntos, con límites para evitar abusos."],
  ["idea","Vaults con rebalanceo automático",""]
 ];
@@ -1773,7 +1791,8 @@ function rHome(){
  var tvl=0,pr={},nets={sol:1};A.forEach(function(p){if(!p.kind)tvl+=p.tvl||0;pr[p.pr]=1;if(p.net)nets[p.net]=1});
  var nN=Math.max(Object.keys(nets).length,typeof NETL!=="undefined"?NETL.length:0),nP=Object.keys(pr).length;
  $("hLive").innerHTML='<span class="hl-h"><span class="dot"></span><span class="lv">En vivo</span></span><span class="hl-g"><span><b data-cu="pools" data-v="'+A.length+'">'+cuFmt("pools",A.length)+'</b><small>pools</small></span><span><b data-cu="tvl" data-v="'+tvl+'">'+cuFmt("tvl",tvl)+'</b><small>liquidez</small></span><span><b data-cu="pr" data-v="'+nP+'">'+nP+'</b><small>protocolos</small></span><span><b data-cu="nets" data-v="'+nN+'">'+nN+"</b><small>redes</small></span></span>";cuRun($("hLive"));
- var T=A.filter(function(p){return p.apr>0&&p.apr<400&&p.tvl>=1e6}).sort(function(a,b){return b.apr-a.apr}).slice(0,5),sig=T.map(function(p){return p.k}).join();
+ /* Cinta: las 10 pools más usadas (más volumen en 24 h, con al menos 1 M$ de liquidez), una por par */
+ var seen={},T=A.filter(function(p){return !p.kind&&(+p.vol||0)>0&&p.tvl>=1e6&&!(p.apr>1000)}).sort(function(a,b){return (+b.vol||0)-(+a.vol||0)}).filter(function(p){var k=[p.A.s,p.B.s].sort().join("/");if(seen[k])return false;seen[k]=1;return true}).slice(0,10),sig=T.map(function(p){return p.k}).join();
  if(T.length>=3&&sig!==tickSig){tickSig=sig;var h=T.map(function(p){return '<button data-pool="'+esc(p.k)+'"><b>'+esc(p.A.s)+(p.B.s?"/"+esc(p.B.s):"")+"</b><small>"+p.pr+'</small><span class="num">'+f(p.apr,1)+"%</span><small>APR</small></button>"}).join('<i class="tsep" aria-hidden="true">◆</i>')+'<i class="tsep" aria-hidden="true">◆</i>';
   $("hTick").innerHTML='<div class="tick-in">'+h+h+h+h+"</div>";tickRun();$("hTick").hidden=false}
 }
@@ -2139,7 +2158,10 @@ function rPf(){
   body=G.map(function(x){return (G.length>1||x[0][0]!=="sol"?'<div class="pfnet">'+chIco(x[0][0],"pfni")+esc(x[0][1])+'<span class="dim">'+x[1].length+"</span></div>":"")+x[1].map(posCard).join("")}).join("")+(EP.err?'<div class="stat dn" style="margin-top:8px">'+esc(EP.err)+"</div>":"")}
  else if(!hSol()&&!hEvm())body='<div class="dim" style="margin-top:12px">'+(S.wch.a?"Esta dirección no tiene posiciones abiertas.":"Conecta tu wallet para ver tus posiciones.")+"</div>"+(wPanOn()?"":'<button class="btn p" data-act="open">Conectar wallet</button>'+wForm());
  else body='<div class="dim" style="margin-top:12px;line-height:1.6">'+(S.posOk?(S.wch.a?"Esta dirección no tiene posiciones abiertas en Orca.":"No tienes posiciones abiertas en Orca."):S.posErr?"<span>No se pudieron leer tus posiciones.</span> <span>"+esc(S.posErr)+"</span>"+rbtn("pos"):"Tu wallet está conectada, pero la lectura de posiciones (NFT) aún no está activa.")+' También puedes verlas en <a class="lk" href="https://www.orca.so/portfolio" target="_blank" rel="noopener">orca.so ↗</a>.</div>';
- $("pfList").innerHTML='<div class="chips pftabs"><button class="btn chip'+(S.pfTab==="tok"?" on":"")+'" data-pft="tok">Tokens <span class="tag">'+nt+'</span></button><button class="btn chip'+(S.pfTab==="liq"?" on":"")+'" data-pft="liq">Posiciones <span class="tag">'+n+'</span></button><button class="btn chip'+(S.pfTab==="vault"?" on":"")+'" data-pft="vault">Vaults <span class="tag">'+vtCount()+'</span></button><button class="btn chip'+(S.pfTab==="closed"?" on":"")+'" data-pft="closed">Historial</button></div>'+body;
+ /* Si hay un filtro de red activo, se avisa para que no parezca que faltan cosas */
+ var fnote=S.pfNet!=="all"&&hSol()&&hEvm()?'<div class="dim" style="font-size:13px;margin:10px 0 0">Mostrando solo '+(S.pfNet==="sol"?"Solana":"EVM")+'. <a class="lk" href="#" data-pfnet="all">Ver todas las redes</a></div>':"";
+ if(!hSol()&&S.pfTab==="liq"&&hEvm()&&!n)fnote+='<div class="dim" style="font-size:13px;margin:10px 0 0">No hay ninguna dirección de Solana seleccionada arriba: elige tu wallet o una dirección guardada para ver tus pools de Solana.</div>';
+ $("pfList").innerHTML='<div class="chips pftabs"><button class="btn chip'+(S.pfTab==="tok"?" on":"")+'" data-pft="tok">Tokens <span class="tag">'+nt+'</span></button><button class="btn chip'+(S.pfTab==="liq"?" on":"")+'" data-pft="liq">Posiciones <span class="tag">'+n+'</span></button><button class="btn chip'+(S.pfTab==="vault"?" on":"")+'" data-pft="vault">Vaults <span class="tag">'+vtCount()+'</span></button><button class="btn chip'+(S.pfTab==="closed"?" on":"")+'" data-pft="closed">Historial</button></div>'+fnote+body;
 }
 window.kzP=366;
 document.addEventListener("click",function(e){var t=e.target.closest("[data-pft]");if(t){S.pfTab=t.getAttribute("data-pft");rPf()}});
@@ -2400,10 +2422,10 @@ async function jeDeposit(){var p=JE.p,res=function(h){var e=$("jeres");if(e)e.in
   try{fee+=await jeFeeL(p.A.m,depRaw,p.A.d)}catch(e){}
   if(fee>0){var ub=(S.bal[SOLM]||0)*1e9-(isSol?raw:0);if(ub>fee+3e6)ixs.push(solTx(fee));else fee=0}
   res("Firma en tu wallet…");var o;
-  try{o=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:ixs,alts:alts,sol:sol})}
+  try{o=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:ixs,alts:alts,sol:sol,memo:"kosmara:v1:vault:dep"})}
   catch(e){if(!e.kzBig)throw e;res("No cabe en una firma: se hace en dos pasos. Firma el autoswap (1 de 2)…");
-   var sw=ixs.slice(0,ixs.length-(dx.instructions||[]).length-(fee>0?1:0)),o1=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:sw,alts:alts});await waitSig(o1.signature);
-   res("Firma el depósito (2 de 2)…");o=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:(dx.instructions||[]).concat(fee>0?[solTx(fee)]:[]),sol:depSol?{ata:true,close:true}:null})}
+   var sw=ixs.slice(0,ixs.length-(dx.instructions||[]).length-(fee>0?1:0)),o1=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:sw,alts:alts,memo:"kosmara:v1:swap"});await waitSig(o1.signature);
+   res("Firma el depósito (2 de 2)…");o=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:(dx.instructions||[]).concat(fee>0?[solTx(fee)]:[]),sol:depSol?{ata:true,close:true}:null,memo:"kosmara:v1:vault:dep"})}
   if(fee>0)window.kzLastFee=fee;
   res((o.confirmed?"Depositado en Jupiter Earn.":"Depósito enviado; aún sin confirmar.")+' <a class="lk" href="https://solscan.io/tx/'+esc(o.signature)+'" target="_blank" rel="noopener">Ver transacción ↗</a>');kzCelebrate(1);JE.amt="";
   setTimeout(function(){loadBal();loadVaults(true);jePos().then(function(){rJe()}).catch(function(){})},2000)}
@@ -2417,7 +2439,7 @@ async function jeWithdraw(tok,el){var p={id:tok.address,A:{m:tok.assetAddress||(
  try{if(!(await needSol()))return;r("Preparando la retirada…");var isS=p.A.m===SOLM,ix;
   if(form.pct>=100)ix=await jl("redeem-instructions",{asset:p.A.m,signer:S.pk,shares:String(pos.shares)});
   else ix=await jl("withdraw-instructions",{asset:p.A.m,signer:S.pk,amount:String(Math.floor(+pos.underlyingAssets*form.pct/100))});
-  r("Firma en tu wallet…");var o=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:ix.instructions||[],sol:isS?{ata:true,close:true}:null});
+  r("Firma en tu wallet…");var o=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:ix.instructions||[],sol:isS?{ata:true,close:true}:null,memo:"kosmara:v1:vault:wd"});
   r((o.confirmed?"Retirado.":"Retirada enviada; aún sin confirmar.")+' <a class="lk" href="https://solscan.io/tx/'+esc(o.signature)+'" target="_blank" rel="noopener">Ver transacción ↗</a>');kzCelebrate(1);
   setTimeout(function(){loadBal();loadVaults(true);if(JE.p)jePos().then(function(){rJe()}).catch(function(){})},2000)}
  catch(e){r('<span class="dn">'+esc(fe(e))+"</span>")}}
@@ -2472,7 +2494,7 @@ document.addEventListener("change",function(e){if(e.target.id==="jepay"){JE.pay=
    Depositar y retirar es gratis. El autoswap cobra el 0,2 % de Kosmara: KyberSwap dentro de la misma red y LI.FI entre redes.
    Kosmara elige el camino con menos firmas: si la wallet admite agrupar operaciones (EIP-5792), todo va en una sola confirmación. */
 var VC={1:"Ethereum",56:"BNB Chain",8453:"Base",42161:"Arbitrum",10:"Optimism",sol:"Solana"},VTC={1:"ETH",56:"BSC",8453:"BASE"},VX=null,VT={},NAT0="0x0000000000000000000000000000000000000000",UMAX=(1n<<256n)-1n,ATOM={};
-function vtLoad(){if(window.kzVault)return Promise.resolve(kzVault);if(!VX)VX=new Promise(function(ok,ko){var s=document.createElement("script");s.src="./evm-vault.js?v=5";s.onload=function(){ok(window.kzVault)};s.onerror=function(){VX=null;ko(new Error("No se pudo cargar el módulo de vaults."))};document.head.appendChild(s)});return VX}
+function vtLoad(){if(window.kzVault)return Promise.resolve(kzVault);if(!VX)VX=new Promise(function(ok,ko){var s=document.createElement("script");s.src="./evm-vault.js?v=6";s.onload=function(){ok(window.kzVault)};s.onerror=function(){VX=null;ko(new Error("No se pudo cargar el módulo de vaults."))};document.head.appendChild(s)});return VX}
 function vRaw(v,d){v=String(v).replace(",",".").trim();if(!/^\d*\.?\d*$/.test(v)||v===""||v===".")return 0n;var p=v.split("."),fr=(p[1]||"").slice(0,d).padEnd(d,"0");return BigInt(p[0]||"0")*(10n**BigInt(d))+BigInt(fr||"0")}
 function vNat(c){return c===56?"BNB":"ETH"}
 /* ¿La wallet puede agrupar varias operaciones en una sola confirmación en esta red? */
@@ -2857,9 +2879,10 @@ window.kzOK=true;
    if(alive&&k<2)requestAnimationFrame(fr);else cv.remove()})(t0)};
  document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest('[data-act="flip"],[data-act="eflip"],[data-act="xflip"]');if(!b)return;var a=b.getAttribute("data-act");
   requestAnimationFrame(function(){var nb=document.querySelector('[data-act="'+a+'"]');if(nb){nb.classList.remove("spin");void nb.offsetWidth;nb.classList.add("spin")}})});
- var sx=document.querySelector(".steps"),ln=sx&&sx.querySelector(".st-line"),ST=sx?sx.querySelectorAll(".step"):[];
- function stp(){if(!sx||!ln)return;var r=sx.getBoundingClientRect(),vh=innerHeight,p=Math.min(1,Math.max(0,(vh*.72-r.top)/Math.max(1,r.height-40)));if(RM)p=1;ln.style.setProperty("--sp",p.toFixed(3));
-  for(var i=0;i<ST.length;i++){var c=ST.length>1?i/(ST.length-1):0;ST[i].classList.toggle("lit",p>=c-.02)}}
+ /* Línea de progreso de cada bloque de pasos (posición y vault) */
+ var SXS=[].slice.call(document.querySelectorAll(".steps"));
+ function stp(){SXS.forEach(function(sx){var ln=sx.querySelector(".st-line"),ST=sx.querySelectorAll(".step");if(!ln)return;var r=sx.getBoundingClientRect(),vh=innerHeight,p=Math.min(1,Math.max(0,(vh*.72-r.top)/Math.max(1,r.height-40)));if(RM)p=1;ln.style.setProperty("--sp",p.toFixed(3));
+  for(var i=0;i<ST.length;i++){var c=ST.length>1?i/(ST.length-1):0;ST[i].classList.toggle("lit",p>=c-.02)}})}
  addEventListener("scroll",stp,{passive:true});addEventListener("resize",stp);setTimeout(stp,300);
  var pu=document.querySelector(".pts-c"),pd=document.querySelector(".pts-dots");
  if(pu&&pd){var LI=pu.children;for(var i=0;i<LI.length;i++)pd.appendChild(document.createElement("i"));
@@ -2964,6 +2987,6 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
 if(KZC.c==="eur")curRate().then(function(ok){if(ok)kzRedraw()});
 (function(){if(typeof setLang!=="function")return;var o=setLang;setLang=function(c){return o(c).then(function(x){try{rFoot()}catch(e){}return x})}})();
 </script>
-<script src="./faq.js?v=1" defer></script>
+<script src="./puntos.js?v=4" defer></script>
 </body>
 </html>

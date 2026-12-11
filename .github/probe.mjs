@@ -1,4 +1,5 @@
-for(const o of ["https://kosmarafi.github.io","http://127.0.0.1:8080","https://app.aave.com"]){
- const r=await fetch("https://api.merkl.xyz/v4/users/0xc91FC9Dd7f1Bb6Ec429edDB577b9Ace6236B2147/rewards?chainId=1",{headers:{Origin:o}});
- const p=await fetch("https://api.merkl.xyz/v4/users/0xc91FC9Dd7f1Bb6Ec429edDB577b9Ace6236B2147/rewards?chainId=1",{method:"OPTIONS",headers:{Origin:o,"Access-Control-Request-Method":"GET"}});
- console.log("MK",o,r.status,r.headers.get("access-control-allow-origin"),"pre",p.status,p.headers.get("access-control-allow-origin"));}
+import { chromium } from "playwright";
+const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:390,height:844},locale:"es-ES"})).newPage();const errs=[];pg.on("pageerror",e=>errs.push(e.message));
+await pg.goto("http://127.0.0.1:8080/",{waitUntil:"domcontentloaded"});
+for(const t of [6000,14000]){await pg.waitForTimeout(t);console.log("TICK",t,await pg.evaluate(()=>{const b=[...document.querySelectorAll("#hTick .tick-in > button")];return b.slice(0,b.length/4).map(x=>x.innerText.replace(/\n+/g," ")).join(" | ")}))}
+console.log("BTN",await pg.evaluate(()=>document.querySelector(".hz-alt").innerText));console.log("ERRS",JSON.stringify(errs));await b.close();
