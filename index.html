@@ -536,7 +536,7 @@ Se detecta de dos formas: la marca kzdl=ph del enlace, o que la página ocupe ca
 <canvas id="door" role="img" aria-label="Orca, Raydium, Jupiter, Kamino, Uniswap, Curve y PancakeSwap entran en el portal de Kosmara, y desde su fondo salen las 14 redes: Solana, Ethereum, BNB Chain, Base, Arbitrum, Avalanche, HyperEVM, Robinhood Chain, Polygon, Optimism, Unichain, Monad, Sonic y Linea, además de Bitcoin vía THORChain"></canvas>
 <div><h1><span><i>Lo sencillo</i></span><span><i>de un único</i></span><span><i>universo</i></span></h1>
 <p class="lead">Una interfaz para la unión de los mejores protocolos DeFi. Pools de liquidez, vaults con rendimiento como Aave y swaps en más de 10 redes, incluyendo THORChain como puente entre ellas. Accede con el token que quieras a Kosmara, con el autoswap tendrás libertad total para entrar a todos los servicios ofrecidos.<br>Sin custodia, sin cuenta ni KYC.<br>Tus fondos nunca salen de tu wallet.</p>
-<div class="hz-cta"><button class="btn hz-go" data-v="pools">Explorar pools</button><button class="btn hz-alt" data-v="swap">Cambiar tokens</button></div>
+<div class="hz-cta"><button class="btn hz-go" data-v="pools">Explorar pools</button><button class="btn hz-alt" data-v="swap">Swap</button></div>
 <p class="hz-live num" id="hLive"><span class="dot"></span>Conectando con los protocolos…</p></div>
 </header>
 <div class="all tick" id="hTick" hidden></div>
@@ -1791,7 +1791,8 @@ function rHome(){
  var tvl=0,pr={},nets={sol:1};A.forEach(function(p){if(!p.kind)tvl+=p.tvl||0;pr[p.pr]=1;if(p.net)nets[p.net]=1});
  var nN=Math.max(Object.keys(nets).length,typeof NETL!=="undefined"?NETL.length:0),nP=Object.keys(pr).length;
  $("hLive").innerHTML='<span class="hl-h"><span class="dot"></span><span class="lv">En vivo</span></span><span class="hl-g"><span><b data-cu="pools" data-v="'+A.length+'">'+cuFmt("pools",A.length)+'</b><small>pools</small></span><span><b data-cu="tvl" data-v="'+tvl+'">'+cuFmt("tvl",tvl)+'</b><small>liquidez</small></span><span><b data-cu="pr" data-v="'+nP+'">'+nP+'</b><small>protocolos</small></span><span><b data-cu="nets" data-v="'+nN+'">'+nN+"</b><small>redes</small></span></span>";cuRun($("hLive"));
- var T=A.filter(function(p){return p.apr>0&&p.apr<400&&p.tvl>=1e6}).sort(function(a,b){return b.apr-a.apr}).slice(0,5),sig=T.map(function(p){return p.k}).join();
+ /* Cinta: las 10 pools más usadas (más volumen en 24 h, con al menos 1 M$ de liquidez), una por par */
+ var seen={},MAJ=/^(SOL|WSOL|JitoSOL|mSOL|jupSOL|bSOL|INF|JUP|RAY|ORCA|JTO|BONK|WETH|ETH|wstETH|weETH|stETH|rETH|cbETH|WBTC|cbBTC|BTCB|BTC|tBTC|zBTC|WBNB|BNB|LINK|AAVE|UNI|ARB|OP|CAKE|HYPE|AVAX|POL|PENDLE|ENA|ANT)$/,STB=/^(USDC|USDT|USDS|DAI|PYUSD|USD1|USDe|FDUSD|USDG|RLUSD|GHO|frxUSD|crvUSD|USDC\.e|USDbC|TUSD|LUSD|sUSD|USDtb)$/i,T=A.filter(function(p){return !p.kind&&(+p.vol||0)>0&&p.tvl>=1e6&&p.apr>0&&p.apr<1000&&!(STB.test(p.A.s)&&STB.test(p.B.s))&&[p.A,p.B].every(function(t){return STB.test(t.s)||MAJ.test(t.s)||t.m===ANT_MINT})}).sort(function(a,b){return (+b.vol||0)-(+a.vol||0)}).filter(function(p){var nz=function(x){return String(x).replace(/^W(ETH|SOL|BNB)$/,"$1")},k=[nz(p.A.s),nz(p.B.s)].sort().join("/");if(seen[k])return false;seen[k]=1;return true}).slice(0,10),sig=T.map(function(p){return p.k}).join();
  if(T.length>=3&&sig!==tickSig){tickSig=sig;var h=T.map(function(p){return '<button data-pool="'+esc(p.k)+'"><b>'+esc(p.A.s)+(p.B.s?"/"+esc(p.B.s):"")+"</b><small>"+p.pr+'</small><span class="num">'+f(p.apr,1)+"%</span><small>APR</small></button>"}).join('<i class="tsep" aria-hidden="true">◆</i>')+'<i class="tsep" aria-hidden="true">◆</i>';
   $("hTick").innerHTML='<div class="tick-in">'+h+h+h+h+"</div>";tickRun();$("hTick").hidden=false}
 }
