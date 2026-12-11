@@ -1,7 +1,9 @@
-import { chromium } from "playwright";
-const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:390,height:844},locale:"es-ES"})).newPage();const errs=[];pg.on("pageerror",e=>errs.push(e.message));
-await pg.goto("http://127.0.0.1:8080/",{waitUntil:"domcontentloaded"});
-for(const t of [6000,14000]){await pg.waitForTimeout(t);console.log("TICK",t,await pg.evaluate(()=>{const b=[...document.querySelectorAll("#hTick .tick-in > button")];return b.slice(0,b.length/4).map(x=>x.innerText.replace(/\n+/g," ")).join(" | ")}))}
-console.log("BTN",await pg.evaluate(()=>document.querySelector(".hz-alt").innerText));console.log("ERRS",JSON.stringify(errs));await b.close();
-// r
-// r
+const E="https://api.v4.aave.com/graphql";
+const q=async(query,variables)=>{const r=await fetch(E,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query,variables})});return r.json()};
+const ty=x=>x&&(x.name||(x.ofType&&ty(x.ofType)));
+const T=async n=>{const j=await q(`{__type(name:"${n}"){name kind fields{name args{name type{name kind ofType{name kind ofType{name}}}} type{name kind ofType{name kind ofType{name kind ofType{name}}}}} inputFields{name type{name kind ofType{name kind ofType{name}}}} enumValues{name} possibleTypes{name}}}`);const t=j.data&&j.data.__type;if(!t){console.log("T",n,"null");return}
+ console.log("T",n,t.kind,"F:",(t.fields||[]).map(f=>f.name+":"+ty(f.type)+(f.args&&f.args.length?"("+f.args.map(a=>a.name+":"+ty(a.type)).join(",")+")":"")).join(" "),"I:",(t.inputFields||[]).map(f=>f.name+":"+ty(f.type)).join(" "),"E:",(t.enumValues||[]).map(e=>e.name).join(","),"P:",(t.possibleTypes||[]).map(e=>e.name).join(","))};
+const Q=await q(`{__schema{queryType{fields{name args{name type{name kind ofType{name kind ofType{name}}}} type{name kind ofType{name kind ofType{name}}}}} mutationType{fields{name}}}}`);
+console.log("Q",Q.data.__schema.queryType.fields.map(f=>f.name+"("+f.args.map(a=>a.name+":"+ty(a.type)).join(",")+"):"+ty(f.type)).join("  "));
+console.log("MUT",JSON.stringify(Q.data.__schema.mutationType));
+for(const n of ["SupplyRequest","WithdrawRequest","ExecutionPlan","TransactionRequest","ApprovalRequired","Erc20ApprovalRequired","InsufficientBalanceError","Reserve","ReserveSummary","Spoke","ReserveInfo","Erc20Token","Erc20Amount","AmountInput","SupplyAmountInput","WithdrawAmountInput","ReservesRequestQuery","ReserveInput","Erc20AmountInput","NativeAmountInput","ReserveSettings","ReserveStatus"]) await T(n);
