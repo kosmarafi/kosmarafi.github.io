@@ -9,6 +9,12 @@ const send=async t=>{const h=await rpc("eth_sendTransaction",[{from:W,to:t.to,da
 const it=v4.find(x=>x.sym==="USDC"&&/Main/.test(x.name));console.log("IT",JSON.stringify(it));
 const raw=10000000n;const tx=await V.depositTx(it,W,raw,false);
 console.log("APPROVE",await send({to:it.asset,data:V.approveData(tx.spender,raw)}));
+console.log("TX",JSON.stringify(tx));
+const call=async t=>{try{return await rpc("eth_call",[{from:W,to:t.to,data:t.data,value:t.value||"0x0",gas:"0x1E8480"},"latest"])}catch(e){return String(e).slice(0,600)}};
+console.log("CALL",await call(tx));
+const api=await (await fetch("https://api.v4.aave.com/graphql",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:`query($r:SupplyRequest!){supply(request:$r){__typename ... on TransactionRequest{to data value} ... on Erc20ApprovalRequired{originalTransaction{to data value}}}}`,variables:{r:{reserve:it.reserveId,sender:W,amount:{erc20:{value:"10"}}}}})})).json();
+console.log("API",JSON.stringify(api).slice(0,600));
+console.log("BLOCK",await rpc("eth_blockNumber",[]),"code",(await rpc("eth_getCode",[it.spoke,"latest"])).length);
 console.log("SUPPLY",await send(tx));
 // leer posición en el fork: llamada a getUserSuppliedAssets(reserveId,user) desconocida -> usar balance de USDC del spoke antes/después
 const W2=await V.withdrawTxs({v4:true,spoke:it.spoke,rid:it.rid,raw:raw.toString()},W,100,false);console.log("WITHDRAW",await send(W2[0]));
