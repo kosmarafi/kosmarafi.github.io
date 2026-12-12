@@ -1,5 +1,12 @@
-const B="https://gateway.liquify.com/chain/thorchain_api/thorchain";
-const P=await (await fetch(B+"/pools")).json();const I=await (await fetch(B+"/inbound_addresses")).json();
-const by={};P.forEach(p=>{const c=p.asset.split(".")[0];(by[c]=by[c]||[]).push(p.asset.split("-")[0]+"("+p.status+(p.trading_halted?",H":"")+")")});
-for(const c in by)console.log("C",c,by[c].length,by[c].join(" "));
-console.log("IN",I.map(c=>c.chain+(c.halted?":halted":"")+(c.chain_trading_paused?":tpause":"")+(c.global_trading_paused?":gpause":"")).join(" "));
+import { chromium } from "playwright";
+const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:390,height:844},locale:"es-ES"})).newPage();const errs=[];pg.on("pageerror",e=>errs.push(e.message));
+await pg.goto("http://127.0.0.1:8080/#swap",{waitUntil:"domcontentloaded"});await pg.waitForTimeout(4000);
+await pg.evaluate(()=>document.querySelector('[data-sm="x"]').click());await pg.waitForTimeout(6000);
+console.log("SWAP",await pg.evaluate(()=>document.getElementById("swap").innerText.replace(/\n+/g," | ").slice(0,400)));
+await pg.evaluate(()=>document.querySelector('[data-xp="to"]').click());await pg.waitForTimeout(1200);
+console.log("LIST",await pg.evaluate(()=>document.querySelector("#xpk .tkp-l").innerText.replace(/\n+/g," | ").slice(0,1500)));
+const j=(await pg.screenshot({type:"jpeg",quality:55})).toString("base64");j.match(/.{1,3000}/g).forEach((c,i)=>console.log("IMG v "+i+" "+c));
+await pg.fill("#xpq","usd");await pg.waitForTimeout(300);console.log("SEARCH",await pg.evaluate(()=>document.querySelector("#xpk .tkp-l").innerText.replace(/\n+/g," | ").slice(0,500)));
+await pg.evaluate(()=>{const b=[...document.querySelectorAll("#xpk [data-xpi]")].find(x=>!x.disabled);b&&b.click()});await pg.waitForTimeout(800);
+console.log("AFTER",await pg.evaluate(()=>document.querySelector('[data-xp="to"]').innerText));
+console.log("ERRS",JSON.stringify(errs));await b.close();
