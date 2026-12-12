@@ -1247,7 +1247,7 @@ var SRC={
  Orca:{u:function(q){return "https://api.orca.so/v2/solana/pools"+(q?"/search?q="+encodeURIComponent(q)+"&limit=50":"?limit=100&sortBy=tvl&sortDirection=desc&minTvl=20000")},
   r:function(j){return j.data||[]},
   n:function(p){var st=(p.stats&&(p.stats["24h"]||p.stats["1d"]))||{},y=st.yieldOverTvl!=null?st.yieldOverTvl:p.yieldOverTvl;return mk("Orca",p.address,tk(p.tokenA),tk(p.tokenB),p.price,p.tvlUsdc!=null?p.tvlUsdc:p.tvl,st.volume!=null?st.volume:p.volume24h,y!=null?y*36500:null,p.feeRate!=null?p.feeRate/1e4:null,"https://www.orca.so/pools/"+p.address)}},
- Raydium:{u:function(q){return q?null:["https://api-v3.raydium.io/pools/info/list?poolType=concentrated&poolSortField=liquidity&sortType=desc&pageSize=100&page=1","https://api-v3.raydium.io/pools/info/list?poolType=all&poolSortField=default&sortType=desc&pageSize=100&page=1"]},
+ Raydium:{u:function(q){if(q&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(q))return "https://api-v3.raydium.io/pools/info/mint?mint1="+q+"&poolType=all&poolSortField=default&sortType=desc&pageSize=50&page=1";return q?null:["https://api-v3.raydium.io/pools/info/list?poolType=concentrated&poolSortField=liquidity&sortType=desc&pageSize=100&page=1","https://api-v3.raydium.io/pools/info/list?poolType=all&poolSortField=default&sortType=desc&pageSize=100&page=1"]},
   r:function(j){return (j.data&&j.data.data)||j.data||[]},
   n:function(p){var d=p.day||{},o=mk("Raydium",p.id,tk(p.mintA),tk(p.mintB),p.price,p.tvl,d.volume,d.apr,p.feeRate!=null?p.feeRate*100:null,"https://raydium.io/clmm/create-position/?pool_id="+p.id);if(o)o.clmm=p.type==="Concentrated";return o}},
  Meteora:{u:function(q){return "https://dlmm.datapi.meteora.ag/pools?page=1&page_size=100&sort_by=volume_24h:desc&filter_by="+encodeURIComponent("is_blacklisted=false && tvl>=20000")+(q?"&query="+encodeURIComponent(q):"")},
@@ -1292,19 +1292,22 @@ setInterval(function(){if(document.hidden)return;loadPools().catch(function(){})
    setTimeout(function(){try{location.reload()}catch(z){busy=false;e.classList.remove("go");e.style.transform="translateY(-50px)"}},250)}else e.style.transform="translateY(-50px)";dy=0},{passive:true});
 })();
 var STB=/usd|dai|eur|frax|gho|usx/i;
+/* Acciones tokenizadas: xStocks (NVDAx, TSLAx, SPCXx…), Ondo (TSLAon…) y pre-IPO (Anthropic, SpaceX…). Los memecoins con el mismo nombre (pump/bonk) quedan fuera. */
+var STKP=/^(ANTHROPIC|SPACEX|OPENAI|XAI|ANDURIL|STRIPE|DATABRICKS|NEURALINK|PERPLEXITY|KRAKEN|RIPPLE)$/i;
+function isStk(t){var s=t.s||"",m=t.m||"";if(m==="ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe"||m==="SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb")return true;if(/^[A-Z]{1,6}x$/.test(s)||/^[A-Z]{1,6}on$/.test(s))return true;return STKP.test(s)&&!/(pump|bonk|moon)$/.test(m)}
 window.kzP=116;
 var CHIPS={
  stable:{n:"Stablecoins",q:["USDC"],t:function(p){return STB.test(p.A.s)&&STB.test(p.B.s)}},
  sol:{n:"SOL",q:["SOL"],t:function(p){return p.A.s==="SOL"||p.B.s==="SOL"}},
- hype:{n:"HYPE",q:["HYPE"],t:function(p){return /hype/i.test(p.A.s+" "+p.B.s)}},
+ xst:{n:"xStocks",q:["NVDAx","TSLAx","SPYx","AAPLx","SPCXx","CRCLx","QQQx","ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe","SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb"],t:function(p){return isStk(p.A)||isStk(p.B)}},
  btc:{n:"BTC",q:["BTC"],t:function(p){return /btc/i.test(p.A.s+" "+p.B.s)}},
  eth:{n:"ETH",q:["ETH"],t:function(p){return /eth/i.test(p.A.s+" "+p.B.s)}},
  lst:{n:"LSTs",q:["jitoSOL","mSOL","JupSOL","bSOL"],t:function(p){return LSTR.test(p.A.s)||LSTR.test(p.B.s)}},
  meme:{n:"Memes",q:["BONK","WIF","TRUMP","FARTCOIN","PENGU"],t:function(p){return MEMER.test(p.A.s)||MEMER.test(p.B.s)}},
- rwa:{n:"RWAs",q:["xStock","BUIDL","USDY"],t:function(p){return RWAR.test(p.A.s)||RWAR.test(p.B.s)}}
+ rwa:{n:"RWAs",q:["USDY","PAXG","XAUt","ONyc"],t:function(p){return RWAR.test(p.A.s)||RWAR.test(p.B.s)}}
 };
 window.kzP=126;
-var LSTR=/^(msol|jitosol|bsol|jupsol|hsol|vsol|dsol|stsol|bbsol|picosol|lsol|bnsol|hubsol|inf)$/i,MEMER=/^(bonk|wif|trump|popcat|fartcoin|pengu|mew|bome|goat|pnut|moodeng|useless|wen|myro|giga|ponke|michi|buttcoin|pump)$/i,RWAR=/^[A-Z]{2,8}x$|^(buidl|ousg|usdy|bcspx)$/i,GOVR=/^(jup|orca|ray|jto|pyth|drift|mnde|kmno|tnsr|met)$/i;
+var LSTR=/^(msol|jitosol|bsol|jupsol|hsol|vsol|dsol|stsol|bbsol|picosol|lsol|bnsol|hubsol|inf)$/i,MEMER=/^(bonk|wif|trump|popcat|fartcoin|pengu|mew|bome|goat|pnut|moodeng|useless|wen|myro|giga|ponke|michi|buttcoin|pump)$/i,RWAR=/^(buidl|ousg|usdy|bcspx|paxg|xaut|xaut0|onyc|syrupusdc|acred|vbill|benji|usdtb|prcl)$/i,GOVR=/^(jup|orca|ray|jto|pyth|drift|mnde|kmno|tnsr|met)$/i;
 function ico(t){var u=t.i||(typeof lgOf==="function"?lgOf(t):"");return '<span class="ico" data-m="'+esc(t.m||"")+'" data-s="'+esc(t.s||"")+'">'+esc((t.s||"?").slice(0,1))+(u?'<img src="'+esc(u)+'" alt="" loading="lazy" onerror="this.remove()">':"")+"</span>"}
 function pnm(p){return '<span class="icos">'+ico(p.A)+(p.B.s?ico(p.B):"")+'</span><b>'+esc(p.A.s)+(p.B.s?"/"+esc(p.B.s):"")+"</b>"}
 function prow(p){return '<div class="row pick prow" data-pool="'+esc(p.k)+'"><div class="a">'+pnm(p)+'<span class="tag o">'+p.pr+'</span></div><div class="r up"><b>'+(p.apr!=null?f(p.apr,1)+"%":"—")+'</b> <small>'+(p.kind?"APY":"APR")+'</small></div><small>TVL '+(p.kind&&p.tvl>=1e6?cur(p.tvl/1e6,1)+" M":cur(p.tvl,0))+(p.fee!=null&&!p.kind?" · comisión "+f(p.fee,2)+"%":"")+'</small><small class="r">'+(p.kind?esc(p.kind):"vol. "+cur(p.vol,0))+"</small></div>"}
