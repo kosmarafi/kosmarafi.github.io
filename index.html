@@ -1065,7 +1065,7 @@ async function xuQuote(){var fr=XU.from,to=XU.to;if(!(toU(XU.amt,fr.d)>0n))throw
  var ok=R.filter(function(q){return !q.err}).sort(function(a,b){return b.out-a.out});if(!ok.length)throw new Error("No hay ruta para este cambio: "+R.map(function(q){return q.p+" ("+q.err+")"}).join(" · "));
  ok.forEach(function(q){q.diff=(q.out/ok[0].out-1)*100});return ok.concat(R.filter(function(q){return q.err}))}
 async function xuQ(){xres("Comparando THORChain y LI.FI…");try{XU.R=await xuQuote();XU.sel=XU.R[0].p;var e=$("xq");if(e)e.innerHTML=xuRH();var o=$("xout");if(o)o.textContent="≈ "+fs(XU.R[0].out);xres("Elige ruta y pulsa Cambiar.")}
- catch(e){XU.R=[];var d=$("xq");if(d)d.innerHTML="";xres('<span class="dn">'+esc(fe(e))+"</span>")}}
+ catch(e){console.log("XUERR",e&&e.stack||e);XU.R=[];var d=$("xq");if(d)d.innerHTML="";xres('<span class="dn">'+esc(fe(e))+"</span>")}}
 /* Ejecución por LI.FI (desde Solana o desde cualquier red EVM) */
 async function xuLifiRun(){var fr=XU.from,to=XU.to,q,h,lk;
  if(fr.c==="sol"){if(!(await needSol()))return;if(!window.solanaWeb3)throw new Error("No se cargó la librería de Solana.")}else if(!(await needEvm()))return;
