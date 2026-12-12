@@ -1053,7 +1053,7 @@ function xuRH(){if(!XU.R.length)return "";var ok=XU.R.filter(function(q){return 
 /* Cotizaciones */
 async function xuQLifi(real){var fr=XU.from,to=XU.to;if(!xuLi(fr.c)||!xuLi(to.c))throw new Error("no cubre esta red");
  var raw=toU(XU.amt,fr.d),fa=fr.c==="sol"?(S.pk||"8AMfcuNiwoQH8xKiytkujH5JVjiskER8eRTK7XAfhQ21"):(S.eaddr||"0x0000000000000000000000000000000000000001"),ta=(XU.dest||"").trim()||(to.c==="sol"?S.pk:S.eaddr)||"";
- if(real&&!ta)throw new Error("Pega tu dirección de "+xuCN(to.c)+" para recibir.");
+ if(real&&!ta)throw new Error("Pega tu dirección de "+xuCN(to.c)+" para recibir.");if(!ta)ta=to.c==="sol"?"8AMfcuNiwoQH8xKiytkujH5JVjiskER8eRTK7XAfhQ21":"0x0000000000000000000000000000000000000001";
  var u=LIFI+"/quote?fromChain="+xuLk(fr.c)+"&toChain="+xuLk(to.c)+"&fromToken="+fr.m+"&toToken="+to.m+"&fromAmount="+raw.toString()+"&fromAddress="+fa+(ta?"&toAddress="+ta:"")+"&slippage="+SW.slip/100+(LIFI_INT?"&integrator="+encodeURIComponent(LIFI_INT)+(LIFI_FEE>0?"&fee="+LIFI_XFEE:""):"");
  var r=await fetch(u),j=null;try{j=await r.json()}catch(e){}if(!r.ok||!j||!j.estimate)throw new Error(j&&j.message?String(j.message).replace(/\s*\(.*?\)\s*$/,""):"sin ruta");
  var e=j.estimate;return{p:"LI.FI",raw:j,out:+e.toAmount/Math.pow(10,to.d),usd:+e.toAmountUSD||0,via:"vía "+((j.toolDetails&&j.toolDetails.name)||j.tool||"LI.FI"),sec:+e.executionDuration||0,amt:raw}}
@@ -1065,7 +1065,7 @@ async function xuQuote(){var fr=XU.from,to=XU.to;if(!(toU(XU.amt,fr.d)>0n))throw
  var ok=R.filter(function(q){return !q.err}).sort(function(a,b){return b.out-a.out});if(!ok.length)throw new Error("No hay ruta para este cambio: "+R.map(function(q){return q.p+" ("+q.err+")"}).join(" · "));
  ok.forEach(function(q){q.diff=(q.out/ok[0].out-1)*100});return ok.concat(R.filter(function(q){return q.err}))}
 async function xuQ(){xres("Comparando THORChain y LI.FI…");try{XU.R=await xuQuote();XU.sel=XU.R[0].p;var e=$("xq");if(e)e.innerHTML=xuRH();var o=$("xout");if(o)o.textContent="≈ "+fs(XU.R[0].out);xres("Elige ruta y pulsa Cambiar.")}
- catch(e){console.log("XUERR",e&&e.stack||e);XU.R=[];var d=$("xq");if(d)d.innerHTML="";xres('<span class="dn">'+esc(fe(e))+"</span>")}}
+ catch(e){XU.R=[];var d=$("xq");if(d)d.innerHTML="";xres('<span class="dn">'+esc(fe(e))+"</span>")}}
 /* Ejecución por LI.FI (desde Solana o desde cualquier red EVM) */
 async function xuLifiRun(){var fr=XU.from,to=XU.to,q,h,lk;
  if(fr.c==="sol"){if(!(await needSol()))return;if(!window.solanaWeb3)throw new Error("No se cargó la librería de Solana.")}else if(!(await needEvm()))return;

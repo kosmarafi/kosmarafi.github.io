@@ -23,3 +23,4 @@ await pg.evaluate(()=>{const b=document.querySelector("#xpk [data-xpi]");b&&b.cl
 await pg.fill("#xdest","bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh");await pg.fill("#xamt","1");await pg.evaluate(()=>document.querySelector('[data-act="xquote"]').click());await pg.waitForTimeout(15000);
 console.log("Q2",await T());
 console.log("ERRS",JSON.stringify(errs));await b.close();
+// r
