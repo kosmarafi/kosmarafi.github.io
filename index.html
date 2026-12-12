@@ -446,6 +446,8 @@ button.logo:focus-visible{outline:2px solid #7c5cff;outline-offset:4px}
 .wbar{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:14px;border:1px solid rgba(124,92,255,.45);background:rgba(124,92,255,.12)}
 .wbar>div{flex:1;min-width:0}.wbar b{display:block;font-size:14px}.wbar small{display:block;color:#c9cadb;font-size:12.5px}
 .wbar-e{font-size:18px}
+.xroutes{display:flex;flex-direction:column;gap:6px;margin:10px 0}.xr{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:10px 12px;color:#eeeef5;cursor:pointer}.xr.on{border-color:rgba(20,241,149,.7);background:rgba(20,241,149,.1)}.xr.off{cursor:default;opacity:.6;flex-direction:column;align-items:flex-start}.xr small{display:block;color:var(--dim);font-size:12px}.xr .v{text-align:right}.xbest{font-style:normal;font-size:10.5px;color:#0b1;background:rgba(20,241,149,.15);color:#14f195;border-radius:6px;padding:1px 6px;margin-left:4px}
+#xpk .xp-c{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:0 0 10px;padding-bottom:4px;-webkit-overflow-scrolling:touch}#xpk .xp-c .chip{flex:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}#xpk .xp-c .chi{width:16px;height:16px}
 .xp-h{display:flex;align-items:center;gap:8px;padding:12px 8px 4px;color:#c9cadb;font-size:13px}.xp-h .chi{width:18px;height:18px}.xp-h b{font-weight:600}
 #xpk .tkp-r.on{background:rgba(20,241,149,.12)}#xpk .tkp-r:disabled{opacity:.45;cursor:not-allowed}
 .hfo{color:#f5a524}
@@ -1012,46 +1014,102 @@ function tcOpts(sel,src){
   var M=src&&!XS.halt[c]?xsMine(c):[];
   return '<optgroup label="'+TCN[c]+(XS.halt[c]?" (en pausa)":"")+'">'+L.map(function(x){return '<option value="'+esc(x.a)+'"'+(x.a===sel?" selected":"")+(XS.halt[c]?" disabled":"")+">"+esc(x.s)+" · "+(TCS[c]||TCN[c])+(XS.halt[c]?" (en pausa)":"")+"</option>"}).join("")+"</optgroup>"+
    (M.length?'<optgroup label="Tus tokens en '+TCN[c]+' (se cambian antes a '+TCNAT[c].split(".")[1]+')">'+M.map(function(x){return '<option value="'+esc(x.k)+'"'+(x.k===sel?" selected":"")+">"+esc(x.s)+" · "+(TCS[c]||TCN[c])+"</option>"}).join("")+"</optgroup>":"")}).join("")}
-/* Selector de activos de THORChain, con el estilo de Kosmara: por red, con buscador; lo que está en pausa sale desactivado */
-var XP={o:0,side:"",q:"",L:[]};
-function xpIco(x){if(!x.tok&&!x.m&&!x.mine&&x.c)return '<span class="ico">'+esc(String(x.s||"?").slice(0,1))+chIco(x.c,"")+"</span>";return ico({s:x.s,m:x.m||x.tok||""})}
-function xpItems(){var src=XP.side==="from",q=XP.q.trim().toLowerCase(),out=[];
- TCO.filter(function(c){return !src||TCE[c]||c==="SOL"}).forEach(function(c){
-  var L=XS.A.filter(function(x){return x.c===c&&!(src&&c==="SOL"&&x.tok)}).sort(function(a,b){return (a.h?1:0)-(b.h?1:0)||(b.tok?0:1)-(a.tok?0:1)||b.dep-a.dep}).map(function(x){return{k:x.a,s:x.s,c:c,h:x.h,tok:x.tok}});
-  if(src&&!XS.halt[c])L=L.concat(xsMine(c).map(function(x){var t=xsTok(x.k);return{k:x.k,s:x.s,c:c,mine:1,m:t&&t.m}}));
-  if(q)L=L.filter(function(x){return (x.s+" "+TCN[c]).toLowerCase().indexOf(q)>=0});
-  if(L.length){out.push({hd:TCN[c],c:c,ps:!!XS.halt[c]||L.every(function(x){return x.h})});out.push.apply(out,L)}});return out}
-function xpRender(){var el=$("xpk");if(!el)return;var L=xpItems(),cur=XP.side==="from"?XS.from:XS.to;XP.L=L;
- el.querySelector(".tkp-l").innerHTML=L.length?L.map(function(x,i){if(x.hd)return '<div class="xp-h">'+chIco(x.c)+"<b>"+esc(x.hd)+"</b>"+(x.ps?'<em class="tkp-w">en pausa</em>':"")+"</div>";
-  return '<button class="tkp-r'+(x.k===cur?" on":"")+'" data-xpi="'+i+'"'+(x.h?" disabled":"")+">"+xpIco(x)+'<span class="tkp-n"><b>'+esc(x.s)+(x.h?' <em class="tkp-w">en pausa</em>':"")+"</b><small>"+(x.mine?"Tu token · se cambia antes a "+esc(TCNAT[x.c].split(".")[1]):x.tok?"Token en "+esc(TCN[x.c]):"Moneda nativa de "+esc(TCN[x.c]))+"</small></span></button>"}).join(""):'<div class="dim" style="padding:18px 4px">No hay activos con ese nombre.</div>'}
-function xpOpen(side){XP.o=1;XP.side=side;XP.q="";var el=$("xpk");if(!el){el=document.createElement("div");el.id="xpk";el.className="xpk";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");document.body.appendChild(el)}
- el.setAttribute("aria-label",side==="from"?"Elige lo que das":"Elige lo que recibes");
- el.innerHTML='<div class="tkp-bg" data-xpx></div><div class="tkp-p"><div class="tkp-h"><b>'+(side==="from"?"Das":"Recibes")+'</b><span class="dim">Entre redes · THORChain</span><button class="tkp-x" data-xpx aria-label="Cerrar">×</button></div><input id="xpq" type="search" autocomplete="off" placeholder="Busca por token o red"><div class="tkp-l"></div></div>';
- el.hidden=false;document.body.style.overflow="hidden";requestAnimationFrame(function(){el.classList.add("on")});xpRender();setTimeout(function(){var q=$("xpq");if(q&&!MOB)q.focus()},60)}
-function xpClose(){XP.o=0;var el=$("xpk");if(!el)return;el.classList.remove("on");document.body.style.overflow="";setTimeout(function(){if(!XP.o)el.hidden=true},250)}
-document.addEventListener("click",function(e){var c=e.target.closest&&e.target.closest("[data-xp],[data-xpx],[data-xpi]");if(!c)return;
- if(c.hasAttribute("data-xp"))return xpOpen(c.getAttribute("data-xp"));if(c.hasAttribute("data-xpx"))return xpClose();var x=XP.L[+c.getAttribute("data-xpi")];if(!x||x.h)return;
- var side=XP.side;xpClose();if(side==="from"){if(x.k===XS.to)XS.to=XS.from;XS.from=x.k}else{if(x.k===XS.from)return toast("Elige un activo distinto del que das.");XS.to=x.k;XS.auto=true}XS.q=null;rSwap()});
-document.addEventListener("input",function(e){if(e.target.id==="xpq"){XP.q=e.target.value;xpRender()}});
-document.addEventListener("keydown",function(e){if(e.key==="Escape"&&XP.o)xpClose()});
 function tcAutoDest(){var c=(XS.AM[XS.to]||{}).c;if(!XS.auto)return;XS.dest=TCE[c]?(S.eaddr||""):c==="SOL"?(S.pk||""):""}
 function toU(v,d){v=String(v||"").trim().replace(",",".");if(!/^\d*\.?\d*$/.test(v)||!v||v===".")return 0n;var p=v.split("."),fr=(p[1]||"").slice(0,d);while(fr.length<d)fr+="0";return BigInt((p[0]||"0")+fr)}
-function rX(){
- swTint();
- var el=$("swap");if(XS.ld!==2){el.innerHTML=swTabs()+'<div class="k">Swap entre redes <small>vía THORChain</small></div><div class="stat">'+(XS.err?esc(XS.err)+' <button class="btn" data-act="xload">Reintentar</button>':"Cargando redes y activos…")+"</div>";if(!XS.ld)loadTC();return}
- var fr=xsTok(XS.from),to=XS.AM[XS.to];if(!fr||!to){XS.ld=0;XS.err="No se pudieron cargar los activos de THORChain.";return rX()}tcAutoDest();var hz=XS.halt[fr.c]||XS.halt[to.c];
- el.innerHTML=swTabs()+'<div class="k">Swap entre redes <small>vía THORChain</small></div>'+
- '<div class="box"><label for="xf" class="lbi">'+chIco(fr.c)+"Das, desde tu wallet de "+TCN[fr.c]+'</label><div class="srow"><button class="tkb" data-xp="from" aria-label="Elegir lo que das">'+xpIco(fr)+'<b>'+esc(fr.s)+'</b><i aria-hidden="true">▾</i></button><input id="xamt" class="num" type="text" inputmode="decimal" value="'+esc(XS.amt)+'" placeholder="0.0"></div>'+
- '<div class="chips"><button class="btn" data-act="xflip" '+((TCE[to.c]||to.c==="SOL")&&!fr.x?"":"disabled ")+'title="Invertir">⇅ Invertir</button></div></div>'+
- '<div class="box" style="margin-top:8px"><label for="xt" class="lbi">'+chIco(to.c)+"Recibes en "+TCN[to.c]+'</label><div class="srow"><button class="tkb" data-xp="to" aria-label="Elegir lo que recibes">'+xpIco(to)+'<b>'+esc(to.s)+'</b><i aria-hidden="true">▾</i></button><span class="dim" id="xout">'+(XS.q?"≈ "+fs(XS.q.out):"")+'</span></div>'+
- '<label for="xdest" style="margin-top:10px;display:block">Tu dirección en '+TCN[to.c]+'</label><input id="xdest" class="xdest" type="text" autocomplete="off" spellcheck="false" value="'+esc(XS.dest)+'" placeholder="Pega tu dirección de '+TCN[to.c]+'">'+
+/* ---------- Swap entre redes: THORChain + LI.FI, Kosmara compara y elige el mejor precio ---------- */
+var XU={from:null,to:null,amt:"",dest:"",auto:true,R:[],sel:"",busy:0},XUC={1:"ETH",56:"BSC",43114:"AVAX",8453:"BASE"},XUT=["BTC","LTC","DOGE","BCH","XRP","GAIA","ZEC","TRON"];
+function xuLk(c){return c==="sol"?LIFI_SOL:c}
+function xuLi(c){return c==="sol"||typeof c==="number"||/^\d+$/.test(String(c))}
+function xuChains(side){var L=NETL.slice();if(side==="to")L=L.concat(XUT);return L}
+function xuCN(c){return xuLi(c)?chN(c):TCN[c]||String(c)}
+function xuNat(c){return c==="sol"?LIFI_SOLN:NAT}
+function xuTk(c){if(!xuLi(c))return (XS.A||[]).filter(function(x){return x.c===c}).map(function(x){return{c:c,m:x.tok||"",s:x.s,d:8,h:x.h,th:x.a}});
+ var id=xuLk(c);if(EV.ld[id]!==2){loadTk(id);return null}return (EV.tk[id]||[]).map(function(t){return{c:c,m:t.address,s:t.symbol,d:t.decimals,i:t.logoURI,n:t.name,px:+t.priceUSD||0}})}
+function xuBal(t){if(!t)return null;if(t.c==="sol"){var m=t.m===LIFI_SOLN?SOLM:t.m;return S.bal[m]!=null?S.bal[m]:null}if(xuLi(t.c))return evBal(t.c,t.m);return null}
+/* Activo equivalente en THORChain (o null si THORChain no lo admite) */
+function xuTh(t,side){if(!t)return null;if(t.th)return XS.AM[t.th]&&!XS.AM[t.th].h?t.th:null;
+ var code=t.c==="sol"?"SOL":XUC[t.c];if(!code||XS.halt[code])return null;
+ if(t.m===xuNat(t.c)||(t.c==="sol"&&t.m===SOLM))return XS.AM[TCNAT[code]]&&!XS.AM[TCNAT[code]].h?TCNAT[code]:null;
+ var p=(XS.A||[]).filter(function(x){return x.c===code&&x.tok&&x.tok===String(t.m).toLowerCase()&&!x.h})[0];if(p&&!(code==="SOL"&&side==="from"))return p.a;
+ if(side==="from"&&XS.AM[TCNAT[code]]&&!XS.AM[TCNAT[code]].h)return ["X",code,t.c==="sol"&&t.m===LIFI_SOLN?SOLM:t.m,String(t.s).replace(/\|/g,""),t.d,t.px||0].join("|");return null}
+function xuDef(){if(!XU.from)XU.from=S.pk||!S.eaddr?{c:"sol",m:LIFI_SOLN,s:"SOL",d:9}:{c:1,m:NAT,s:"ETH",d:18};if(!XU.to)XU.to=XU.from.c==="sol"?{c:1,m:NAT,s:"ETH",d:18}:{c:"sol",m:LIFI_SOLN,s:"SOL",d:9}}
+function xuDest(){var c=XU.to.c;if(!XU.auto)return;XU.dest=c==="sol"?(S.pk||""):xuLi(c)?(S.eaddr||""):""}
+function xuIco(t){if(!t)return "";if((!t.m||t.m===NAT||t.m===LIFI_SOLN)&&!t.i)return '<span class="ico">'+esc(String(t.s||"?").slice(0,1))+chIco(t.c==="sol"?"sol":xuLi(t.c)?t.c:t.c,"")+"</span>";return ico({s:t.s,m:t.m,i:t.i})}
+function rX(){swTint();xuDef();if(!XS.ld&&!XS.err)loadTC();xuDest();
+ var fr=XU.from,to=XU.to,b=xuBal(fr),el=$("swap");
+ el.innerHTML=swTabs()+'<div class="k">Swap entre redes <small>THORChain y LI.FI</small></div>'+
+ '<div class="box"><label class="lbi">'+chIco(fr.c)+"Das, desde tu wallet de "+esc(xuCN(fr.c))+(b!=null?" · saldo "+f(b,6)+" "+esc(fr.s):"")+'</label><div class="srow"><button class="tkb" data-xp="from" aria-label="Elegir lo que das">'+xuIco(fr)+"<b>"+esc(fr.s)+'</b><i aria-hidden="true">▾</i></button><input id="xamt" class="num" type="text" inputmode="decimal" value="'+esc(XU.amt)+'" placeholder="0.0"></div>'+
+ '<div class="chips"><button class="btn" data-act="xflip" '+(xuLi(to.c)?"":"disabled ")+'title="Invertir">⇅ Invertir</button></div></div>'+
+ '<div class="box" style="margin-top:8px"><label class="lbi">'+chIco(to.c)+"Recibes en "+esc(xuCN(to.c))+'</label><div class="srow"><button class="tkb" data-xp="to" aria-label="Elegir lo que recibes">'+xuIco(to)+"<b>"+esc(to.s)+'</b><i aria-hidden="true">▾</i></button><span class="dim" id="xout">'+(XU.R.length&&!XU.R[0].err?"≈ "+fs(XU.R[0].out):"")+"</span></div>"+
+ '<label for="xdest" style="margin-top:10px;display:block">Tu dirección en '+esc(xuCN(to.c))+'</label><input id="xdest" class="xdest" type="text" autocomplete="off" spellcheck="false" value="'+esc(XU.dest)+'" placeholder="Pega tu dirección de '+esc(xuCN(to.c))+'">'+
  '<div class="dim" style="margin-top:6px;font-size:12px">Usa una dirección de una wallet tuya, no la de un exchange ni la de un contrato.</div></div>'+
- '<div class="hrow"><span class="dim">Deslizamiento máx. <select id="xslip">'+[.5,1,3].map(function(v){return '<option value="'+v+'"'+(v===SW.slip?" selected":"")+">"+v+"%</option>"}).join("")+'</select></span></div>'+
- (hz?'<div class="stat dn">'+TCN[XS.halt[fr.c]?fr.c:to.c]+" está en pausa en THORChain ahora mismo. Elige otra red o prueba más tarde.</div>":"")+
- '<button class="btn p" style="background:rgba(255,255,255,.1);color:#fff" data-act="xquote"'+(hz?" disabled":"")+'>Ver precio</button><div id="xq">'+xqHtml()+'</div>'+
- '<button class="btn p" data-act="xswap"'+(hz?" disabled":"")+'>Cambiar (real)</button><div class="stat" id="xres"></div>'+
- '<div class="dim" style="margin-top:6px">Firmas con tu wallet de Solana, Ethereum, BNB Chain, Base o Avalanche, con cualquier token que tengas: si no lo admite THORChain, primero se cambia al nativo de su red. THORChain te envía el resultado a la dirección que indiques; Kosmara no toca tus fondos.</div>';
-}
+ '<div class="hrow"><span class="dim">Deslizamiento máx. <select id="xslip">'+[.5,1,3].map(function(v){return '<option value="'+v+'"'+(v===SW.slip?" selected":"")+">"+v+"%</option>"}).join("")+"</select></span></div>"+
+ '<button class="btn p" style="background:rgba(255,255,255,.1);color:#fff" data-act="xquote">Comparar precios</button><div id="xq">'+xuRH()+"</div>"+
+ '<button class="btn p" data-act="xswap">Cambiar (real)</button><div class="stat" id="xres"></div>'+
+ '<div class="dim" style="margin-top:6px">Kosmara pide precio a THORChain y a LI.FI (que busca entre varios puentes) y te propone el mejor. Firmas tú con tu wallet de Solana o de cualquier red EVM; Kosmara no toca tus fondos. Comisión de Kosmara entre redes: 0,3 %.</div>'}
+function xuRH(){if(!XU.R.length)return "";var ok=XU.R.filter(function(q){return !q.err});
+ return '<div class="xroutes">'+XU.R.map(function(q){if(q.err)return '<div class="xr off"><b>'+esc(q.p)+'</b><small class="dim">'+esc(q.err)+"</small></div>";var best=q===ok[0];
+  return '<button class="xr'+(XU.sel===q.p?" on":"")+'" data-xr="'+esc(q.p)+'"><span><b>'+esc(q.p)+(best?' <em class="xbest">Mejor precio</em>':"")+"</b><small>"+esc(q.via||"")+(q.sec?" · ≈ "+(q.sec<90?Math.max(1,Math.round(q.sec))+" s":Math.round(q.sec/60)+" min"):"")+'</small></span><span class="v"><b>'+fs(q.out)+" "+esc(XU.to.s)+"</b><small>"+(best?(q.usd?"≈ "+cur(q.usd,2):""):f(q.diff,2)+" %")+"</small></span></button>"}).join("")+"</div>"}
+/* Cotizaciones */
+async function xuQLifi(real){var fr=XU.from,to=XU.to;if(!xuLi(fr.c)||!xuLi(to.c))throw new Error("no cubre esta red");
+ var raw=toU(XU.amt,fr.d),fa=fr.c==="sol"?(S.pk||"8AMfcuNiwoQH8xKiytkujH5JVjiskER8eRTK7XAfhQ21"):(S.eaddr||"0x0000000000000000000000000000000000000001"),ta=(XU.dest||"").trim()||(to.c==="sol"?S.pk:S.eaddr)||"";
+ if(real&&!ta)throw new Error("Pega tu dirección de "+xuCN(to.c)+" para recibir.");if(!ta)ta=to.c==="sol"?"8AMfcuNiwoQH8xKiytkujH5JVjiskER8eRTK7XAfhQ21":"0x0000000000000000000000000000000000000001";
+ var u=LIFI+"/quote?fromChain="+xuLk(fr.c)+"&toChain="+xuLk(to.c)+"&fromToken="+fr.m+"&toToken="+to.m+"&fromAmount="+raw.toString()+"&fromAddress="+fa+(ta?"&toAddress="+ta:"")+"&slippage="+SW.slip/100+(LIFI_INT?"&integrator="+encodeURIComponent(LIFI_INT)+(LIFI_FEE>0?"&fee="+LIFI_XFEE:""):"");
+ var r=await fetch(u),j=null;try{j=await r.json()}catch(e){}if(!r.ok||!j||!j.estimate)throw new Error(j&&j.message?String(j.message).replace(/\s*\(.*?\)\s*$/,""):"sin ruta");
+ var e=j.estimate;return{p:"LI.FI",raw:j,out:+e.toAmount/Math.pow(10,to.d),usd:+e.toAmountUSD||0,via:"vía "+((j.toolDetails&&j.toolDetails.name)||j.tool||"LI.FI"),sec:+e.executionDuration||0,amt:raw}}
+async function xuQThor(){var fa=xuTh(XU.from,"from"),ta=xuTh(XU.to,"to");if(!fa||!ta)throw new Error(XS.ld!==2?"cargando…":"no admite este par o está en pausa");
+ XS.from=fa;XS.to=ta;XS.amt=XU.amt;XS.dest=(XU.dest||"").trim();if(!XS.dest)throw new Error("pega tu dirección de destino");
+ var q=await tcQuote();XS.q=q;return{p:"THORChain",th:q,out:q.out,usd:XS.AM[ta]&&XS.AM[ta].usd?q.out*XS.AM[ta].usd:0,via:q.pre?"antes "+XU.from.s+" → "+(TCNAT[xsTok(fa).c]||"").split(".")[1]+" con "+q.pre.via:"swap nativo",sec:+q.total_swap_seconds||0}}
+async function xuQuote(){var fr=XU.from,to=XU.to;if(!(toU(XU.amt,fr.d)>0n))throw new Error("Introduce una cantidad.");if(fr.c===to.c&&fr.m===to.m)throw new Error("Elige dos activos distintos.");
+ var R=await Promise.all([xuQThor().catch(function(e){return{p:"THORChain",err:fe(e)}}),xuQLifi().catch(function(e){return{p:"LI.FI",err:fe(e)}})]);
+ var ok=R.filter(function(q){return !q.err}).sort(function(a,b){return b.out-a.out});if(!ok.length)throw new Error("No hay ruta para este cambio: "+R.map(function(q){return q.p+" ("+q.err+")"}).join(" · "));
+ ok.forEach(function(q){q.diff=(q.out/ok[0].out-1)*100});return ok.concat(R.filter(function(q){return q.err}))}
+async function xuQ(){xres("Comparando THORChain y LI.FI…");try{XU.R=await xuQuote();XU.sel=XU.R[0].p;var e=$("xq");if(e)e.innerHTML=xuRH();var o=$("xout");if(o)o.textContent="≈ "+fs(XU.R[0].out);xres("Elige ruta y pulsa Cambiar.")}
+ catch(e){XU.R=[];var d=$("xq");if(d)d.innerHTML="";xres('<span class="dn">'+esc(fe(e))+"</span>")}}
+/* Ejecución por LI.FI (desde Solana o desde cualquier red EVM) */
+async function xuLifiRun(){var fr=XU.from,to=XU.to,q,h,lk;
+ if(fr.c==="sol"){if(!(await needSol()))return;if(!window.solanaWeb3)throw new Error("No se cargó la librería de Solana.")}else if(!(await needEvm()))return;
+ xres("Calculando precio actual…");q=await xuQLifi(true);var T=q.raw.transactionRequest;if(!T)throw new Error("LI.FI no devolvió la operación. Prueba otra vez.");
+ if(fr.c==="sol"){var V=solanaWeb3.VersionedTransaction,tx=V.deserialize(b64u(T.data));
+  var sim=await rc("simulateTransaction",[u8b(tx.serialize()),{encoding:"base64",sigVerify:false,replaceRecentBlockhash:true,commitment:"confirmed"}]),sv=sim&&(sim.value||sim);
+  if(sv&&sv.err){var lg=(sv.logs||[]).join(" ");throw new Error(/insufficient|0x1\b/i.test(lg)?"No tienes saldo suficiente (recuerda dejar algo de SOL para las comisiones).":"La simulación del envío falló; prueba otra vez o con otra cantidad.")}
+  xres("Firma el envío en tu wallet de Solana…");var st0=await S.sw.signTransaction(tx);h=await rc("sendTransaction",[u8b(st0.serialize()),{encoding:"base64",skipPreflight:false,preflightCommitment:"confirmed",maxRetries:3}]);lk="https://solscan.io/tx/"+h}
+ else{xres("Cambiando tu wallet a "+esc(chN(fr.c))+"…");await evSwitch(fr.c);
+  if(fr.m!==NAT&&q.raw.estimate.approvalAddress){var sp=q.raw.estimate.approvalAddress,al=BigInt(await ecall(fr.m,"0xdd62ed3e"+h32(S.eaddr)+h32(sp))||"0x0");
+   if(al<q.amt){if(al>0n){xres("Reiniciando el permiso de "+esc(fr.s)+"…");await waitRc(await esend({to:fr.m,data:"0x095ea7b3"+h32(sp)+h32(0n)}))}xres("Aprueba el uso de "+esc(fr.s)+"…");await waitRc(await esend({to:fr.m,data:"0x095ea7b3"+h32(sp)+h32(q.amt)}))}}
+  xres("Firma el envío en tu wallet…");var t2={to:T.to,data:T.data,value:"0x"+BigInt(T.value||"0").toString(16)};if(T.gasLimit)t2.gas="0x"+BigInt(T.gasLimit).toString(16);h=await esend(t2);lk=(CH[fr.c]&&CH[fr.c].metamask&&CH[fr.c].metamask.blockExplorerUrls?CH[fr.c].metamask.blockExplorerUrls[0].replace(/\/$/,"")+"/tx/":"https://blockscan.com/tx/")+h}
+ var st=null;for(var i=0;i<200;i++){xres('Enviado. Esperando a que llegue a '+esc(xuCN(to.c))+'… (suele tardar de 1 a 10 minutos) <a class="lk" href="'+esc(lk)+'" target="_blank" rel="noopener">Ver ↗</a>');await new Promise(function(z){setTimeout(z,6000)});
+  try{var sr=await fetch(LIFI+"/status?txHash="+h+"&fromChain="+xuLk(fr.c)+"&toChain="+xuLk(to.c));st=await sr.json()}catch(z){st=null}if(st&&(st.status==="DONE"||st.status==="FAILED"))break}
+ if(st&&st.status==="DONE"){var rv=st.receiving||{},ra=rv.amount&&rv.token?+rv.amount/Math.pow(10,rv.token.decimals||to.d):0;xres("Hecho. "+(ra?"Has recibido "+fs(ra)+" "+esc((rv.token||{}).symbol||to.s)+" en "+esc(xuCN(to.c))+". ":"")+'<a class="lk" href="'+esc(lk)+'" target="_blank" rel="noopener">Ver transacción ↗</a>');kzCelebrate(1);setTimeout(function(){try{loadHold(true)}catch(z){}},4000)}
+ else if(st&&st.status==="FAILED")throw new Error("El envío entre redes falló. Si se devolvió, tendrás el token de origen en tu wallet.");
+ else xres('Sigue en camino; puede tardar un poco más. <a class="lk" href="'+esc(lk)+'" target="_blank" rel="noopener">Ver transacción ↗</a>')}
+async function xuSwap(){if(XU.busy)return;XU.busy=1;try{if(!XU.R.length||XU.R[0].err){await xuQ();if(!XU.R.length||XU.R[0].err)return}
+  var p=XU.sel||XU.R[0].p;if(p==="THORChain"){await xuQThor();return await xSwap()}await xuLifiRun()}
+ catch(e){xres('<span class="dn">'+esc(fe(e))+"</span>")}finally{XU.busy=0}}
+/* Selector: redes arriba y sus tokens debajo, con buscador */
+var XP={o:0,side:"",q:"",c:null,L:[]};
+function xpRender(){var el=$("xpk");if(!el)return;var cs=xuChains(XP.side),cur0=XP.side==="from"?XU.from:XU.to;
+ el.querySelector(".xp-c").innerHTML=cs.map(function(c){return '<button class="btn chip'+(String(c)===String(XP.c)?" on":"")+'" data-xpc="'+esc(c)+'">'+chIco(c)+esc(xuCN(c))+"</button>"}).join("");try{var on=el.querySelector(".xp-c .on");if(on&&!XP.sc){XP.sc=1;on.scrollIntoView({inline:"center",block:"nearest"})}}catch(z){}
+ var L=xuTk(XP.c),q=XP.q.trim().toLowerCase();if(!L){el.querySelector(".tkp-l").innerHTML='<div class="dim" style="padding:18px 4px">Cargando tokens de '+esc(xuCN(XP.c))+"…</div>";return}
+ L=L.map(function(t){t.b=XP.side==="from"?xuBal(t):null;return t});if(q)L=L.filter(function(t){return (t.s+" "+(t.n||"")+(q.length>=6?" "+t.m:"")).toLowerCase().indexOf(q)>=0});
+ L.sort(function(a,b){return (a.h?1:0)-(b.h?1:0)||(b.b||0)-(a.b||0)});L=L.slice(0,150);XP.L=L;
+ el.querySelector(".tkp-l").innerHTML=L.length?L.map(function(t,i){var on=cur0&&String(cur0.c)===String(t.c)&&cur0.m===t.m;var th=xuTh(t,XP.side);
+  return '<button class="tkp-r'+(on?" on":"")+'" data-xpi="'+i+'"'+(t.h?" disabled":"")+">"+xuIco(t)+'<span class="tkp-n"><b>'+esc(t.s)+(t.h?' <em class="tkp-w">en pausa</em>':"")+"</b><small>"+esc(t.n||(xuLi(t.c)?"":"Vía THORChain"))+(xuLi(t.c)&&th&&String(th).indexOf("X|")!==0?" · también vía THORChain":"")+'</small></span><span class="tkp-b num">'+(t.b>0?f(t.b,t.b<1?6:4):"")+"</span></button>"}).join(""):'<div class="dim" style="padding:18px 4px">No hay tokens con ese nombre.</div>'}
+function xpOpen(side){XP.o=1;XP.side=side;XP.q="";XP.sc=0;var cur0=side==="from"?XU.from:XU.to;XP.c=cur0?cur0.c:"sol";var el=$("xpk");if(!el){el=document.createElement("div");el.id="xpk";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");document.body.appendChild(el)}
+ el.setAttribute("aria-label",side==="from"?"Elige lo que das":"Elige lo que recibes");
+ el.innerHTML='<div class="tkp-bg" data-xpx></div><div class="tkp-p"><div class="tkp-h"><b>'+(side==="from"?"Das":"Recibes")+'</b><span class="dim">Entre redes</span><button class="tkp-x" data-xpx aria-label="Cerrar">×</button></div><div class="chips xp-c"></div><input id="xpq" type="search" autocomplete="off" placeholder="Busca por nombre, símbolo o dirección"><div class="tkp-l"></div></div>';
+ el.hidden=false;document.body.style.overflow="hidden";requestAnimationFrame(function(){el.classList.add("on")});xpRender()}
+function xpClose(){XP.o=0;var el=$("xpk");if(!el)return;el.classList.remove("on");document.body.style.overflow="";setTimeout(function(){if(!XP.o)el.hidden=true},250)}
+document.addEventListener("click",function(e){var c=e.target.closest&&e.target.closest("[data-xp],[data-xpx],[data-xpi],[data-xpc],[data-xr]");if(!c)return;
+ if(c.hasAttribute("data-xr")){XU.sel=c.getAttribute("data-xr");var d=$("xq");if(d)d.innerHTML=xuRH();return}
+ if(c.hasAttribute("data-xp"))return xpOpen(c.getAttribute("data-xp"));if(c.hasAttribute("data-xpx"))return xpClose();
+ if(c.hasAttribute("data-xpc")){var v=c.getAttribute("data-xpc");XP.c=/^\d+$/.test(v)?+v:v;XP.q="";var qi=$("xpq");if(qi)qi.value="";return xpRender()}
+ var t=XP.L[+c.getAttribute("data-xpi")];if(!t||t.h)return;var side=XP.side;xpClose();var o={c:t.c,m:t.m,s:t.s,d:t.d,i:t.i,px:t.px,th:t.th,h:t.h};
+ if(side==="from"){if(XU.to&&String(XU.to.c)===String(o.c)&&XU.to.m===o.m)XU.to=XU.from;XU.from=o}else{XU.to=o;XU.auto=true}XU.R=[];rSwap()});
+document.addEventListener("input",function(e){if(e.target.id==="xpq"){XP.q=e.target.value;xpRender()}});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&XP.o)xpClose()});
+setInterval(function(){if(XP.o&&xuLi(XP.c)&&EV.ld[xuLk(XP.c)]===2&&$("xpk")&&/Cargando tokens/.test($("xpk").querySelector(".tkp-l").textContent))xpRender()},500);
+
 function xqHtml(){var q=XS.q;if(!q)return "";var to=XS.AM[XS.to],fr=xsTok(XS.from),nat=TCNAT[fr.c]?TCNAT[fr.c].split(".")[1]:"",fe=q.fees||{},ff=(+fe.total||0)/1e8,af=(+fe.affiliate||0)/1e8,sec=+q.total_swap_seconds||0;
  return '<div class="row"><div><b>Recibes unos '+fs(q.out)+" "+esc(to.s)+'</b><small>'+(to.usd?"≈ "+cur(q.out*to.usd,2)+" · ":"")+"en "+TCN[to.c]+'</small></div><div class="v"><b>'+(sec<90?"≈ "+Math.max(1,Math.round(sec))+" s":"≈ "+Math.round(sec/60)+" min")+'</b><small>tiempo estimado</small></div></div>'+
  '<div class="dim" style="font-size:12px;margin-top:6px">Comisiones de red y liquidez: '+f(ff,6)+" "+esc(to.s)+" ("+f((+fe.total_bps||0)/100,2)+" %)"+(af>0?" · incluye comisión de Kosmara ("+f(TC_BPS/100,2)+" %): "+f(af,6)+" "+esc(to.s):"")+
@@ -1127,10 +1185,10 @@ function swTabs(){return '<div class="smode" role="tablist"><button role="tab" d
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-sm],[data-act^='x']");if(!b)return;
  var m=b.getAttribute("data-sm");if(m){SW.mode=m;rSwap();if(m==="x")loadTC();return}
  var a=b.getAttribute("data-act");
- if(a==="xquote")xQuote();else if(a==="xswap")xSwap();else if(a==="xload"){XS.ld=0;rSwap()}
- else if(a==="xflip"){var z=XS.from;XS.from=XS.to;XS.to=z;XS.q=null;XS.auto=true;rSwap()}});
-document.addEventListener("input",function(e){var t=e.target;if(t.id==="xamt"){XS.amt=t.value;XS.q=null;var d=$("xq");if(d)d.innerHTML="";var o=$("xout");if(o)o.textContent=""}else if(t.id==="xdest"){XS.dest=t.value;XS.auto=!t.value;XS.q=null}});
-document.addEventListener("change",function(e){var t=e.target;if(t.id==="xf"){XS.from=t.value;XS.q=null;rSwap()}else if(t.id==="xt"){XS.to=t.value;XS.q=null;XS.auto=true;rSwap()}else if(t.id==="xslip"){SW.slip=+t.value;XS.q=null;EV.q=null;EV.res=[];rSwap()}});
+ if(a==="xquote")xuQ();else if(a==="xswap")xuSwap();else if(a==="xload"){XS.ld=0;rSwap()}
+ else if(a==="xflip"){if(!xuLi(XU.to.c))return;var z=XU.from;XU.from=XU.to;XU.to=z;XU.R=[];XU.auto=true;rSwap()}});
+document.addEventListener("input",function(e){var t=e.target;if(t.id==="xamt"){XU.amt=t.value;XU.R=[];XS.q=null;var d=$("xq");if(d)d.innerHTML="";var o=$("xout");if(o)o.textContent=""}else if(t.id==="xdest"){XU.dest=t.value;XU.auto=!t.value;XU.R=[];XS.q=null}});
+document.addEventListener("change",function(e){var t=e.target;if(t.id==="xf"){XS.from=t.value;XS.q=null;rSwap()}else if(t.id==="xt"){XS.to=t.value;XS.q=null;XS.auto=true;rSwap()}else if(t.id==="xslip"){SW.slip=+t.value;XS.q=null;XU.R=[];EV.q=null;EV.res=[];rSwap()}});
 
 function sres(h){var e=$("sres");if(e)e.innerHTML=h}
 function sopts(v){return TKS.map(function(t){return "<option"+(t.s===v?" selected":"")+">"+t.s+"</option>"}).join("")}
