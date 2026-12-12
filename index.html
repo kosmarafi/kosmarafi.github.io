@@ -1299,7 +1299,7 @@ window.kzP=116;
 var CHIPS={
  stable:{n:"Stablecoins",q:["USDC"],t:function(p){return STB.test(p.A.s)&&STB.test(p.B.s)}},
  sol:{n:"SOL",q:["SOL"],t:function(p){return p.A.s==="SOL"||p.B.s==="SOL"}},
- xst:{n:"xStocks",q:["NVDAx","TSLAx","SPYx","AAPLx","SPCXx","CRCLx","QQQx","ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe","SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb"],t:function(p){return isStk(p.A)||isStk(p.B)}},
+ xst:{n:"Acciones",q:["NVDAx","TSLAx","SPYx","AAPLx","SPCXx","CRCLx","QQQx","ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe","SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb"],t:function(p){return isStk(p.A)||isStk(p.B)}},
  btc:{n:"BTC",q:["BTC"],t:function(p){return /btc/i.test(p.A.s+" "+p.B.s)}},
  eth:{n:"ETH",q:["ETH"],t:function(p){return /eth/i.test(p.A.s+" "+p.B.s)}},
  lst:{n:"LSTs",q:["jitoSOL","mSOL","JupSOL","bSOL"],t:function(p){return LSTR.test(p.A.s)||LSTR.test(p.B.s)}},
