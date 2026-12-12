@@ -447,7 +447,7 @@ button.logo:focus-visible{outline:2px solid #7c5cff;outline-offset:4px}
 .wbar>div{flex:1;min-width:0}.wbar b{display:block;font-size:14px}.wbar small{display:block;color:#c9cadb;font-size:12.5px}
 .wbar-e{font-size:18px}
 .xroutes{display:flex;flex-direction:column;gap:6px;margin:10px 0}.xr{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:10px 12px;color:#eeeef5;cursor:pointer}.xr.on{border-color:rgba(20,241,149,.7);background:rgba(20,241,149,.1)}.xr.off{cursor:default;opacity:.6;flex-direction:column;align-items:flex-start}.xr small{display:block;color:var(--dim);font-size:12px}.xr .v{text-align:right}.xbest{font-style:normal;font-size:10.5px;color:#0b1;background:rgba(20,241,149,.15);color:#14f195;border-radius:6px;padding:1px 6px;margin-left:4px}
-#xpk .xp-c{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:0 0 10px;padding-bottom:4px;-webkit-overflow-scrolling:touch}#xpk .xp-c .chip{flex:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}#xpk .xp-c .chi{width:16px;height:16px}
+#xpk .xp-c{display:flex;flex:none;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:6px;margin:0 0 10px;padding:2px 0 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}#xpk .xp-c::-webkit-scrollbar{display:none}#xpk .xp-c .chip{min-height:38px;padding:7px 12px;font-size:14px;line-height:1.2;margin:0}#xpk #xpq{flex:none}#xpk .tkp-l{flex:1;min-height:0;padding-bottom:calc(16px + env(safe-area-inset-bottom))}#xpk .xp-c .chip{flex:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}#xpk .xp-c .chi{width:16px;height:16px}
 .xp-h{display:flex;align-items:center;gap:8px;padding:12px 8px 4px;color:#c9cadb;font-size:13px}.xp-h .chi{width:18px;height:18px}.xp-h b{font-weight:600}
 #xpk .tkp-r.on{background:rgba(20,241,149,.12)}#xpk .tkp-r:disabled{opacity:.45;cursor:not-allowed}
 .hfo{color:#f5a524}
@@ -1089,13 +1089,13 @@ async function xuSwap(){if(XU.busy)return;XU.busy=1;try{if(!XU.R.length||XU.R[0]
 /* Selector: redes arriba y sus tokens debajo, con buscador */
 var XP={o:0,side:"",q:"",c:null,L:[]};
 function xpRender(){var el=$("xpk");if(!el)return;var cs=xuChains(XP.side),cur0=XP.side==="from"?XU.from:XU.to;
- el.querySelector(".xp-c").innerHTML=cs.map(function(c){return '<button class="btn chip'+(String(c)===String(XP.c)?" on":"")+'" data-xpc="'+esc(c)+'">'+chIco(c)+esc(xuCN(c))+"</button>"}).join("");
+ el.querySelector(".xp-c").innerHTML=cs.map(function(c){return '<button class="btn chip'+(String(c)===String(XP.c)?" on":"")+'" data-xpc="'+esc(c)+'">'+chIco(c)+esc(xuCN(c))+"</button>"}).join("");try{var on=el.querySelector(".xp-c .on");if(on&&!XP.sc){XP.sc=1;on.scrollIntoView({inline:"center",block:"nearest"})}}catch(z){}
  var L=xuTk(XP.c),q=XP.q.trim().toLowerCase();if(!L){el.querySelector(".tkp-l").innerHTML='<div class="dim" style="padding:18px 4px">Cargando tokens de '+esc(xuCN(XP.c))+"…</div>";return}
  L=L.map(function(t){t.b=XP.side==="from"?xuBal(t):null;return t});if(q)L=L.filter(function(t){return (t.s+" "+(t.n||"")+(q.length>=6?" "+t.m:"")).toLowerCase().indexOf(q)>=0});
  L.sort(function(a,b){return (a.h?1:0)-(b.h?1:0)||(b.b||0)-(a.b||0)});L=L.slice(0,150);XP.L=L;
  el.querySelector(".tkp-l").innerHTML=L.length?L.map(function(t,i){var on=cur0&&String(cur0.c)===String(t.c)&&cur0.m===t.m;var th=xuTh(t,XP.side);
   return '<button class="tkp-r'+(on?" on":"")+'" data-xpi="'+i+'"'+(t.h?" disabled":"")+">"+xuIco(t)+'<span class="tkp-n"><b>'+esc(t.s)+(t.h?' <em class="tkp-w">en pausa</em>':"")+"</b><small>"+esc(t.n||(xuLi(t.c)?"":"Vía THORChain"))+(xuLi(t.c)&&th&&String(th).indexOf("X|")!==0?" · también vía THORChain":"")+'</small></span><span class="tkp-b num">'+(t.b>0?f(t.b,t.b<1?6:4):"")+"</span></button>"}).join(""):'<div class="dim" style="padding:18px 4px">No hay tokens con ese nombre.</div>'}
-function xpOpen(side){XP.o=1;XP.side=side;XP.q="";var cur0=side==="from"?XU.from:XU.to;XP.c=cur0?cur0.c:"sol";var el=$("xpk");if(!el){el=document.createElement("div");el.id="xpk";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");document.body.appendChild(el)}
+function xpOpen(side){XP.o=1;XP.side=side;XP.q="";XP.sc=0;var cur0=side==="from"?XU.from:XU.to;XP.c=cur0?cur0.c:"sol";var el=$("xpk");if(!el){el=document.createElement("div");el.id="xpk";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");document.body.appendChild(el)}
  el.setAttribute("aria-label",side==="from"?"Elige lo que das":"Elige lo que recibes");
  el.innerHTML='<div class="tkp-bg" data-xpx></div><div class="tkp-p"><div class="tkp-h"><b>'+(side==="from"?"Das":"Recibes")+'</b><span class="dim">Entre redes</span><button class="tkp-x" data-xpx aria-label="Cerrar">×</button></div><div class="chips xp-c"></div><input id="xpq" type="search" autocomplete="off" placeholder="Busca por nombre, símbolo o dirección"><div class="tkp-l"></div></div>';
  el.hidden=false;document.body.style.overflow="hidden";requestAnimationFrame(function(){el.classList.add("on")});xpRender()}
@@ -1247,7 +1247,7 @@ var SRC={
  Orca:{u:function(q){return "https://api.orca.so/v2/solana/pools"+(q?"/search?q="+encodeURIComponent(q)+"&limit=50":"?limit=100&sortBy=tvl&sortDirection=desc&minTvl=20000")},
   r:function(j){return j.data||[]},
   n:function(p){var st=(p.stats&&(p.stats["24h"]||p.stats["1d"]))||{},y=st.yieldOverTvl!=null?st.yieldOverTvl:p.yieldOverTvl;return mk("Orca",p.address,tk(p.tokenA),tk(p.tokenB),p.price,p.tvlUsdc!=null?p.tvlUsdc:p.tvl,st.volume!=null?st.volume:p.volume24h,y!=null?y*36500:null,p.feeRate!=null?p.feeRate/1e4:null,"https://www.orca.so/pools/"+p.address)}},
- Raydium:{u:function(q){return q?null:["https://api-v3.raydium.io/pools/info/list?poolType=concentrated&poolSortField=liquidity&sortType=desc&pageSize=100&page=1","https://api-v3.raydium.io/pools/info/list?poolType=all&poolSortField=default&sortType=desc&pageSize=100&page=1"]},
+ Raydium:{u:function(q){if(q&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(q))return "https://api-v3.raydium.io/pools/info/mint?mint1="+q+"&poolType=all&poolSortField=default&sortType=desc&pageSize=50&page=1";return q?null:["https://api-v3.raydium.io/pools/info/list?poolType=concentrated&poolSortField=liquidity&sortType=desc&pageSize=100&page=1","https://api-v3.raydium.io/pools/info/list?poolType=all&poolSortField=default&sortType=desc&pageSize=100&page=1"]},
   r:function(j){return (j.data&&j.data.data)||j.data||[]},
   n:function(p){var d=p.day||{},o=mk("Raydium",p.id,tk(p.mintA),tk(p.mintB),p.price,p.tvl,d.volume,d.apr,p.feeRate!=null?p.feeRate*100:null,"https://raydium.io/clmm/create-position/?pool_id="+p.id);if(o)o.clmm=p.type==="Concentrated";return o}},
  Meteora:{u:function(q){return "https://dlmm.datapi.meteora.ag/pools?page=1&page_size=100&sort_by=volume_24h:desc&filter_by="+encodeURIComponent("is_blacklisted=false && tvl>=20000")+(q?"&query="+encodeURIComponent(q):"")},
@@ -1292,19 +1292,22 @@ setInterval(function(){if(document.hidden)return;loadPools().catch(function(){})
    setTimeout(function(){try{location.reload()}catch(z){busy=false;e.classList.remove("go");e.style.transform="translateY(-50px)"}},250)}else e.style.transform="translateY(-50px)";dy=0},{passive:true});
 })();
 var STB=/usd|dai|eur|frax|gho|usx/i;
+/* Acciones tokenizadas: xStocks (NVDAx, TSLAx, SPCXx…), Ondo (TSLAon…) y pre-IPO (Anthropic, SpaceX…). Los memecoins con el mismo nombre (pump/bonk) quedan fuera. */
+var STKP=/^(ANTHROPIC|SPACEX|OPENAI|XAI|ANDURIL|STRIPE|DATABRICKS|NEURALINK|PERPLEXITY|KRAKEN|RIPPLE)$/i;
+function isStk(t){var s=t.s||"",m=t.m||"";if(m==="ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe")return true;if(/^[A-Z]{1,6}x$/.test(s)||/^[A-Z]{1,6}on$/.test(s))return true;return STKP.test(s)&&!/(pump|bonk|moon)$/.test(m)}
 window.kzP=116;
 var CHIPS={
  stable:{n:"Stablecoins",q:["USDC"],t:function(p){return STB.test(p.A.s)&&STB.test(p.B.s)}},
  sol:{n:"SOL",q:["SOL"],t:function(p){return p.A.s==="SOL"||p.B.s==="SOL"}},
- hype:{n:"HYPE",q:["HYPE"],t:function(p){return /hype/i.test(p.A.s+" "+p.B.s)}},
+ xst:{n:"xStocks",q:["NVDAx","TSLAx","SPYx","AAPLx","SPCXx","CRCLx","QQQx","ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe"],t:function(p){return isStk(p.A)||isStk(p.B)}},
  btc:{n:"BTC",q:["BTC"],t:function(p){return /btc/i.test(p.A.s+" "+p.B.s)}},
  eth:{n:"ETH",q:["ETH"],t:function(p){return /eth/i.test(p.A.s+" "+p.B.s)}},
  lst:{n:"LSTs",q:["jitoSOL","mSOL","JupSOL","bSOL"],t:function(p){return LSTR.test(p.A.s)||LSTR.test(p.B.s)}},
  meme:{n:"Memes",q:["BONK","WIF","TRUMP","FARTCOIN","PENGU"],t:function(p){return MEMER.test(p.A.s)||MEMER.test(p.B.s)}},
- rwa:{n:"RWAs",q:["xStock","BUIDL","USDY"],t:function(p){return RWAR.test(p.A.s)||RWAR.test(p.B.s)}}
+ rwa:{n:"RWAs",q:["USDY","PAXG","XAUt","ONyc"],t:function(p){return RWAR.test(p.A.s)||RWAR.test(p.B.s)}}
 };
 window.kzP=126;
-var LSTR=/^(msol|jitosol|bsol|jupsol|hsol|vsol|dsol|stsol|bbsol|picosol|lsol|bnsol|hubsol|inf)$/i,MEMER=/^(bonk|wif|trump|popcat|fartcoin|pengu|mew|bome|goat|pnut|moodeng|useless|wen|myro|giga|ponke|michi|buttcoin|pump)$/i,RWAR=/^[A-Z]{2,8}x$|^(buidl|ousg|usdy|bcspx)$/i,GOVR=/^(jup|orca|ray|jto|pyth|drift|mnde|kmno|tnsr|met)$/i;
+var LSTR=/^(msol|jitosol|bsol|jupsol|hsol|vsol|dsol|stsol|bbsol|picosol|lsol|bnsol|hubsol|inf)$/i,MEMER=/^(bonk|wif|trump|popcat|fartcoin|pengu|mew|bome|goat|pnut|moodeng|useless|wen|myro|giga|ponke|michi|buttcoin|pump)$/i,RWAR=/^(buidl|ousg|usdy|bcspx|paxg|xaut|xaut0|onyc|syrupusdc|acred|vbill|benji|usdtb|prcl)$/i,GOVR=/^(jup|orca|ray|jto|pyth|drift|mnde|kmno|tnsr|met)$/i;
 function ico(t){var u=t.i||(typeof lgOf==="function"?lgOf(t):"");return '<span class="ico" data-m="'+esc(t.m||"")+'" data-s="'+esc(t.s||"")+'">'+esc((t.s||"?").slice(0,1))+(u?'<img src="'+esc(u)+'" alt="" loading="lazy" onerror="this.remove()">':"")+"</span>"}
 function pnm(p){return '<span class="icos">'+ico(p.A)+(p.B.s?ico(p.B):"")+'</span><b>'+esc(p.A.s)+(p.B.s?"/"+esc(p.B.s):"")+"</b>"}
 function prow(p){return '<div class="row pick prow" data-pool="'+esc(p.k)+'"><div class="a">'+pnm(p)+'<span class="tag o">'+p.pr+'</span></div><div class="r up"><b>'+(p.apr!=null?f(p.apr,1)+"%":"—")+'</b> <small>'+(p.kind?"APY":"APR")+'</small></div><small>TVL '+(p.kind&&p.tvl>=1e6?cur(p.tvl/1e6,1)+" M":cur(p.tvl,0))+(p.fee!=null&&!p.kind?" · comisión "+f(p.fee,2)+"%":"")+'</small><small class="r">'+(p.kind?esc(p.kind):"vol. "+cur(p.vol,0))+"</small></div>"}
