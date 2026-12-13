@@ -1,0 +1,13 @@
+import { chromium } from "playwright";
+const log=(...a)=>console.log(...a);
+const br=await chromium.launch();const pg=await br.newPage();pg.on("pageerror",e=>log("PAGEERR",e.message));
+await pg.goto("http://127.0.0.1:8080/_t.html#portfolio");await pg.waitForTimeout(6000);
+const r=await pg.evaluate(async()=>{const T=window._en;const npm="0x03a520b32c04bf3beef7beb72e919cf822ed34f1";
+ const rc=(m,p)=>fetch("https://base-rpc.publicnode.com",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:m,params:p})}).then(r=>r.json()).then(j=>j.result);
+ const ts=BigInt(await rc("eth_call",[{to:npm,data:"0x18160ddd"},"latest"]));const id=ts-200n;
+ const pos=await rc("eth_call",[{to:npm,data:"0x99fbab88"+id.toString(16).padStart(64,"0")},"latest"]);
+ const W=i=>"0x"+pos.slice(2+i*64,2+(i+1)*64);const t0="0x"+W(2).slice(26),t1="0x"+W(3).slice(26),fee=Number(BigInt(W(4)));
+ const pool=await rc("eth_call",[{to:"0x33128a8fc17869897dce68ed026d694621f6fdfd",data:"0x1698ee82"+t0.slice(2).padStart(64,"0")+t1.slice(2).padStart(64,"0")+fee.toString(16).padStart(64,"0")},"latest"]);
+ const p={evm:true,chain:"BASE",npm,tokenId:id.toString(),mint:"test_"+id,pool:"0x"+pool.slice(26),inv:false,dec0:18,dec1:6,mA:t0,mB:t1,fee:fee/10000,liq:BigInt(W(7)).toString(),usd:100,price:1,lo:0,hi:1e9,amtA:0,amtB:0};
+ const t=Date.now();const h=await T.evmHist(p);await T.evmEst(p);return {id:id.toString(),t0,t1,fee,pool:p.pool,ms:Date.now()-t,h,est:T.ENR["est_"+p.mint]}});
+log("EVM",JSON.stringify(r).slice(0,1500));await br.close();
