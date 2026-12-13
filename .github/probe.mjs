@@ -8,7 +8,7 @@ try { const M = await B.markets(); log("AAVE", M.length, M.map(m => m.chain + ":
   const e = M.find(m => m.chain === 1 && m.name === "Aave v3"); log("CORE", e && e.pool, JSON.stringify(e && e.R.filter(r => /^(WETH|USDC|WBTC)$/.test(r.sym)).map(r => ({ s: r.sym, b: r.bApy, ltv: r.ltv, lt: r.lt, liq: r.liq, nat: r.nat, cc: r.canCol, cb: r.canBor, px: r.px })))); } catch (e) { log("AAVE ERR", e.message); }
 try { const K = await B.kamino(); log("KAMINO", K.length, JSON.stringify(K.slice(0, 3))); } catch (e) { log("KAMINO ERR", e.message); }
 try { const r = await (await fetch("https://lite-api.jup.ag/lend/v1/borrow/vaults")).json(); log("JUPRAW", JSON.stringify(r[0]).slice(0, 2500)); const J = await B.jupLend(); log("JUP", J.length, JSON.stringify(J.slice(0, 3))); } catch (e) { log("JUP ERR", e.message); }
-try { const Mo = await B.morpho(); log("MORPHO", Mo.length, JSON.stringify(Mo.slice(0, 3)), B.morphoErr && B.morphoErr()); } catch (e) { log("MORPHO ERR", e.message); }
+try { const mr=await (await fetch("https://blue-api.morpho.org/graphql",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:"{markets(first:3,where:{listed:true},orderBy:BorrowAssetsUsd,orderDirection:Desc){items{uniqueKey lltv loanAsset{symbol} collateralAsset{symbol} state{borrowApy liquidityAssetsUsd} morphoBlue{chain{id}}}}}"})})).text();log("MORAW",mr.slice(0,1500)); const Mo = await B.morpho(); log("MORPHO", Mo.length, JSON.stringify(Mo.slice(0, 3)), B.morphoErr && B.morphoErr()); } catch (e) { log("MORPHO ERR", e.message); }
 /* 2) Fork de Ethereum */
 const AN = "http://127.0.0.1:8545";
 const rpc = async (m, p) => { const r = await fetch(AN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: m, params: p }) }); const j = await r.json(); if (j.error) throw new Error(m + ": " + JSON.stringify(j.error)); return j.result; };
@@ -16,7 +16,7 @@ const W = "0x1111111111111111111111111111111111111234";
 await rpc("anvil_impersonateAccount", [W]); await rpc("anvil_setBalance", [W, "0x56BC75E2D63100000"]);
 /* 3) Interfaz */
 let s = fs.readFileSync("index.html", "utf8");
-s = s.replace('else if(v==="borrow")rBr()};', 'else if(v==="borrow")rBr()};window._br={BR:BR,brOpen:brOpen,rBr:rBr,rBm:rBm,bmGo:bmGo,get BM(){return BM},setEv:function(p,a){S.ev=p;S.eaddr=a;S.wch.e=a}};');
+s = s.replace('else if(v==="borrow")rBr()};', 'else if(v==="borrow")rBr()};window._br={get BR(){return BR},brOpen:brOpen,rBr:rBr,rBm:rBm,bmGo:bmGo,get BM(){return BM},setEv:function(p,a){S.ev=p;S.eaddr=a;S.wch.e=a}};');
 fs.writeFileSync("_t.html", s);
 const br = await chromium.launch();
 for (const [W0, H, tag] of [[390, 844, "m"], [1280, 900, "d"]]) {
