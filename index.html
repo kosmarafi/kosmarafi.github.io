@@ -1879,7 +1879,7 @@ S.positions=[];S.pfTab="tok";S.lotN="1000";S.lotP="6";S.vf="all";S.vs="tvl";S.vl
 window.kzP=336;
 window.kzAfter=function(v){S.view=v;if(v==="home"){rHome();if(window.kzDoor)window.kzDoor()}else if(v==="portfolio")rPf();else if(v==="wallet")rWallet();else if(v==="lottery")rLot();else if(v==="borrow")rBr()};
 /* Al abrir directamente #portfolio, #vault… la vista ya está puesta antes de que exista kzAfter: sincroniza S.view con la vista visible. */
-(function(){var o=document.querySelector(".view.on");if(o)S.view=o.getAttribute("data-view")||S.view})();
+(function(){var o=document.querySelector(".view.on");if(o)S.view=o.getAttribute("data-view")||S.view;if(S.view==="borrow")setTimeout(function(){try{rBr()}catch(e){}},0)})();
 
 /* ---------- inicio ---------- */
 /* APR: el de la fuente; si no lo da, estimado con volumen 24 h × comisión / TVL × 365 */

@@ -130,8 +130,12 @@
   }
   async function morpho() {
     if (Date.now() - MOC.at < 300000 && MOC.L.length) return MOC.L;
-    var q = "{markets(first:300,orderBy:BorrowAssetsUsd,orderDirection:Desc,where:{whitelisted:true}){items{uniqueKey lltv loanAsset{symbol} collateralAsset{symbol} state{borrowApy liquidityAssetsUsd} morphoBlue{chain{id}}}}}";
-    var r = await fetch("https://blue-api.morpho.org/graphql", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q }) }), j = await r.json();
+    var F = "{items{uniqueKey lltv loanAsset{symbol} collateralAsset{symbol} state{borrowApy liquidityAssetsUsd} morphoBlue{chain{id}}}}", j = null;
+    var W = ["where:{listed:true},", "where:{whitelisted:true},", ""];
+    for (var i = 0; i < W.length; i++) {
+      var r = await fetch("https://blue-api.morpho.org/graphql", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: "{markets(first:500," + W[i] + "orderBy:BorrowAssetsUsd,orderDirection:Desc)" + F + "}" }) });
+      j = await r.json(); if (!j.errors && j.data) break; MOC.err = JSON.stringify(j.errors || r.status).slice(0, 300);
+    }
     var L = (((j.data || {}).markets || {}).items || []).filter(function (m) { return m.collateralAsset && m.loanAsset && m.state; }).map(function (m) {
       return { key: m.uniqueKey, chain: m.morphoBlue.chain.id, col: m.collateralAsset.symbol, bor: m.loanAsset.symbol, bApy: +m.state.borrowApy * 100, ltv: Number(m.lltv) / 1e18, liq: +m.state.liquidityAssetsUsd || 0 };
     });
@@ -140,5 +144,5 @@
 
   G.kzBorrow = { ready: true, version: "1.0.0", CHX: CHX, IDS: IDS, mm: mm, rpc: rpc, raw: raw, MAXU: MAXU, markets: markets, market: market, account: account, userPositions: userPositions,
     balance: balance, allowance: allowance, needApprove: needApprove, approveTx: approveTx, wrapTx: wrapTx, supplyTx: supplyTx, borrowTx: borrowTx, repayTx: repayTx, withdrawTx: withdrawTx,
-    kamino: kamino, jupLend: jupLend, morpho: morpho };
+    kamino: kamino, jupLend: jupLend, morpho: morpho, morphoErr: function () { return MOC.err || ""; } };
 })(typeof window !== "undefined" ? window : globalThis);
