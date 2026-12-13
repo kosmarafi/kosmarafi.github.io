@@ -1148,7 +1148,7 @@ async function tcQ(fa,to,a,dest){
   "&streaming_interval=1&streaming_quantity=0&liquidity_tolerance_bps="+Math.round(SW.slip*100)+(TC_AFF&&TC_BPS>0?"&affiliate="+encodeURIComponent(TC_AFF)+"&affiliate_bps="+Math.min(1000,TC_BPS|0):"");
  var q=await tcj(u);if(!q.memo||!q.inbound_address)throw new Error("THORChain no devolvió una ruta.");
  q.out=(+q.expected_amount_out||0)/1e8;q.min=(+q.recommended_min_amount_in||0)/1e8;q.amt8=a;q.fa=fa;q.dest=dest||XS.dest.trim();return q}
-async function xQuote(){xres("Consultando THORChain…");try{XS.q=await tcQuote();var e=$("xq");if(e)e.innerHTML=xqHtml();var o=$("xout");if(o)o.textContent="≈ "+fs(XS.q.out);
+async function xQuote(){xres("Consultando THORChain…");try{XS.q=await tcQuote();var e=$("xq");if(e)e.innerHTML=xqHtml();var o=$("xout");if(o)o.textContent=fs(XS.q.out);
   xres(XS.q.min&&!XS.q.pre&&parseFloat(XS.amt)<XS.q.min?'<span class="dn">Por debajo del mínimo recomendado: las comisiones pesan mucho.</span>':"Revisa el precio y pulsa Cambiar.")}
  catch(e){XS.q=null;var d=$("xq");if(d)d.innerHTML="";xres('<span class="dn">'+esc(fe(e))+"</span>")}}
 /* wallet de Ethereum: la conectada, o la parte EVM de la wallet de Solana (p. ej. Phantom) */
