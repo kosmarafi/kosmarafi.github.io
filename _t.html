@@ -2336,7 +2336,7 @@ var ENR={},ENRB={},GTPX={};
 async function solRc(m,pr){var r=await fetch(rpcUrl(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:m,params:pr})}),j=await r.json();if(j.error)throw new Error(j.error.message);return j.result}
 async function gtPxAt(net,pool,base,t){var k=pool+":"+Math.floor(t/900);if(GTPX[k]!=null)return GTPX[k];
  try{var c=JSON.parse(localStorage.getItem("kz_gtp")||"{}");if(c[k]!=null)return GTPX[k]=c[k]}catch(e){}
- try{var r=await fetch("https://api.geckoterminal.com/api/v2/networks/"+net+"/pools/"+pool+"/ohlcv/minute?aggregate=15&limit=1&currency=token&token="+base+"&before_timestamp="+(t+900));if(!r.ok)return null;var j=await r.json(),L=j&&j.data&&j.data.attributes&&j.data.attributes.ohlcv_list,v=L&&L[0]?+L[0][4]:null;
+ try{var r=await fetch("https://api.geckoterminal.com/api/v2/networks/"+net+"/pools/"+pool+"/ohlcv/minute?aggregate=15&limit=1&currency=token&token="+base+"&before_timestamp="+Math.min(t+900,Math.floor(Date.now()/1e3)));if(!r.ok)return null;var j=await r.json(),L=j&&j.data&&j.data.attributes&&j.data.attributes.ohlcv_list,v=L&&L[0]?+L[0][4]:null;
   if(v>0){GTPX[k]=v;try{var c2=JSON.parse(localStorage.getItem("kz_gtp")||"{}");c2[k]=v;var ks=Object.keys(c2);if(ks.length>400)ks.slice(0,100).forEach(function(x){delete c2[x]});localStorage.setItem("kz_gtp",JSON.stringify(c2))}catch(e){}}return v}catch(e){return null}}
 async function solHist(p){var addr=p.mint;
  if(p.dex==="Raydium"){var ta=await solRc("getTokenAccountsByOwner",[hSol(),{mint:p.mint},{encoding:"jsonParsed"}]);addr=ta&&ta.value&&ta.value[0]&&ta.value[0].pubkey;if(!addr)return null}
@@ -2378,7 +2378,7 @@ async function evmHist(p){var ck="kz_eh_"+p.mint,C=null;try{C=JSON.parse(localSt
 async function evmEst(p){try{var net=EGT[p.chain];if(!net)return;var r=await fetch("https://api.geckoterminal.com/api/v2/networks/"+net+"/pools/"+p.pool),j=await r.json(),V=(j.data&&j.data.attributes&&j.data.attributes.volume_usd)||{},lq=await eRc(p.chain,"eth_call",[{to:p.pool,data:"0x1a686502"},"latest"]);
  var share=Number(BigInt(p.liq))/Number(BigInt(lq)),rate=p.fee/100,f=function(v){return v!=null&&p.usd>0?(+v)*rate*share/p.usd*100:null},h1=f(V.h1),h6=f(V.h6),h24=f(V.h24),m5=f(V.m5);
  ENR["est_"+p.mint]={"5m":m5,"15m":m5!=null?m5*3:h1/4,"30m":h1/2,"1h":h1,"4h":h6*4/6,"8h":h6*8/6,"24h":h24,"7d":h24*7,"30d":h24*30,"365d":h24*365};rPf()}catch(e){}}
-window._en={evmHist:evmHist,evmEst:evmEst,ENR:ENR,solHist:solHist};function evmEnr(p){if(!p.npm||!p.tokenId||!window.kzEvmPos)return;var es=ENR["est_"+p.mint];if(!es&&!ENRB["est_"+p.mint]){ENRB["est_"+p.mint]=1;evmEst(p)}if(es){var inR=p.price>=p.lo&&p.price<=p.hi;p.est=inR?es:{out:true};p.est24=inR?es["24h"]:0}
+window._en={evmHist:evmHist,evmEst:evmEst,ENR:ENR,solHist:solHist,gtPxAt:gtPxAt};function evmEnr(p){if(!p.npm||!p.tokenId||!window.kzEvmPos)return;var es=ENR["est_"+p.mint];if(!es&&!ENRB["est_"+p.mint]){ENRB["est_"+p.mint]=1;evmEst(p)}if(es){var inR=p.price>=p.lo&&p.price<=p.hi;p.est=inR?es:{out:true};p.est24=inR?es["24h"]:0}
  var h=ENR[p.mint];if(!h){if(!ENRB[p.mint]){ENRB[p.mint]=1;evmHist(p).then(function(x){ENR[p.mint]=x||{none:1};rPf()}).catch(function(){ENRB[p.mint]=0})}return}if(h.none)return;enrCalc(p,h)}
 function solEnr(p){if(!(p.met||p.dex==="Raydium")||!p.mint||!p.pool||!p.mA)return;
  if(p.met){var es=ENR["est_"+p.mint];if(!es&&!ENRB["est_"+p.mint]){ENRB["est_"+p.mint]=1;metEst(p)}if(es){var inR=p.price>=p.lo&&p.price<=p.hi;p.est=inR?es:{out:true};p.est24=inR?es["24h"]:0}}
