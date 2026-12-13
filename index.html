@@ -2639,7 +2639,7 @@ document.addEventListener("change",function(e){if(e.target.id==="jepay"){JE.pay=
    Depositar y retirar es gratis. El autoswap cobra el 0,2 % de Kosmara: KyberSwap dentro de la misma red y LI.FI entre redes.
    Kosmara elige el camino con menos firmas: si la wallet admite agrupar operaciones (EIP-5792), todo va en una sola confirmación. */
 var VC={1:"Ethereum",56:"BNB Chain",8453:"Base",42161:"Arbitrum",10:"Optimism",sol:"Solana"},VTC={1:"ETH",56:"BSC",8453:"BASE"},VX=null,VT={},NAT0="0x0000000000000000000000000000000000000000",UMAX=(1n<<256n)-1n,ATOM={};
-function vtLoad(){if(window.kzVault)return Promise.resolve(kzVault);if(!VX)VX=new Promise(function(ok,ko){var s=document.createElement("script");s.src="./evm-vault.js?v=8";s.onload=function(){ok(window.kzVault)};s.onerror=function(){VX=null;ko(new Error("No se pudo cargar el módulo de vaults."))};document.head.appendChild(s)});return VX}
+function vtLoad(){if(window.kzVault)return Promise.resolve(kzVault);if(!VX)VX=new Promise(function(ok,ko){var s=document.createElement("script");s.src="./evm-vault.js?v=9";s.onload=function(){ok(window.kzVault)};s.onerror=function(){VX=null;ko(new Error("No se pudo cargar el módulo de vaults."))};document.head.appendChild(s)});return VX}
 function vRaw(v,d){v=String(v).replace(",",".").trim();if(!/^\d*\.?\d*$/.test(v)||v===""||v===".")return 0n;var p=v.split("."),fr=(p[1]||"").slice(0,d).padEnd(d,"0");return BigInt(p[0]||"0")*(10n**BigInt(d))+BigInt(fr||"0")}
 function vNat(c){return c===56?"BNB":"ETH"}
 /* ¿La wallet puede agrupar varias operaciones en una sola confirmación en esta red? */
@@ -2710,9 +2710,12 @@ function rVt(el){el=el||$("ps");var p=VT.p;if(!el||!p)return;var it=p.vt,L=vtPay
 function vtSum(){var it=VT.p.vt,pay=vtPay(),a=+String(VT.amt).replace(",",".")||0,md=vtMode(it,pay);if(!(a>0))return '<div class="dim">Introduce una cantidad.</div>';
  var R=function(k,v){return '<div class="row" style="margin-top:4px"><span class="dim">'+k+'</span><span class="v">'+v+"</span></div>"},t=md==="direct"||md==="wrap"?R("Depositas",f(a,6)+" "+esc(pay.s))+(md==="wrap"&&it.pr!=="Aave"?R("Se convierte a",esc(sy(it.sym))):""):R("Autoswap",f(a,6)+" "+esc(pay.s)+(md!=="swap"?" ("+esc(VC[pay.c])+")":"")+" → "+esc(sy(it.sym))+(md!=="swap"?" ("+esc(VC[it.chain])+")":""))+(md==="thor"?R("Ruta","THORChain"+(pay.m!==SOLM?" (antes "+esc(pay.s)+" → SOL)":"")):md==="solx"||md==="bridge"?R("Ruta","LI.FI (cambio + puente + depósito)"):"");
  return t+(pay.px?R("Valor","≈"+usd(a*pay.px)):"")}
+/* Tras depositar o retirar: TVL de la vault actualizado al momento (leído de la red; Aave se recarga entero) */
+function vtTvl(w){var go=async function(){try{if(w.pr==="Aave")return loadAave();var t=await kzVault.tvlOf(w);if(!(t>=0))return;w.tvl=t;var o=S.pools["vt:"+w.chain+":"+String(w.vault).toLowerCase()];if(o){o.tvl=t;if(o.vt)o.vt.tvl=t}
+ if(S.view==="lottery")rLot();if(S.view==="pools")rPools();if(S.view==="home")rHome()}catch(e){}};setTimeout(go,2500);setTimeout(go,9000)}
 /* Depósito hecho: el formulario se cambia por una confirmación sencilla con el enlace a la transacción */
 function vtDone(it,C0,h){var el=$("ps");if(!el)return;var w=(VT.p&&VT.p.vt)||it,who=w.pr==="Aave"?(w.name||"Aave"):w.pr==="Kosmara"?"Vault Kosmara":"Morpho · "+w.name;
- el.innerHTML='<div class="mb"><button class="x" data-act="closeps" aria-label="Cerrar">×</button><div class="vdone"><div class="vdone-i" aria-hidden="true">✅</div><b>Depósito realizado</b><div class="dim">'+esc(who)+" · "+esc(VC[it.chain]||"")+"</div>"+(h?'<a class="lk" href="'+C0.tx+esc(h)+'" target="_blank" rel="noopener">Ver transacción en '+esc(VC[it.chain]||C0.name)+" ↗</a>":"")+'<button class="btn p" data-act="closeps">Cerrar</button></div></div>'}
+ vtTvl(w);el.innerHTML='<div class="mb"><button class="x" data-act="closeps" aria-label="Cerrar">×</button><div class="vdone"><div class="vdone-i" aria-hidden="true">✅</div><b>Depósito realizado</b><div class="dim">'+esc(who)+" · "+esc(VC[it.chain]||"")+"</div>"+(h?'<a class="lk" href="'+C0.tx+esc(h)+'" target="_blank" rel="noopener">Ver transacción en '+esc(VC[it.chain]||C0.name)+" ↗</a>":"")+'<button class="btn p" data-act="closeps">Cerrar</button></div></div>'}
 /* Cuántas firmas hacen falta (se avisa antes de empezar) */
 var VTS=0;
 async function vtSig(){var n=++VTS,e=function(){var x=$("vtsig");if(x&&n===VTS)x.textContent=VT.sig};var it=VT.p.vt,pay=vtPay(),md=vtMode(it,pay),a=+String(VT.amt).replace(",",".")||0;if(!(a>0)){VT.sig="";return e()}
@@ -2817,7 +2820,7 @@ async function vtWithdraw(x,el){var r=function(h){if(el)el.innerHTML=h},nat=x.pr
  if(!form)return;var C=kzEvmPos.CH[kzVault.KEY[x.chain]];
  try{if(!(await needEvm()))return;r("Cambiando tu wallet a "+esc(C.name)+"…");await evSwitch(x.chain);r("Preparando la retirada…");
   var L=(await kzVault.withdrawTxs(x,S.eaddr,form.pct,form.nat)).map(function(t){return Object.assign(t,{lbl:t.why==="permiso"?"Permiso para recibir "+x.native:"Retirada"})});
-  var h=await evRun(x.chain,L,r);r('Retirado. <a class="lk" href="'+C.tx+esc(h)+'" target="_blank" rel="noopener">Ver transacción ↗</a>');kzCelebrate(1);setTimeout(function(){loadVtPos(true);try{loadHold(true)}catch(z){}},3000)}
+  var h=await evRun(x.chain,L,r);r('✅ Retirada realizada. <a class="lk" href="'+C.tx+esc(h)+'" target="_blank" rel="noopener">Ver transacción en '+esc(VC[x.chain]||C.name)+' ↗</a>');vtTvl(x);setTimeout(function(){loadVtPos(true);try{loadHold(true)}catch(z){}},3000)}
  catch(e){r('<span class="dn">'+esc(fe(e))+"</span>")}}
 /* Portafolio → Vaults: depósitos en Aave y Morpho */
 var VTP={at:0,busy:false,err:"",key:""};
