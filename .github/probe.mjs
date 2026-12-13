@@ -3,11 +3,6 @@ import { chromium } from "playwright";
 const log = (...a) => console.log(...a);
 const shot = async (pg, tag) => { const b = (await pg.screenshot({ fullPage: false })).toString("base64"); for (let i = 0; i * 60000 < b.length; i++) log("IMG", tag, i, b.slice(i * 60000, (i + 1) * 60000)); };
 eval(fs.readFileSync("borrow.js", "utf8")); const B = globalThis.kzBorrow;
-const q4=async(query,variables)=>{const r=await fetch("https://api.v4.aave.com/graphql",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query,variables})});return (await r.text()).slice(0,5000)};
-for(const t of ["ReserveAmountInput","ReserveAmountInputWithPermit","RepayAmountInputWithPermit","WithdrawReserveAmountInput","Erc20AmountInput","NativeAmountInput","AmountInput","RepayAmountInput","WithdrawAmountInput","ExecutionPlan","TransactionRequest","Erc20ApprovalRequired","PreContractActionRequired","InsufficientBalanceError","HubAsset","PercentNumber","Erc20Amount","UserPosition","HealthFactorWithChange","UserPositionsRequest","UserPositionsRequestFilter","ReserveUserState"])console.log("V4T",t,await q4('{__type(name:"'+t+'"){kind fields{name type{name kind ofType{name kind ofType{name}}}} inputFields{name type{name kind ofType{name kind}}} possibleTypes{name}}}'));
-console.log("V4Q",await q4('{__schema{queryType{fields{name type{name kind ofType{name kind}}}}}'));
-console.log("V4C",await q4('{chains(request:{query:{filter:ALL}}){chainId name isTestnet}}'));
-console.log("V4R",await q4('query($r:ReservesRequest!){reserves(request:$r){id onChainId canBorrow canUseAsCollateral chain{chainId} spoke{displayName address} asset{underlying{address info{symbol decimals icon}}} settings{collateralFactor{normalized} borrowable collateral} summary{borrowApy{normalized} borrowable{amount{value} exchange{value}}} status{paused frozen active}}}',{r:{query:{chainIds:[1,8453,42161,43114]}}}));
 /* 1) Datos del comparador */
 try { const M = await B.markets(); log("AAVE", M.length, M.map(m => m.chain + ":" + m.name).join(" | "));
   const e = M.find(m => m.chain === 1 && m.name === "Aave v3"); log("CORE", e && e.pool, JSON.stringify(e && e.R.filter(r => /^(WETH|USDC|WBTC)$/.test(r.sym)).map(r => ({ s: r.sym, b: r.bApy, ltv: r.ltv, lt: r.lt, liq: r.liq, nat: r.nat, cc: r.canCol, cb: r.canBor, px: r.px })))); } catch (e) { log("AAVE ERR", e.message); }
@@ -18,6 +13,17 @@ const AN = "http://127.0.0.1:8545";
 const rpc = async (m, p) => { const r = await fetch(AN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: m, params: p }) }); const j = await r.json(); if (j.error) throw new Error(m + ": " + JSON.stringify(j.error)); return j.result; };
 const W = "0x1111111111111111111111111111111111111234";
 await rpc("anvil_impersonateAccount", [W]); await rpc("anvil_setBalance", [W, "0x56BC75E2D63100000"]);
+/* V4 en el fork */
+try { const M4 = (await B.markets()).filter(m => m.v4); log("V4M", M4.length, M4.map(m => m.chain + ":" + m.name + " R" + m.R.length).join(" | "));
+  B.CHX[1].rpc = [AN]; const mm = M4.find(m => m.chain === 1 && /Main/.test(m.name)); const we = mm.R.find(r => r.sym === "WETH"), us = mm.R.find(r => r.sym === "USDC"); log("V4RES", JSON.stringify({ we, us, pool: mm.pool }));
+  const send = async t => { const h = await rpc("eth_sendTransaction", [{ from: W, to: t.to, data: t.data, value: t.value || "0x0", gas: "0x2DC6C0" }]); const r = await rpc("eth_getTransactionReceipt", [h]); return r && r.status; };
+  const E18 = 10n ** 18n; log("V4 wrap", await send(B.wrapTx(we.asset, E18)), "appr", await send(B.approveTx(we.asset, mm.pool, E18)), "supply", await send(B.supply4(mm.pool, we.rid, E18, W)), "col", await send(B.setCol4(mm.pool, we.rid, W)));
+  log("V4 borrow", await send(B.borrow4(mm.pool, us.rid, 100000000n, W)), "usdc", String(await B.balance(1, us.asset, W)));
+  log("V4 col again", await send(B.setCol4(mm.pool, we.rid, W)));
+  log("V4 appr", await send(B.approveTx(us.asset, mm.pool, 101000000n)), "repay", await send(B.repay4(mm.pool, us.rid, "max", W)), "usdc", String(await B.balance(1, us.asset, W)));
+  log("V4 withdraw", await send(B.withdraw4(mm.pool, we.rid, "max", W)), "weth", String(await B.balance(1, we.asset, W)));
+  B.CHX[1].rpc = ["https://ethereum-rpc.publicnode.com"];
+} catch (e) { log("V4 ERR", e.message); }
 /* 3) Interfaz */
 let s = fs.readFileSync("index.html", "utf8");
 s = s.replace('else if(v==="borrow")rBr()};', 'else if(v==="borrow")rBr()};window._br={get BR(){return BR},brOpen:brOpen,rBr:rBr,rBm:rBm,bmGo:bmGo,get BM(){return BM},setEv:function(p,a){S.ev=p;S.eaddr=a;S.wch.e=a},setHD:function(L){HD.evm=L;HD.key=(S.pk||"")+"|"+S.eaddr;HD.at=Date.now();HD.ld=2}};');
@@ -47,6 +53,7 @@ for (const [W0, H, tag] of [[390, 844, "m"], [1280, 900, "d"]]) {
     await pg.fill("#bmba", "500"); await pg.waitForTimeout(300);
     await pg.click('[data-br="go"]'); await pg.waitForTimeout(25000);
     log("DONE", (await pg.locator("#ps").innerText()).replace(/\n/g, " | ").slice(0, 600)); await shot(pg, "m4");
+    await pg.waitForFunction(() => !window._br.BR.posBusy, null, { timeout: 60000 }); await pg.waitForTimeout(500);
     const acc = await pg.evaluate(async W => { const M = await kzBorrow.markets(); const m = M.find(x => x.chain === 1 && x.name === "Aave v3"); const a = await kzBorrow.account(1, m.pool, W); const u = m.R.find(r => r.sym === "USDC"), e = m.R.find(r => r.sym === "WETH");
       window._g = { chain: 1, pool: m.pool, name: m.name, cn: m.cn, col: [{ sym: "WETH", asset: e.asset, dec: 18, amt: 1, usd: a.col, isCol: true }], debt: [{ sym: "USDC", asset: u.asset, dec: 6, amt: 500.001, usd: 500, apy: u.bApy }], acc: a };
       window._br.BR.pos = { aave: [window._g], v4: [], kam: [{ name: "Main Market", dep: 1250, bor: 300, ltv: 24 }] }; window._br.BR.posKey = W + "|"; window._br.BR.posAt = Date.now(); window._br.rBr(); return a; }, W);

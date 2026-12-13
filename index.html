@@ -2867,7 +2867,6 @@ function hfCls(h){return h<1.2?"dn":h<1.6?"wa":"up"}
 async function brPos(force){var e=hEvm(),s=hSol(),key=(e||"")+"|"+(s||"");if(BR.posBusy||(!force&&BR.posKey===key&&Date.now()-BR.posAt<60000&&BR.pos))return;BR.posBusy=true;
  try{var out={aave:[],v4:[],kam:[]},err=[];
   var P=[];if(e)P.push(brLoad().then(function(B){return B.userPositions(e)}).then(function(L){out.aave=L}).catch(function(x){err.push("Aave: "+fe(x))}));
-  if(e)P.push(Promise.resolve(S.vte&&VTP.key===e?null:loadVtPos()).then(function(){out.v4=(S.vte||[]).filter(function(x){return x.v4&&x.kind==="borrow"})}).catch(function(){}));
   if(s)P.push(loadKamino().then(function(){out.kam=(KM.L||[]).filter(function(x){return x.kind==="lend"&&x.bor>0.01})}).catch(function(x){err.push("Kamino: "+fe(x))}));
   await Promise.all(P);BR.pos=out;BR.posErr=err.join(" · ");BR.posKey=key;BR.posAt=Date.now()}catch(x){BR.posErr=fe(x)}finally{BR.posBusy=false}if(S.view==="borrow")rBrMain()}
 function rBrMain(){var el=$("brMain");if(!el)return;var e=hEvm(),s=hSol();
@@ -2892,18 +2891,18 @@ async function brCmp(force){if(BR.cmpBusy||(BR.src&&!force&&Date.now()-BR.src.at
   BR.src={at:Date.now(),aave:v(0),kam:v(1),jup:v(2)};var bad=["Aave","Kamino","Jupiter"].filter(function(x,i){return R[i].status!=="fulfilled"});BR.cmpErr=bad.length?"Sin datos ahora de: "+bad.join(", "):""}
  catch(e){BR.cmpErr=fe(e)}finally{BR.cmpBusy=false}if(S.view==="borrow")rBrCmp()}
 function brRows(){var S0=BR.src;if(!S0)return[];var W=BR.want,C=BR.col,P=BR.pf||"all",out=[];
- if(P==="all"||P==="Aave")(S0.aave||[]).forEach(function(m,mi){var b=m.R.filter(function(r){return r.canBor&&r.bApy!=null&&bFam(r.sym)===W}).sort(function(x,y){return x.bApy-y.bApy})[0],c=m.R.filter(function(r){return r.canCol&&bFam(r.sym)===C&&(!b||r.asset!==b.asset)}).sort(function(x,y){return y.ltv-x.ltv})[0];
-  if(b&&c)out.push({pr:"Aave",sub:m.name.replace(/^Aave v3( · )?/,""),net:m.cn,apy:b.bApy,ltv:pc(c.ltv),liq:b.liq,B:{s:sy(b.sym),m:b.asset,i:b.img},C:{s:sy(c.nat&&bFam(c.sym)==="ETH"?c.nat:c.sym),m:c.asset,i:c.img},go:{mi:mi,b:b.asset,c:c.asset}})});
+ if(P==="all"||P==="Aave"||P==="V4")(S0.aave||[]).forEach(function(m,mi){if(P==="Aave"&&m.v4||P==="V4"&&!m.v4)return;var b=m.R.filter(function(r){return r.canBor&&r.bApy!=null&&bFam(r.sym)===W}).sort(function(x,y){return x.bApy-y.bApy})[0],c=m.R.filter(function(r){return r.canCol&&bFam(r.sym)===C&&(!b||r.asset!==b.asset)}).sort(function(x,y){return y.ltv-x.ltv})[0];
+  if(b&&c)out.push({pr:m.v4?"Aave V4":"Aave",sub:m.v4?m.name.replace(/^Aave V4 · /,""):m.sub||"",net:m.cn,apy:b.bApy,ltv:pc(c.ltv),liq:b.liq,B:{s:sy(b.sym),m:b.asset,i:b.img},C:{s:sy(c.nat&&bFam(c.sym)==="ETH"?c.nat:c.sym),m:c.asset,i:c.img},go:{mi:mi,b:b.asset,c:c.asset}})});
  if(P==="all"||P==="Kamino"){var km={};(S0.kam||[]).forEach(function(r){(km[r.market]=km[r.market]||{n:r.mk,L:[]}).L.push(r)});
   Object.keys(km).forEach(function(k){var L=km[k].L,b=L.filter(function(r){return bFam(r.sym)===W&&r.bApy>0}).sort(function(x,y){return x.bApy-y.bApy})[0],c=L.filter(function(r){return bFam(r.sym)===C&&r.ltv>0}).sort(function(x,y){return y.ltv-x.ltv})[0];
    if(b&&c)out.push({pr:"Kamino",sub:km[k].n,net:"Solana",apy:b.bApy,ltv:pc(c.ltv),liq:b.liq,B:{s:sy(b.sym),m:b.mint},C:{s:sy(c.sym),m:c.mint},url:"https://app.kamino.finance/"})})}
  if(P==="all"||P==="Jupiter")(S0.jup||[]).forEach(function(v){if(bFam(v.bor)===W&&bFam(v.col)===C)out.push({pr:"Jupiter",sub:"Lend",net:"Solana",apy:v.bApy,ltv:pc(v.ltv),liq:v.liq,B:{s:v.bor,m:v.bm,i:v.bi},C:{s:v.col,m:v.cm,i:v.ci},url:"https://jup.ag/lend/borrow"})});
  out=out.filter(function(r){return r.liq==null||r.liq>=100});
  return out.sort(BR.sort==="liq"?function(a,b){return (b.liq||0)-(a.liq||0)}:function(a,b){return (a.apy==null)-(b.apy==null)||a.apy-b.apy})}
-var BPF=[["all","Todos"],["Aave","Aave"],["Kamino","Kamino"],["Jupiter","Jupiter"]],BSO=[["apy","Menor interés"],["liq","Más disponible"]];
+var BPF=[["all","Todos"],["Aave","Aave v3"],["V4","Aave V4"],["Kamino","Kamino"],["Jupiter","Jupiter"]],BSO=[["apy","Menor interés"],["liq","Más disponible"]];
 function rBrCmp(){var el=$("brCmp");if(!el)return;var ch=function(L,v,at){return L.map(function(x){return '<button class="btn chip'+(x[0]===v?" on":"")+'" data-'+at+'="'+esc(x[0])+'">'+esc(x[1])+"</button>"}).join("")};
  var h='<div class="k">Comparar préstamos</div><div class="dim brlb">Quiero pedir</div><div class="chips brch">'+ch(BWANT,BR.want,"brw")+'</div><div class="dim brlb">Con garantía</div><div class="chips brch">'+ch(BCOL,BR.col,"brc")+"</div>"+
-  '<div class="chips" style="margin-top:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:5px">'+ch(BPF,BR.pf||"all","brpf")+'</div><div class="chips" style="margin-top:6px">'+ch(BSO,BR.sort||"apy","brso")+"</div>";
+  '<div class="chips" style="margin-top:14px;display:grid;grid-template-columns:repeat(5,1fr);gap:5px">'+ch(BPF,BR.pf||"all","brpf")+'</div><div class="chips" style="margin-top:6px">'+ch(BSO,BR.sort||"apy","brso")+"</div>";
  if(!BR.src){el.innerHTML=h+'<div class="dim" style="margin-top:10px">Cargando tipos de Aave, Kamino y Jupiter…</div>';brCmp();return}
  var L=brRows();
  h+=L.length?'<div class="plist">'+L.slice(0,BR.lim).map(function(r,i){var a=!!r.go;return (a?'<div class="row pick prow" role="button" tabindex="0" data-brgo="'+i+'">':'<a class="row pick prow brr" href="'+esc(r.url)+'" target="_blank" rel="noopener">')+
@@ -2947,7 +2946,7 @@ function bpOpen(){if(!BM)return;var L=bmPays(),el=$("vpk"),c=BM.m.chain;if(!el){
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-bpk],[data-bpi]");if(!t||!BM)return;e.preventDefault();if(t.hasAttribute("data-bpk"))return bpOpen();
  var x=BP[+t.getAttribute("data-bpi")];vpClose();if(!x)return;BM.pay=x.k;if(x.col)BM.ck=x.col;BM.ca="";BM.pk="";rBm()});
 async function bmData(){if(!BM)return;var u=hEvm(),c=BM.m.chain,B=window.kzBorrow,ks=[];if(!u)return rBm();
- try{if(!BM.acc)BM.acc=await B.account(c,BM.m.pool,u)}catch(e){BM.acc={col:0,debt:0,avail:0,lt:0,ltv:0,hf:Infinity}}
+ try{if(!BM.acc)BM.acc=BM.m.v4?(BM.g&&BM.g.acc)||await B.account4(c,BM.m.pool,u):await B.account(c,BM.m.pool,u)}catch(e){BM.acc={col:0,debt:0,avail:0,lt:0,ltv:0,hf:Infinity}}
  var need=[];if(BM.mode==="new"||BM.mode==="add")need.push(bmGet("col"));if(BM.mode==="repay")need.push(bmGet("bor"));need.forEach(function(x){if(x&&BM.bal[x.k]==null)ks.push(x)});
  await Promise.all(ks.map(async function(x){try{var v=await B.balance(c,x.nat?null:x.r.asset,u);BM.bal[x.k]=Number(v)/Math.pow(10,x.nat?18:x.r.dec)}catch(e){}}));rBm()}
 function bmCalc(){var a=BM.acc||{col:0,debt:0,avail:0,lt:0,ltv:0},ca=+String(BM.ca).replace(",",".")||0,ba=+String(BM.ba).replace(",",".")||0,c=bmGet("col"),b=bmGet("bor"),md=BM.mode;
@@ -3001,12 +3000,12 @@ async function bmGo(){var B=window.kzBorrow,md=BM.mode,m=BM.m,c=m.chain,K=bmCalc
     else{var q2=await (await fetch(LIFI+"/quote?fromChain="+c+"&toChain="+c+"&fromToken="+py.m+"&toToken="+cx.r.asset+"&fromAmount="+raw+"&fromAddress="+u+"&slippage="+ST.slip/100+(LIFI_INT?"&integrator="+encodeURIComponent(LIFI_INT)+(LIFI_FEE>0?"&fee="+LIFI_FEE:""):""))).json();if(!q2.transactionRequest)throw new Error((q2&&q2.message)||"No hay ruta para el autoswap.");
      if(py.m!==NAT0)await apTo(c,py.m,q2.estimate.approvalAddress,raw,pre);var T2=q2.transactionRequest;pre.push({to:T2.to,data:T2.data,value:"0x"+BigInt(T2.value||"0").toString(16),gas:T2.gasLimit?"0x"+BigInt(T2.gasLimit).toString(16):undefined,lbl:"Autoswap"});dep=BigInt(q2.estimate.toAmountMin)}}
    if(swapM&&!(await evAtomic(c))){var b0=await B.balance(c,cx.r.asset,u);await evRun(c,pre,r);pre=[];var got=(await B.balance(c,cx.r.asset,u))-b0;if(got<=0n)throw new Error("El cambio se hizo pero no veo "+cx.s+" en tu wallet. Revisa tu wallet antes de seguir.");dep=got}
-   txs=txs.concat(pre);await appr(cx.r.asset,dep);txs.push(B.supplyTx(pool,cx.r.asset,dep,u))}
-  if((md==="new"||md==="borrow")&&K.ba>0){var braw=B.raw(BM.ba,K.b.r.dec);txs.push(B.borrowTx(pool,K.b.r.asset,braw,u));if(BR_FEE>0&&KS_RCV){var fee=braw*BigInt(Math.round(BR_FEE*100))/10000n;if(fee>0n)txs.push({to:K.b.r.asset,data:"0xa9059cbb"+h32(KS_RCV)+h32(fee),lbl:"Comisión"})}}
+   txs=txs.concat(pre);await appr(cx.r.asset,dep);if(m.v4){txs.push(B.supply4(pool,cx.r.rid,dep,u));txs.push(B.setCol4(pool,cx.r.rid,u))}else txs.push(B.supplyTx(pool,cx.r.asset,dep,u))}
+  if((md==="new"||md==="borrow")&&K.ba>0){var braw=B.raw(BM.ba,K.b.r.dec);txs.push(m.v4?B.borrow4(pool,K.b.r.rid,braw,u):B.borrowTx(pool,K.b.r.asset,braw,u));if(BR_FEE>0&&KS_RCV){var fee=braw*BigInt(Math.round(BR_FEE*100))/10000n;if(fee>0n)txs.push({to:K.b.r.asset,data:"0xa9059cbb"+h32(KS_RCV)+h32(fee),lbl:"Comisión"})}}
   if(md==="repay"&&K.ba>0){var bx=K.b,owed=bmOwed(bx),all=BM.all||K.ba>=owed,amt=B.raw(BM.ba,bx.r.dec),have=await B.balance(c,bx.r.asset,u),need=all?B.raw(owed.toFixed(Math.min(bx.r.dec,8)),bx.r.dec)*1002n/1000n+10n:amt;
    if(have<(all?need:amt)){if(all&&have>0n){need=have;all=false;amt=have}else throw new Error("No tienes suficiente "+bx.s+" en "+m.cn+".")}
-   await appr(bx.r.asset,all?need:amt);txs.push(B.repayTx(pool,bx.r.asset,all?B.MAXU:amt,u))}
-  if(md==="withdraw"&&K.ca>0){var wx=K.c,allw=BM.all||K.ca>=bmHeld(wx);txs.push(B.withdrawTx(pool,wx.r.asset,allw&&!(BM.acc&&BM.acc.debt>0)?B.MAXU:B.raw(BM.ca,wx.r.dec),u))}
+   await appr(bx.r.asset,all?need:amt);txs.push(m.v4?B.repay4(pool,bx.r.rid,all?"max":amt,u):B.repayTx(pool,bx.r.asset,all?B.MAXU:amt,u))}
+  if(md==="withdraw"&&K.ca>0){var wx=K.c,allw=BM.all||K.ca>=bmHeld(wx);var wmax=allw&&!(BM.acc&&BM.acc.debt>0);txs.push(m.v4?B.withdraw4(pool,wx.r.rid,wmax?"max":B.raw(BM.ca,wx.r.dec),u):B.withdrawTx(pool,wx.r.asset,wmax?B.MAXU:B.raw(BM.ca,wx.r.dec),u))}
   if(!txs.length)throw new Error("Introduce una cantidad.");
   var hs=await evRun(c,txs,r),C0=B.CHX[c];
   $("ps").innerHTML='<div class="mb"><button class="x" data-act="closeps" aria-label="Cerrar">×</button><div class="vdone"><div class="vdone-i" aria-hidden="true">✅</div><b>'+BMD[md]+'</b><div class="dim">'+esc(m.name)+" · "+esc(m.cn)+"</div>"+(hs?'<a class="lk" href="'+C0.tx+esc(hs)+'" target="_blank" rel="noopener">Ver transacción en '+esc(m.cn)+" ↗</a>":"")+'<button class="btn p" data-act="closeps">Cerrar</button></div></div>';BM=null;

@@ -57,7 +57,7 @@
     var d = await gql("query($c:[ChainId!]!){markets(request:{chainIds:$c}){name address chain{chainId} reserves(request:{reserveType:BORROW}){underlyingToken{symbol address decimals imageUrl} acceptsNative{symbol} usdExchangeRate isFrozen isPaused borrowInfo{apy{value} availableLiquidity{usd} borrowingState borrowCapReached} supplyInfo{apy{value} maxLTV{value} liquidationThreshold{value} canBeCollateral supplyCapReached}}}}", { c: IDS });
     MK = (d.markets || []).map(function (m) {
       var c = m.chain.chainId, s = sub(m.name, c);
-      return { chain: c, cn: (CHX[c] && CHX[c].n) || String(c), name: "Aave v3" + (s ? " · " + s : ""), pool: m.address,
+      return { chain: c, cn: (CHX[c] && CHX[c].n) || String(c), name: "Aave v3" + (s ? " · " + s : ""), sub: s, pool: m.address,
         R: (m.reserves || []).map(function (r) {
           var t = r.underlyingToken || {}, b = r.borrowInfo || {}, s2 = r.supplyInfo || {};
           return { sym: t.symbol, asset: t.address, dec: t.decimals, img: t.imageUrl || "", px: +r.usdExchangeRate || 0, nat: r.acceptsNative ? r.acceptsNative.symbol : "",
@@ -66,8 +66,48 @@
             canBor: b.borrowingState === "ENABLED" && !b.borrowCapReached && !r.isFrozen && !r.isPaused, liq: b.availableLiquidity ? +b.availableLiquidity.usd : 0 };
         }) };
     }).filter(function (m) { return m.R.length; });
+    try { MK = MK.concat(await v4Markets()); } catch (e) {}
     MKT = Date.now(); return MK;
   }
+  /* ---------- Aave V4 (hub y spokes): mercados por spoke, posiciones y operaciones directas en el spoke ---------- */
+  var V4 = "https://api.v4.aave.com/graphql", V4C = null, H7 = "7" + "f".repeat(63);
+  async function g4(q, v) { var r = await fetch(V4, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q, variables: v }) }), j = await r.json(); if (!r.ok || j.errors) throw new Error("Aave V4: " + ((j.errors && j.errors[0] && j.errors[0].message) || "HTTP " + r.status)); return j.data; }
+  async function v4Chains() { if (!V4C) { try { V4C = ((await g4("{chains(request:{query:{filter:ALL}}){chainId isTestnet}}")).chains || []).filter(function (c) { return !c.isTestnet && CHX[c.chainId]; }).map(function (c) { return c.chainId; }); } catch (e) { V4C = [1, 8453, 43114]; } } return V4C; }
+  async function v4Markets() {
+    var C = await v4Chains(), d = await g4("query($r:ReservesRequest!){reserves(request:$r){onChainId canBorrow canUseAsCollateral chain{chainId} spoke{displayName address} asset{underlying{address info{symbol decimals icon}}} settings{collateralFactor{normalized}} summary{borrowApy{normalized} borrowable{amount{value} exchange{value}} supplied{amount{value} exchange{value}}} status{paused frozen active}}}", { r: { query: { chainIds: C } } }), by = {};
+    (d.reserves || []).forEach(function (r) {
+      var c = r.chain.chainId, k = c + ":" + r.spoke.address, u = r.asset.underlying, i = u.info || {}, sm = r.summary, ok = r.status.active && !r.status.paused && !r.status.frozen, cf = (+r.settings.collateralFactor.normalized || 0) / 100;
+      var px = (+sm.supplied.amount.value > 0 ? +sm.supplied.exchange.value / +sm.supplied.amount.value : 0) || (+sm.borrowable.amount.value > 0 ? +sm.borrowable.exchange.value / +sm.borrowable.amount.value : 0);
+      if (!by[k]) by[k] = { v4: true, chain: c, cn: CHX[c].n, name: "Aave V4 · " + (r.spoke.displayName || ""), sub: "V4 · " + (r.spoke.displayName || ""), pool: r.spoke.address, R: [] };
+      by[k].R.push({ sym: i.symbol, asset: u.address, dec: i.decimals, img: i.icon || "", px: px, nat: i.symbol === "WETH" && CHX[c].nat === "ETH" ? "ETH" : i.symbol === "WAVAX" ? "AVAX" : "", rid: r.onChainId, bApy: +sm.borrowApy.normalized, sApy: 0, ltv: cf, lt: cf,
+        canCol: !!r.canUseAsCollateral && cf > 0 && ok, canBor: !!r.canBorrow && ok, liq: +sm.borrowable.exchange.value || 0 });
+    });
+    return Object.keys(by).map(function (k) { return by[k]; }).filter(function (m) { return m.R.some(function (r) { return r.canBor; }); });
+  }
+  async function v4Positions(user) {
+    var C = await v4Chains(), rq = { r: { query: { userChains: { user: user, chainIds: C } } } };
+    var R = await Promise.all([
+      g4("query($r:UserSuppliesRequest!){userSupplies(request:$r){reserve{onChainId chain{chainId} spoke{displayName address}} balance{amount{value} exchange{value} token{address info{symbol decimals}}} isCollateral}}", rq),
+      g4("query($r:UserBorrowsRequest!){userBorrows(request:$r){reserve{onChainId chain{chainId} spoke{displayName address} summary{borrowApy{normalized}}} debt{amount{value} exchange{value} token{address info{symbol decimals}}}}}", rq),
+      g4("query($r:UserPositionsRequest!){userPositions(request:$r){spoke{address chain{chainId}} totalCollateral{current{value}} totalDebt{current{value}} healthFactor{current}}}", { r: { user: user, filter: { chainIds: C } } }).catch(function () { return {}; })]);
+    var by = {}, g = function (x) { var c = x.reserve.chain.chainId, k = c + ":" + String(x.reserve.spoke.address).toLowerCase(); if (!by[k]) by[k] = { v4: true, chain: c, pool: x.reserve.spoke.address, name: "Aave V4 · " + (x.reserve.spoke.displayName || ""), cn: (CHX[c] && CHX[c].n) || String(c), col: [], debt: [] }; return by[k]; };
+    (R[0].userSupplies || []).forEach(function (x) { var b = x.balance, i = b.token.info || {}; if (+b.amount.value > 0) g(x).col.push({ sym: i.symbol, asset: b.token.address, dec: i.decimals, amt: +b.amount.value, usd: +b.exchange.value, isCol: !!x.isCollateral, rid: x.reserve.onChainId }); });
+    (R[1].userBorrows || []).forEach(function (x) { var b = x.debt, i = b.token.info || {}; if (+b.amount.value > 0) g(x).debt.push({ sym: i.symbol, asset: b.token.address, dec: i.decimals, amt: +b.amount.value, usd: +b.exchange.value, apy: +x.reserve.summary.borrowApy.normalized, rid: x.reserve.onChainId }); });
+    var P = {}; (R[2].userPositions || []).forEach(function (p) { P[p.spoke.chain.chainId + ":" + String(p.spoke.address).toLowerCase()] = p; });
+    return Object.keys(by).map(function (k) { var x = by[k], p = P[k]; x.acc = accOf(x, p); return x; }).filter(function (x) { return x.debt.length; });
+  }
+  function accOf(x, p) {
+    var col = p ? +p.totalCollateral.current.value : x.col.filter(function (c) { return c.isCol; }).reduce(function (a, c) { return a + c.usd; }, 0), debt = p ? +p.totalDebt.current.value : x.debt.reduce(function (a, c) { return a + c.usd; }, 0), hf = p && p.healthFactor && p.healthFactor.current != null ? +p.healthFactor.current : null;
+    var m = market(x.chain, x.pool), lt = 0;
+    if (hf != null && debt > 0 && col > 0) lt = hf * debt / col; else if (m && col > 0) { var t = 0; x.col.forEach(function (c) { var r = m.R.filter(function (y) { return String(y.asset).toLowerCase() === String(c.asset).toLowerCase(); })[0]; if (r && c.isCol) t += c.usd * r.lt; }); lt = t / col; }
+    return { col: col, debt: debt, lt: lt, ltv: lt, avail: Math.max(0, col * lt - debt), hf: hf != null ? hf : debt > 0 ? col * lt / debt : Infinity };
+  }
+  async function account4(c, spoke, user) { var L = await v4Positions(user).catch(function () { return []; }), x = L.filter(function (g) { return g.chain === c && String(g.pool).toLowerCase() === String(spoke).toLowerCase(); })[0]; return x ? x.acc : { col: 0, debt: 0, avail: 0, lt: 0, ltv: 0, hf: Infinity }; }
+  function supply4(spoke, rid, amt, user) { return { to: spoke, data: "0x852a56a5" + w(rid) + w(amt) + w(user), lbl: "Depositar garantía" }; }
+  function setCol4(spoke, rid, user) { return { to: spoke, data: "0x9e35c533" + w(rid) + w(1) + w(user), lbl: "Usar como garantía" }; }
+  function borrow4(spoke, rid, amt, user) { return { to: spoke, data: "0xd6bda0c0" + w(rid) + w(amt) + w(user), lbl: "Pedir préstamo" }; }
+  function repay4(spoke, rid, amt, user) { return { to: spoke, data: "0xb1e8f8ef" + w(rid) + (amt === "max" ? H7 : w(amt)) + w(user), lbl: "Devolver" }; }
+  function withdraw4(spoke, rid, amt, user) { return { to: spoke, data: "0x0ad58d2f" + w(rid) + (amt === "max" ? H7 : w(amt)) + w(user), lbl: "Retirar garantía" }; }
   function market(c, pool) { pool = String(pool).toLowerCase(); return (MK || []).filter(function (m) { return m.chain === c && String(m.pool).toLowerCase() === pool; })[0]; }
 
   /* ---------- Cuenta del usuario en un mercado (on-chain) ---------- */
@@ -90,6 +130,7 @@
     (R[1].userBorrows || []).forEach(function (x) { if (+x.debt.amount.value > 0) g(x).debt.push({ sym: x.currency.symbol, asset: x.currency.address, dec: x.currency.decimals, amt: +x.debt.amount.value, usd: +x.debt.usd, apy: +x.apy.value * 100 }); });
     var L = Object.keys(by).map(function (k) { return by[k]; }).filter(function (g) { return g.debt.length; });
     await Promise.all(L.map(async function (g) { try { g.acc = await account(g.chain, g.pool, user); } catch (e) {} }));
+    try { L = L.concat(await v4Positions(user)); } catch (e) {}
     return L;
   }
 
@@ -144,5 +185,5 @@
 
   G.kzBorrow = { ready: true, version: "1.0.0", CHX: CHX, IDS: IDS, mm: mm, rpc: rpc, raw: raw, MAXU: MAXU, markets: markets, market: market, account: account, userPositions: userPositions,
     balance: balance, allowance: allowance, needApprove: needApprove, approveTx: approveTx, wrapTx: wrapTx, supplyTx: supplyTx, borrowTx: borrowTx, repayTx: repayTx, withdrawTx: withdrawTx,
-    kamino: kamino, jupLend: jupLend, morpho: morpho, morphoErr: function () { return MOC.err || ""; } };
+    kamino: kamino, jupLend: jupLend, account4: account4, supply4: supply4, setCol4: setCol4, borrow4: borrow4, repay4: repay4, withdraw4: withdraw4, H7: H7, morpho: morpho, morphoErr: function () { return MOC.err || ""; } };
 })(typeof window !== "undefined" ? window : globalThis);
