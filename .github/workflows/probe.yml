@@ -3,15 +3,11 @@ on: { push: { paths: [".github/probe.mjs",".github/workflows/probe.yml"] }, work
 jobs:
   p:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - uses: foundry-rs/foundry-toolchain@v1
-      - run: npm i playwright@1 && npx playwright install --with-deps chromium
-      - run: |
-          mkdir -p shots
-          python3 -m http.server 8080 >/dev/null 2>&1 &
-          anvil --fork-url https://ethereum-rpc.publicnode.com --port 8545 --silent &
-          sleep 8
-          node .github/probe.mjs
+      - run: node .github/probe.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: auto, path: out/auto }
