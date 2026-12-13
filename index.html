@@ -729,7 +729,8 @@ function short(a){return a&&a.length>12?a.slice(0,5)+"…"+a.slice(-4):a||""}
 window.kzP=9;
 /* Clave publicable de Kosmara en Jupiter (segura en la web: solo atribución). Un usuario avanzado puede usar la suya. */
 var KZJ="jup_pub_fc0db5fe4cd24284045be587a267338b6e067d0f97e76712fbf9692bd3830f69";
-var S={key:LS("kz_jup")||KZJ,rpc:"",pk:"",wname:"",bal:{},pools:{},stat:{},flt:"all",chip:"",q:"",sort:"tvl",lim:3,sel:"",rows:[],net:"",addr:""},CSV="";
+function L0(){return innerWidth>=820?4:3}
+var S={key:LS("kz_jup")||KZJ,rpc:"",pk:"",wname:"",bal:{},pools:{},stat:{},flt:"all",chip:"",q:"",sort:"tvl",lim:L0(),sel:"",rows:[],net:"",addr:""},CSV="";
 var KZRPC="https://mainnet.helius-rpc.com/?api-key=d69a3929-b7b3-4523-8dea-9d82a0bcfd36";
 var RPCS=[KZRPC,"https://solana-rpc.publicnode.com","https://public.rpc.solanavibestation.com"];
 function rpcUrl(){return S.rpc||S.rpcOk||RPCS[0]}
@@ -1340,14 +1341,14 @@ var STKP=/^(ANTHROPIC|SPACEX|OPENAI|XAI|ANDURIL|STRIPE|DATABRICKS|NEURALINK|PERP
 function isStk(t){var s=t.s||"",m=t.m||"";if(m==="ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe"||m==="SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb")return true;if(/^[A-Z]{1,6}x$/.test(s)||/^[A-Z]{1,6}on$/.test(s))return true;return STKP.test(s)&&!/(pump|bonk|moon)$/.test(m)}
 window.kzP=116;
 var CHIPS={
- stable:{n:"Stablecoins",q:["USDC"],t:function(p){return STB.test(p.A.s)&&STB.test(p.B.s)}},
  sol:{n:"SOL",q:["SOL"],t:function(p){return p.A.s==="SOL"||p.B.s==="SOL"}},
- xst:{n:"Acciones",q:["NVDAx","TSLAx","SPYx","AAPLx","SPCXx","CRCLx","QQQx","ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe","SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb"],t:function(p){return isStk(p.A)||isStk(p.B)}},
  btc:{n:"BTC",q:["BTC"],t:function(p){return /btc/i.test(p.A.s+" "+p.B.s)}},
  eth:{n:"ETH",q:["ETH"],t:function(p){return /eth/i.test(p.A.s+" "+p.B.s)}},
  lst:{n:"LSTs",q:["jitoSOL","mSOL","JupSOL","bSOL"],t:function(p){return LSTR.test(p.A.s)||LSTR.test(p.B.s)}},
- meme:{n:"Memes",q:["BONK","WIF","TRUMP","FARTCOIN","PENGU"],t:function(p){return MEMER.test(p.A.s)||MEMER.test(p.B.s)}},
- rwa:{n:"RWAs",q:["USDY","PAXG","XAUt","ONyc"],t:function(p){return RWAR.test(p.A.s)||RWAR.test(p.B.s)}}
+ xst:{n:"Acciones",q:["NVDAx","TSLAx","SPYx","AAPLx","SPCXx","CRCLx","QQQx","ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe","SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb"],t:function(p){return isStk(p.A)||isStk(p.B)}},
+ stable:{n:"Stablecoins",q:["USDC"],t:function(p){return STB.test(p.A.s)&&STB.test(p.B.s)}},
+ rwa:{n:"RWAs",q:["USDY","PAXG","XAUt","ONyc"],t:function(p){return RWAR.test(p.A.s)||RWAR.test(p.B.s)}},
+ meme:{n:"Memes",q:["BONK","WIF","TRUMP","FARTCOIN","PENGU"],t:function(p){return MEMER.test(p.A.s)||MEMER.test(p.B.s)}}
 };
 window.kzP=126;
 var LSTR=/^(msol|jitosol|bsol|jupsol|hsol|vsol|dsol|stsol|bbsol|picosol|lsol|bnsol|hubsol|inf)$/i,MEMER=/^(bonk|wif|trump|popcat|fartcoin|pengu|mew|bome|goat|pnut|moodeng|useless|wen|myro|giga|ponke|michi|buttcoin|pump)$/i,RWAR=/^(buidl|ousg|usdy|bcspx|paxg|xaut|xaut0|onyc|syrupusdc|acred|vbill|benji|usdtb|prcl)$/i,GOVR=/^(jup|orca|ray|jto|pyth|drift|mnde|kmno|tnsr|met)$/i;
@@ -1818,7 +1819,7 @@ window.kzP=290;
 document.addEventListener("input",function(e){
  var t=e.target,id=t.id;
  if(id==="amt"){SW.amt=t.value;SW.res=[];rQt();autoQ()}
- else if(id==="pq"){S.q=t.value;S.chip="";S.lim=3;S.focusQ=true;rPools();clearTimeout(qT);if(t.value.trim().length>=2)qT=setTimeout(function(){loadPools(t.value.trim())},600)}
+ else if(id==="pq"){S.q=t.value;S.chip="";S.lim=L0();S.focusQ=true;rPools();clearTimeout(qT);if(t.value.trim().length>=2)qT=setTimeout(function(){loadPools(t.value.trim())},600)}
  else if(id==="pa"){ST.amt=t.value;sumPs()}else if(id==="cmin"){ST.cmin=t.value;sumPs()}else if(id==="cmax"){ST.cmax=t.value;sumPs()}
 });
 window.kzP=296;
@@ -1845,7 +1846,7 @@ var WSW=[];
 window.kzP=326;
 document.addEventListener("click",function(e){
  var c=e.target.closest("[data-chip]");if(!c)return;
- var id=c.getAttribute("data-chip");S.chip=S.chip===id?"":id;S.q="";S.lim=3;S.focusQ=false;rPools();
+ var id=c.getAttribute("data-chip");S.chip=S.chip===id?"":id;S.q="";S.lim=L0();S.focusQ=false;rPools();
  if(S.chip)CHIPS[S.chip].q.forEach(function(x){loadPools(x)});
 });
 
@@ -2419,7 +2420,7 @@ document.addEventListener("input",function(e){var id=e.target.id;if(id==="lotN")
 
 
 /* ---------- Ethereum y BNB (GeckoTerminal) ---------- */
-var NET={eth:{n:"Ethereum",el:"poolsEth",dx:["Uniswap","PancakeSwap","Curve"],x:"ethereum",ds:["uniswap_v3","curve"]},base:{n:"Base",el:"poolsBase",dx:["Uniswap","PancakeSwap"],x:"base",ds:[]},arbitrum:{n:"Arbitrum",el:"poolsArb",dx:["Uniswap","PancakeSwap"],x:"arbitrum",ds:[]},optimism:{n:"Optimism",el:"poolsOp",dx:["Uniswap"],x:"optimism",ds:[]},bsc:{n:"BNB Chain",el:"poolsBnb",dx:["PancakeSwap","Uniswap"],x:"bnb",ds:["pancakeswap-v3-bsc"]}},NS={eth:{q:"",f:"all",lim:3,st:""},bsc:{q:"",f:"all",lim:3,st:""},base:{q:"",f:"all",lim:3,st:""},arbitrum:{q:"",f:"all",lim:3,st:""},optimism:{q:"",f:"all",lim:3,st:""}},GT="https://api.geckoterminal.com/api/v2/",nT=null;
+var NET={eth:{n:"Ethereum",el:"poolsEth",dx:["Uniswap","PancakeSwap","Curve"],x:"ethereum",ds:["uniswap_v3","curve"]},base:{n:"Base",el:"poolsBase",dx:["Uniswap","PancakeSwap"],x:"base",ds:[]},arbitrum:{n:"Arbitrum",el:"poolsArb",dx:["Uniswap","PancakeSwap"],x:"arbitrum",ds:[]},optimism:{n:"Optimism",el:"poolsOp",dx:["Uniswap"],x:"optimism",ds:[]},bsc:{n:"BNB Chain",el:"poolsBnb",dx:["PancakeSwap","Uniswap"],x:"bnb",ds:["pancakeswap-v3-bsc"]}},NS={eth:{q:"",f:"all",lim:L0(),st:"",chip:""},bsc:{q:"",f:"all",lim:L0(),st:"",chip:""},base:{q:"",f:"all",lim:L0(),st:"",chip:""},arbitrum:{q:"",f:"all",lim:L0(),st:"",chip:""},optimism:{q:"",f:"all",lim:L0(),st:"",chip:""}},GT="https://api.geckoterminal.com/api/v2/",nT=null;
 function dxn(id,net){var d=/pancake/i.test(id)?"PancakeSwap":/uniswap/i.test(id)?"Uniswap":/curve/i.test(id)?"Curve":/thena/i.test(id)?"THENA":/aerodrome/i.test(id)?"Aerodrome":/velodrome/i.test(id)?"Velodrome":/sushi/i.test(id)?"Sushi":/camelot/i.test(id)?"Camelot":"";return NET[net].dx.indexOf(d)<0?"":d}
 function dxu(pr,net,a){return pr==="Uniswap"?"https://app.uniswap.org/explore/pools/"+NET[net].x+"/"+a:pr==="PancakeSwap"?"https://pancakeswap.finance/liquidity/pools":pr==="Curve"?"https://www.curve.finance/dex/ethereum/pools":pr==="Aerodrome"?"https://aerodrome.finance/liquidity":pr==="Velodrome"?"https://velodrome.finance/liquidity":pr==="Sushi"?"https://www.sushi.com/pool":pr==="Camelot"?"https://app.camelot.exchange/liquidity":"https://thena.fi/liquidity"}
 /* Caché local de las pools EVM: al abrir Kosmara se pintan al instante y luego se refrescan en segundo plano. */
@@ -2435,16 +2436,25 @@ async function loadNet(net,q,part){
   st.err=0;st.st=q?c+" resultados para “"+q+"”":"Top por volumen 24 h · datos de GeckoTerminal";if(!q)gtSave(net)}catch(e){if(!Object.keys(S.pools).some(function(k){return S.pools[k].net===net})){st.st=fe(e);st.err=1}else st.st="Top por volumen 24 h · datos de GeckoTerminal"}
  rNet(net);if(S.view==="home")rHome();
 }
+/* Categorías de las pools EVM: la primera es el token principal de cada red */
+var EBTC=/btc/i,ESOL=/^(sol|wsol|usol|solana)$/i,ELST=/^(wsteth|steth|reth|cbeth|weeth|eeth|ezeth|rseth|sweth|meth|oseth|ankreth|frxeth|sfrxeth|wbeth|lseth|slisbnb|bnbx|ankrbnb|stbnb|asbnb|lbtc|solvbtc)$/i,
+ EMEME=/^(pepe|shib|floki|mog|spx|brett|degen|toshi|doge|turbo|neiro|apu|ski|keycat|babydoge|four|tst|broccoli|wif|bonk|trump|pengu|fartcoin|bnbcard|mubarak|ponke|aixbt|virtual|cheems)$/i;
+var NCH={eth:{n:"ETH",q:["WETH"],t:function(p){return /^w?eth$/i.test(p.A.s)||/^w?eth$/i.test(p.B.s)}},bnb:{n:"BNB",q:["WBNB"],t:function(p){return /^w?bnb$/i.test(p.A.s)||/^w?bnb$/i.test(p.B.s)}},
+ btc:{n:"BTC",q:["WBTC","cbBTC","BTCB"],t:function(p){return EBTC.test(p.A.s+" "+p.B.s)}},eth2:{n:"ETH",q:["WETH","ETH"],t:function(p){return /eth/i.test(p.A.s+" "+p.B.s)}},
+ sol:{n:"SOL",q:["SOL"],t:function(p){return ESOL.test(p.A.s)||ESOL.test(p.B.s)}},lst:{n:"LSTs",q:["wstETH","weETH","cbETH"],t:function(p){return ELST.test(p.A.s)||ELST.test(p.B.s)}},
+ xst:{n:"Acciones",q:["TSLAx","NVDAx","TSLAon"],t:function(p){return isStk(p.A)||isStk(p.B)}},stable:{n:"Stablecoins",q:["USDC"],t:function(p){return STB.test(p.A.s)&&STB.test(p.B.s)}},
+ rwa:{n:"RWAs",q:["PAXG","XAUt","USDY"],t:function(p){return RWAR.test(p.A.s)||RWAR.test(p.B.s)}},meme:{n:"Memes",q:["PEPE","SHIB","FLOKI"],t:function(p){return EMEME.test(p.A.s)||EMEME.test(p.B.s)||MEMER.test(p.A.s)||MEMER.test(p.B.s)}}};
+function nChips(net){return net==="bsc"?["bnb","btc","eth2","sol","lst","xst","stable","rwa","meme"]:["eth","btc","sol","lst","xst","stable","rwa","meme"]}
 function rNet(net){
- var N=NET[net],st=NS[net],q=st.q.toLowerCase().trim(),L=Object.keys(S.pools).map(function(k){return S.pools[k]}).filter(function(p){return p.net===net&&!p.kind&&(st.f==="all"||p.pr===st.f)&&(p.A.s+"/"+p.B.s+" "+p.id).toLowerCase().indexOf(q)>=0}).sort(function(a,b){return b.tvl-a.tvl});
+ var N=NET[net],st=NS[net],q=st.q.toLowerCase().trim(),L=Object.keys(S.pools).map(function(k){return S.pools[k]}).filter(function(p){return p.net===net&&!p.kind&&(st.f==="all"||p.pr===st.f)&&(!st.chip||NCH[st.chip].t(p))&&(p.A.s+"/"+p.B.s+" "+p.id).toLowerCase().indexOf(q)>=0}).sort(function(a,b){return b.tvl-a.tvl});
  var fl=["all"].concat(N.dx).map(function(x){return '<button class="btn chip'+(st.f===x?" on":"")+'" data-nf="'+net+":"+x+'">'+(x==="all"?"Todas":x)+"</button>"}).join("");
- $(N.el).innerHTML='<div class="k">'+N.n+' · pools de liquidez <small>'+L.length+' pools</small></div><input data-nq="'+net+'" placeholder="Buscar tokens" value="'+esc(st.q)+'" autocomplete="off"><div class="chips">'+fl+'</div><div class="stat">'+esc(st.st||"cargando…")+(st.err?rbtn("net:"+net):"")+'</div><div class="plist">'+(L.slice(0,st.lim).map(prow).join("")||(st.err?"":'<div class="dim" style="margin-top:10px">Sin pools todavía.</div>'))+"</div>"+(L.length>st.lim?'<button class="btn p" style="background:rgba(255,255,255,.1);color:#fff" data-nm="'+net+'">Ver más</button>':"");
+ $(N.el).innerHTML='<div class="k">'+N.n+' · pools de liquidez <small>'+L.length+' pools</small></div><input data-nq="'+net+'" placeholder="Buscar tokens" value="'+esc(st.q)+'" autocomplete="off"><div class="chips tabsrow">'+nChips(net).map(function(k){return '<button class="btn chip'+(st.chip===k?" on":"")+'" data-nc="'+net+":"+k+'">'+NCH[k].n+"</button>"}).join("")+'</div><div class="chips">'+fl+'</div><div class="stat">'+esc(st.st||"cargando…")+(st.err?rbtn("net:"+net):"")+'</div><div class="plist">'+(L.slice(0,st.lim).map(prow).join("")||(st.err?"":'<div class="dim" style="margin-top:10px">Sin pools todavía.</div>'))+"</div>"+(L.length>st.lim?'<button class="btn p" style="background:rgba(255,255,255,.1);color:#fff" data-nm="'+net+'">Ver más</button>':"");
  if(st.foc){var i=$(N.el).querySelector("input");i.focus();i.setSelectionRange(i.value.length,i.value.length)}
 }
-document.addEventListener("click",function(e){var wv=e.target.closest("[data-wv]");if(wv){S.wv=wv.getAttribute("data-wv");rSheet();var mb=$("wsheet");if(mb)mb.scrollTop=0;return}var vf=e.target.closest("[data-vf]");if(vf){S.vf=vf.getAttribute("data-vf");S.vlim=6;rLot();return}var vs=e.target.closest("[data-vs]");if(vs){S.vs=vs.getAttribute("data-vs");S.vlim=6;rLot();return}var a=e.target.closest("[data-nf]"),m=e.target.closest("[data-nm]");
+document.addEventListener("click",function(e){var wv=e.target.closest("[data-wv]");if(wv){S.wv=wv.getAttribute("data-wv");rSheet();var mb=$("wsheet");if(mb)mb.scrollTop=0;return}var vf=e.target.closest("[data-vf]");if(vf){S.vf=vf.getAttribute("data-vf");S.vlim=6;rLot();return}var vs=e.target.closest("[data-vs]");if(vs){S.vs=vs.getAttribute("data-vs");S.vlim=6;rLot();return}var nc=e.target.closest("[data-nc]");if(nc){var w=nc.getAttribute("data-nc").split(":"),sn=NS[w[0]];sn.chip=sn.chip===w[1]?"":w[1];sn.lim=L0();sn.foc=false;rNet(w[0]);if(sn.chip)(async function(n,c){for(var i=0;i<NCH[c].q.length;i++){if(NS[n].chip!==c)return;await loadNet(n,NCH[c].q[i])}})(w[0],sn.chip);return}var a=e.target.closest("[data-nf]"),m=e.target.closest("[data-nm]");
  if(a){var v=a.getAttribute("data-nf").split(":");NS[v[0]].f=v[1];NS[v[0]].foc=false;rNet(v[0])}
  else if(m){var n=m.getAttribute("data-nm");NS[n].lim+=10;NS[n].foc=false;rNet(n)}});
-document.addEventListener("input",function(e){var t=e.target,n=t.getAttribute&&t.getAttribute("data-nq");if(!n)return;var st=NS[n];st.q=t.value;st.lim=3;st.foc=true;rNet(n);clearTimeout(nT);if(t.value.trim().length>=2)nT=setTimeout(function(){loadNet(n,t.value.trim())},700)});
+document.addEventListener("input",function(e){var t=e.target,n=t.getAttribute&&t.getAttribute("data-nq");if(!n)return;var st=NS[n];st.q=t.value;st.lim=L0();st.foc=true;rNet(n);clearTimeout(nT);if(t.value.trim().length>=2)nT=setTimeout(function(){loadNet(n,t.value.trim())},700)});
 
 /* ---------- Crear posiciones EVM (Uniswap v3, PancakeSwap v3, Sushi v3, Aerodrome y Velodrome) ---------- */
 var EC={};
