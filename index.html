@@ -2714,8 +2714,8 @@ function vtSum(){var it=VT.p.vt,pay=vtPay(),a=+String(VT.amt).replace(",",".")||
 function vtTvl(w){var go=async function(){try{if(w.pr==="Aave")return loadAave();var t=await kzVault.tvlOf(w);if(!(t>=0))return;w.tvl=t;var o=S.pools["vt:"+w.chain+":"+String(w.vault).toLowerCase()];if(o){o.tvl=t;if(o.vt)o.vt.tvl=t}
  if(S.view==="lottery")rLot();if(S.view==="pools")rPools();if(S.view==="home")rHome()}catch(e){}};setTimeout(go,2500);setTimeout(go,9000)}
 /* Depósito hecho: el formulario se cambia por una confirmación sencilla con el enlace a la transacción */
-function vtDone(it,C0,h){var el=$("ps");if(!el)return;var w=(VT.p&&VT.p.vt)||it,who=w.pr==="Aave"?(w.name||"Aave"):w.pr==="Kosmara"?"Vault Kosmara":"Morpho · "+w.name;
- vtTvl(w);el.innerHTML='<div class="mb"><button class="x" data-act="closeps" aria-label="Cerrar">×</button><div class="vdone"><div class="vdone-i" aria-hidden="true">✅</div><b>Depósito realizado</b><div class="dim">'+esc(who)+" · "+esc(VC[it.chain]||"")+"</div>"+(h?'<a class="lk" href="'+C0.tx+esc(h)+'" target="_blank" rel="noopener">Ver transacción en '+esc(VC[it.chain]||C0.name)+" ↗</a>":"")+'<button class="btn p" data-act="closeps">Cerrar</button></div></div>'}
+function vtDone(it,C0,h,tit){var el=$("ps");if(!el)return;var w=tit?it:(VT.p&&VT.p.vt)||it,who=w.pr==="Aave"?(w.name||"Aave"):w.pr==="Kosmara"?"Vault Kosmara":"Morpho · "+w.name;
+ vtTvl(w);el.innerHTML='<div class="mb"><button class="x" data-act="closeps" aria-label="Cerrar">×</button><div class="vdone"><div class="vdone-i" aria-hidden="true">✅</div><b>'+esc(tit||"Depósito realizado")+'</b><div class="dim">'+esc(who)+" · "+esc(VC[it.chain]||"")+"</div>"+(h?'<a class="lk" href="'+C0.tx+esc(h)+'" target="_blank" rel="noopener">Ver transacción en '+esc(VC[it.chain]||C0.name)+" ↗</a>":"")+'<button class="btn p" data-act="closeps">Cerrar</button></div></div>';el.hidden=false}
 /* Cuántas firmas hacen falta (se avisa antes de empezar) */
 var VTS=0;
 async function vtSig(){var n=++VTS,e=function(){var x=$("vtsig");if(x&&n===VTS)x.textContent=VT.sig};var it=VT.p.vt,pay=vtPay(),md=vtMode(it,pay),a=+String(VT.amt).replace(",",".")||0;if(!(a>0)){VT.sig="";return e()}
@@ -2820,7 +2820,7 @@ async function vtWithdraw(x,el){var r=function(h){if(el)el.innerHTML=h},nat=x.pr
  if(!form)return;var C=kzEvmPos.CH[kzVault.KEY[x.chain]];
  try{if(!(await needEvm()))return;r("Cambiando tu wallet a "+esc(C.name)+"…");await evSwitch(x.chain);r("Preparando la retirada…");
   var L=(await kzVault.withdrawTxs(x,S.eaddr,form.pct,form.nat)).map(function(t){return Object.assign(t,{lbl:t.why==="permiso"?"Permiso para recibir "+x.native:"Retirada"})});
-  var h=await evRun(x.chain,L,r);r('✅ Retirada realizada. <a class="lk" href="'+C.tx+esc(h)+'" target="_blank" rel="noopener">Ver transacción en '+esc(VC[x.chain]||C.name)+' ↗</a>');vtTvl(x);setTimeout(function(){loadVtPos(true);try{loadHold(true)}catch(z){}},3000)}
+  var h=await evRun(x.chain,L,r);r("");vtDone(x,C,h,"Retirada con éxito");setTimeout(function(){loadVtPos(true);try{loadHold(true)}catch(z){}},3000)}
  catch(e){r('<span class="dn">'+esc(fe(e))+"</span>")}}
 /* Portafolio → Vaults: depósitos en Aave y Morpho */
 var VTP={at:0,busy:false,err:"",key:""};
