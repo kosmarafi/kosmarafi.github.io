@@ -1873,6 +1873,11 @@ var VIEWS=["home","pools","portfolio","swap","lottery","wallet"];
 window.kzP=335;
 S.positions=[];S.pfTab="tok";S.lotN="1000";S.lotP="6";S.vf="all";S.vs="tvl";S.vlim=6;S.view="home";
 window.kzP=336;
+/* Correo de soporte: en el móvil abre la app de correo (mailto); en el PC, donde mailto no suele tener programa asignado, abre Gmail en una pestaña nueva con el mensaje ya dirigido */
+document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href^="mailto:"]');if(!a)return;
+ var mob=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));if(mob)return;
+ var u=new URL(a.href),to=decodeURIComponent(u.pathname),su=u.searchParams.get("subject")||"Soporte Kosmara";e.preventDefault();
+ window.open("https://mail.google.com/mail/?view=cm&fs=1&to="+encodeURIComponent(to)+"&su="+encodeURIComponent(su),"_blank","noopener")},true);
 window.kzAfter=function(v){S.view=v;if(v==="home"){rHome();if(window.kzDoor)window.kzDoor()}else if(v==="portfolio")rPf();else if(v==="wallet")rWallet();else if(v==="lottery")rLot();else if(v==="borrow")rBr()};
 /* Al abrir directamente #portfolio, #vault… la vista ya está puesta antes de que exista kzAfter: sincroniza S.view con la vista visible. */
 (function(){var o=document.querySelector(".view.on");if(o)S.view=o.getAttribute("data-view")||S.view;if(S.view==="borrow")setTimeout(function(){try{rBr()}catch(e){}},0)})();
@@ -3330,7 +3335,7 @@ function rFoot(){var el=document.getElementById("kfoot");if(!el)return;var lg=do
  el.innerHTML='<div><div class="kf-top">'+(lg?'<img alt="" src="'+lg.src+'">':"")+'<div><b>KOSMARA</b><small>Lo sencillo de un único universo</small></div></div>'+(soc?'<div class="kf-soc" style="margin-top:14px">'+soc+"</div>":"")+"</div>"+
   '<div class="kf-cols"><div><h4>Producto</h4><button data-fgo="pools">Pools</button><button data-fgo="swap">Swap</button><button data-fgo="portfolio">Portafolio</button>'+(window.kzCanInstall&&kzCanInstall()?'<button data-pwa>Instalar app</button>':"")+'</div>'+
   '<div><h4>Kosmara</h4><button data-fgo="wp">White paper</button><button data-fgo="road">Hoja de ruta</button><button data-fgo="m:lang">'+L[2]+" "+esc(L[1])+'</button><button data-fgo="m:cur">'+(KZC.c==="eur"?"€ Euro":"$ Dólar")+'</button></div>'+
-  '<div><h4>Ayuda</h4><button data-fgo="m:help">Soporte</button>'+(typeof SUPPORT_EMAIL!=="undefined"&&SUPPORT_EMAIL?'<a href="mailto:'+esc(SUPPORT_EMAIL)+'">'+esc(SUPPORT_EMAIL)+"</a>":"")+'<button data-fgo="m:risk">Riesgos y condiciones</button><button data-fgo="m:priv">Privacidad</button></div></div>'+
+  '<div><h4>Ayuda</h4><button data-fgo="m:help">Soporte</button>'+(typeof SUPPORT_EMAIL!=="undefined"&&SUPPORT_EMAIL?'<a href="mailto:'+esc(SUPPORT_EMAIL)+'?subject=Soporte%20Kosmara">'+esc(SUPPORT_EMAIL)+"</a>":"")+'<button data-fgo="m:risk">Riesgos y condiciones</button><button data-fgo="m:priv">Privacidad</button></div></div>'+
   '<div class="kf-copy"><span>© '+new Date().getFullYear()+" Kosmara</span> · <span>Interfaz sin custodia: tus fondos no salen de tu wallet.</span></div>"}
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-fgo]");if(!b)return;var g=b.getAttribute("data-fgo");
  if(g.indexOf("m:")===0)return mOpen(g.slice(2));if(g==="wp"||g==="road"){kzShow("home");setTimeout(function(){var el=document.querySelector(g==="wp"?".wp":".road");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},120);return}kzShow(g)});
