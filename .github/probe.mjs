@@ -9,3 +9,4 @@ await pg.evaluate(()=>{const r=document.querySelector('[data-vpk]');if(r)r.click
 const shot=(await pg.screenshot()).toString("base64");shot.match(/.{1,60000}/g).forEach((c,i)=>console.log("IMG "+tag+" "+i+" "+c));
 console.log("ERRS"+tag,errs.slice(0,3).join("|"));}
 await b.close();
+// r

@@ -512,13 +512,13 @@ option{background:#133b39}
 .k{color:rgb(var(--tc));color:color-mix(in srgb,rgb(var(--tc)) 52%,#fff);text-shadow:0 1px 8px rgba(0,20,18,.4)}
 .ibar{background:linear-gradient(90deg,rgba(45,212,191,.16),rgba(240,200,120,.14));border-color:rgba(45,212,191,.35)}
 #tkp,
-#vpk{position:fixed;inset:0;z-index:120}
+#vpk{position:fixed;inset:0;z-index:400}
 #tkp .tkp-bg,
 #vpk .tkp-bg{position:absolute;inset:0;background:rgba(0,0,0,.6);opacity:0;transition:opacity .22s}
 #tkp .tkp-p,
 #vpk .tkp-p{position:absolute;left:0;right:0;bottom:0;max-height:82vh;display:flex;flex-direction:column;background:#101016;border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;padding:14px 14px calc(12px + env(safe-area-inset-bottom,0px));transform:translateY(100%);transition:transform .26s cubic-bezier(.2,.8,.2,1)}
-#vpk .tkp-p{left:50%;right:auto;width:480px;margin-left:-240px;bottom:auto;top:10vh;max-height:80vh;border-radius:22px;border-bottom:1px solid var(--line);transform:translateY(20px);opacity:0;transition:transform .26s,opacity .2s}
-#vpk .tkp-p .xp-c{flex-wrap:wrap;overflow:visible;padding-bottom:2px}
+
+
 #tkp.on .tkp-bg,
 #vpk.on .tkp-bg{opacity:1}
 #tkp.on .tkp-p,#vpk.on .tkp-p{transform:none;opacity:1}
@@ -535,7 +535,7 @@ option{background:#133b39}
 #vpk .tkp-bg{background:rgba(2,20,18,.55)}
 #tkp .tkp-p,
 #vpk .tkp-p{background:#133b39}
-#vpk .vp-g{font-size:12px;color:var(--dim);font-weight:700;margin:12px 4px 4px;letter-spacing:.02em}#vpk .vp-g:first-child{margin-top:2px}#vpk .tkp-p{max-height:70vh}@media(min-width:620px){#vpk .tkp-p{width:420px;margin-left:-210px}}
+#vpk .vp-g{font-size:12px;color:var(--dim);font-weight:700;margin:12px 4px 4px;letter-spacing:.02em}#vpk .vp-g:first-child{margin-top:2px}#vpk .tkp-p{max-height:70vh}@media(min-width:620px){#vpk .tkp-p{left:50%;right:auto;width:420px;margin-left:-210px;bottom:auto;top:12vh;max-height:76vh;border-radius:22px;border-bottom:1px solid var(--line);transform:translateY(20px);opacity:0;transition:transform .26s,opacity .2s}}
 </style>
 <script>/* Navegador de Phantom en Android abierto desde un enlace (desde la app de Kosmara): Phantom pinta la página
 también detrás de los botones del móvil y no avisa a la web, así que la barra de abajo quedaba tapada.
