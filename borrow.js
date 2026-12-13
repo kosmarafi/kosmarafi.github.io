@@ -130,14 +130,14 @@
   }
   async function morpho() {
     if (Date.now() - MOC.at < 300000 && MOC.L.length) return MOC.L;
-    var F = "{items{uniqueKey lltv loanAsset{symbol} collateralAsset{symbol} state{borrowApy liquidityAssetsUsd} morphoBlue{chain{id}}}}", j = null;
+    var F = "{items{marketId lltv loanAsset{symbol} collateralAsset{symbol} state{borrowApy liquidityAssetsUsd} morphoBlue{chain{id}}}}", j = null;
     var W = ["where:{listed:true},", "where:{whitelisted:true},", ""];
     for (var i = 0; i < W.length; i++) {
       var r = await fetch("https://blue-api.morpho.org/graphql", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: "{markets(first:500," + W[i] + "orderBy:BorrowAssetsUsd,orderDirection:Desc)" + F + "}" }) });
       j = await r.json(); if (!j.errors && j.data) break; MOC.err = JSON.stringify(j.errors || r.status).slice(0, 300);
     }
     var L = (((j.data || {}).markets || {}).items || []).filter(function (m) { return m.collateralAsset && m.loanAsset && m.state; }).map(function (m) {
-      return { key: m.uniqueKey, chain: m.morphoBlue.chain.id, col: m.collateralAsset.symbol, bor: m.loanAsset.symbol, bApy: +m.state.borrowApy * 100, ltv: Number(m.lltv) / 1e18, liq: +m.state.liquidityAssetsUsd || 0 };
+      return { key: m.marketId, chain: m.morphoBlue.chain.id, col: m.collateralAsset.symbol, bor: m.loanAsset.symbol, bApy: +m.state.borrowApy * 100, ltv: Number(m.lltv) / 1e18, liq: +m.state.liquidityAssetsUsd || 0 };
     });
     MOC = { at: Date.now(), L: L }; return L;
   }
