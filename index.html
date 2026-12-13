@@ -534,6 +534,8 @@ option{background:#133b39}
 .brto{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}.brlb{margin:12px 0 0}.brch{margin-top:6px}.brch .btn{flex:0 1 auto;padding:7px 12px}.bmpk{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}.bmpk .chip{flex:none;display:inline-flex;align-items:center;gap:6px;margin:0;padding:6px 10px;font-size:13px}.bmpk .ico{width:18px;height:18px}
 .brp{background:rgba(0,0,0,.32);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:8px}.brh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.brh b{font-size:15px}.brhf{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}.brl{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-top:4px}.brl>span:last-child{text-align:right}.brb{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}@media(min-width:820px){.brb{display:flex;flex-wrap:wrap}}.brb .chip{font-size:12px;padding:6px 10px;margin:0;text-decoration:none}.wa{color:#ffb547}a.brr{color:inherit;text-decoration:none}
 .flg{height:.95em;width:auto;aspect-ratio:4/3;border-radius:2px;vertical-align:-.1em;display:inline-block}
+.mq{width:100%;margin:0 0 10px}.mlg small{font-size:12px;margin-left:4px}
+.goog-te-banner-frame,iframe.skiptranslate,#goog-gt-tt,.goog-te-balloon-frame,.VIpgJd-ZVi9od-ORHb-OEVmcd,.VIpgJd-yAWNEb-L7lbkb,.VIpgJd-ZVi9od-aZ2wEe-wOHMyf{display:none!important}body{top:0!important}.goog-text-highlight{background:none!important;box-shadow:none!important}
 .vdone{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:28px 6px 6px}.vdone-i{font-size:44px;line-height:1}.vdone b{font-size:20px}.vdone .lk{margin:4px 0 10px}.vdone .btn{width:100%}
 </style>
 <script>/* Navegador de Phantom en Android abierto desde un enlace (desde la app de Kosmara): Phantom pinta la página
@@ -624,7 +626,7 @@ Se detecta de dos formas: la marca kzdl=ph del enlace, o que la página ocupe ca
 <li><b>Invitar a otros</b><span>Una parte de los puntos de quien traigas.</span></li>
 </ul>
 <div class="pts-dots" aria-hidden="true"></div>
-<p class="note">Los puntos aún no están activos y no tienen valor económico. Si Kosmara lanza MARA, servirán de base para el reparto inicial.</p>
+<p class="note">Los puntos aún no están activos y no tienen valor económico. Si Kosmara lanza KORA, servirán de base para el reparto inicial.</p>
 </div>
 </div>
 
@@ -686,12 +688,16 @@ Se detecta de dos formas: la marca kzdl=ph del enlace, o que la página ocupe ca
 <script>
 window.kzLog=[];window.onerror=function(m,u,l,c){if(/ResizeObserver|Script error\.?$/i.test(String(m)))return;window.kzLog.push(m+" (línea "+l+", col "+c+")");var d=document.getElementById("kzerr");if(!d){d=document.createElement("div");d.id="kzerr";d.setAttribute("role","alert");d.style.cssText="position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:10px;right:10px;z-index:99;background:rgba(40,14,30,.96);border:1px solid rgba(255,120,150,.45);color:#fff;font:13px/1.45 system-ui,sans-serif;padding:10px 12px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.45)";d.innerHTML='<div style="display:flex;gap:8px;align-items:center"><span style="flex:1">Una parte de Kosmara no ha cargado bien.</span><button type="button" style="background:#fff;color:#1a0d24;border:0;border-radius:10px;padding:6px 10px;font-weight:600" onclick="location.reload()">Recargar</button><button type="button" aria-label="Cerrar" style="background:none;border:0;color:#fff;font-size:18px;padding:0 4px" onclick="this.closest(\'#kzerr\').remove()">×</button></div><details style="margin-top:6px;opacity:.75"><summary style="cursor:pointer;font-size:12px">Detalles técnicos</summary><pre style="white-space:pre-wrap;font:11px monospace;margin:6px 0 0"></pre></details>';document.body.appendChild(d)}d.querySelector("pre").textContent=window.kzLog.join("\n")};
 /* Moneda de visualización: los datos llegan en dólares y, si eliges euros, se convierten con el cambio del día. */
-var KZC={c:(function(){try{return localStorage.getItem("kz_cur")==="eur"?"eur":"usd"}catch(e){return "usd"}})(),r:(function(){try{var o=JSON.parse(localStorage.getItem("kz_eur")||"null");return o&&o.r>0?o.r:0}catch(e){return 0}})()};
-function curOn(){return KZC.c==="eur"&&KZC.r>0}
-function cur(n,d){if(n==null||!isFinite(+n))return "—";n=+n;d=d==null?2:d;var v=curOn()?n*KZC.r:n,t=(+v).toLocaleString("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d});return curOn()?t+" €":"$"+t}
+var KZC={c:(function(){try{return (localStorage.getItem("kz_cur")||"usd").toLowerCase()}catch(e){return "usd"}})(),r:0};
+(function(){try{var o=JSON.parse(localStorage.getItem("kz_fx")||"null");if(o&&o.rates){KZC.fx=o.rates;KZC.r=+o.rates[KZC.c.toUpperCase()]||0}if(!KZC.r&&KZC.c==="eur"){var e=JSON.parse(localStorage.getItem("kz_eur")||"null");if(e&&e.r>0)KZC.r=e.r}}catch(e){}})();
+function curOn(){return KZC.c!=="usd"&&KZC.r>0}
+/* Símbolo corto de la moneda: €, £, ¥…; si el símbolo es ambiguo ("$" de otros países) se usa el código (MXN, CAD…) */
+var CSY={};function curSym(c){c=String(c||KZC.c).toUpperCase();if(CSY[c])return CSY[c];var y=c;try{var P=new Intl.NumberFormat("en",{style:"currency",currency:c,currencyDisplay:"narrowSymbol"}).formatToParts(1);P.forEach(function(x){if(x.type==="currency")y=x.value})}catch(e){}
+ if(c!=="USD"&&(y==="$"||/^[A-Z]{1,3}\$$/.test(y)||y.length>3))y=c;return CSY[c]=y}
+function cur(n,d){if(n==null||!isFinite(+n))return "—";n=+n;d=d==null?2:d;var v=curOn()?n*KZC.r:n,t=(+v).toLocaleString("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d});return curOn()?t+" "+curSym():"$"+t}
 /* Contadores que suben hasta el valor real */
 var CU={};
-function cuFmt(k,v){if(k==="tvl"){var e=curOn();if(e)v=v*KZC.r;var t=v>=1e9?(v/1e9).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2})+" mil M":Math.round(v/1e6).toLocaleString("es-ES")+" M";return e?t+" €":"$"+t}return Math.round(v).toLocaleString("es-ES")}
+function cuFmt(k,v){if(k==="tvl"){var e=curOn();if(e)v=v*KZC.r;var t=v>=1e12?(v/1e12).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2})+" B":v>=1e9?(v/1e9).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2})+" mil M":Math.round(v/1e6).toLocaleString("es-ES")+" M";return e?t+" "+curSym():"$"+t}return Math.round(v).toLocaleString("es-ES")}
 function cuRun(root){if(!root)return;var R=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
  root.querySelectorAll("[data-cu]").forEach(function(el){var k=el.getAttribute("data-cu"),to=+el.getAttribute("data-v"),fr=CU[k]==null?0:CU[k];CU[k]=to;if(R||fr===to){el.textContent=cuFmt(k,to);return}
   var t0=performance.now(),D=fr?700:1300;el.textContent=cuFmt(k,fr);(function st(t){var x=Math.min(1,Math.max(0,(t-t0)/D)),e=1-Math.pow(1-x,3);el.textContent=cuFmt(k,fr+(to-fr)*e);if(x<1&&el.isConnected)requestAnimationFrame(st)})(t0)})}
@@ -2040,10 +2046,35 @@ function mOpen(v){MN.open=true;MN.v=v||"main";rMenu();var m=$("kmenu");m.hidden=
 function mClose(){MN.open=false;var m=$("kmenu");if(!m)return;m.classList.remove("on");document.body.style.overflow="";setTimeout(function(){if(!MN.open)m.hidden=true},280);var b=$("bMenu");if(b&&!b.hidden)b.focus()}
 /* Banderas como imagen: Windows no dibuja los emojis de banderas (sale "ES", "GB"…) */
 var FLC={es:"es",en:"gb",fr:"fr",de:"de",zh:"cn",ko:"kr",ja:"jp",ru:"ru",tr:"tr",pt:"br"};
-window.flg=flg;function flg(l){return '<img class="flg" src="https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/flags/4x3/'+(FLC[l[0]]||"es")+'.svg" alt="" aria-hidden="true" onerror="this.replaceWith(document.createTextNode(\''+l[2]+'\'))">'}
-function curLang(){var c=I18.lang;return LANGS.filter(function(l){return l[0]===c})[0]||LANGS[0]}
+window.flg=flg;function flg(l){if(GTL.indexOf(l[0])>=0)return flgL({c:l[0]});return '<img class="flg" src="https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/flags/4x3/'+(FLC[l[0]]||"es")+'.svg" alt="" aria-hidden="true" onerror="this.replaceWith(document.createTextNode(\''+l[2]+'\'))">'}
+/* Resto de idiomas del mundo: traducción automática de Google sobre la versión en inglés */
+var GTL="af sq am ar hy az eu be bn bs bg ca ceb ny zh-TW co hr cs da nl eo et tl fi fy gl ka el gu ht ha haw iw hi hmn hu is ig id ga it jw kn kk km rw ku ky lo la lv lt lb mk mg ms ml mt mi mr mn my ne no or ps fa pl pa ro sm gd sr st sn sd si sk sl so su sw sv tg ta tt te th tk uk ur ug uz vi cy xh yi yo zu".split(" ");
+var GTF={af:"za",sq:"al",am:"et",ar:"sa",hy:"am",az:"az",eu:"es",be:"by",bn:"bd",bs:"ba",bg:"bg",ca:"es",ceb:"ph",ny:"mw","zh-TW":"tw",co:"fr",hr:"hr",cs:"cz",da:"dk",nl:"nl",et:"ee",tl:"ph",fi:"fi",fy:"nl",gl:"es",ka:"ge",el:"gr",gu:"in",ht:"ht",ha:"ng",haw:"us",iw:"il",hi:"in",hmn:"la",hu:"hu",is:"is",ig:"ng",id:"id",ga:"ie",it:"it",jw:"id",kn:"in",kk:"kz",km:"kh",rw:"rw",ku:"iq",ky:"kg",lo:"la",la:"va",lv:"lv",lt:"lt",lb:"lu",mk:"mk",mg:"mg",ms:"my",ml:"in",mt:"mt",mi:"nz",mr:"in",mn:"mn",my:"mm",ne:"np",no:"no",or:"in",ps:"af",fa:"ir",pl:"pl",pa:"in",ro:"ro",sm:"ws",gd:"gb",sr:"rs",st:"ls",sn:"zw",sd:"pk",si:"lk",sk:"sk",sl:"si",so:"so",su:"id",sw:"ke",sv:"se",tg:"tj",ta:"in",tt:"ru",te:"in",th:"th",tk:"tm",uk:"ua",ur:"pk",ug:"cn",uz:"uz",vi:"vn",cy:"gb",xh:"za",yi:"il",yo:"ng",zu:"za"};
+function gtIso(c){return c==="iw"?"he":c==="jw"?"jv":c}
+function lgName(c,inL){try{var n=new Intl.DisplayNames([inL||gtIso(c)],{type:"language"}).of(gtIso(c));if(n&&n!==gtIso(c))return n.charAt(0).toLocaleUpperCase()+n.slice(1)}catch(e){}return c}
+var ALLL=null;function allLangs(){if(ALLL)return ALLL;ALLL=LANGS.map(function(l){return {c:l[0],n:l[1],l:l,top:1}}).concat(GTL.map(function(c){return {c:c,n:lgName(c),auto:1,l:[c,lgName(c),"🌐"]}}));return ALLL}
+function gtCur(){var c=LS("kz_lang");return c&&GTL.indexOf(c)>=0?c:""}
+function flgL(x){if(x.top)return flg(x.l);var f=GTF[x.c];return f?'<img class="flg" src="https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/flags/4x3/'+f+'.svg" alt="" aria-hidden="true" onerror="this.replaceWith(document.createTextNode(\'🌐\'))">':"🌐"}
+/* Activa la traducción automática: guarda el idioma, deja la interfaz en inglés y recarga con Google Translate */
+function gtSet(c){if(c)LS("kz_lang",c);var v=c?"/en/"+c:"";document.cookie="googtrans="+v+";path=/"+(c?"":";expires=Thu, 01 Jan 1970 00:00:00 GMT");try{document.cookie="googtrans="+v+";path=/;domain="+location.hostname+(c?"":";expires=Thu, 01 Jan 1970 00:00:00 GMT")}catch(e){}location.reload()}
+function gtLoad(c){document.cookie="googtrans=/en/"+c+";path=/";var d=document.createElement("div");d.id="gt_el";d.style.display="none";document.body.appendChild(d);
+ window.kzGtInit=function(){try{new google.translate.TranslateElement({pageLanguage:"en",autoDisplay:false},"gt_el")}catch(e){}};var sc=document.createElement("script");sc.src="https://translate.google.com/translate_a/element.js?cb=kzGtInit";document.head.appendChild(sc);document.documentElement.lang=gtIso(c)}
+/* Monedas: las 10 principales arriba y el resto con buscador */
+var TOPC=["usd","eur","gbp","jpy","cny","inr","brl","mxn","cad","chf"];
+function uiLang(){return gtIso(gtCur())||I18.lang||"es"}
+function curName(c){c=String(c).toUpperCase();try{var n=new Intl.DisplayNames([uiLang(),"es"],{type:"currency"}).of(c);if(n&&n!==c)return n.charAt(0).toLocaleUpperCase()+n.slice(1)}catch(e){}return c}
+function curLbl(c){c=c||KZC.c;return (c==="usd"?"$":curSym(c))+" "+curName(c)}
+function curFlg(c){c=String(c).toLowerCase();var cc=c==="eur"?"eu":c.slice(0,2);return '<img class="flg" src="https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/flags/4x3/'+cc+'.svg" alt="" aria-hidden="true" onerror="this.remove()">'}
+function allCurs(){var L=Object.keys(KZC.fx||{}).map(function(x){return x.toLowerCase()});if(!L.length)try{L=Intl.supportedValuesOf("currency").map(function(x){return x.toLowerCase()})}catch(e){L=TOPC.slice()}
+ L=L.filter(function(c){return TOPC.indexOf(c)<0&&/^[a-z]{3}$/.test(c)});return TOPC.concat(L.sort(function(a,b){return curName(a).localeCompare(curName(b))}))}
+function curLang(){var g=gtCur();if(g)return [g,lgName(g),"🌐"];var c=I18.lang;return LANGS.filter(function(l){return l[0]===c})[0]||LANGS[0]}
 function mItem(k,label,val,act){return '<button class="mit" data-mv="'+act+'">'+ic(k)+"<span>"+label+'</span><em>'+(val||"")+'</em><i aria-hidden="true">›</i></button>'}
 function mHead(t,back){return '<div class="mhd">'+(back?'<button class="mbk" data-mv="main" aria-label="Volver">‹</button>':"")+"<b>"+t+'</b><button class="mclose" data-mv="x" aria-label="Cerrar menú">✕</button></div>'}
+function lgList(){var q=String(MN.lq||"").trim().toLowerCase(),L=allLangs(),cur=curLang()[0],R=q?L.filter(function(x){return (x.n+" "+lgName(x.c,"es")+" "+lgName(x.c,"en")+" "+x.c).toLowerCase().indexOf(q)>=0}):L.filter(function(x){return x.top});
+ return R.length?R.map(function(x){var on=x.c===cur;return '<button role="option" aria-selected="'+on+'" class="mlg'+(on?" on":"")+'" data-lang="'+esc(x.c)+'"><span class="flag" aria-hidden="true">'+flgL(x)+"</span><span>"+esc(x.n)+(x.auto&&lgName(x.c,"es")!==x.n?' <small class="dim">'+esc(lgName(x.c,"es"))+"</small>":"")+"</span>"+(on?'<i aria-hidden="true">✓</i>':"")+"</button>"}).join("")+(q?"":'<p class="mtx dim" style="margin:4px 2px 0">Más de 100 idiomas: búscalo arriba.</p>'):'<p class="mtx dim">No encontramos ese idioma.</p>'}
+function cuList(){var q=String(MN.cq||"").trim().toLowerCase(),L=allCurs(),R=q?L.filter(function(c){return (c+" "+curName(c)+" "+curSym(c)).toLowerCase().indexOf(q)>=0}):TOPC;
+ return R.length?R.map(function(c){var on=KZC.c===c;return '<button role="option" aria-selected="'+on+'" class="mlg'+(on?" on":"")+'" data-cur="'+c+'"><span class="flag" aria-hidden="true">'+curFlg(c)+"</span><span>"+esc(curName(c))+' <small class="dim">'+c.toUpperCase()+(curSym(c)!==c.toUpperCase()?" · "+esc(curSym(c)):"")+"</small></span>"+(on?'<i aria-hidden="true">✓</i>':"")+"</button>"}).join("")+(q?"":'<p class="mtx dim" style="margin:4px 2px 0">Más de 150 monedas: búscala arriba.</p>'):'<p class="mtx dim">No encontramos esa moneda.</p>'}
+document.addEventListener("input",function(e){var id=e.target.id;if(id==="lgq"){MN.lq=e.target.value;var l=$("lgl");if(l)l.innerHTML=lgList()}else if(id==="cuq"){MN.cq=e.target.value;var c=$("cul");if(c)c.innerHTML=cuList()}});
 function rMenu(){
  var m=$("kmenu");if(!m)return;var h="",v=MN.v,L=curLang();
  if(v==="main"){
@@ -2052,21 +2083,21 @@ function rMenu(){
   if(S.pk)h+='<div class="mwr"><span class="chw">'+chIco("sol")+'</span><div><b>'+esc(S.wname||"Solana")+'</b><small class="num">'+esc(short(S.pk))+'</small></div><button class="btn" data-copy="'+esc(S.pk)+'">Copiar</button><a class="btn" href="https://solscan.io/account/'+esc(S.pk)+'" target="_blank" rel="noopener">Explorador ↗</a></div>';
   if(S.eaddr)h+='<div class="mwr"><span class="chw">'+chIco(1)+'</span><div><b>'+esc(S.ename||"Ethereum")+'</b><small class="num">'+esc(short(S.eaddr))+'</small></div><button class="btn" data-copy="'+esc(S.eaddr)+'">Copiar</button><a class="btn" href="https://debank.com/profile/'+esc(S.eaddr)+'" target="_blank" rel="noopener">Explorador ↗</a></div>';
   h+="</div>";
-  h+='<div class="mgrp"><small>Preferencias</small>'+mItem("lang","Idioma",flg(L)+" "+L[1],"lang")+mItem("slip","Deslizamiento por defecto",String(SW.slip).replace(".",",")+" %","slip")+mItem("cur","Moneda",KZC.c==="eur"?"€ Euro":"$ Dólar","cur")+mItem("rpc","Conexiones (RPC)","","go:cfg")+(window.kzCanInstall&&kzCanInstall()?mItem("dl","Instalar app","","install"):"")+"</div>";
+  h+='<div class="mgrp"><small>Preferencias</small>'+mItem("lang","Idioma",flg(L)+" "+L[1],"lang")+mItem("slip","Deslizamiento por defecto",String(SW.slip).replace(".",",")+" %","slip")+mItem("cur","Moneda",curLbl(),"cur")+mItem("rpc","Conexiones (RPC)","","go:cfg")+(window.kzCanInstall&&kzCanInstall()?mItem("dl","Instalar app","","install"):"")+"</div>";
   h+='<div class="mgrp"><small>Tu actividad</small>'+mItem("csv","Movimientos y exportar CSV","","go:movimientos")+"</div>";
   h+='<div class="mgrp"><small>Kosmara</small>'+mItem("doc","White paper","","go:wp")+mItem("road","Hoja de ruta","","go:road")+mItem("help","Soporte","","help")+mItem("risk","Riesgos y condiciones de uso","","risk")+mItem("lock","Privacidad","","priv")+"</div>";
   h+='<button class="mout" data-mv="logout">'+ic("out")+"<span>Cerrar sesión</span></button>";
   h+='<div class="mver">Kosmara · prototipo 0.1</div>';
  }else if(v==="lang"){
-  h=mHead("Idioma",1)+'<div class="mlist" role="listbox" aria-label="Idioma">'+LANGS.map(function(l){return '<button role="option" aria-selected="'+(l[0]===L[0])+'" class="mlg'+(l[0]===L[0]?" on":"")+'" data-lang="'+l[0]+'"><span class="flag" aria-hidden="true">'+flg(l)+"</span><span>"+l[1]+"</span>"+(l[0]===L[0]?'<i aria-hidden="true">✓</i>':"")+"</button>"}).join("")+"</div>"+
-   '<p class="mtx dim">La interfaz está traducida en todos los idiomas; algunos textos largos se muestran en inglés mientras completamos la traducción.</p>';
+  h=mHead("Idioma",1)+'<input id="lgq" class="mq" type="search" placeholder="Busca tu idioma" autocomplete="off" value="'+esc(MN.lq||"")+'"><div class="mlist" role="listbox" aria-label="Idioma" id="lgl">'+lgList()+"</div>"+
+   '<p class="mtx dim">Los 10 idiomas principales los traduce Kosmara. El resto se traduce automáticamente con Google a partir del inglés.</p>';
  }else if(v==="slip"){
   h=mHead("Deslizamiento por defecto",1)+'<p class="mtx">Diferencia máxima de precio que aceptas en un swap antes de que se cancele. Más bajo protege mejor el precio; más alto ayuda en tokens con poca liquidez.</p><div class="mlist">'+
    [.5,1,3].map(function(x){return '<button class="mlg'+(x===SW.slip?" on":"")+'" data-slip="'+x+'"><span>'+String(x).replace(".",",")+" %</span>"+(x===SW.slip?'<i aria-hidden="true">✓</i>':"")+"</button>"}).join("")+"</div>";
  }else if(v==="cur"){
-  h=mHead("Moneda",1)+'<p class="mtx">Elige en qué moneda ves los valores. Los datos llegan en dólares y se convierten al euro con el cambio del día.</p><div class="mlist" role="listbox" aria-label="Moneda">'+
-   [["usd","$ Dólar estadounidense"],["eur","€ Euro"]].map(function(x){var on=KZC.c===x[0];return '<button role="option" aria-selected="'+on+'" class="mlg'+(on?" on":"")+'" data-cur="'+x[0]+'"><span>'+x[1]+"</span>"+(on?'<i aria-hidden="true">✓</i>':"")+"</button>"}).join("")+"</div>"+
-   (KZC.c==="eur"&&KZC.r?'<p class="mtx dim">Cambio usado: 1 $ = '+KZC.r.toLocaleString("es-ES",{maximumFractionDigits:4})+" €</p>":"");
+  if(!KZC.fx)fxLoad().then(function(){if(MN.open&&MN.v==="cur")rMenu()});
+  h=mHead("Moneda",1)+'<input id="cuq" class="mq" type="search" placeholder="Busca tu moneda" autocomplete="off" value="'+esc(MN.cq||"")+'"><div class="mlist" role="listbox" aria-label="Moneda" id="cul">'+cuList()+"</div>"+
+   '<p class="mtx dim">Los datos llegan en dólares y se convierten con el cambio del día.'+(curOn()?" 1 $ = "+KZC.r.toLocaleString("es-ES",{maximumFractionDigits:4})+" "+esc(curSym()):"")+"</p>";
  }else if(v==="install"){
   h=mHead("Instalar app",1)+'<p class="mtx">Añade Kosmara a tu pantalla de inicio: se abre a pantalla completa, como una app, y sin pasar por el navegador.</p>'+
    (window.kzPWA&&kzPWA.ev?'<button class="btn p" data-pwa>Instalar Kosmara</button>':kzPWA&&kzPWA.ios?'<div class="mtx"><p>En iPhone o iPad, desde Safari:</p><ol><li>Pulsa el botón <b>Compartir</b> (el cuadrado con la flecha).</li><li>Elige <b>Añadir a pantalla de inicio</b>.</li><li>Pulsa <b>Añadir</b>.</li></ol></div>':'<p class="mtx">Abre el menú de tu navegador y elige <b>Instalar app</b> o <b>Añadir a pantalla de inicio</b>.</p>')+
@@ -2096,7 +2127,7 @@ document.addEventListener("click",function(e){var t=e.target;
  if(t.id==="kmenu"){return mClose()}
  var b=t.closest&&t.closest("#kmenu [data-mv],#kmenu [data-lang],#kmenu [data-slip],#kmenu [data-copy]");if(!b)return;
  if(b.hasAttribute("data-copy")){try{navigator.clipboard.writeText(b.getAttribute("data-copy"));toast("Dirección copiada.")}catch(z){}return}
- if(b.hasAttribute("data-lang")){setLang(b.getAttribute("data-lang")).then(function(){MN.v="lang";rMenu()});return}
+ if(b.hasAttribute("data-lang")){var lc=b.getAttribute("data-lang");if(GTL.indexOf(lc)>=0)return gtSet(lc);if(gtCur()){LS("kz_lang",lc);return gtSet("")||null}setLang(lc).then(function(){MN.v="lang";rMenu()});return}
  if(b.hasAttribute("data-slip")){SW.slip=+b.getAttribute("data-slip");LS("kz_slip",String(SW.slip));XS.q=null;EV.q=null;rSwap();MN.v="main";return rMenu()}
  var v=b.getAttribute("data-mv");
  if(v==="x")return mClose();if(v==="logout")return logout();
@@ -2111,7 +2142,7 @@ async function i18load(c){try{var r=await fetch("./i18n/"+c+".json",{cache:"no-c
 async function setLang(c){
  if(!LANGS.some(function(l){return l[0]===c}))c="es";
  if(c!=="es"){if(!I18.en)I18.en=await i18load("en");I18.d=c==="en"?I18.en:await i18load(c)}else I18.d=null;
- I18.lang=c;LS("kz_lang",c);try{document.documentElement.lang=c;i18all()}catch(e){}
+ I18.lang=c;if(!gtCur())LS("kz_lang",c);try{document.documentElement.lang=c;i18all()}catch(e){}
 }
 function i18t(k){var d=I18.d,e=I18.en;if(I18.lang==="es")return null;var t=(d&&d.t&&d.t[k])||(e&&e.t&&e.t[k]);if(t)return t;
  var P=[].concat((d&&d.p)||[],(e&&e.p)||[]);for(var i=0;i<P.length;i++)if(k.indexOf(P[i][0])===0)return P[i][1]+k.slice(P[i][0].length);return null}
@@ -2127,7 +2158,8 @@ function i18all(){i18walk(document.body);document.title=I18.lang==="es"?"Kosmara
 if(window.MutationObserver&&document.body&&document.createTreeWalker)new MutationObserver(function(L){if(I18.lang==="es"&&!I18.was)return;I18.was=I18.lang!=="es";
  for(var i=0;i<L.length;i++){var r=L[i];if(r.type==="characterData")i18walk(r.target);else if(r.type==="attributes")i18el(r.target);else for(var j=0;j<r.addedNodes.length;j++)i18walk(r.addedNodes[j])}})
  .observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:I18A});
-(function(){var c=LS("kz_lang");if(!c){var nl=(navigator.language||"es").slice(0,2).toLowerCase();c=LANGS.some(function(l){return l[0]===nl})?nl:"es"}if(c!=="es")setLang(c)})();
+(function(){var c=LS("kz_lang");if(!c){var nl=(navigator.language||"es").toLowerCase(),n2=nl.slice(0,2);c=LANGS.some(function(l){return l[0]===n2})?(nl==="zh-tw"||nl==="zh-hk"?"zh-TW":n2):GTL.indexOf(n2==="he"?"iw":n2)>=0?(n2==="he"?"iw":n2):"es";if(GTL.indexOf(c)>=0)LS("kz_lang",c)}
+ if(GTL.indexOf(c)>=0){setLang("en").then(function(){I18.lang="en"});gtLoad(c);return}document.cookie="googtrans=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT";if(c!=="es")setLang(c)})();
 
 /* Logo vivo: capas del destello y la chispa en órbita; gira al tocarlo. */
 (function(){var b=document.querySelector("button.logo"),im=b&&b.querySelector("img");if(!b||!im)return;
@@ -3338,7 +3370,7 @@ function rFoot(){var el=document.getElementById("kfoot");if(!el)return;var lg=do
  var soc=Object.keys(SOCIAL).filter(function(k){return SOCIAL[k]}).map(function(k){return '<a href="'+esc(SOCIAL[k])+'" target="_blank" rel="noopener" aria-label="'+SOCN[k]+'" title="'+SOCN[k]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+SOCI[k]+"</svg></a>"}).join("");
  el.innerHTML='<div><div class="kf-top">'+(lg?'<img alt="" src="'+lg.src+'">':"")+'<div><b>KOSMARA</b><small>Lo sencillo de un único universo</small></div></div>'+(soc?'<div class="kf-soc" style="margin-top:14px">'+soc+"</div>":"")+"</div>"+
   '<div class="kf-cols"><div><h4>Producto</h4><button data-fgo="pools">Pools</button><button data-fgo="swap">Swap</button><button data-fgo="portfolio">Portafolio</button>'+(window.kzCanInstall&&kzCanInstall()?'<button data-pwa>Instalar app</button>':"")+'</div>'+
-  '<div><h4>Kosmara</h4><button data-fgo="wp">White paper</button><button data-fgo="road">Hoja de ruta</button><button data-fgo="m:lang">'+(typeof flg==="function"?flg(L):L[2])+" "+esc(L[1])+'</button><button data-fgo="m:cur">'+(KZC.c==="eur"?"€ Euro":"$ Dólar")+'</button></div>'+
+  '<div><h4>Kosmara</h4><button data-fgo="wp">White paper</button><button data-fgo="road">Hoja de ruta</button><button data-fgo="m:lang">'+(typeof flg==="function"?flg(L):L[2])+" "+esc(L[1])+'</button><button data-fgo="m:cur">'+(typeof curLbl==="function"?curLbl():"$")+'</button></div>'+
   '<div><h4>Ayuda</h4><button data-fgo="m:help">Soporte</button>'+(typeof SUPPORT_EMAIL!=="undefined"&&SUPPORT_EMAIL?'<a href="mailto:'+esc(SUPPORT_EMAIL)+'?subject=Soporte%20Kosmara">'+esc(SUPPORT_EMAIL)+"</a>":"")+'<button data-fgo="m:risk">Riesgos y condiciones</button><button data-fgo="m:priv">Privacidad</button></div></div>'+
   '<div class="kf-copy"><span>© '+new Date().getFullYear()+" Kosmara</span> · <span>Interfaz sin custodia: tus fondos no salen de tu wallet.</span></div>"}
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-fgo]");if(!b)return;var g=b.getAttribute("data-fgo");
@@ -3347,14 +3379,16 @@ rFoot();setTimeout(rFoot,1500);
 </script>
 <script>
 /* Cambio USD→EUR: EURC en Jupiter y, si falla, el BCE vía Frankfurter. Se guarda 6 h. */
-async function curRate(force){try{var o=JSON.parse(localStorage.getItem("kz_eur")||"null");if(!force&&o&&o.r>0&&Date.now()-o.t<216e5){KZC.r=o.r;return true}}catch(e){}
- var r=0;try{var q=await fetch(JL+"/tokens/v2/search?query=HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr");if(q.ok){var t=(await q.json())[0];if(t&&t.usdPrice>.5&&t.usdPrice<2)r=1/t.usdPrice}}catch(e){}
- if(!r)try{var q2=await fetch("https://api.frankfurter.app/latest?from=USD&to=EUR");if(q2.ok){var j=await q2.json();if(j&&j.rates&&j.rates.EUR)r=+j.rates.EUR}}catch(e){}
- if(r){KZC.r=r;try{localStorage.setItem("kz_eur",JSON.stringify({r:r,t:Date.now()}))}catch(e){}return true}return KZC.r>0}
+/* Cambios del día para todas las monedas (1 USD = x), guardados 6 h */
+async function fxLoad(force){try{var o=JSON.parse(localStorage.getItem("kz_fx")||"null");if(!force&&o&&o.rates&&Date.now()-o.t<216e5){KZC.fx=o.rates;return o.rates}}catch(e){}
+ var R=null;try{var q=await fetch("https://open.er-api.com/v6/latest/USD");if(q.ok){var j=await q.json();if(j&&j.rates&&j.rates.EUR)R=j.rates}}catch(e){}
+ if(!R)try{var q2=await fetch("https://api.frankfurter.app/latest?from=USD");if(q2.ok){var j2=await q2.json();if(j2&&j2.rates){R=j2.rates;R.USD=1}}}catch(e){}
+ if(R){KZC.fx=R;try{localStorage.setItem("kz_fx",JSON.stringify({rates:R,t:Date.now()}))}catch(e){}}return KZC.fx||null}
+async function curRate(force,c){c=String(c||KZC.c).toUpperCase();if(c==="USD")return true;var R=await fxLoad(force),r=R&&+R[c];if(r>0){if(String(KZC.c).toUpperCase()===c)KZC.r=r;return true}return false}
 function kzRedraw(){["rPools","rHome","rPf","rWallet","rSwap","rLot","rFoot"].forEach(function(n){try{if(typeof window[n]==="function")window[n]()}catch(e){}});try{rNet("eth");rNet("bsc")}catch(e){}try{if(MN.open)rMenu()}catch(e){}}
-async function setCur(c){if(c==="eur"&&!(await curRate())){toast("No se pudo obtener el cambio del euro. Vuelve a intentarlo.");return}KZC.c=c;try{localStorage.setItem("kz_cur",c)}catch(e){}CU={};kzRedraw();toast(c==="eur"?"Valores en euros.":"Valores en dólares.")}
+async function setCur(c){c=String(c).toLowerCase();if(c!=="usd"&&!(await curRate(false,c))){toast("No se pudo obtener el cambio de esa moneda. Vuelve a intentarlo.");return}KZC.c=c;KZC.r=c==="usd"?0:+KZC.fx[c.toUpperCase()];try{localStorage.setItem("kz_cur",c)}catch(e){}CU={};kzRedraw();toast("Valores en "+curName(c)+".")}
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-cur]");if(!b)return;setCur(b.getAttribute("data-cur"))});
-if(KZC.c==="eur")curRate().then(function(ok){if(ok)kzRedraw()});
+if(KZC.c!=="usd")curRate().then(function(ok){if(ok)kzRedraw()});
 (function(){if(typeof setLang!=="function")return;var o=setLang;setLang=function(c){return o(c).then(function(x){try{rFoot()}catch(e){}return x})}})();
 </script>
 <script src="./puntos.js?v=4" defer></script>
