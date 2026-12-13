@@ -157,6 +157,8 @@
       R.forEach(function (j, i) { (j.data || []).forEach(function (p) { if (p.chain_id !== 56 && BigInt(p.shares || 0) > 0n) L.push({ ver: i + 1, chain: p.chain_id, vault: p.vault_address, shares: p.shares, assets: p.assets }); }); });
       await Promise.all(L.map(async function (p) {
         var v = find(p.chain, p.vault);
+        /* Las vaults Kosmara se leen de la red más abajo; aquí se saltan para no salir dos veces */
+        if (v && v.kfee != null) return;
         if (!v) { var k = p.chain + ":" + p.vault; if (!VD[k]) { var d = (await mo((p.ver === 1 ? "/v0/vaults-v1/" : "/v0/vaults-v2/") + k)).data || {}; VD[k] = { chain: p.chain, ver: p.ver, vault: p.vault, name: d.name || "Vault", sym: (d.asset || {}).symbol || "", dec: (d.asset || {}).decimals || 18, asset: (d.asset || {}).address }; } v = VD[k]; }
         var px = await price(p.chain, v.asset), amt = Number(p.assets) / Math.pow(10, v.dec);
         out.push(Object.assign({}, v, { pr: "Morpho", shares: p.shares, amt: amt, usd: amt * px, ro: !KEY[p.chain] }));
