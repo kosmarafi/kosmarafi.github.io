@@ -1004,7 +1004,6 @@ function hList(){
  if(!hSol()&&!hEvm())return '<div class="dim" style="margin-top:12px">Conecta tu wallet para ver los tokens que tienes.</div><button class="btn p" data-act="open">Conectar wallet</button>'+wForm();
  if(HD.ld!==2&&!HD.sol&&!HD.evm)return '<div class="dim" style="margin-top:12px">'+(S.wch.a?"Leyendo los tokens de esta dirección…":"Leyendo los tokens de tu wallet…")+"</div>";
  var sp=hSplit(),h=sp.show.length?sp.show.map(hRow).join(""):'<div class="dim" style="margin-top:12px">'+(HD.err?"":S.wch.a?"Esta dirección no tiene tokens con saldo.":"No hay tokens con saldo en tu wallet.")+"</div>";
- if(sp.rest.length)h+='<button class="btn" style="margin-top:10px;width:100%" data-act="hmore" aria-expanded="'+HD.more+'">'+(HD.more?"Ocultar":"Ver")+" "+sp.rest.length+" tokens sin precio o sin verificar</button>"+(HD.more?'<div class="dim" style="font-size:12px;margin-top:8px">Pueden ser airdrops de spam: no firmes nada que venga de ellos.</div>'+sp.rest.map(hRow).join(""):"");
  if(HD.err)h+='<div class="stat dn" style="margin-top:8px">'+esc(HD.err)+rbtn("hold")+"</div>";
  return h+'<button class="btn p" style="background:rgba(255,255,255,.1);color:#fff" data-act="refbal">'+(HD.ld===1?"Actualizando…":"Actualizar saldos")+"</button>"+(wPanOn()?"":wForm())}
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest('[data-act="hmore"]');if(t){HD.more=!HD.more;rHold()}});
