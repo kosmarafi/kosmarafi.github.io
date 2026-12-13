@@ -3,11 +3,14 @@ on: { push: { paths: [".github/probe.mjs",".github/workflows/probe.yml"] }, work
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 50
+    strategy: { matrix: { sh: [0,1,2,3,4,5,6,7] }, fail-fast: false }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node .github/probe.mjs
+        env: { SHARD: "${{ matrix.sh }}", NSH: "8" }
       - uses: actions/upload-artifact@v4
-        with: { name: auto, path: out/auto }
+        if: always()
+        with: { name: "auto-${{ matrix.sh }}", path: out/auto }

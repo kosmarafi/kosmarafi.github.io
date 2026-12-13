@@ -1,6 +1,8 @@
 import fs from "fs";
 const en = JSON.parse(fs.readFileSync("i18n/en.json", "utf8"));
-const GTL = "it af sq am ar hy az eu be bn bs bg ca ceb ny zh-TW co hr cs da nl eo et tl fi fy gl ka el gu ht ha haw iw hi hmn hu is ig id ga jw kn kk km rw ku ky lo la lv lt lb mk mg ms ml mt mi mr mn my ne no or ps fa pl pa ro sm gd sr st sn sd si sk sl so su sw sv tg ta tt te th tk uk ur ug uz vi cy xh yi yo zu".split(" ");
+const ALL = "it af sq am ar hy az eu be bn bs bg ca ceb ny zh-TW co hr cs da nl eo et tl fi fy gl ka el gu ht ha haw iw hi hmn hu is ig id ga jw kn kk km rw ku ky lo la lv lt lb mk mg ms ml mt mi mr mn my ne no or ps fa pl pa ro sm gd sr st sn sd si sk sl so su sw sv tg ta tt te th tk uk ur ug uz vi cy xh yi yo zu".split(" ");
+const SH = +process.env.SHARD || 0, NS = +process.env.NSH || 1;
+const GTL = ALL.filter((_, i) => i % NS === SH);
 const KEEP = /^(Pools?|pools?|Swaps?|Vaults?|Borrow|APR|APY|TVL|Cross-chain|Autoswap|DeFi|KYC|White paper|Kosmara|Max LTV|LTV|Aave( v3| V4)?|Kamino|Jupiter|Morpho|Orca|Raydium|Meteora)$/;
 const K1 = Object.keys(en.t), V = K1.map(k => String(en.t[k]).replace(/\s*\n\s*/g, " ")).concat((en.p || []).map(x => String(x[1])));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -21,7 +23,7 @@ for (const c of GTL) {
   const out = new Array(V.length), G = []; let g = [], len = 0;
   V.forEach((v, i) => { if (KEEP.test(v)) { out[i] = v; return; } const l = v.length + 1; if (len + l > 4000 && g.length) { G.push(g); g = []; len = 0; } g.push(i); len += l; });
   if (g.length) G.push(g);
-  for (let a = 0; a < G.length; a += 3) await Promise.all(G.slice(a, a + 3).map(async ix => {
+  for (let a = 0; a < G.length; a += 4) await Promise.all(G.slice(a, a + 4).map(async ix => {
     const t = await tr(c, ix.map(i => V[i]).join("\n")); if (!t) return; const L = t.split("\n");
     if (L.length === ix.length) ix.forEach((i, k) => out[i] = L[k].trim());
     else for (const i of ix) { const t1 = await tr(c, V[i]); if (t1) out[i] = t1.trim(); }
