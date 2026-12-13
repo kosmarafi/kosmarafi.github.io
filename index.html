@@ -859,7 +859,7 @@ function rE(){swTint();
  el.innerHTML=swTabs()+netHead(KSC[id]?"LI.FI y KyberSwap":"LI.FI")+
  '<div class="box"><label for="eamt" class="bal">'+(S.eaddr?(b==null?"0":f(b,6))+" "+esc(fr.symbol):"")+'</label><div class="srow"><button class="tkb" data-tkp="from" aria-label="Elegir token que das">'+ico({s:fr.symbol,m:fr.address,i:fr.logoURI})+'<b>'+esc(fr.symbol)+'</b><i aria-hidden="true">▾</i></button><input id="eamt" class="num" type="text" inputmode="decimal" value="'+esc(EV.amt)+'" placeholder="0.0"></div>'+
  '<div class="chips"><button class="btn" data-epct="25">25%</button><button class="btn" data-epct="50">50%</button><button class="btn" data-epct="100">Máx</button><button class="btn" data-act="eflip">⇅</button></div></div>'+
- '<div class="box" style="margin-top:8px"><label for="et">Recibir</label><div class="srow"><button class="tkb" data-tkp="to" aria-label="Elegir token que recibes">'+ico({s:to.symbol,m:to.address,i:to.logoURI})+'<b>'+esc(to.symbol)+'</b><i aria-hidden="true">▾</i></button><span class="dim" id="eout">'+(EV.q?"≈ "+fs(EV.q.out):"")+"</span></div></div>"+
+ '<div class="box" style="margin-top:8px"><label for="et">Recibir</label><div class="srow"><button class="tkb" data-tkp="to" aria-label="Elegir token que recibes">'+ico({s:to.symbol,m:to.address,i:to.logoURI})+'<b>'+esc(to.symbol)+'</b><i aria-hidden="true">▾</i></button><span class="dim" id="eout">'+(EV.q?fs(EV.q.out):"")+"</span></div></div>"+
  slipHtml()+
  '<div id="eq">'+eqHtml()+'</div><button class="btn p" data-act="eswap">Swap</button><div class="stat" id="eres"></div>';autoQ()}
 /* KyberSwap: segunda ruta en redes EVM. No se queda comisión propia; la tuya llega directa a KS_RCV en cada swap. */
@@ -888,7 +888,7 @@ async function qKyber(){var x=evPick(),c=KSC[x.id];if(!c)throw new Error("no dis
 async function evQuoteAll(addr){var R=await Promise.all([qLifi(addr).catch(function(e){return{p:"LI.FI",err:fe(e)}}),qKyber().catch(function(e){return{p:"KyberSwap",err:fe(e),skip:/no disponible/.test(e.message)}})]);
  R=R.filter(function(q){return !q.skip});var ok=R.filter(function(q){return !q.err}).sort(function(a,b){return b.out-a.out});if(!ok.length)throw new Error(R.length?R[0].err:"No hay ruta para este par con este importe.");
  ok.forEach(function(q){q.diff=(q.out/ok[0].out-1)*100});return ok.concat(R.filter(function(q){return q.err}))}
-async function eQuote(){var n=++QSEQ;eres("Buscando el mejor precio…");var o0=$("eout");if(o0)o0.textContent="…";try{evPick();var rr=await evQuoteAll();if(n!==QSEQ)return;EV.res=rr;EV.sel=EV.res[0].p;EV.q=EV.res[0];var d=$("eq");if(d)d.innerHTML=eqHtml();var o=$("eout");if(o)o.textContent="≈ "+fs(EV.q.out);eres("")}
+async function eQuote(){var n=++QSEQ;eres("Buscando el mejor precio…");var o0=$("eout");if(o0)o0.textContent="…";try{evPick();var rr=await evQuoteAll();if(n!==QSEQ)return;EV.res=rr;EV.sel=EV.res[0].p;EV.q=EV.res[0];var d=$("eq");if(d)d.innerHTML=eqHtml();var o=$("eout");if(o)o.textContent=fs(EV.q.out);eres("")}
  catch(e){if(n!==QSEQ)return;var o1=$("eout");if(o1)o1.textContent="";EV.q=null;EV.res=[];EV.res=[];var d=$("eq");if(d)d.innerHTML="";eres('<span class="dn">'+esc(fe(e))+"</span>")}}
 async function evSwitch(id){var c=CH[id],hx="0x"+Number(id).toString(16),cur=await S.ev.request({method:"eth_chainId"});if(String(cur).toLowerCase()===hx)return;
  try{await S.ev.request({method:"wallet_switchEthereumChain",params:[{chainId:hx}]})}
@@ -1057,7 +1057,7 @@ function rX(){swTint();xuDef();if(!XS.ld&&!XS.err)loadTC();xuDest();
  el.innerHTML=swTabs()+'<div class="k">Swap entre redes <small>THORChain y LI.FI</small></div>'+
  '<div class="box"><label class="lbi">'+chIco(fr.c)+"Das, desde tu wallet de "+esc(xuCN(fr.c))+(b!=null?" · saldo "+f(b,6)+" "+esc(fr.s):"")+'</label><div class="srow"><button class="tkb" data-xp="from" aria-label="Elegir lo que das">'+xuIco(fr)+"<b>"+esc(fr.s)+'</b><i aria-hidden="true">▾</i></button><input id="xamt" class="num" type="text" inputmode="decimal" value="'+esc(XU.amt)+'" placeholder="0.0"></div>'+
  '<div class="chips"><button class="btn" data-act="xflip" '+(xuLi(to.c)?"":"disabled ")+'title="Invertir">⇅ Invertir</button></div></div>'+
- '<div class="box" style="margin-top:8px"><label class="lbi">'+chIco(to.c)+"Recibir en "+esc(xuCN(to.c))+'</label><div class="srow"><button class="tkb" data-xp="to" aria-label="Elegir lo que recibes">'+xuIco(to)+"<b>"+esc(to.s)+'</b><i aria-hidden="true">▾</i></button><span class="dim" id="xout">'+(XU.R.length&&!XU.R[0].err?"≈ "+fs(XU.R[0].out):"")+"</span></div>"+
+ '<div class="box" style="margin-top:8px"><label class="lbi">'+chIco(to.c)+"Recibir en "+esc(xuCN(to.c))+'</label><div class="srow"><button class="tkb" data-xp="to" aria-label="Elegir lo que recibes">'+xuIco(to)+"<b>"+esc(to.s)+'</b><i aria-hidden="true">▾</i></button><span class="dim" id="xout">'+(XU.R.length&&!XU.R[0].err?fs(XU.R[0].out):"")+"</span></div>"+
  '<label for="xdest" style="margin-top:10px;display:block">Tu dirección en '+esc(xuCN(to.c))+'</label><input id="xdest" class="xdest" type="text" autocomplete="off" spellcheck="false" value="'+esc(XU.dest)+'" placeholder="Pega tu dirección de '+esc(xuCN(to.c))+'">'+
  '<div class="dim" style="margin-top:6px;font-size:12px">Usa una dirección de una wallet tuya, no la de un exchange ni la de un contrato.</div></div>'+
  slipHtml()+
@@ -1081,7 +1081,7 @@ async function xuQuote(){var fr=XU.from,to=XU.to;if(!(toU(XU.amt,fr.d)>0n))throw
  var R=await Promise.all([xuQThor().catch(function(e){return{p:"THORChain",err:fe(e)}}),xuQLifi().catch(function(e){return{p:"LI.FI",err:fe(e)}})]);
  var ok=R.filter(function(q){return !q.err}).sort(function(a,b){return b.out-a.out});if(!ok.length)throw new Error("No hay ruta para este cambio: "+R.map(function(q){return q.p+" ("+q.err+")"}).join(" · "));
  ok.forEach(function(q){q.diff=(q.out/ok[0].out-1)*100});return ok.concat(R.filter(function(q){return q.err}))}
-async function xuQ(){var n=++QSEQ;xres("Buscando el mejor precio…");var o0=$("xout");if(o0)o0.textContent="…";try{var rr=await xuQuote();if(n!==QSEQ)return;XU.R=rr;XU.sel=XU.R[0].p;var e=$("xq");if(e)e.innerHTML=xuRH();var o=$("xout");if(o)o.textContent="≈ "+fs(XU.R[0].out);xres("")}
+async function xuQ(){var n=++QSEQ;xres("Buscando el mejor precio…");var o0=$("xout");if(o0)o0.textContent="…";try{var rr=await xuQuote();if(n!==QSEQ)return;XU.R=rr;XU.sel=XU.R[0].p;var e=$("xq");if(e)e.innerHTML=xuRH();var o=$("xout");if(o)o.textContent=fs(XU.R[0].out);xres("")}
  catch(e){if(n!==QSEQ)return;var o1=$("xout");if(o1)o1.textContent="";XU.R=[];var d=$("xq");if(d)d.innerHTML="";xres('<span class="dn">'+esc(fe(e))+"</span>")}}
 /* Ejecución por LI.FI (desde Solana o desde cualquier red EVM) */
 async function xuLifiRun(){var fr=XU.from,to=XU.to,q,h,lk;
@@ -1227,7 +1227,7 @@ function rSwap(){
  rQt();if(!SW.res.length)autoQ();
 }
 function rQt(){
- var el=$("qt");if(!el)return;var to=TM[SW.to],so=$("sout"),sr=SW.res.filter(function(r){return r.v===SW.sel&&!r.err})[0];if(so)so.textContent=sr?"≈ "+fs(sr.out):(SW.qing?"…":"");
+ var el=$("qt");if(!el)return;var to=TM[SW.to],so=$("sout"),sr=SW.res.filter(function(r){return r.v===SW.sel&&!r.err})[0];if(so)so.textContent=sr?fs(sr.out):(SW.qing?"…":"");
  el.innerHTML=SW.res.map(function(r,i){return r.err?'<div class="row"><div><b>'+r.v+'</b><small class="dn">'+esc(r.err)+"</small></div></div>":'<div class="row pick'+(r.v===SW.sel?" sel":"")+'" data-rt="'+r.v+'"><div><b>'+r.v+"</b>"+(r.best?'<span class="tag">MEJOR</span>':"")+'<small>'+(r.v==="Jupiter"?"mejor ruta (todos los routers)":"solo "+r.v)+'</small></div><div class="v"><b>'+fs(r.out)+" "+to.s+'</b><small class="'+(r.best?"up":"dn")+'">'+(r.best?"mejor precio":f(r.diff,2)+"%")+"</small></div></div>"}).join("");
 }
 async function quoteAll(){
