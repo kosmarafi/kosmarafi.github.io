@@ -124,7 +124,7 @@
     var pick = function (v, ks) { for (var i = 0; i < ks.length; i++) if (v[ks[i]] != null && v[ks[i]] !== "") return +v[ks[i]]; return null; };
     JLC = { at: Date.now(), L: (V || []).map(function (v) {
       var s = v.supplyToken || {}, b = v.borrowToken || {}, br = pick(v, ["borrowRate", "borrowRateLiquidity", "borrowRateVault"]);
-      return { id: v.id, col: s.uiSymbol || s.symbol, bor: b.uiSymbol || b.symbol, bApy: br != null ? br / 100 : null, ltv: (+v.collateralFactor || 0) / 1000, liq: null };
+      return { id: v.id, col: s.uiSymbol || s.symbol, bor: b.uiSymbol || b.symbol, cm: s.address, bm: b.address, ci: s.logoUrl || "", bi: b.logoUrl || "", bApy: br != null ? br / 100 : null, ltv: (+v.collateralFactor || 0) / 1000, liq: null };
     }) };
     return JLC.L;
   }
