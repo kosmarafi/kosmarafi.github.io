@@ -535,7 +535,6 @@ option{background:#133b39}
 .brp{background:rgba(0,0,0,.32);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:8px}.brh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.brh b{font-size:15px}.brhf{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}.brl{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-top:4px}.brl>span:last-child{text-align:right}.brb{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}@media(min-width:820px){.brb{display:flex;flex-wrap:wrap}}.brb .chip{font-size:12px;padding:6px 10px;margin:0;text-decoration:none}.wa{color:#ffb547}a.brr{color:inherit;text-decoration:none}
 .flg{height:.95em;width:auto;aspect-ratio:4/3;border-radius:2px;vertical-align:-.1em;display:inline-block}
 .mq{width:100%;margin:0 0 10px}.mlg small{font-size:12px;margin-left:4px}
-.goog-te-banner-frame,iframe.skiptranslate,#goog-gt-tt,.goog-te-balloon-frame,.VIpgJd-ZVi9od-ORHb-OEVmcd,.VIpgJd-yAWNEb-L7lbkb,.VIpgJd-ZVi9od-aZ2wEe-wOHMyf{display:none!important}body{top:0!important}.goog-text-highlight{background:none!important;box-shadow:none!important}
 .vdone{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:28px 6px 6px}.vdone-i{font-size:44px;line-height:1}.vdone b{font-size:20px}.vdone .lk{margin:4px 0 10px}.vdone .btn{width:100%}
 </style>
 <script>/* Navegador de Phantom en Android abierto desde un enlace (desde la app de Kosmara): Phantom pinta la página
@@ -2055,10 +2054,17 @@ function lgName(c,inL){try{var n=new Intl.DisplayNames([inL||gtIso(c)],{type:"la
 var ALLL=null;function allLangs(){if(ALLL)return ALLL;ALLL=LANGS.map(function(l){return {c:l[0],n:l[1],l:l,top:1}}).concat(GTL.map(function(c){return {c:c,n:lgName(c),auto:1,l:[c,lgName(c),"🌐"]}}));return ALLL}
 function gtCur(){var c=LS("kz_lang");return c&&GTL.indexOf(c)>=0?c:""}
 function flgL(x){if(x.top)return flg(x.l);var f=GTF[x.c];return f?'<img class="flg" src="https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/flags/4x3/'+f+'.svg" alt="" aria-hidden="true" onerror="this.replaceWith(document.createTextNode(\'🌐\'))">':"🌐"}
-/* Activa la traducción automática: guarda el idioma, deja la interfaz en inglés y recarga con Google Translate */
-function gtSet(c){if(c)LS("kz_lang",c);var v=c?"/en/"+c:"";document.cookie="googtrans="+v+";path=/"+(c?"":";expires=Thu, 01 Jan 1970 00:00:00 GMT");try{document.cookie="googtrans="+v+";path=/;domain="+location.hostname+(c?"":";expires=Thu, 01 Jan 1970 00:00:00 GMT")}catch(e){}location.reload()}
-function gtLoad(c){document.cookie="googtrans=/en/"+c+";path=/";var d=document.createElement("div");d.id="gt_el";d.style.display="none";document.body.appendChild(d);
- window.kzGtInit=function(){try{new google.translate.TranslateElement({pageLanguage:"en",autoDisplay:false},"gt_el")}catch(e){}};var sc=document.createElement("script");sc.src="https://translate.google.com/translate_a/element.js?cb=kzGtInit";document.head.appendChild(sc);document.documentElement.lang=gtIso(c)}
+/* Traducción automática del diccionario inglés al idioma elegido (Google, sin clave), guardada en el navegador */
+async function atDict(c){var K="kz_tr_"+c,en=I18.en||(I18.en=await i18load("en"));if(!en)return null;var sig=Object.keys(en.t).length+":"+(en.p||[]).length;
+ try{var o=JSON.parse(localStorage.getItem(K)||"null");if(o&&o.sig===sig&&o.d)return o.d}catch(e){}
+ var K1=Object.keys(en.t),V=K1.map(function(k){return String(en.t[k]).replace(/\s*\n\s*/g," ")}).concat((en.p||[]).map(function(x){return String(x[1])})),out=new Array(V.length),G=[],g=[],len=0;
+ V.forEach(function(v,i){var l=encodeURIComponent(v).length+3;if(len+l>1700&&g.length){G.push(g);g=[];len=0}g.push(i);len+=l});if(g.length)G.push(g);
+ var run=async function(ix){var q=ix.map(function(i){return V[i]}).join("\n");try{var r=await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl="+encodeURIComponent(c)+"&dt=t&q="+encodeURIComponent(q));if(!r.ok)return;var j=await r.json(),t=(j[0]||[]).map(function(x){return x[0]||""}).join(""),L=t.split("\n");
+  if(L.length===ix.length)ix.forEach(function(i,k){out[i]=L[k].trim()})}catch(e){}};
+ for(var a=0;a<G.length;a+=4)await Promise.all(G.slice(a,a+4).map(run));
+ var d={t:{},p:[]},n=0;K1.forEach(function(k,i){if(out[i]){d.t[k]=out[i];n++}});(en.p||[]).forEach(function(x,i){var v=out[K1.length+i];if(v)d.p.push([x[0],v.replace(/\s*$/,x[1].match(/\s*$/)[0])])});
+ if(n>K1.length*.5)try{localStorage.setItem(K,JSON.stringify({sig:sig,d:d}))}catch(e){}return n?d:null}
+async function atLoad(c){await setLang("en");var d=await atDict(c);if(!d)return;I18.d=d;I18.lang=c;try{document.documentElement.lang=gtIso(c);i18all()}catch(e){}try{rFoot()}catch(e){}if(MN.open)rMenu()}
 /* Monedas: las 10 principales arriba y el resto con buscador */
 var TOPC=["usd","eur","gbp","jpy","cny","inr","brl","mxn","cad","chf"];
 function uiLang(){return gtIso(gtCur())||I18.lang||"es"}
@@ -2090,7 +2096,7 @@ function rMenu(){
   h+='<div class="mver">Kosmara · prototipo 0.1</div>';
  }else if(v==="lang"){
   h=mHead("Idioma",1)+'<input id="lgq" class="mq" type="search" placeholder="Busca tu idioma" autocomplete="off" value="'+esc(MN.lq||"")+'"><div class="mlist" role="listbox" aria-label="Idioma" id="lgl">'+lgList()+"</div>"+
-   '<p class="mtx dim">Los 10 idiomas principales los traduce Kosmara. El resto se traduce automáticamente con Google a partir del inglés.</p>';
+   '<p class="mtx dim">Los 10 idiomas principales los traduce Kosmara. El resto se traduce automáticamente a partir del inglés.</p>';
  }else if(v==="slip"){
   h=mHead("Deslizamiento por defecto",1)+'<p class="mtx">Diferencia máxima de precio que aceptas en un swap antes de que se cancele. Más bajo protege mejor el precio; más alto ayuda en tokens con poca liquidez.</p><div class="mlist">'+
    [.5,1,3].map(function(x){return '<button class="mlg'+(x===SW.slip?" on":"")+'" data-slip="'+x+'"><span>'+String(x).replace(".",",")+" %</span>"+(x===SW.slip?'<i aria-hidden="true">✓</i>':"")+"</button>"}).join("")+"</div>";
@@ -2127,7 +2133,7 @@ document.addEventListener("click",function(e){var t=e.target;
  if(t.id==="kmenu"){return mClose()}
  var b=t.closest&&t.closest("#kmenu [data-mv],#kmenu [data-lang],#kmenu [data-slip],#kmenu [data-copy]");if(!b)return;
  if(b.hasAttribute("data-copy")){try{navigator.clipboard.writeText(b.getAttribute("data-copy"));toast("Dirección copiada.")}catch(z){}return}
- if(b.hasAttribute("data-lang")){var lc=b.getAttribute("data-lang");if(GTL.indexOf(lc)>=0)return gtSet(lc);if(gtCur()){LS("kz_lang",lc);return gtSet("")||null}setLang(lc).then(function(){MN.v="lang";rMenu()});return}
+ if(b.hasAttribute("data-lang")){var lc=b.getAttribute("data-lang");if(GTL.indexOf(lc)>=0){LS("kz_lang",lc);atLoad(lc).then(function(){MN.v="lang";rMenu()});return}if(gtCur())LS("kz_lang",lc);setLang(lc).then(function(){MN.v="lang";rMenu()});return}
  if(b.hasAttribute("data-slip")){SW.slip=+b.getAttribute("data-slip");LS("kz_slip",String(SW.slip));XS.q=null;EV.q=null;rSwap();MN.v="main";return rMenu()}
  var v=b.getAttribute("data-mv");
  if(v==="x")return mClose();if(v==="logout")return logout();
@@ -2159,7 +2165,7 @@ if(window.MutationObserver&&document.body&&document.createTreeWalker)new Mutatio
  for(var i=0;i<L.length;i++){var r=L[i];if(r.type==="characterData")i18walk(r.target);else if(r.type==="attributes")i18el(r.target);else for(var j=0;j<r.addedNodes.length;j++)i18walk(r.addedNodes[j])}})
  .observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:I18A});
 (function(){var c=LS("kz_lang");if(!c){var nl=(navigator.language||"es").toLowerCase(),n2=nl.slice(0,2);c=LANGS.some(function(l){return l[0]===n2})?(nl==="zh-tw"||nl==="zh-hk"?"zh-TW":n2):GTL.indexOf(n2==="he"?"iw":n2)>=0?(n2==="he"?"iw":n2):"es";if(GTL.indexOf(c)>=0)LS("kz_lang",c)}
- if(GTL.indexOf(c)>=0){setLang("en").then(function(){I18.lang="en"});gtLoad(c);return}document.cookie="googtrans=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT";if(c!=="es")setLang(c)})();
+ if(GTL.indexOf(c)>=0){atLoad(c);return}if(c!=="es")setLang(c)})();
 
 /* Logo vivo: capas del destello y la chispa en órbita; gira al tocarlo. */
 (function(){var b=document.querySelector("button.logo"),im=b&&b.querySelector("img");if(!b||!im)return;

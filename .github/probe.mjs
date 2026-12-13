@@ -12,7 +12,7 @@ await pg.goto("http://127.0.0.1:8080/#vault");await pg.waitForTimeout(9000);log(
 await pg.goto("http://127.0.0.1:8080/#home");await pg.waitForTimeout(3000);await pg.evaluate(()=>scrollTo(0,document.body.scrollHeight));await pg.waitForTimeout(500);
 await pg.click('[data-fgo="m:lang"]');await pg.waitForTimeout(1200);await shot(pg,"l1");
 await pg.fill("#lgq","ital");await pg.waitForTimeout(400);log("LGQ",(await pg.locator("#lgl").innerText()).replace(/\n/g," | "));await shot(pg,"l2");
-await pg.click('[data-lang="it"]');await pg.waitForTimeout(1500);await pg.keyboard.press("Escape").catch(()=>{});await pg.waitForTimeout(12000);await shot(pg,"l3");log("IT",(await pg.locator("body").innerText()).slice(0,600).replace(/\n/g," | "));
+await pg.click('[data-lang="it"]');await pg.waitForTimeout(15000);await shot(pg,"l2b");await pg.keyboard.press("Escape").catch(()=>{});await pg.waitForTimeout(1000);await shot(pg,"l3");log("IT",(await pg.locator("body").innerText()).slice(0,600).replace(/\n/g," | "));
 await pg.goto("http://127.0.0.1:8080/#swap");await pg.waitForTimeout(9000);await shot(pg,"l4");
 await pg.evaluate(()=>scrollTo(0,document.body.scrollHeight));await pg.waitForTimeout(500);await pg.click('[data-fgo="m:lang"]');await pg.waitForTimeout(1500);await pg.click('[data-lang="en"]');await pg.waitForTimeout(8000);log("BACK",(await pg.locator("body").innerText()).slice(0,300).replace(/\n/g," | "));await shot(pg,"l5");
 await br.close();
