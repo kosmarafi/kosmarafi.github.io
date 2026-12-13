@@ -1827,7 +1827,7 @@ document.addEventListener("click",function(e){
  if(a){var m=a.getAttribute("data-act");
   if(m==="open")openSheet();
   else if(m==="close"){S.sheetOpen=false;$("sheet").hidden=true}else if(m==="wout")wOut();else if(m==="closeps"){S.sel="";rPs()}
-  else if(m==="quote")quoteAll();else if(m==="doswap")doSwap();else if(m==="vmore"){S.vlim+=10;rLot()}else if(m==="autoswap")autoswap();else if(m==="mkpos")mkPos();
+  else if(m==="quote")quoteAll();else if(m==="doswap")doSwap();else if(m==="vmore"){S.vall=true;S.vlim=9999;rLot();var q=$("vq");if(q)q.focus()}else if(m==="autoswap")autoswap();else if(m==="mkpos")mkPos();
   else if(m==="more"){S.lim+=10;rPools()}else if(m==="load")loadHist();else if(m==="dl")dlCsv();else if(m==="xlsx")dlXlsx();else if(m==="pdf")dlPdf();else if(m==="copy")copyCsv();
   else if(m==="flip"){var z=SW.from;SW.from=SW.to;SW.to=z;SW.amt="";SW.res=[];rSwap()}}
 });
@@ -2404,7 +2404,10 @@ function lotCalc(){
  var r=function(k,v){return '<div class="row"><span class="dim" style="font-size:13px">'+k+'</span><span class="v"><b>'+v+"</b></span></div>"};
  e.innerHTML=r("Interés estimado al año",cur(y,2));
 }
-function rLot(){
+function vlHtml(L,E){var q=String(S.vq||"").trim().toLowerCase();if(S.vall&&q)L=L.filter(function(p){return String(p.A.s||"").toLowerCase().indexOf(q)>=0});
+ return L.length?'<div class="plist">'+L.slice(0,S.vlim).map(prow).join("")+"</div>":'<div class="dim" style="margin-top:10px">'+(q?"No hay vaults con ese token.":E.length?"Este protocolo aún está cargando o no tiene vaults ahora mismo.":"Cargando rendimientos…")+"</div>"}
+document.addEventListener("input",function(e){if(e.target.id!=="vq")return;S.vq=e.target.value;var E=Object.keys(S.pools).map(function(k){return S.pools[k]}).filter(function(p){return p.kind&&p.apr>0}),L=E.filter(function(p){return S.vf==="all"||p.pr===S.vf||(S.vf==="Morpho"&&p.pr==="Kosmara")}).sort(function(a,b){return S.vs==="apy"?b.apr-a.apr:b.tvl-a.tvl}),v=$("vlist");if(v)v.innerHTML=vlHtml(L,E)});
+function rLot(){var vf=document.activeElement&&document.activeElement.id==="vq";setTimeout(function(){if(vf){var q=$("vq");if(q&&document.activeElement!==q){q.focus();try{var n=q.value.length;q.setSelectionRange(n,n)}catch(z){}}}},0);
  var E=Object.keys(S.pools).map(function(k){return S.pools[k]}).filter(function(p){return p.kind&&p.apr>0}).sort(function(a,b){return b.tvl-a.tvl}),u=E.filter(function(p){return p.pr==="Morpho"&&p.A.s==="USDC"&&p.vt&&p.vt.chain===8453&&!p.vt.cfee})[0]||E.filter(function(p){return p.pr==="Jupiter"&&p.A.s==="USDC"})[0];
  var kz=E.filter(function(p){return p.pr==="Kosmara"})[0];if(kz)u=kz;
  if(u){S.lotP=String(Math.round(u.apr*10)/10)}
@@ -2418,9 +2421,10 @@ function rLot(){
   '<div class="row"><div><b style="font-size:14px">Código de Morpho auditado</b><small>Usa el envoltorio oficial de Morpho sobre una vault sin comisión propia. Kosmara no escribe el contrato ni puede mover tus fondos. Kosmara ha renunciado a bloquear depósitos o retiradas.</small></div></div>'+
   '<div class="k" style="margin-top:16px">Dónde depositar hoy</div><div class="chips" style="margin-top:0;display:grid;grid-template-columns:repeat(5,1fr);gap:5px">'+VF.map(function(c){return '<button class="btn chip'+(S.vf===c[0]?" on":"")+'" style="padding-left:2px;padding-right:2px;font-size:12px;min-width:0" data-vf="'+c[0]+'">'+c[1]+"</button>"}).join("")+"</div>"+
   '<div class="chips" style="margin-top:6px">'+VS.map(function(c){return '<button class="btn chip'+(S.vs===c[0]?" on":"")+'" data-vs="'+c[0]+'">'+c[1]+"</button>"}).join("")+"</div>"+
-  (L.length?'<div class="plist">'+L.slice(0,S.vlim).map(prow).join("")+"</div>":'<div class="dim" style="margin-top:10px">'+(E.length?"Este protocolo aún está cargando o no tiene vaults ahora mismo.":"Cargando rendimientos…")+"</div>")+
+  (S.vall?'<input id="vq" type="search" placeholder="Buscar token" value="'+esc(S.vq||"")+'" autocomplete="off" style="margin-top:10px">':"")+
+  '<div id="vlist">'+vlHtml(L,E)+"</div>"+
   (S.aaveSt?'<div class="stat">'+esc(S.aaveSt)+(S.aaveErr?rbtn("aave"):"")+"</div>":"")+
-  (L.length>S.vlim?'<button class="btn p" style="background:rgba(255,255,255,.1);color:#fff" data-act="vmore">Ver más</button>':"");
+  (!S.vall&&L.length>S.vlim?'<button class="btn p" style="background:rgba(255,255,255,.1);color:#fff" data-act="vmore">Ver más</button>':"");
  lotCalc();
 }
 function dlPdf(){
