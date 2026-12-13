@@ -4,7 +4,7 @@ const br=await chromium.launch();const pg=await br.newPage();pg.on("pageerror",e
 await pg.goto("http://127.0.0.1:8080/_t.html#portfolio");await pg.waitForTimeout(6000);
 const r=await pg.evaluate(async()=>{const T=window._en;const npm="0x03a520b32c04bf3beef7beb72e919cf822ed34f1";
  const rc=(m,p)=>fetch("https://base-rpc.publicnode.com",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:m,params:p})}).then(r=>r.json()).then(j=>j.result);
- const ts=BigInt(await rc("eth_call",[{to:npm,data:"0x18160ddd"},"latest"]));const id=ts-200n;
+ const ts=BigInt(await rc("eth_call",[{to:npm,data:"0x18160ddd"},"latest"]));const id=BigInt(await rc("eth_call",[{to:npm,data:"0x4f6ccce7"+(ts-50n).toString(16).padStart(64,"0")},"latest"]));
  const pos=await rc("eth_call",[{to:npm,data:"0x99fbab88"+id.toString(16).padStart(64,"0")},"latest"]);
  const W=i=>"0x"+pos.slice(2+i*64,2+(i+1)*64);const t0="0x"+W(2).slice(26),t1="0x"+W(3).slice(26),fee=Number(BigInt(W(4)));
  const pool=await rc("eth_call",[{to:"0x33128a8fc17869897dce68ed026d694621f6fdfd",data:"0x1698ee82"+t0.slice(2).padStart(64,"0")+t1.slice(2).padStart(64,"0")+fee.toString(16).padStart(64,"0")},"latest"]);
