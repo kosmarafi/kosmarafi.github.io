@@ -1,16 +1,14 @@
 name: probe
 on: { push: { paths: [".github/probe.mjs",".github/workflows/probe.yml"] }, workflow_dispatch: {} }
+permissions: { contents: write, actions: read }
 jobs:
-  p:
+  m:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
-    strategy: { matrix: { sh: [0,1,2,3,4,5,6,7] }, fail-fast: false }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: node .github/probe.mjs
-        env: { SHARD: "${{ matrix.sh }}", NSH: "8" }
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: "auto-${{ matrix.sh }}", path: out/auto }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "auto-*", merge-multiple: true, path: auto, run-id: "49155683347", github-token: "${{ secrets.GITHUB_TOKEN }}" }
+      - run: |
+          ls auto | wc -l
+          git init -q r && cd r && git checkout -q -b i18n-auto && mkdir -p i18n/auto && cp ../auto/*.json i18n/auto/
+          git config user.email "bot@kosmara" && git config user.name "kosmara-bot" && git add -A && git commit -qm "auto i18n"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" i18n-auto

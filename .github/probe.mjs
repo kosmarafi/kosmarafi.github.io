@@ -36,3 +36,4 @@ for (const c of GTL) {
   await sleep(300);
 }
 console.log("DONE", tot);
+// merge
