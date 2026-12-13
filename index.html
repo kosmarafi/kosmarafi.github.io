@@ -1005,7 +1005,7 @@ function hList(){
  if(HD.ld!==2&&!HD.sol&&!HD.evm)return '<div class="dim" style="margin-top:12px">'+(S.wch.a?"Leyendo los tokens de esta dirección…":"Leyendo los tokens de tu wallet…")+"</div>";
  var sp=hSplit(),h=sp.show.length?sp.show.map(hRow).join(""):'<div class="dim" style="margin-top:12px">'+(HD.err?"":S.wch.a?"Esta dirección no tiene tokens con saldo.":"No hay tokens con saldo en tu wallet.")+"</div>";
  if(HD.err)h+='<div class="stat dn" style="margin-top:8px">'+esc(HD.err)+rbtn("hold")+"</div>";
- return h+'<button class="btn p" style="background:rgba(255,255,255,.1);color:#fff" data-act="refbal">'+(HD.ld===1?"Actualizando…":"Actualizar saldos")+"</button>"+(wPanOn()?"":wForm())}
+ return h+(wPanOn()?"":wForm())}
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest('[data-act="hmore"]');if(t){HD.more=!HD.more;rHold()}});
 
 /* ---------- Swap entre redes (THORChain) ---------- */
@@ -2629,6 +2629,8 @@ function kamHtml(){if(!hSol())return "";if(!KM.L||KM.key!==hSol()){loadKamino();
   '<div class="dim" style="font-size:12px;margin-top:8px">Para gestionarlo, usa la <a href="https://app.kamino.finance/" target="_blank" rel="noopener">app de Kamino ↗</a>.</div></div>'}).join("")}
 /* Número de depósitos y préstamos en vaults (Jupiter, Kamino, Aave, Morpho, Kosmara) para la pestaña; se cargan en segundo plano. */
 /* Tiempo real: mientras miras la pestaña Vaults, los datos se refrescan cada 30 s */
+/* Saldos de la wallet: se refrescan solos cada 30 s mientras miras el Portafolio (ya no hay botón) */
+setInterval(function(){if(S.view==="portfolio"&&!document.hidden&&(hSol()||hEvm())){try{loadHold(true)}catch(e){}}},30000);
 setInterval(function(){if(S.view==="portfolio"&&S.pfTab==="vault"&&!document.hidden){if(hEvm())loadVtPos(true);if(hSol()){loadVaults(true);loadKamino(true)}}},30000);
 function vtCount(){var n=0;
  if(hSol()&&pfOk("sol")){if(S.vlt)n+=S.vlt.length;else loadVaults();if(KM.L&&KM.key===hSol())n+=KM.L.length;else loadKamino()}
