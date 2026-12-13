@@ -1772,16 +1772,34 @@ async function histEth(a,rg){
  (tt.items||[]).forEach(function(t){var tok=t.token||{},dec=+((t.total&&t.total.decimals)||tok.decimals||0),v=Number((t.total&&t.total.value)||0)/Math.pow(10,dec),out=((t.from&&t.from.hash)||"").toLowerCase()===al;
   R.push({d:(t.timestamp||"").slice(0,19).replace("T"," "),red:"Ethereum",ty:"token",h:t.transaction_hash||t.tx_hash||"",est:"ok",dir:out?"salida":"entrada",imp:out?-v:v,act:tok.symbol||"?",fee:"",cp:out?((t.to&&t.to.hash)||""):((t.from&&t.from.hash)||"")})});
  R.sort(function(x,y){return x.d<y.d?1:-1});return R}
-function qv(v){v=v==null?"":String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
-function num(x){return x===""?"":String(+Number(x).toFixed(9))}
-function makeCsv(){var L=["fecha_utc,red,tipo,hash,estado,direccion,importe,activo,comision_nativa,contraparte"];S.rows.forEach(function(r){L.push([r.d,r.red,r.ty,r.h,r.est,r.dir,num(r.imp),r.act,num(r.fee),r.cp].map(qv).join(","))});return L.join("\n")}
+/* CSV legible en Excel: en Europa (coma decimal) separa con ";" y usa coma en los importes */
+var CSVEU=(function(){try{return (1.5).toLocaleString().indexOf(",")>=0}catch(e){return true}})(),CSVS=CSVEU?";":",";
+function qv(v){v=v==null?"":String(v);return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function num(x){if(x===""||x==null)return "";var t=String(+Number(x).toFixed(9));return CSVEU?t.replace(".",","):t}
+function tyN(t){return t==="tx"?"Transacción":t==="token"?"Token":t}
+function makeCsv(){var L=[["Fecha (UTC)","Red","Tipo","Dirección","Importe","Activo","Comisión de red","Contraparte","Hash","Estado"].join(CSVS)];S.rows.forEach(function(r){L.push([r.d,r.red,r.ty==="tx"?"Transacción":r.ty==="token"?"Token":r.ty,r.dir,num(r.imp),r.act,num(r.fee),r.cp,r.h,r.est].map(qv).join(CSVS))});return L.join("\r\n")}
+/* Excel con formato (cabecera de color, columnas a medida, entradas en verde y salidas en rojo, enlaces a cada transacción) */
+var XJ=null;function xjLoad(){return XJ||(XJ=new Promise(function(ok,ko){var t=document.createElement("script");t.src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";t.onload=function(){ok(window.ExcelJS)};t.onerror=function(){XJ=null;ko(new Error("No se pudo cargar el generador de Excel."))};document.head.appendChild(t)}))}
+async function dlXlsx(){if(!S.rows.length)return;try{toast("Preparando el Excel…");var EJ=await xjLoad(),wb=new EJ.Workbook(),rg=hRange(),lk=S.net==="sol"?"https://solscan.io/tx/":"https://etherscan.io/tx/",ws=wb.addWorksheet("Movimientos",{views:[{state:"frozen",ySplit:4}]});
+ wb.creator="Kosmara";ws.columns=[{key:"d",width:21},{key:"red",width:12},{key:"ty",width:13},{key:"dir",width:11},{key:"imp",width:18},{key:"act",width:10},{key:"fee",width:16},{key:"cp",width:46},{key:"h",width:22},{key:"est",width:9}];
+ ws.mergeCells("A1:J1");ws.getCell("A1").value="Kosmara · movimientos de "+S.addr;ws.getCell("A1").font={bold:true,size:14,color:{argb:"FF0E5E57"}};
+ ws.mergeCells("A2:J2");ws.getCell("A2").value="Periodo: "+iso(rg.f).slice(0,10)+" → "+iso(rg.t).slice(0,10)+" (UTC) · "+S.rows.length+" movimientos";ws.getCell("A2").font={color:{argb:"FF666666"},size:10};
+ var H=ws.getRow(4);H.values=["Fecha (UTC)","Red","Tipo","Dirección","Importe","Activo","Comisión de red","Contraparte","Transacción","Estado"];H.height=22;
+ H.eachCell(function(c){c.font={bold:true,color:{argb:"FFFFFFFF"}};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF0E5E57"}};c.alignment={vertical:"middle",horizontal:"center"};c.border={bottom:{style:"thin",color:{argb:"FF0A3D39"}}}});
+ S.rows.forEach(function(r,i){var w=ws.addRow({d:r.d,red:r.red,ty:r.ty==="tx"?"Transacción":r.ty==="token"?"Token":r.ty,dir:r.dir,imp:r.imp===""?null:+r.imp,act:r.act,fee:r.fee===""||r.fee==null?null:+r.fee,cp:r.cp,h:r.h?{text:sh(r.h),hyperlink:lk+r.h}:"",est:r.est});
+  w.getCell("imp").numFmt="#,##0.000000;-#,##0.000000";w.getCell("fee").numFmt="0.00000000";w.getCell("imp").font={bold:true,color:{argb:r.dir==="entrada"?"FF0B8A4A":r.dir==="salida"?"FFC0392B":"FF333333"}};
+  w.getCell("dir").font={color:{argb:r.dir==="entrada"?"FF0B8A4A":r.dir==="salida"?"FFC0392B":"FF333333"}};w.getCell("h").font={color:{argb:"FF1A73E8"},underline:true};
+  if(i%2)w.eachCell({includeEmpty:true},function(c){c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFF1F7F6"}}})});
+ ws.pageSetup={orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0};ws.autoFilter={from:"A4",to:"J"+(4+S.rows.length)};
+ var buf=await wb.xlsx.writeBuffer(),b=new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),u=URL.createObjectURL(b),l=document.createElement("a");l.href=u;l.download="movimientos-"+S.addr.slice(0,6)+"-"+iso(rg.f).slice(0,10)+"_"+iso(rg.t).slice(0,10)+".xlsx";document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)}
+ catch(e){toast(fe(e))}}
 function sh(h){return h&&h.length>14?h.slice(0,6)+"…"+h.slice(-4):h}
 function showHist(){
  CSV=makeCsv();var R=S.rows,lk=S.net==="sol"?"https://solscan.io/tx/":"https://etherscan.io/tx/";
  if(!R.length){$("hres").innerHTML='<div class="dim" style="margin-top:12px">Esta dirección no tiene movimientos en este periodo.</div>';return}
- var rows=R.slice(0,30).map(function(r){return "<tr><td>"+esc(r.d)+"</td><td>"+esc(r.ty)+'</td><td class="'+(r.dir==="entrada"?"up":r.dir==="salida"?"dn":"")+'">'+r.dir+'</td><td class="num">'+(r.imp===""?"":f(r.imp,6))+" "+esc(r.act)+'</td><td><a class="lk" href="'+lk+esc(r.h)+'" target="_blank" rel="noopener">'+esc(sh(r.h))+"</a></td></tr>"}).join("");
+ var rows=R.slice(0,30).map(function(r){return "<tr><td>"+esc(r.d)+"</td><td>"+esc(tyN(r.ty))+'</td><td class="'+(r.dir==="entrada"?"up":r.dir==="salida"?"dn":"")+'">'+r.dir+'</td><td class="num">'+(r.imp===""?"":f(r.imp,6))+" "+esc(r.act)+'</td><td><a class="lk" href="'+lk+esc(r.h)+'" target="_blank" rel="noopener">'+esc(sh(r.h))+"</a></td></tr>"}).join("");
  $("hres").innerHTML='<div class="scroll"><table><tr><th>Fecha (UTC)</th><th>Tipo</th><th>Dirección</th><th>Importe</th><th>Hash</th></tr>'+rows+"</table></div>"+(R.length>30?'<div class="dim" style="margin-top:8px">Mostrando 30 de '+R.length+" filas. El CSV las incluye todas.</div>":"")+
- '<div class="two"><button class="btn" data-act="dl">CSV</button><button class="btn" data-act="pdf">PDF</button></div>';
+ '<div class="two" style="grid-template-columns:repeat(3,1fr)"><button class="btn" data-act="xlsx">Excel</button><button class="btn" data-act="dl">CSV</button><button class="btn" data-act="pdf">PDF</button></div>';
 }
 async function loadHist(){
  var a=$("addr").value.trim(),net=/^0x[0-9a-fA-F]{40}$/.test(a)?"eth":/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a)?"sol":"";
@@ -1813,7 +1831,7 @@ document.addEventListener("click",function(e){
   if(m==="open")openSheet();
   else if(m==="close"){S.sheetOpen=false;$("sheet").hidden=true}else if(m==="wout")wOut();else if(m==="closeps"){S.sel="";rPs()}
   else if(m==="quote")quoteAll();else if(m==="doswap")doSwap();else if(m==="vmore"){S.vlim+=10;rLot()}else if(m==="autoswap")autoswap();else if(m==="mkpos")mkPos();
-  else if(m==="more"){S.lim+=10;rPools()}else if(m==="load")loadHist();else if(m==="dl")dlCsv();else if(m==="pdf")dlPdf();else if(m==="copy")copyCsv();
+  else if(m==="more"){S.lim+=10;rPools()}else if(m==="load")loadHist();else if(m==="dl")dlCsv();else if(m==="xlsx")dlXlsx();else if(m==="pdf")dlPdf();else if(m==="copy")copyCsv();
   else if(m==="flip"){var z=SW.from;SW.from=SW.to;SW.to=z;SW.amt="";SW.res=[];rSwap()}}
 });
 window.kzP=290;
@@ -2411,7 +2429,7 @@ function rLot(){
 function dlPdf(){
  if(!S.rows.length)return toast("Carga primero los movimientos.");
  var w=window.open("","_blank");if(!w)return toast("El navegador bloqueó la ventana. Usa el CSV.");
- var rows=S.rows.map(function(r){return "<tr><td>"+esc(r.d)+"</td><td>"+esc(r.red)+"</td><td>"+esc(r.ty)+"</td><td>"+esc(r.dir)+"</td><td>"+esc(num(r.imp))+" "+esc(r.act)+"</td><td>"+esc(num(r.fee))+"</td><td>"+esc(r.h)+"</td></tr>"}).join("");
+ var rows=S.rows.map(function(r){return "<tr><td>"+esc(r.d)+"</td><td>"+esc(r.red)+"</td><td>"+esc(tyN(r.ty))+"</td><td>"+esc(r.dir)+"</td><td>"+esc(num(r.imp))+" "+esc(r.act)+"</td><td>"+esc(num(r.fee))+"</td><td>"+esc(r.h)+"</td></tr>"}).join("");
  w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Movimientos '+esc(S.addr)+'</title><style>body{font:11px sans-serif;margin:16px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:3px 5px;text-align:left;word-break:break-all}</style></head><body><h3>Movimientos de '+esc(S.addr)+"</h3><p>Periodo: "+esc(hLbl())+" (UTC)</p><table><tr><th>Fecha (UTC)</th><th>Red</th><th>Tipo</th><th>Dirección</th><th>Importe</th><th>Comisión</th><th>Hash</th></tr>"+rows+"</table></body></html>");
  w.document.close();setTimeout(function(){try{w.focus();w.print()}catch(e){}},400);
  toast("En el cuadro de impresión elige Guardar como PDF.");
