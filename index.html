@@ -2041,7 +2041,7 @@ var ICO={cur:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5a4.5 4.5 0 1 0 0 
  out:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/>'};
 function ic(k){return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+ICO[k]+"</svg>"}
 function rBurger(){var b=$("bMenu");if(b)b.hidden=!(S.pk||S.eaddr);if(!(S.pk||S.eaddr)&&MN.open)mClose()}
-function mOpen(v){MN.open=true;MN.v=v||"main";rMenu();var m=$("kmenu");m.hidden=false;requestAnimationFrame(function(){m.classList.add("on")});document.body.style.overflow="hidden";var c=m.querySelector(".mclose");if(c)c.focus()}
+function mOpen(v){MN.open=true;MN.lq="";MN.cq="";MN.v=v||"main";rMenu();var m=$("kmenu");m.hidden=false;requestAnimationFrame(function(){m.classList.add("on")});document.body.style.overflow="hidden";var c=m.querySelector(".mclose");if(c)c.focus()}
 function mClose(){MN.open=false;var m=$("kmenu");if(!m)return;m.classList.remove("on");document.body.style.overflow="";setTimeout(function(){if(!MN.open)m.hidden=true},280);var b=$("bMenu");if(b&&!b.hidden)b.focus()}
 /* Banderas como imagen: Windows no dibuja los emojis de banderas (sale "ES", "GB"…) */
 var FLC={es:"es",en:"gb",fr:"fr",de:"de",zh:"cn",ko:"kr",ja:"jp",ru:"ru",tr:"tr",pt:"br"};
@@ -2058,7 +2058,8 @@ function flgL(x){if(x.top)return flg(x.l);var f=GTF[x.c];return f?'<img class="f
 async function atDict(c){var K="kz_tr_"+c,en=I18.en||(I18.en=await i18load("en"));if(!en)return null;var sig=Object.keys(en.t).length+":"+(en.p||[]).length;
  try{var o=JSON.parse(localStorage.getItem(K)||"null");if(o&&o.sig===sig&&o.d)return o.d}catch(e){}
  var K1=Object.keys(en.t),V=K1.map(function(k){return String(en.t[k]).replace(/\s*\n\s*/g," ")}).concat((en.p||[]).map(function(x){return String(x[1])})),out=new Array(V.length),G=[],g=[],len=0;
- V.forEach(function(v,i){var l=encodeURIComponent(v).length+3;if(len+l>1700&&g.length){G.push(g);g=[];len=0}g.push(i);len+=l});if(g.length)G.push(g);
+ var KEEP=/^(Pools?|pools?|Swaps?|Vaults?|Borrow|APR|APY|TVL|Cross-chain|Autoswap|DeFi|KYC|White paper|Kosmara|Max LTV|LTV|Aave( v3| V4)?|Kamino|Jupiter|Morpho|Orca|Raydium|Meteora)$/;
+ V.forEach(function(v,i){if(KEEP.test(v)){out[i]=v;return}var l=encodeURIComponent(v).length+3;if(len+l>1700&&g.length){G.push(g);g=[];len=0}g.push(i);len+=l});if(g.length)G.push(g);
  var run=async function(ix){var q=ix.map(function(i){return V[i]}).join("\n");try{var r=await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl="+encodeURIComponent(c)+"&dt=t&q="+encodeURIComponent(q));if(!r.ok)return;var j=await r.json(),t=(j[0]||[]).map(function(x){return x[0]||""}).join(""),L=t.split("\n");
   if(L.length===ix.length)ix.forEach(function(i,k){out[i]=L[k].trim()})}catch(e){}};
  for(var a=0;a<G.length;a+=4)await Promise.all(G.slice(a,a+4).map(run));
