@@ -536,6 +536,7 @@ option{background:#133b39}
 #tkp .tkp-p,
 #vpk .tkp-p{background:#133b39}
 #vpk .vp-g{font-size:12px;color:var(--dim);font-weight:700;margin:12px 4px 4px;letter-spacing:.02em}#vpk .vp-g:first-child{margin-top:2px}#vpk .tkp-p{max-height:70vh}@media(min-width:620px){#vpk .tkp-p{left:50%;right:auto;width:420px;margin-left:-210px;bottom:auto;top:12vh;max-height:76vh;border-radius:22px;border-bottom:1px solid var(--line);transform:translateY(20px);opacity:0;transition:transform .26s,opacity .2s}}
+.vdone{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:28px 6px 6px}.vdone-i{font-size:44px;line-height:1}.vdone b{font-size:20px}.vdone .lk{margin:4px 0 10px}.vdone .btn{width:100%}
 </style>
 <script>/* Navegador de Phantom en Android abierto desde un enlace (desde la app de Kosmara): Phantom pinta la página
 también detrás de los botones del móvil y no avisa a la web, así que la barra de abajo quedaba tapada.
@@ -2709,6 +2710,9 @@ function rVt(el){el=el||$("ps");var p=VT.p;if(!el||!p)return;var it=p.vt,L=vtPay
 function vtSum(){var it=VT.p.vt,pay=vtPay(),a=+String(VT.amt).replace(",",".")||0,md=vtMode(it,pay);if(!(a>0))return '<div class="dim">Introduce una cantidad.</div>';
  var R=function(k,v){return '<div class="row" style="margin-top:4px"><span class="dim">'+k+'</span><span class="v">'+v+"</span></div>"},t=md==="direct"||md==="wrap"?R("Depositas",f(a,6)+" "+esc(pay.s))+(md==="wrap"&&it.pr!=="Aave"?R("Se convierte a",esc(sy(it.sym))):""):R("Autoswap",f(a,6)+" "+esc(pay.s)+(md!=="swap"?" ("+esc(VC[pay.c])+")":"")+" → "+esc(sy(it.sym))+(md!=="swap"?" ("+esc(VC[it.chain])+")":""))+(md==="thor"?R("Ruta","THORChain"+(pay.m!==SOLM?" (antes "+esc(pay.s)+" → SOL)":"")):md==="solx"||md==="bridge"?R("Ruta","LI.FI (cambio + puente + depósito)"):"");
  return t+(pay.px?R("Valor","≈"+usd(a*pay.px)):"")}
+/* Depósito hecho: el formulario se cambia por una confirmación sencilla con el enlace a la transacción */
+function vtDone(it,C0,h){var el=$("ps");if(!el)return;var w=(VT.p&&VT.p.vt)||it,who=w.pr==="Aave"?(w.name||"Aave"):w.pr==="Kosmara"?"Vault Kosmara":"Morpho · "+w.name;
+ el.innerHTML='<div class="mb"><button class="x" data-act="closeps" aria-label="Cerrar">×</button><div class="vdone"><div class="vdone-i" aria-hidden="true">✅</div><b>Depósito realizado</b><div class="dim">'+esc(who)+" · "+esc(VC[it.chain]||"")+"</div>"+(h?'<a class="lk" href="'+C0.tx+esc(h)+'" target="_blank" rel="noopener">Ver transacción en '+esc(VC[it.chain]||C0.name)+" ↗</a>":"")+'<button class="btn p" data-act="closeps">Cerrar</button></div></div>'}
 /* Cuántas firmas hacen falta (se avisa antes de empezar) */
 var VTS=0;
 async function vtSig(){var n=++VTS,e=function(){var x=$("vtsig");if(x&&n===VTS)x.textContent=VT.sig};var it=VT.p.vt,pay=vtPay(),md=vtMode(it,pay),a=+String(VT.amt).replace(",",".")||0;if(!(a>0)){VT.sig="";return e()}
@@ -2754,7 +2758,7 @@ async function vtDeposit(){var p=VT.p,it=p.vt,c=it.chain,C0=kzEvmPos.CH[kzVault.
     else{res("Buscando el mejor precio para el autoswap…");var K=await kyRoute(c,pay.m===NAT0?KSE:pay.m,it.asset,raw,sl);A2=(pay.m===NAT0?[]:await vtAppr(c,pay.m,K.router,raw,false,pay.s)).concat([K.tx]);min=K.min}
     if(await evAtomic(c))h=await evRun(c,A2.concat(await vtDepB(it,min)),res);
     else{await evRun(c,A2,res);var got=(await kzVault.balance(c,it.asset,ow))-b0;if(got<=0n)throw new Error("El cambio se hizo pero no veo "+sy(it.sym)+" en tu wallet. Revisa tu wallet antes de seguir.");h=await evRun(c,await vtDepB(it,got),res)}}}
-  res("Depositado. "+(h?'<a class="lk" href="'+C0.tx+esc(h)+'" target="_blank" rel="noopener">Ver transacción ↗</a> ':"")+"Lo verás en Portafolio → Vaults.");kzCelebrate(1);VT.amt="";
+  vtDone(it,C0,h);VT.amt="";
   setTimeout(function(){loadVtPos(true);try{loadHold(true)}catch(z){}},3000)}
  catch(e){try{console.error("[Kosmara] Vault EVM:",e)}catch(z){}res('<span class="dn">'+esc(fe(e))+"</span>")}}
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-act='vtdep'],[data-act='vtmax'],[data-act='vtany'],[data-vtdep],[data-vtwd]");if(!t)return;
@@ -2781,7 +2785,7 @@ async function vtThor(it,pay,raw,res){var c=it.chain,C0=kzEvmPos.CH[kzVault.KEY[
  if(T.nat){var g2=got>gas?got-gas/4n:got;if(it.pr==="Aave"&&!it.v4){var t=await kzVault.depositTx(it,ow,g2,true);h=await evRun(c,[{to:t.to,data:t.data,value:t.value,lbl:"Depósito"}],res)}
   else h=await evRun(c,[Object.assign(kzVault.wrapTx(c,g2),{lbl:"Convertir "+vNat(c)+" a "+sy(it.sym)})].concat(await vtDepB(it,g2)),res)}
  else h=await evRun(c,await vtDepB(it,got),res);
- res("Depositado. "+(h?'<a class="lk" href="'+C0.tx+esc(h)+'" target="_blank" rel="noopener">Ver transacción ↗</a> ':"")+"Lo verás en Portafolio → Vaults.");kzCelebrate(1);VT.amt="";setTimeout(function(){loadVtPos(true);try{loadHold(true);loadBal()}catch(z){}},3000)}
+ vtDone(it,C0,h);VT.amt="";setTimeout(function(){loadVtPos(true);try{loadHold(true);loadBal()}catch(z){}},3000)}
 /* Desde Solana a una vault EVM vía LI.FI (redes que THORChain no cubre, como Arbitrum u Optimism): cambio + puente en una firma de Solana, espera a que llegue y deposita */
 var LIFI_SOL="1151111081099710",LIFI_SOLN="11111111111111111111111111111111";
 async function vtSolx(it,pay,raw,res){var c=it.chain,C0=kzEvmPos.CH[kzVault.KEY[c]],ow=S.eaddr;
@@ -2803,7 +2807,7 @@ async function vtSolx(it,pay,raw,res){var c=it.chain,C0=kzEvmPos.CH[kzVault.KEY[
  var rv=st.receiving||{};if(String((rv.token||{}).address).toLowerCase()!==String(it.asset).toLowerCase())throw new Error("Ha llegado otro token a tu wallet en "+VC[c]+" ("+((rv.token||{}).symbol||"")+"). Deposítalo desde aquí cuando quieras.");
  res("Ha llegado. Cambiando tu wallet a "+esc(C0.name)+" para depositar…");if(!(await needEvm()))return;await evSwitch(c);
  var h=await evRun(c,await vtDepB(it,BigInt(rv.amount||"0")),res);
- res("Depositado. "+(h?'<a class="lk" href="'+C0.tx+esc(h)+'" target="_blank" rel="noopener">Ver transacción ↗</a> ':"")+"Lo verás en Portafolio → Vaults.");kzCelebrate(1);VT.amt="";setTimeout(function(){loadVtPos(true);try{loadHold(true);loadBal()}catch(z){}},3000)}
+ vtDone(it,C0,h);VT.amt="";setTimeout(function(){loadVtPos(true);try{loadHold(true);loadBal()}catch(z){}},3000)}
 /* Retirar (gratis) */
 async function vtWithdraw(x,el){var r=function(h){if(el)el.innerHTML=h},nat=x.pr==="Aave"&&x.native;
  var form=await kzConfirm("Retirar de "+(x.pr==="Aave"?"Aave":x.name),'<div>Tienes <b>'+f(x.amt,6)+" "+esc(sy(x.sym))+"</b> en "+esc(VC[x.chain])+'.</div><div class="srow" style="gap:6px;margin-top:10px">'+[25,50,75,100].map(function(v){return '<button class="btn kzpct'+(v===100?" on":"")+'" type="button" data-o="'+v+'">'+v+"%</button>"}).join("")+"</div>"+
