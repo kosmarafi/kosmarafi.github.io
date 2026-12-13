@@ -12,7 +12,14 @@ try { const M4 = (await B.markets()).filter(m => m.v4); log("V4M", M4.length, M4
   const E18 = 10n ** 18n; log("V4 wrap", await send(B.wrapTx(we.asset, E18)), "appr", await send(B.approveTx(we.asset, mm.pool, E18)), "supply", await send(B.supply4(mm.pool, we.rid, E18, W)), "col", await send(B.setCol4(mm.pool, we.rid, W)));
   log("V4 borrow", await send(B.borrow4(mm.pool, us.rid, 100000000n, W)), "usdc", String(await B.balance(1, us.asset, W)));
   log("V4 col again", await send(B.setCol4(mm.pool, we.rid, W)));
-  log("V4 appr", await send(B.approveTx(us.asset, mm.pool, 101000000n)), "repay", await send(B.repay4(mm.pool, us.rid, "max", W)), "usdc", String(await B.balance(1, us.asset, W)));
+  const slot = (await import("child_process")).execSync("cast index address " + W + " 9").toString().trim(); await rpc("anvil_setStorageAt", ["0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", slot, "0x" + (200000000n).toString(16).padStart(64, "0")]);
+  log("V4 appr", await send(B.approveTx(us.asset, mm.pool, 300000000n)));
+    const w = x => BigInt(x).toString(16).padStart(64, "0");
+  log("V4 repayFFFF", await send({ to: mm.pool, data: "0xb1e8f8ef" + w(us.rid) + "f".repeat(64) + w(W) }), "usdc", String(await B.balance(1, us.asset, W)));
+  log("V4 repay50", await send(B.repay4(mm.pool, us.rid, 50000000n, W)), "usdc", String(await B.balance(1, us.asset, W)));
+  log("V4 repay7f", await send(B.repay4(mm.pool, us.rid, "max", W)), "usdc", String(await B.balance(1, us.asset, W)));
+  log("V4 repay60", await send(B.repay4(mm.pool, us.rid, 60000000n, W)), "usdc", String(await B.balance(1, us.asset, W)));
   log("V4 withdraw", await send(B.withdraw4(mm.pool, we.rid, "max", W)), "weth", String(await B.balance(1, we.asset, W)));
+  log("V4 withdrawFF", await send({ to: mm.pool, data: "0x0ad58d2f" + BigInt(we.rid).toString(16).padStart(64,"0") + "f".repeat(64) + BigInt(W).toString(16).padStart(64,"0") }), "weth", String(await B.balance(1, we.asset, W)));
   B.CHX[1].rpc = ["https://ethereum-rpc.publicnode.com"];
 } catch (e) { log("V4 ERR", e.message); }
