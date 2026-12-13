@@ -33,7 +33,9 @@
   ].map(function (x) { return { chain: x[0], ver: x[1], vault: x[2], name: x[3], sym: x[4], dec: x[5], asset: x[6], cfee: x[7] }; });
   /* Vaults Kosmara (envoltorio Fee Wrapper de Morpho sobre una vault V2). Vacío hasta que se desplieguen:
      { chain, vault (dirección del envoltorio), name, sym, dec, asset, under (vault de debajo), kfee (comisión de Kosmara en %) } */
-  var KZ = [];
+  var KZ = [
+    { chain: 8453, vault: "0x6C10bf4e658C1e247f84d2190Ee59f26e9723919", name: "Kosmara USDC", sym: "USDC", dec: 6, asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", under: "0xbeef0e0834849aCC03f0089F01f4F1Eeb06873C9", kfee: 10 },
+  ];
 
   var SEL = { approve: "0x095ea7b3", allowance: "0xdd62ed3e", balanceOf: "0x70a08231", supply: "0x617ba037", withdrawAave: "0x69328dec",
     deposit4626: "0x6e553f65", withdraw4626: "0xb460af94", redeem4626: "0xba087652", convertToAssets: "0x07a2d13a", wrap: "0xd0e30db0" };
@@ -85,6 +87,12 @@
     var s = v.chain + ":" + v.vault, pre = v.ver === 1 ? "/v0/vaults-v1/" : "/v1/vaults-v2/";
     var R = await Promise.all([mo(pre + s + "/state").catch(function () { return {}; }), mo(pre + s + "/apy-averages?lookback=seven_days").catch(function () { return {}; }), price(v.chain, v.asset)]);
     var st = R[0].data || {}, ap = R[1].data || {}, ta = Number(st.total_assets || 0) / Math.pow(10, v.dec);
+    /* Vault Kosmara recién creada: si Morpho aún no la indexa, rendimiento = el de la vault de debajo menos la comisión, y depósitos leídos de la red */
+    if (v.under && ap.apy == null) {
+      var u = await mo("/v1/vaults-v2/" + v.chain + ":" + v.under + "/apy-averages?lookback=seven_days").catch(function () { return {}; });
+      if (u.data && u.data.apy != null) ap = { apy: u.data.apy * (1 - (v.kfee || 0) / 100) };
+    }
+    if (v.under && !ta) { try { ta = Number(U((await calls(v.chain, [[v.vault, "0x01e1d114"]]))[0])) / Math.pow(10, v.dec); } catch (e) {} }
     return Object.assign({}, v, { pr: v.kfee != null ? "Kosmara" : "Morpho", apy: ap.apy != null ? ap.apy * 100 : null, tvl: ta * (R[2] || 0), px: R[2] || 0 });
   }
   async function morphoVaults() { return (await Promise.all(MV.concat(KZ).map(function (v) { return vaultStat(v).catch(function () { return null; }); }))).filter(function (x) { return x && x.apy != null && x.apy > 0; }); }
