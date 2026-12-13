@@ -2360,18 +2360,17 @@ var VF=[["all","Todos"],["Aave","Aave"],["Morpho","Morpho"],["Jupiter","Jupiter"
 function lotCalc(){
  var d=Math.max(0,+S.lotN||0),a=Math.max(0,+S.lotP||0),y=d*a/100,e=$("lotRes");if(!e)return;
  var r=function(k,v){return '<div class="row"><span class="dim" style="font-size:13px">'+k+'</span><span class="v"><b>'+v+"</b></span></div>"};
- e.innerHTML=r("Interés estimado al año",cur(y,2))+r("Para ti (90 %)",cur(y*.9,2))+r("Comisión de Kosmara (10 %)",cur(y*.1,2));
+ e.innerHTML=r("Interés estimado al año",cur(y,2));
 }
 function rLot(){
  var E=Object.keys(S.pools).map(function(k){return S.pools[k]}).filter(function(p){return p.kind&&p.apr>0}).sort(function(a,b){return b.tvl-a.tvl}),u=E.filter(function(p){return p.pr==="Morpho"&&p.A.s==="USDC"&&p.vt&&p.vt.chain===8453&&!p.vt.cfee})[0]||E.filter(function(p){return p.pr==="Jupiter"&&p.A.s==="USDC"})[0];
  var kz=E.filter(function(p){return p.pr==="Kosmara"})[0];if(kz)u=kz;
- if(u&&!S.lotT){S.lotP=String(Math.round((u.pr==="Kosmara"?u.apr/.9:u.apr)*10)/10)}
+ if(u){S.lotP=String(Math.round(u.apr*10)/10)}
  var L=E.filter(function(p){return S.vf==="all"||p.pr===S.vf||(S.vf==="Morpho"&&p.pr==="Kosmara")}).sort(function(a,b){return S.vs==="apy"?b.apr-a.apr:b.tvl-a.tvl});
  $("lotMain").innerHTML='<div class="k">Vault Kosmara <small>'+(kz?"abierta en Base":"próximamente")+'</small></div>'+
-  '<div class="dim" style="font-size:14px;line-height:1.6;color:#c9cadb;margin-bottom:10px">Depositas USDC en Steakhouse Prime USDC, una vault de Morpho gestionada por Steakhouse Financial, a través de la vault Kosmara USDC (kzUSDC) en Base. Depositar y retirar es gratis: Kosmara solo se queda el 10 % del rendimiento.</div>'+
   (kz?'<div class="plist" style="margin-bottom:12px">'+prow(kz)+"</div>":"")+
-  '<div class="two" style="margin-top:0"><div><label for="lotN" style="margin-top:0">Depósito (USDC)</label><input id="lotN" type="number" inputmode="decimal" min="0" step="any" value="'+esc(S.lotN)+'"></div><div><label for="lotP" style="margin-top:0">Rendimiento anual (%)</label><input id="lotP" type="number" inputmode="decimal" min="0" step="any" value="'+esc(S.lotP)+'"></div></div>'+
-  '<div id="lotRes"></div><div class="dim" style="margin-top:10px">Simulación. '+(u?"El rendimiento de partida es el de "+(u.pr==="Kosmara"?"Steakhouse Prime USDC, la vault que hay debajo de Kosmara USDC,":"USDC en "+esc(u.pr==="Morpho"?u.vt.name+" (Base)":"Jupiter Earn"))+" ahora mismo; ":"")+'el rendimiento real varía cada día y no está garantizado.'+(kz?"":" La vault Kosmara aún no está abierta; mientras, puedes depositar gratis en las vaults de abajo.")+"</div>";
+  '<div class="two" style="margin-top:0"><div><label for="lotN" style="margin-top:0">Depósito (USDC)</label><input id="lotN" type="number" inputmode="decimal" min="0" step="any" value="'+esc(S.lotN)+'"></div><div><label for="lotP" style="margin-top:0">Rendimiento anual (%)</label><input id="lotP" type="text" readonly tabindex="-1" style="pointer-events:none;opacity:.85" value="'+esc(String(S.lotP).replace(".",","))+'"></div></div>'+
+  '<div id="lotRes"></div>';
  $("lotInfo").innerHTML='<div class="k">'+(kz?"Cómo funciona":"Cómo funcionará")+'</div>'+
   '<div class="row" style="margin-top:0"><div><b style="font-size:14px">Tus fondos, siempre retirables</b><small>Cada depósito va entero a la vault de Morpho y se retira de ahí; no pasa por la tesorería de Kosmara. Retirar depende de la liquidez disponible en Steakhouse Prime USDC, que normalmente es inmediata.</small></div></div>'+
   '<div class="row"><div><b style="font-size:14px">90 % del interés para ti</b><small>Kosmara cobra el 10 % del rendimiento, nunca de tu capital. Si no ganas, no pagas. Depositar y retirar es gratis.</small></div></div>'+
@@ -2392,7 +2391,7 @@ function dlPdf(){
  toast("En el cuadro de impresión elige Guardar como PDF.");
 }
 document.addEventListener("click",function(e){var t=e.target.closest('[data-act="refbal"]');if(t){loadHold(true);if(S.pk)loadBal().then(function(){rWallet();rSwap()})}});
-document.addEventListener("input",function(e){var id=e.target.id;if(id==="lotN"||id==="lotP"){S[id]=e.target.value;if(id==="lotP")S.lotT=1;lotCalc()}});
+document.addEventListener("input",function(e){var id=e.target.id;if(id==="lotN"){S.lotN=e.target.value;lotCalc()}});
 
 
 /* ---------- Ethereum y BNB (GeckoTerminal) ---------- */
