@@ -377,7 +377,27 @@
     return j;
   }
 
+  /* Transacción completa de Jupiter Lend: crea las cuentas de token que falten, envuelve/desenvuelve SOL y añade la operación.
+     W = solanaWeb3; progOf(mint) -> programa de token del mint. col/debt en unidades mínimas (texto; negativos = retirar/devolver; JMAX = todo). */
+  var WSOL = "So11111111111111111111111111111111111111112", TKP = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", ATP = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL", SYS = "11111111111111111111111111111111";
+  function b64(u8) { var s = ""; for (var i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); }
+  function u64le(n) { var d = new Uint8Array(12), v = new DataView(d.buffer); v.setUint32(0, 2, true); v.setBigUint64(4, BigInt(n), true); return d; }
+  async function jlTx(W, signer, v, pid, col, debt, progOf, extra) {
+    var me = new W.PublicKey(signer), ata = function (mint, prog) { return W.PublicKey.findProgramAddressSync([me.toBuffer(), new W.PublicKey(prog).toBuffer(), new W.PublicKey(mint).toBuffer()], new W.PublicKey(ATP))[0].toBase58(); };
+    var mk = function (mint, prog) { var a = ata(mint, prog); return { programId: ATP, accounts: [{ pubkey: signer, isSigner: true, isWritable: true }, { pubkey: a, isSigner: false, isWritable: true }, { pubkey: signer, isSigner: false, isWritable: false }, { pubkey: mint, isSigner: false, isWritable: false }, { pubkey: SYS, isSigner: false, isWritable: false }, { pubkey: prog, isSigner: false, isWritable: false }], data: b64(new Uint8Array([1])) }; };
+    var pre = [], post = [], wrap = 0n, sol = v.cm === WSOL || v.bm === WSOL;
+    var big = function (x) { return String(x) === JMAX ? null : BigInt(x); }, C = big(col), D = big(debt);
+    if (v.cm === WSOL && C != null && C > 0n) wrap += C;
+    if (v.bm === WSOL && (D == null || D < 0n)) wrap += D == null ? BigInt(Math.ceil((extra && extra.owedRaw || 0) * 1.002)) + 10000n : -D;
+    for (var m of [v.cm, v.bm]) { if (m === WSOL) continue; pre.push(mk(m, await progOf(m))); }
+    if (sol) { var wa = ata(WSOL, TKP); pre.push(mk(WSOL, TKP));
+      if (wrap > 0n) { pre.push({ programId: SYS, accounts: [{ pubkey: signer, isSigner: true, isWritable: true }, { pubkey: wa, isSigner: false, isWritable: true }], data: b64(u64le(wrap)) }); pre.push({ programId: TKP, accounts: [{ pubkey: wa, isSigner: false, isWritable: true }], data: b64(new Uint8Array([17])) }); }
+      post.push({ programId: TKP, accounts: [{ pubkey: wa, isSigner: false, isWritable: true }, { pubkey: signer, isSigner: false, isWritable: true }, { pubkey: signer, isSigner: true, isWritable: false }], data: b64(new Uint8Array([9])) }); }
+    var j = await jlOperate(signer, v.id, pid, col, debt);
+    return { ixs: pre.concat(j.instructions, post), alts: j.addressLookupTableAddresses || [], nftId: j.nftId };
+  }
+
   G.kzBorrow = { ready: true, version: "1.0.0", CHX: CHX, IDS: IDS, mm: mm, rpc: rpc, raw: raw, MAXU: MAXU, markets: markets, market: market, account: account, userPositions: userPositions,
     balance: balance, allowance: allowance, needApprove: needApprove, approveTx: approveTx, wrapTx: wrapTx, supplyTx: supplyTx, borrowTx: borrowTx, repayTx: repayTx, withdrawTx: withdrawTx,
-    kamino: kamino, jupLend: jupLend, jlPositions: jlPositions, jlOperate: jlOperate, JMAX: JMAX, account4: account4, supply4: supply4, setCol4: setCol4, borrow4: borrow4, repay4: repay4, withdraw4: withdraw4, H7: H7, acct: acct, spender: spender, opSupply: opSupply, opBorrow: opBorrow, opRepay: opRepay, opWithdraw: opWithdraw, forkErr: function () { return FKE.slice(); }, morpho: morpho, morphoErr: function () { return MOC.err || ""; } };
+    kamino: kamino, jupLend: jupLend, jlPositions: jlPositions, jlOperate: jlOperate, jlTx: jlTx, JMAX: JMAX, account4: account4, supply4: supply4, setCol4: setCol4, borrow4: borrow4, repay4: repay4, withdraw4: withdraw4, H7: H7, acct: acct, spender: spender, opSupply: opSupply, opBorrow: opBorrow, opRepay: opRepay, opWithdraw: opWithdraw, forkErr: function () { return FKE.slice(); }, morpho: morpho, morphoErr: function () { return MOC.err || ""; } };
 })(typeof window !== "undefined" ? window : globalThis);
