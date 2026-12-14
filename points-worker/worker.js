@@ -242,13 +242,99 @@ async function cron(env) {
   try {
     await accruePositions(env);
   } catch (e) {}
+  try {
+    await alertsCron(env);
+  } catch (e) {}
 }
 
+
+/* ---------- Alertas por Telegram (y correo más adelante) ----------
+ * Variables nuevas: TG_BOT_TOKEN (secreto, de @BotFather), TG_BOT_NAME (nombre del bot sin @), TG_SECRET (texto largo inventado).
+ * Activar el webhook una vez: abre https://TU-WORKER/admin/tgsetup?key=TU_ADMIN_KEY
+ * Flujo: la web pide un código (POST /alerts/start), abre t.me/<bot>?start=<código>, el usuario pulsa Iniciar
+ * y el bot guarda su chat. Las preferencias (qué avisos quiere) llegan con POST /alerts/prefs. */
+const AL_KEYS = ["apy", "better", "liq", "depeg", "hf", "range"];
+function code6() { const a = new Uint8Array(9); crypto.getRandomValues(a); return Array.from(a, (x) => "abcdefghjkmnpqrstuvwxyz23456789"[x % 31]).join(""); }
+async function tg(env, method, body) {
+  if (!env.TG_BOT_TOKEN) throw new Error("Falta TG_BOT_TOKEN");
+  const r = await fetch("https://api.telegram.org/bot" + env.TG_BOT_TOKEN + "/" + method, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  return r.json();
+}
+function shortW(w) { return w.slice(0, 4) + "…" + w.slice(-4); }
+async function alertsApi(req, env, u) {
+  const isW = (w) => isAddr(w) || /^0x[0-9a-fA-F]{40}$/.test(w || "");
+  if (u.pathname === "/alerts/me") {
+    const w = u.searchParams.get("w");
+    if (!isW(w)) return json({ error: "Dirección no válida" }, 400);
+    const r = await env.DB.prepare("SELECT tg_chat, email, prefs FROM alerts WHERE w=?1").bind(w).first();
+    return json({ ready: !!(env.TG_BOT_TOKEN && env.TG_BOT_NAME), bot: env.TG_BOT_NAME || null, tg: !!(r && r.tg_chat), email: (r && r.email) || null, prefs: r && r.prefs ? JSON.parse(r.prefs) : null });
+  }
+  if (req.method !== "POST") return null;
+  let b = {};
+  try { b = await req.json(); } catch (e) {}
+  if (u.pathname.startsWith("/alerts/") && !isW(b.w)) return json({ error: "Dirección no válida" }, 400);
+  if (u.pathname === "/alerts/start") {
+    if (!env.TG_BOT_TOKEN || !env.TG_BOT_NAME) return json({ error: "Las alertas por Telegram aún no están activas." }, 503);
+    const c = code6();
+    await env.DB.prepare("INSERT INTO alerts (w, code, created) VALUES (?1, ?2, ?3) ON CONFLICT(w) DO UPDATE SET code=?2").bind(b.w, c, now()).run();
+    return json({ url: "https://t.me/" + env.TG_BOT_NAME + "?start=" + c });
+  }
+  if (u.pathname === "/alerts/prefs") {
+    const P = {};
+    AL_KEYS.forEach((k) => { P[k] = !!(b.prefs && b.prefs[k]); });
+    await env.DB.prepare("INSERT INTO alerts (w, prefs, created) VALUES (?1, ?2, ?3) ON CONFLICT(w) DO UPDATE SET prefs=?2").bind(b.w, JSON.stringify(P), now()).run();
+    return json({ ok: true });
+  }
+  if (u.pathname === "/alerts/email") {
+    const e = String(b.email || "").trim().toLowerCase();
+    if (e && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return json({ error: "Correo no válido" }, 400);
+    await env.DB.prepare("INSERT INTO alerts (w, email, created) VALUES (?1, ?2, ?3) ON CONFLICT(w) DO UPDATE SET email=?2").bind(b.w, e || null, now()).run();
+    return json({ ok: true });
+  }
+  if (u.pathname === "/alerts/off") {
+    const r = await env.DB.prepare("SELECT tg_chat FROM alerts WHERE w=?1").bind(b.w).first();
+    await env.DB.prepare("UPDATE alerts SET tg_chat=NULL, code=NULL WHERE w=?1").bind(b.w).run();
+    if (r && r.tg_chat) try { await tg(env, "sendMessage", { chat_id: r.tg_chat, text: "Has desactivado los avisos de Kosmara para " + shortW(b.w) + "." }); } catch (e) {}
+    return json({ ok: true });
+  }
+  /* Mensajes que recibe el bot de Telegram */
+  if (env.TG_SECRET && u.pathname === "/tg/" + env.TG_SECRET) {
+    const m = b.message || {}, t = String(m.text || ""), chat = m.chat && m.chat.id;
+    const mm = /^\/start\s+([a-z0-9]{6,20})/.exec(t);
+    if (chat && mm) {
+      const r = await env.DB.prepare("SELECT w FROM alerts WHERE code=?1").bind(mm[1]).first();
+      if (r) {
+        await env.DB.prepare("UPDATE alerts SET tg_chat=?1, code=NULL WHERE w=?2").bind(String(chat), r.w).run();
+        await tg(env, "sendMessage", { chat_id: chat, text: "✅ Avisos de Kosmara activados para " + shortW(r.w) + ".\nPuedes elegir qué avisos quieres en Kosmara → menú → Alertas." });
+      } else await tg(env, "sendMessage", { chat_id: chat, text: "Este enlace ha caducado. Vuelve a pulsar «Conectar Telegram» en Kosmara." });
+    } else if (chat && /^\/stop/.test(t)) {
+      await env.DB.prepare("UPDATE alerts SET tg_chat=NULL WHERE tg_chat=?1").bind(String(chat)).run();
+      await tg(env, "sendMessage", { chat_id: chat, text: "Avisos desactivados." });
+    } else if (chat) await tg(env, "sendMessage", { chat_id: chat, text: "Soy el bot de avisos de Kosmara. Actívalo desde kosmarafi.github.io → menú → Alertas." });
+    return json({ ok: true });
+  }
+  return null;
+}
+/* Revisión periódica de avisos: por ahora solo prepara la estructura (cada tipo de aviso se añadirá aquí) */
+async function alertsCron(env) {
+  if (!env.TG_BOT_TOKEN) return;
+  /* TODO avisos: apy (bajada del APY de tus vaults), better (vault mejor para tu token), liq (poca liquidez para retirar),
+     depeg (stablecoin fuera de 1 $), hf (salud de préstamo < 1,5), range (pool fuera de rango). */
+}
 /* ---------- API para la web ---------- */
 const TOTAL = "(swap+lp+refp)";
 async function api(req, env) {
   const u = new URL(req.url);
   if (req.method === "OPTIONS") return new Response(null, { status: 204 });
+  if (u.pathname.startsWith("/alerts/") || u.pathname.startsWith("/tg/")) {
+    const r = await alertsApi(req, env, u);
+    if (r) return r;
+  }
+  if (u.pathname === "/admin/tgsetup") {
+    if (!env.ADMIN_KEY || u.searchParams.get("key") !== env.ADMIN_KEY) return json({ error: "No autorizado" }, 401);
+    if (!env.TG_SECRET) return json({ error: "Falta TG_SECRET" }, 400);
+    return json(await tg(env, "setWebhook", { url: u.origin + "/tg/" + env.TG_SECRET, allowed_updates: ["message"] }));
+  }
   if (u.pathname === "/register" && req.method === "POST") {
     let b = {};
     try {

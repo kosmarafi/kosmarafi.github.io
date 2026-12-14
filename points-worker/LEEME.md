@@ -32,3 +32,15 @@ Pendiente para la v2: vaults, borrows, Raydium/Meteora y redes EVM.
 - Ver la clasificación: `https://TU-WORKER/top`.
 - Plan gratuito: revisa 12 wallets por hora y 100 posiciones por pasada. Con muchos usuarios, sube `WALLETS_PER_RUN` y pasa al plan de pago de Workers (5 $/mes).
 - Nunca pegues las claves en el chat: van solo en Cloudflare.
+
+## Alertas por Telegram (cuando quieras activarlas)
+
+1. En Telegram abre **@BotFather** → `/newbot` → nombre `Kosmara Alertas` → usuario que acabe en `bot` (p. ej. `KosmaraAlertsBot`). Te da un **token**: no lo pegues en el chat.
+2. En la base de datos D1 → *Console*: pega el bloque `-- Alertas` del final de `schema.sql` y *Execute*.
+3. En el Worker pega el `worker.js` nuevo y *Deploy*.
+4. Variables del Worker:
+   - `TG_BOT_TOKEN` (*Secret*): el token de BotFather.
+   - `TG_BOT_NAME`: el usuario del bot sin @ (p. ej. `KosmaraAlertsBot`).
+   - `TG_SECRET` (*Secret*): un texto largo inventado (solo letras y números).
+5. Abre una vez `https://TU-WORKER/admin/tgsetup?key=TU_ADMIN_KEY`: debe responder `"ok": true`.
+6. En Kosmara → menú → Alertas → «Conectar Telegram».

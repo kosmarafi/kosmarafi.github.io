@@ -33,3 +33,15 @@ CREATE TABLE IF NOT EXISTS events (
 CREATE INDEX IF NOT EXISTS wallets_scan ON wallets (flagged, scanned);
 CREATE INDEX IF NOT EXISTS wallets_ref ON wallets (ref);
 CREATE INDEX IF NOT EXISTS positions_w ON positions (w, closed);
+
+-- Alertas (Telegram / correo)
+CREATE TABLE IF NOT EXISTS alerts (
+  w TEXT PRIMARY KEY,
+  tg_chat TEXT,
+  email TEXT,
+  prefs TEXT,
+  code TEXT,
+  created INTEGER,
+  last TEXT
+);
+CREATE INDEX IF NOT EXISTS alerts_code ON alerts(code);
