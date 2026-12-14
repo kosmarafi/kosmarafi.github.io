@@ -2426,7 +2426,7 @@ function posCard(p){
  var r=function(a,b){return '<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">'+a+'</span><span class="v"><b>'+b+"</b></span></div>"};
  return '<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:17px">'+esc(p.pair)+'</b><span class="srow" style="gap:8px"><span class="tag o">'+(p.dex?esc(p.dex)+" · ":"")+esc(p.fee)+'%</span>'+(p.auto?'<span class="tag" style="background:rgba(34,214,138,.14);color:#3fd69a" title="Auto-composición activada">&#8635; Auto</span>':"")+(own?'<button class="pmb" data-pmenu="'+esc(p.mint)+'" aria-label="Opciones de la posición" aria-expanded="'+(S.pmenu===p.mint)+'">•••</button>':"")+'</span></div>'+(own&&S.pmenu===p.mint?pMenu(p):"")+
   '<div id="pb_'+esc(p.mint||"")+'">'+posBar(p)+"</div>"+
-  (p.symA?r("Tokens",f(p.amtA,4)+" "+esc(p.symA)+" + "+f(p.amtB,4)+" "+esc(p.symB)):"")+r("Saldo",usd(p.usd))+
+  (p.symA?r("Tokens",f(p.amtA,4)+" "+esc(p.symA)+" + "+f(p.amtB,4)+" "+esc(p.symB)):"")+r("Valor",usd(p.usd))+
   (r("PNL total",p.pnl==null?"—":'<span class="'+(p.pnl>=0?"up":"dn")+'">'+(p.pnl>=0?"+":"−")+usd(Math.abs(p.pnl))+(p.pnlPct!=null?" ("+(p.pnl>=0?"+":"−")+f(Math.abs(p.pnlPct),2)+"%)":"")+"</span>")+
   r("Rendimiento cosechado",usd(p.harv)))+r("Rendimiento pendiente",usd(p.pend))+(
   r('Rendimiento estimado <select class="ypsel" data-yp aria-label="Periodo del rendimiento estimado">'+YP.map(function(k){return '<option value="'+k[0]+'"'+(k[0]===ypCur()?" selected":"")+">"+k[1]+"</option>"}).join("")+"</select>",ypVal(p))+r("Duración",esc(p.dur||"—"))+
