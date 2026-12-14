@@ -3040,7 +3040,7 @@ function rBrCmp(){var el=$("brCmp");if(!el)return;var ch=function(L,v,at){return
  var L=brRows();
  h+=L.length?'<div class="plist">'+L.slice(0,BR.lim).map(function(r,i){var a=!!r.go;return (a?'<div class="row pick prow" role="button" tabindex="0" data-brgo="'+i+'">':'<a class="row pick prow brr" href="'+esc(r.url)+'" target="_blank" rel="noopener">')+
   '<div class="a"><span class="icos">'+ico(r.B)+ico(r.C)+"</span><b>"+esc(r.B.s)+"/"+esc(r.C.s)+'</b><span class="tag o">'+esc(r.pr)+'</span></div><div class="r up"><b>'+(r.apy!=null?f(r.apy,2)+"%":"—")+"</b></div>"+
-  '<small class="dim">'+esc(r.net)+(r.sub?" · "+esc(r.sub):"")+" · <span>LTV máx.</span> "+f(r.ltv,0)+"%"+(r.tvl?" · TVL "+cuFmt("tvl",r.tvl):r.liq!=null?" · "+usd(r.liq):"")+'</small><small class="dim" style="text-align:right">'+(a?"Pedir":"Abrir ↗")+"</small>"+(a?"</div>":"</a>")}).join("")+"</div>"
+  '<small class="dim">'+esc(r.net)+(r.sub?" · "+esc(r.sub):"")+" · <span>LTV máx.</span> "+f(r.ltv,0)+"%"+(r.tvl?'<br><span style="white-space:nowrap">TVL '+cuFmt("tvl",r.tvl)+"</span>":r.liq!=null?'<br><span style="white-space:nowrap"><span>disponible</span> '+usd(r.liq)+"</span>":"")+'</small><small class="dim" style="text-align:right">'+(a?"Pedir":"Abrir ↗")+"</small>"+(a?"</div>":"</a>")}).join("")+"</div>"
   :'<div class="dim" style="margin-top:10px">'+(BR.cmpBusy?"Cargando…":"No hay préstamos con esa combinación ahora mismo.")+"</div>";
  if(L.length>BR.lim)h+='<button class="btn p" style="background:rgba(255,255,255,.1);color:#fff" data-br="more">Ver más</button>';
  if(BR.cmpErr)h+='<div class="stat">'+esc(BR.cmpErr)+"</div>";
