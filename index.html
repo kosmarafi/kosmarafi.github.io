@@ -2188,7 +2188,9 @@ async function setLang(c){
  I18.lang=c;if(!gtCur())LS("kz_lang",c);try{document.documentElement.lang=c;i18all()}catch(e){}
 }
 function i18t(k){var d=I18.d,e=I18.en;if(I18.lang==="es")return null;var t=(d&&d.t&&d.t[k])||(e&&e.t&&e.t[k]);if(t)return t;
- var P=[].concat((d&&d.p)||[],(e&&e.p)||[]);for(var i=0;i<P.length;i++)if(k.indexOf(P[i][0])===0)return P[i][1]+k.slice(P[i][0].length);return null}
+ var P=[].concat((d&&d.p)||[],(e&&e.p)||[]);for(var i=0;i<P.length;i++)if(k.indexOf(P[i][0])===0){var rest=k.slice(P[i][0].length),r2=i18r(rest,d,e);return P[i][1]+(r2||rest)}return i18r(k,d,e)}
+/* Trozos que se traducen dentro de textos con cifras o nombres (p. ej. «TVL $1 M · comisión 0,3%») */
+function i18r(k,d,e){var R=[].concat((d&&d.r)||[],(e&&d!==e&&e.r)||[]),o=k,seen={};for(var i=0;i<R.length;i++){if(seen[R[i][0]])continue;seen[R[i][0]]=1;if(o.indexOf(R[i][0])>=0)o=o.split(R[i][0]).join(R[i][1])}return o!==k?o:null}
 function i18node(n){var cur=n.nodeValue,rec=I18.M.get(n),es=rec&&rec.out===cur?rec.es:cur,k=es.trim();if(!k)return;
  var t=i18t(k),out=t?es.replace(k,t):es;I18.M.set(n,{es:es,out:out});if(out!==cur)n.nodeValue=out}
 var I18A=["placeholder","aria-label","title"];
