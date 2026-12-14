@@ -3018,7 +3018,7 @@ function brRows(){var S0=BR.src;if(!S0)return[];var W=BR.want,C=BR.col,P=BR.pf||
  out=out.filter(function(r){return r.liq==null||r.liq>=100});
  var nc={};out.forEach(function(r){var k=r.net;if(!nc[k])nc[k]={n:k,c:0,id:r.go?S0.aave[r.go.mi].chain:"sol"};nc[k].c++});if(BR.net&&BR.net!=="all"&&!nc[BR.net])BR.net="all";BR.nets=Object.keys(nc).map(function(k){return nc[k]}).sort(function(a,b){return b.c-a.c});
  if(BR.net&&BR.net!=="all")out=out.filter(function(r){return r.net===BR.net});
- return out.sort(BR.sort==="liq"?function(a,b){return (b.liq||0)-(a.liq||0)}:function(a,b){return (b.tvl||b.liq||0)-(a.tvl||a.liq||0)})}
+ return out.sort(function(a,b){return (b.tvl||b.liq||0)-(a.tvl||a.liq||0)})}
 var BPF=[["all","Todos"],["Aave","Aave v3"],["V4","Aave V4"],["Kamino","Kamino"],["Jupiter","Jupiter"]],BSO=[["tvl","Más TVL"],["liq","Más disponible"]];
 function bfVal(k){if(k==="want")return (BWANT.filter(function(x){return x[0]===BR.want})[0]||[,BR.want])[1];if(k==="col")return (BCOL.filter(function(x){return x[0]===BR.col})[0]||[,BR.col])[1];
  if(k==="pf")return (BPF.filter(function(x){return x[0]===(BR.pf||"all")})[0]||[,"Todos"])[1];if(k==="net"){if(!BR.net||BR.net==="all")return "Todas";var n=(BR.nets||[]).filter(function(x){return x.n===BR.net})[0];return (n&&nIco(n.id)||"")+esc(BR.net)}return ""}
@@ -3035,12 +3035,12 @@ document.addEventListener("click",function(e){var t=e.target.closest&&e.target.c
 function rBrCmp(){var el=$("brCmp");if(!el)return;var ch=function(L,v,at){return L.map(function(x){return '<button class="btn chip'+(x[0]===v?" on":"")+'" data-'+at+'="'+esc(x[0])+'">'+esc(x[1])+"</button>"}).join("")};
  if(BR.src)brRows();
  var bf=function(k){return '<button class="brs" type="button" data-bf="'+k+'"><small>'+esc(BFT[k])+"</small><span>"+(k==="net"?bfVal(k):esc(bfVal(k)))+'</span><i aria-hidden="true">▾</i></button>'};
- var h='<div class="k">Comparar préstamos</div><div class="brf">'+bf("want")+bf("col")+bf("net")+bf("pf")+'</div><div class="brso">'+ch(BSO,BR.sort||"tvl","brso")+"</div>";
+ var h='<div class="k">Comparar préstamos</div><div class="brf">'+bf("want")+bf("col")+bf("net")+bf("pf")+"</div>";
  if(!BR.src){el.innerHTML=h+'<div class="dim" style="margin-top:10px">Cargando tipos de Aave, Kamino y Jupiter…</div>';brCmp();return}
  var L=brRows();
  h+=L.length?'<div class="plist">'+L.slice(0,BR.lim).map(function(r,i){var a=!!r.go;return (a?'<div class="row pick prow" role="button" tabindex="0" data-brgo="'+i+'">':'<a class="row pick prow brr" href="'+esc(r.url)+'" target="_blank" rel="noopener">')+
   '<div class="a"><span class="icos">'+ico(r.B)+ico(r.C)+"</span><b>"+esc(r.B.s)+"/"+esc(r.C.s)+'</b><span class="tag o">'+esc(r.pr)+'</span></div><div class="r up"><b>'+(r.apy!=null?f(r.apy,2)+"%":"—")+"</b></div>"+
-  '<small class="dim">'+esc(r.net)+(r.sub?" · "+esc(r.sub):"")+" · <span>LTV máx.</span> "+f(r.ltv,0)+"%"+(BR.sort!=="liq"&&r.tvl?'<br><span style="white-space:nowrap">TVL '+cuFmt("tvl",r.tvl)+"</span>":r.liq!=null?'<br><span style="white-space:nowrap"><span>Disponible</span> '+cuFmt("tvl",r.liq)+"</span>":"")+'</small><small class="dim" style="text-align:right">'+(a?"Pedir":"Abrir ↗")+"</small>"+(a?"</div>":"</a>")}).join("")+"</div>"
+  '<small class="dim">'+esc(r.net)+(r.sub?" · "+esc(r.sub):"")+" · <span>LTV máx.</span> "+f(r.ltv,0)+"%"+(r.tvl?'<br><span style="white-space:nowrap">TVL '+cuFmt("tvl",r.tvl)+"</span>":r.liq!=null?'<br><span style="white-space:nowrap"><span>Disponible</span> '+cuFmt("tvl",r.liq)+"</span>":"")+'</small><small class="dim" style="text-align:right">'+(a?"Pedir":"Abrir ↗")+"</small>"+(a?"</div>":"</a>")}).join("")+"</div>"
   :'<div class="dim" style="margin-top:10px">'+(BR.cmpBusy?"Cargando…":"No hay préstamos con esa combinación ahora mismo.")+"</div>";
  if(L.length>BR.lim)h+='<button class="btn p" style="background:rgba(255,255,255,.1);color:#fff" data-br="more">Ver más</button>';
  if(BR.cmpErr)h+='<div class="stat">'+esc(BR.cmpErr)+"</div>";
