@@ -2965,7 +2965,7 @@ var VTP={at:0,busy:false,err:"",key:""};
    Sin custodia: todo se firma en la wallet del usuario y va directo al protocolo. */
 /* Comisión de Kosmara al pedir prestado en Aave (en %; 0 = desactivada). Va en la misma firma que el préstamo, como el autoswap. */
 var BR_FEE=0;
-var BX=null,BR={want:"USDC",col:"ETH",lim:8,pos:null,posErr:"",posKey:"",posAt:0,posBusy:false,src:null,cmpErr:"",cmpBusy:false},BM=null;
+var BX=null,BR={want:"USDC",col:"ETH",lim:L0(),pos:null,posErr:"",posKey:"",posAt:0,posBusy:false,src:null,cmpErr:"",cmpBusy:false},BM=null;
 function brLoad(){if(window.kzBorrow)return Promise.resolve(kzBorrow);if(!BX)BX=new Promise(function(ok,ko){var s=document.createElement("script");s.src="./borrow.js?v=3";s.onload=function(){ok(window.kzBorrow)};s.onerror=function(){BX=null;ko(new Error("No se pudo cargar el módulo de préstamos."))};document.head.appendChild(s)});return BX}
 function bFam(s){s=String(s||"").toUpperCase().replace(/₮/g,"T");
  if(/^W?ETH$/.test(s))return"ETH";if(/^(WSTETH|STETH|WEETH|RETH|CBETH|EZETH|RSETH|WRSETH|OSETH|ETHX|METH|CMETH|SFRXETH|EETH)$/.test(s))return"ETH*";
@@ -3031,7 +3031,7 @@ function bfOpen(k){var el=$("vpk");if(!el){el=document.createElement("div");el.i
   bfOpts(k).map(function(x){var on=x[0]===cur;return '<button class="tkp-r'+(on?" on":"")+'" data-bfo="'+k+"|"+esc(x[0])+'">'+(x[2]!=null?nIco(x[2]):"")+'<span class="tkp-n"><b>'+esc(x[1])+'</b></span><span class="tkp-b">'+(on?"✓":"")+"</span></button>"}).join("")+"</div></div>";
  el.hidden=false;document.body.style.overflow="hidden";requestAnimationFrame(function(){el.classList.add("on")})}
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-bf],[data-bfo]");if(!t)return;e.preventDefault();if(t.hasAttribute("data-bf"))return bfOpen(t.getAttribute("data-bf"));
- var v=t.getAttribute("data-bfo").split("|"),k=v[0],x=v.slice(1).join("|");if(k==="want")BR.want=x;else if(k==="col")BR.col=x;else if(k==="pf")BR.pf=x;else BR.net=x;BR.lim=8;vpClose();rBrCmp()});
+ var v=t.getAttribute("data-bfo").split("|"),k=v[0],x=v.slice(1).join("|");if(k==="want")BR.want=x;else if(k==="col")BR.col=x;else if(k==="pf")BR.pf=x;else BR.net=x;BR.lim=L0();vpClose();rBrCmp()});
 function rBrCmp(){var el=$("brCmp");if(!el)return;var ch=function(L,v,at){return L.map(function(x){return '<button class="btn chip'+(x[0]===v?" on":"")+'" data-'+at+'="'+esc(x[0])+'">'+esc(x[1])+"</button>"}).join("")};
  if(BR.src)brRows();
  var bf=function(k){return '<button class="brs" type="button" data-bf="'+k+'"><small>'+esc(BFT[k])+"</small><span>"+(k==="net"?bfVal(k):esc(bfVal(k)))+'</span><i aria-hidden="true">▾</i></button>'};
@@ -3040,7 +3040,7 @@ function rBrCmp(){var el=$("brCmp");if(!el)return;var ch=function(L,v,at){return
  var L=brRows();
  h+=L.length?'<div class="plist">'+L.slice(0,BR.lim).map(function(r,i){var a=!!r.go;return (a?'<div class="row pick prow" role="button" tabindex="0" data-brgo="'+i+'">':'<a class="row pick prow brr" href="'+esc(r.url)+'" target="_blank" rel="noopener">')+
   '<div class="a"><span class="icos">'+ico(r.B)+ico(r.C)+"</span><b>"+esc(r.B.s)+"/"+esc(r.C.s)+'</b><span class="tag o">'+esc(r.pr)+'</span></div><div class="r up"><b>'+(r.apy!=null?f(r.apy,2)+"%":"—")+"</b></div>"+
-  '<small class="dim">'+esc(r.net)+(r.sub?" · "+esc(r.sub):"")+" · <span>LTV máx.</span> "+f(r.ltv,0)+"%"+(r.tvl?'<br><span style="white-space:nowrap">TVL '+cuFmt("tvl",r.tvl)+"</span>":r.liq!=null?'<br><span style="white-space:nowrap"><span>disponible</span> '+usd(r.liq)+"</span>":"")+'</small><small class="dim" style="text-align:right">'+(a?"Pedir":"Abrir ↗")+"</small>"+(a?"</div>":"</a>")}).join("")+"</div>"
+  '<small class="dim">'+esc(r.net)+(r.sub?" · "+esc(r.sub):"")+" · <span>LTV máx.</span> "+f(r.ltv,0)+"%"+(BR.sort!=="liq"&&r.tvl?'<br><span style="white-space:nowrap">TVL '+cuFmt("tvl",r.tvl)+"</span>":r.liq!=null?'<br><span style="white-space:nowrap"><span>Disponible</span> '+cuFmt("tvl",r.liq)+"</span>":"")+'</small><small class="dim" style="text-align:right">'+(a?"Pedir":"Abrir ↗")+"</small>"+(a?"</div>":"</a>")}).join("")+"</div>"
   :'<div class="dim" style="margin-top:10px">'+(BR.cmpBusy?"Cargando…":"No hay préstamos con esa combinación ahora mismo.")+"</div>";
  if(L.length>BR.lim)h+='<button class="btn p" style="background:rgba(255,255,255,.1);color:#fff" data-br="more">Ver más</button>';
  if(BR.cmpErr)h+='<div class="stat">'+esc(BR.cmpErr)+"</div>";
@@ -3144,12 +3144,12 @@ async function bmGo(){var B=window.kzBorrow,md=BM.mode,m=BM.m,c=m.chain,K=bmCalc
   $("ps").innerHTML='<div class="mb"><button class="x" data-act="closeps" aria-label="Cerrar">×</button><div class="vdone"><div class="vdone-i" aria-hidden="true">✅</div><b>'+BMD[md]+'</b><div class="dim">'+esc(m.name)+" · "+esc(m.cn)+"</div>"+(hs?'<a class="lk" href="'+C0.tx+esc(hs)+'" target="_blank" rel="noopener">Ver transacción en '+esc(m.cn)+" ↗</a>":"")+'<button class="btn p" data-act="closeps">Cerrar</button></div></div>';BM=null;
   setTimeout(function(){brPos(true)},3000);setTimeout(function(){brPos(true)},12000)}
  catch(e){r('<span class="dn">'+esc(fe(e))+"</span>");if(bt)bt.disabled=false}}
-document.addEventListener("click",function(e){var q=e.target.closest("[data-brw],[data-brc],[data-brpf],[data-brso],[data-brnet],[data-bmpk],[data-bmo]");if(q){if(q.hasAttribute("data-brnet"))BR.net=q.getAttribute("data-brnet");else if(q.hasAttribute("data-brw"))BR.want=q.getAttribute("data-brw");else if(q.hasAttribute("data-brc"))BR.col=q.getAttribute("data-brc");else if(q.hasAttribute("data-brpf"))BR.pf=q.getAttribute("data-brpf");else if(q.hasAttribute("data-brso"))BR.sort=q.getAttribute("data-brso");else if(BM&&q.hasAttribute("data-bmpk")){var k0=q.getAttribute("data-bmpk");BM.pk=BM.pk===k0?"":k0;return rBm()}else if(BM&&q.hasAttribute("data-bmo")){var o0=q.getAttribute("data-bmo").split("|");if(o0[0]==="col"){BM.ck=o0[1];BM.ca=""}else{BM.bk=o0[1];BM.ba=""}BM.pk="";BM.all=false;return bmData()}BR.lim=8;return rBrCmp()}
+document.addEventListener("click",function(e){var q=e.target.closest("[data-brw],[data-brc],[data-brpf],[data-brso],[data-brnet],[data-bmpk],[data-bmo]");if(q){if(q.hasAttribute("data-brnet"))BR.net=q.getAttribute("data-brnet");else if(q.hasAttribute("data-brw"))BR.want=q.getAttribute("data-brw");else if(q.hasAttribute("data-brc"))BR.col=q.getAttribute("data-brc");else if(q.hasAttribute("data-brpf"))BR.pf=q.getAttribute("data-brpf");else if(q.hasAttribute("data-brso"))BR.sort=q.getAttribute("data-brso");else if(BM&&q.hasAttribute("data-bmpk")){var k0=q.getAttribute("data-bmpk");BM.pk=BM.pk===k0?"":k0;return rBm()}else if(BM&&q.hasAttribute("data-bmo")){var o0=q.getAttribute("data-bmo").split("|");if(o0[0]==="col"){BM.ck=o0[1];BM.ca=""}else{BM.bk=o0[1];BM.ba=""}BM.pk="";BM.all=false;return bmData()}BR.lim=L0();return rBrCmp()}
  var t=e.target.closest("[data-br],[data-bra],[data-brgo]");if(!t)return;
  if(t.hasAttribute("data-brgo")){var x=(BR.vis||[])[+t.getAttribute("data-brgo")];if(x&&x.go)brOpen("new",BR.src.aave[x.go.mi],null,x.go).catch(function(z){toast(fe(z))});return}
  if(t.hasAttribute("data-bra")){var g=(BR.pos&&BR.pos.aave||[])[+t.getAttribute("data-bri")];if(g)brOpen(t.getAttribute("data-bra"),null,g).catch(function(z){toast(fe(z))});return}
  var a=t.getAttribute("data-br");e.preventDefault();
- if(a==="conn")openSheet();else if(a==="more"){BR.lim+=8;rBrCmp()}else if(a==="go")bmGo();
+ if(a==="conn")openSheet();else if(a==="more"){BR.lim=9999;rBrCmp()}else if(a==="go")bmGo();
  else if(a==="cmax"&&BM){var c=bmGet("col");if(BM.mode==="withdraw"){var H=BM.g&&BM.g.col.filter(function(y){return y.asset===BM.ck})[0];BM.ca=H?String(H.amt):"";BM.all=true;if(BM.acc&&BM.acc.debt>0&&c){BM.ca="";var K=bmCalc(),mw=Math.max(0,(K.lt-1.6*K.debt)/(pc(c.r.lt)/100)/c.r.px);BM.ca=String(Math.floor(Math.min(H?H.amt:0,mw)*1e6)/1e6);BM.all=false}}else{var py=bmPay(),v=py?py.a:0;if(py&&py.m===NAT0)v=Math.max(0,v-(py.c===1?.004:.002));BM.ca=String(Math.floor(v*1e6)/1e6)}rBm()}
  else if(a==="bmax"&&BM){var b=bmGet("bor");if(BM.mode==="repay"){BM.ba=String(bmOwed(b));BM.all=true}else if(b){BM.ba="";var K0=bmCalc(),tgt=Math.min(K0.lt/1.6-K0.debt,K0.max*.98),v2=Math.max(0,tgt/b.r.px);BM.ba=v2>0?String(Math.floor(v2*1e6)/1e6):"0"}rBm()}});
 document.addEventListener("change",function(e){var id=e.target.id;
