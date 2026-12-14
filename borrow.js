@@ -340,7 +340,7 @@
     JLC = { at: Date.now(), L: (V || []).map(function (v) {
       var s = v.supplyToken || {}, b = v.borrowToken || {}, br = pick(v, ["borrowRate", "borrowRateLiquidity", "borrowRateVault"]);
       return { id: v.id, col: s.uiSymbol || s.symbol, bor: b.uiSymbol || b.symbol, cm: s.address, bm: b.address, ci: s.logoUrl || "", bi: b.logoUrl || "", bApy: br != null ? br / 100 : null, ltv: (+v.collateralFactor || 0) / 1000,
-        lt: (+v.liquidationThreshold || 0) / 1000, cd: +s.decimals, bd: +b.decimals, cpx: +s.price || 0, bpx: +b.price || 0, liq: v.borrowable != null ? +v.borrowable / Math.pow(10, +b.decimals) * (+b.price || 0) : null, tvl: v.totalSupply != null ? +v.totalSupply / Math.pow(10, +s.decimals) * (+s.price || 0) : null, min: +v.minimumBorrowing || 0 };
+        lt: (+v.liquidationThreshold || 0) / 1000, cd: +s.decimals, bd: +b.decimals, cpx: +s.price || 0, bpx: +b.price || 0, stk: s.stakingApr != null ? +s.stakingApr / 100 : 0, sr: v.supplyRate != null ? +v.supplyRate / 100 : 0, type: v.type, liq: v.borrowable != null ? +v.borrowable / Math.pow(10, +b.decimals) * (+b.price || 0) : null, tvl: v.totalSupply != null ? +v.totalSupply / Math.pow(10, +s.decimals) * (+s.price || 0) : null, min: +v.minimumBorrowing || 0 };
     }) };
     return JLC.L;
   }
@@ -397,7 +397,46 @@
     return { ixs: pre.concat(j.instructions, post), alts: j.addressLookupTableAddresses || [], nftId: j.nftId };
   }
 
+  /* ---------- Loops (multiplicar rendimiento) en Jupiter Lend con préstamo flash de Jupiter, en UNA transacción ----------
+     Abrir: préstamo flash del token prestado -> cambio a la garantía (Jupiter) -> depositar todo y pedir prestado (operate) -> devolver el flash.
+     Cerrar: préstamo flash -> devolver la deuda y retirar toda la garantía (operate) -> cambiar garantía al token prestado -> devolver el flash. */
+  var FLP = "jupgfSgfuAXv4B6R2Uxu85Z1qdzgju79s6MfZekN6XS", FLT = {"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v":["94vK29npVbyRHXH63rRcTiSr26SFhrQTzbpNJuhQEDu","J9dyC4pBTBPvzzPh7J9rhFhg8RvgerDNKkUH9kEwGMsj","5pjzT5dFTsXcwixoab1QDLvZQvpYJxJeBphkyfHGn688","BmkUoKMFYBxNSzWXyUjyMJjMAaVz4d8ZnxwwmhDCUXFB","TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"],"Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB":["Enao27EWUV2fv3rUqwknJ1eRaM5aAeN5ijeCrM9tayRX","FmFLvD6X1zHh6gXGCgiB3zRiV1zoEKPgHqfUpXL9EvKu","6sAbVeSvEfjQGRAGg9W4PAfhB5qNhYiGdx6Fh9uVEsEC","4HTRHjdgy4VSVRcsumuzVFCgWywNhjGsD5oG3kqAt5vo","TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"],"HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr":["FGFqvYQis8sg8xEkPWcNxc4hsrMz6UAHSW4rWK3CSZGr","2bbHGbLyLqyNS9FsNKm2qqHbf832hWLg7DRN1H9z242L","EWsCESwa63ReamtFEYQfaN1RPVgRNMypupmepNJsv866","3SUQLu18sWYHyCb4jXGGCQiQqEoE2LxeCyPYybYRFrpa","TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"],"So11111111111111111111111111111111111111112":["4Y66HtUEqbbbpZdENGtFdVhUMS3tnagffn3M4do59Nfy","BZZKgXxhxVkzx3NN8RfBPwU7ZmnQbDtp3ezcsXbiALL6","Acvyi9HBGmqh3Exe1N4PjBVyY8fokq2AdC6fSLqV6KSo","5JP5zgYCb9W37QQLgAHRHuinFLrKt87akDY1CgZoTPzr","TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"],"2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH":["G4KAenCBfybnZLtVe4LdNrmEtQoW3x93oTowFJUPSvx6","5XX3ygaiSj1yxrCxC9neX4Nw3SN4GjUKr2YWgZjfQ2Bj","6iHHKAK9Mqjn57CVmWe4szAPyTH8s8pniXSj6vWaKW5r","E1prFSvCtp5ze1hAegjdtN3kQWVoRuSGWLoc8Vj9h4nm","TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"],"cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij":["DALcPrc81yGgwqaBuuCRXtEU8PHFLv2xEgWyhnfvbVKH","6mqWDvwc6NSnTwSPMJgeZn9HAnhgynJyLA7xSuxAtQX1","EqpNebkM6hdhPGQw7wMkC5ctCjja8z7Z7DCt2K1tuMPu","E7VPMhsjvVXpGVFMJRJgJjRmc5bhERpRjtYEbmBhWNcF","TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"],"CtzPWv73Sn1dMGVU3ZtLv9yWSyUAanBni19YWDaznnkn":["G2Fampi79nG87tQv93DBAugo8MFfinHApcEYQ8uyqYdU","9X9KtGsRq3bsgzvNuroDmVjqV9FeSSGxtmLRACkLQuPg","5Q6RuM1ttMdZnL2FoHEriTciJNampBqVFp5HBH424oMW","6AhEg795zTMXGRHs3T27hrTugqJ5v48fjdpSPfjmVfEm","TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"],"USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA":["BWC9tYzhfDGL9iozaKnxCxACoHLWvyruKddL5ZkGQNrz","CboYcqQJQKgzAsqWutHtfb52m5eRd3zeiEayHbbACe5r","TTVqDjkSxXBzCF3khfYwvpfv7SkTM41uG4EYtLm3NRS","Fk7zHKR5evWj1bQnHS6QH3J9FdQMRn22pDhNNWoz23Cj","TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"],"JuprjznTrTSp2UFa3ZBUFgwdAmtZCq4MQCwysN55USD":["2tQE8jVR5ezDw3PDa21BNzfyQ14Ug5cTf6n3swJNjkod","G2YbC8RfXjSuUrsMoHUPkQKKfiqVsAaATjQRgSafpmBx","2hT44GA9r5PiqsbbmqN5CuF7ymtquoEdokRncAs9CVej","9kGqd5zsQGaFfFPdUuEgbRM4V7x72Jdt7WTS4uRouAQ7","TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"],"72puLt71H93Z9CzHuBRTwFpL4TG3WZUhnoCC7p8gxigu":["7azQBZTPxJBoq74c538uAURWknrAAZBv5txS7YmgnzgX","8MWL1QcwZKekBShSXPbnBhjWVX1ZyomohFaDgGiTXC8R","3oupTPkWkbGhcGYMm2fdZwiqv2ynmUTYe7BdW3wvkFv6","EA4wj2Bw792ngZJTgU1T5Qggjfm6p1b1Lq8xS1D6KMRt","TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"]};
+  function flashIx(kind, signer, ataA, mint, amt) {
+    var t = FLT[mint]; if (!t) throw new Error("Este token no admite préstamo flash en Jupiter.");
+    var d = new Uint8Array(16), dv = new DataView(d.buffer), disc = kind === "b" ? "67134e18f009873f" : "d52f998954f35ee8";
+    for (var i = 0; i < 8; i++) d[i] = parseInt(disc.substr(i * 2, 2), 16); dv.setBigUint64(8, BigInt(amt), true);
+    var K = [[signer, 1, 1], ["ALXWtv2P4GqH1B7Lq731joag52yRBRqmHV4naiXPTYWL", 0, 1], [ataA, 0, 1], [mint, 0, 0], [t[0], 0, 1], [t[1], 0, 1], [t[2], 0, 0], [t[3], 0, 1], ["7s1da8DduuBFqGra5bJBjpnvL5E9mGzCuMk1Qkh4or2Z", 0, 0], ["jupeiUmn818Jg1ekPURTpr4mFo29p46vygyykFJ3wZC", 0, 0], [t[4], 0, 0], [ATP, 0, 0], [SYS, 0, 0], ["Sysvar1nstructions1111111111111111111111111", 0, 0]];
+    return { programId: FLP, accounts: K.map(function (k) { return { pubkey: k[0], isSigner: !!k[1], isWritable: !!k[2] }; }), data: b64(d) };
+  }
+  function loopOk(v) { return !!FLT[v.bm]; }
+  /* o = { W, signer, v, close, pay: "col"|"debt", pRaw (BigInt), L, owedRaw, colRaw (cerrar), pid, slipBps, quote(inMint,outMint,amount)->quote, swapIxs(quote)->{ixs,alts}, progOf } */
+  async function loopTx(o) {
+    var W = o.W, v = o.v, signer = o.signer, me = new W.PublicKey(signer);
+    var ata = function (mint, prog) { return W.PublicKey.findProgramAddressSync([me.toBuffer(), new W.PublicKey(prog).toBuffer(), new W.PublicKey(mint).toBuffer()], new W.PublicKey(ATP))[0].toBase58(); };
+    var bProg = FLT[v.bm] ? FLT[v.bm][4] : TKP, bAta = ata(v.bm, bProg), q = v.cpx / v.bpx, pre = [], post = [], alts = [];
+    var mkAta = function (mint, prog) { var a = ata(mint, prog); return { programId: ATP, accounts: [{ pubkey: signer, isSigner: true, isWritable: true }, { pubkey: a, isSigner: false, isWritable: true }, { pubkey: signer, isSigner: false, isWritable: false }, { pubkey: mint, isSigner: false, isWritable: false }, { pubkey: SYS, isSigner: false, isWritable: false }, { pubkey: prog, isSigner: false, isWritable: false }], data: b64(new Uint8Array([1])) }; };
+    pre.push(mkAta(v.cm, await o.progOf(v.cm)), mkAta(v.bm, bProg));
+    if (v.bm === WSOL) post.push({ programId: TKP, accounts: [{ pubkey: bAta, isSigner: false, isWritable: true }, { pubkey: signer, isSigner: false, isWritable: true }, { pubkey: signer, isSigner: true, isWritable: false }], data: b64(new Uint8Array([9])) });
+    if (!o.close) {
+      var E = o.pay === "debt" ? Number(o.pRaw) / Math.pow(10, v.bd) : Number(o.pRaw) / Math.pow(10, v.cd) * q, D = BigInt(Math.floor((o.L - 1) * E * Math.pow(10, v.bd)));
+      if (D <= 0n) throw new Error("Elige un multiplicador mayor que ×1.");
+      var sIn = D + (o.pay === "debt" ? o.pRaw : 0n);
+      if (o.pay === "debt" && v.bm === WSOL) { pre.push({ programId: SYS, accounts: [{ pubkey: signer, isSigner: true, isWritable: true }, { pubkey: bAta, isSigner: false, isWritable: true }], data: b64(u64le(o.pRaw)) }); pre.push({ programId: TKP, accounts: [{ pubkey: bAta, isSigner: false, isWritable: true }], data: b64(new Uint8Array([17])) }); }
+      var Q = await o.quote(v.bm, v.cm, sIn), S1 = await o.swapIxs(Q), col = (o.pay === "col" ? o.pRaw : 0n) + BigInt(Q.otherAmountThreshold);
+      var J = await jlOperate(signer, v.id, 0, col.toString(), D.toString());
+      return { ixs: pre.concat([flashIx("b", signer, bAta, v.bm, D)], S1.ixs, J.instructions, [flashIx("r", signer, bAta, v.bm, D)], post), alts: S1.alts.concat(J.addressLookupTableAddresses || []), nftId: J.nftId, debt: D, col: col, swapIn: sIn, swapOut: BigInt(Q.outAmount), q: Q };
+    }
+    var Dr = BigInt(Math.ceil(o.owedRaw * 1.002)) + 10n, need = Dr, cin = BigInt(Math.ceil(Number(need) / Math.pow(10, v.bd) / q * Math.pow(10, v.cd) * (1 + o.slipBps / 10000 + 0.006)));
+    if (o.colRaw && cin > o.colRaw) cin = o.colRaw;
+    var Q2 = await o.quote(v.cm, v.bm, cin); if (BigInt(Q2.otherAmountThreshold) < need) throw new Error("No se puede cerrar de una vez con este precio. Prueba a devolver una parte primero.");
+    var S2 = await o.swapIxs(Q2), J2 = await jlOperate(signer, v.id, o.pid, JMAX, JMAX);
+    return { ixs: pre.concat([flashIx("b", signer, bAta, v.bm, Dr)], J2.instructions, S2.ixs, [flashIx("r", signer, bAta, v.bm, Dr)], post), alts: S2.alts.concat(J2.addressLookupTableAddresses || []), debt: Dr, swapIn: cin, q: Q2 };
+  }
+  /* Rendimiento neto anual de un loop a ×L: (rendimiento de la garantía) × L − (interés del préstamo) × (L − 1) */
+  function loopApy(v, L) { var y = (v.stk || 0) + (v.sr || 0); return y * L - (v.bApy || 0) * (L - 1); }
+  function loopMaxL(v) { return Math.max(1, Math.floor(1 / (1 - v.ltv * 0.92) * 10) / 10); }
+
   G.kzBorrow = { ready: true, version: "1.0.0", CHX: CHX, IDS: IDS, mm: mm, rpc: rpc, raw: raw, MAXU: MAXU, markets: markets, market: market, account: account, userPositions: userPositions,
     balance: balance, allowance: allowance, needApprove: needApprove, approveTx: approveTx, wrapTx: wrapTx, supplyTx: supplyTx, borrowTx: borrowTx, repayTx: repayTx, withdrawTx: withdrawTx,
-    kamino: kamino, jupLend: jupLend, jlPositions: jlPositions, jlOperate: jlOperate, jlTx: jlTx, JMAX: JMAX, account4: account4, supply4: supply4, setCol4: setCol4, borrow4: borrow4, repay4: repay4, withdraw4: withdraw4, H7: H7, acct: acct, spender: spender, opSupply: opSupply, opBorrow: opBorrow, opRepay: opRepay, opWithdraw: opWithdraw, forkErr: function () { return FKE.slice(); }, morpho: morpho, morphoErr: function () { return MOC.err || ""; } };
+    kamino: kamino, jupLend: jupLend, jlPositions: jlPositions, jlOperate: jlOperate, jlTx: jlTx, JMAX: JMAX, loopTx: loopTx, loopOk: loopOk, loopApy: loopApy, loopMaxL: loopMaxL, account4: account4, supply4: supply4, setCol4: setCol4, borrow4: borrow4, repay4: repay4, withdraw4: withdraw4, H7: H7, acct: acct, spender: spender, opSupply: opSupply, opBorrow: opBorrow, opRepay: opRepay, opWithdraw: opWithdraw, forkErr: function () { return FKE.slice(); }, morpho: morpho, morphoErr: function () { return MOC.err || ""; } };
 })(typeof window !== "undefined" ? window : globalThis);
