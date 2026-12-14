@@ -868,6 +868,7 @@ function autoQ(){clearTimeout(AQT);AQT=setTimeout(function(){try{if(S.view!=="sw
 function slipQt(){if(SW.mode==="x"){var d=$("xq");if(d)d.innerHTML=""}else if(SW.net!=="sol"){var e=$("eq");if(e)e.innerHTML=""}else if(typeof rQt==="function")rQt()}
 document.addEventListener("click",function(e){var c=e.target.closest&&e.target.closest("[data-slip]");if(!c)return;var v=c.getAttribute("data-slip");
  if(v==="c"){SW.slipC=true}else{SW.slipC=false;SW.slip=+v;slipReset()}rSwap();if(v==="c"){var i=$("slipc");if(i)i.focus()}});
+document.addEventListener("input",function(e){if(e.target.id!=="mslipc")return;var v=parseFloat(String(e.target.value).replace(",","."));if(!(v>0))return;SW.slip=Math.min(50,Math.max(.01,v));SW.slipC=[.5,1,3].indexOf(SW.slip)<0;LS("kz_slip",String(SW.slip));try{slipReset()}catch(z){}});
 document.addEventListener("input",function(e){if(e.target.id!=="slipc")return;var v=parseFloat(String(e.target.value).replace(",","."));if(!(v>0))return;SW.slip=Math.min(50,Math.max(.01,v));slipReset();slipQt()});
 function netHead(via){
  return '<div class="nhd"><span class="k" style="margin:0">Swap en</span><button class="netb" data-act="netpick" aria-expanded="'+!!SW.np+'" aria-controls="netl">'+chIco(SW.net)+"<b>"+esc(chN(SW.net))+'</b><span class="rvar">⌄</span></button></div>'+
@@ -2050,7 +2051,7 @@ var ICO={bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2
  out:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/>'};
 function ic(k){return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+ICO[k]+"</svg>"}
 function rBurger(){var b=$("bMenu");if(b)b.hidden=!(S.pk||S.eaddr);if(!(S.pk||S.eaddr)&&MN.open)mClose()}
-function mOpen(v){MN.open=true;MN.lq="";MN.cq="";MN.v=v||"main";rMenu();var m=$("kmenu");m.hidden=false;requestAnimationFrame(function(){m.classList.add("on")});document.body.style.overflow="hidden";var c=m.querySelector(".mclose");if(c)c.focus()}
+function mOpen(v){MN.open=true;MN.lq="";MN.cq="";MN.slc=false;MN.v=v||"main";rMenu();var m=$("kmenu");m.hidden=false;requestAnimationFrame(function(){m.classList.add("on")});document.body.style.overflow="hidden";var c=m.querySelector(".mclose");if(c)c.focus()}
 function mClose(){MN.open=false;var m=$("kmenu");if(!m)return;m.classList.remove("on");document.body.style.overflow="";setTimeout(function(){if(!MN.open)m.hidden=true},280);var b=$("bMenu");if(b&&!b.hidden)b.focus()}
 /* Banderas como imagen: Windows no dibuja los emojis de banderas (sale "ES", "GB"…) */
 var FLC={es:"es",en:"gb",fr:"fr",de:"de",it:"it",zh:"cn",ko:"kr",ja:"jp",ru:"ru",tr:"tr",pt:"br"};
@@ -2133,7 +2134,8 @@ function rMenu(){
    '<p class="mtx dim">Los 10 idiomas principales los traduce Kosmara. El resto se traduce automáticamente a partir del inglés.</p>';
  }else if(v==="slip"){
   h=mHead("Deslizamiento por defecto",1)+'<p class="mtx">Diferencia máxima de precio que aceptas en un swap antes de que se cancele. Más bajo protege mejor el precio; más alto ayuda en tokens con poca liquidez.</p><div class="mlist">'+
-   [.5,1,3].map(function(x){return '<button class="mlg'+(x===SW.slip?" on":"")+'" data-slip="'+x+'"><span>'+String(x).replace(".",",")+" %</span>"+(x===SW.slip?'<i aria-hidden="true">✓</i>':"")+"</button>"}).join("")+"</div>";
+   [.5,1,3].map(function(x){var on=!MN.slc&&x===SW.slip;return '<button class="mlg'+(on?" on":"")+'" data-mslip="'+x+'"><span>'+String(x).replace(".",",")+" %</span>"+(on?'<i aria-hidden="true">✓</i>':"")+"</button>"}).join("")+
+   (function(){var cu=MN.slc||[.5,1,3].indexOf(SW.slip)<0;return '<button class="mlg'+(cu?" on":"")+'" data-mslip="c"><span>Otro'+(cu&&!MN.slc?": "+String(SW.slip).replace(".",",")+" %":"")+"</span>"+(cu?'<i aria-hidden="true">✓</i>':"")+"</button>"+(cu?'<div class="slp-c" style="margin-top:8px"><input id="mslipc" class="num" type="text" inputmode="decimal" value="'+([.5,1,3].indexOf(SW.slip)<0?String(SW.slip).replace(".",","):"")+'" placeholder="0,1" aria-label="Deslizamiento por defecto en %"><b>%</b></div>':"")})()+"</div>";
  }else if(v==="cur"){
   if(!KZC.fx)fxLoad().then(function(){if(MN.open&&MN.v==="cur")rMenu()});
   h=mHead("Moneda",1)+'<input id="cuq" class="mq" type="search" placeholder="Busca tu moneda" autocomplete="off" value="'+esc(MN.cq||"")+'"><div class="mlist" role="listbox" aria-label="Moneda" id="cul">'+cuList()+"</div>"+
@@ -2165,10 +2167,10 @@ async function logout(){
 document.addEventListener("click",function(e){var t=e.target;
  if(t.closest&&t.closest("#bMenu")){return MN.open?mClose():mOpen()}
  if(t.id==="kmenu"){return mClose()}
- var b=t.closest&&t.closest("#kmenu [data-mv],#kmenu [data-lang],#kmenu [data-slip],#kmenu [data-copy]");if(!b)return;
+ var b=t.closest&&t.closest("#kmenu [data-mv],#kmenu [data-lang],#kmenu [data-mslip],#kmenu [data-copy]");if(!b)return;
  if(b.hasAttribute("data-copy")){try{navigator.clipboard.writeText(b.getAttribute("data-copy"));toast("Dirección copiada.")}catch(z){}return}
  if(b.hasAttribute("data-lang")){var lc=b.getAttribute("data-lang");if(GTL.indexOf(lc)>=0){LS("kz_lang",lc);atLoad(lc).then(function(){MN.v="lang";rMenu()});return}if(gtCur())LS("kz_lang",lc);setLang(lc).then(function(){MN.v="lang";rMenu()});return}
- if(b.hasAttribute("data-slip")){SW.slip=+b.getAttribute("data-slip");LS("kz_slip",String(SW.slip));XS.q=null;EV.q=null;rSwap();MN.v="main";return rMenu()}
+ if(b.hasAttribute("data-mslip")){var sv=b.getAttribute("data-mslip");if(sv==="c"){MN.slc=true;rMenu();var mi=$("mslipc");if(mi)mi.focus();return}MN.slc=false;SW.slip=+sv;SW.slipC=false;LS("kz_slip",String(SW.slip));XS.q=null;EV.q=null;rSwap();MN.v="main";return rMenu()}
  var v=b.getAttribute("data-mv");
  if(v==="x")return mClose();if(v==="logout")return logout();
  if(v.indexOf("go:")===0){var id=v.slice(3);mClose();var tab=id==="wp"||id==="road"?"home":"wallet";kzShow(tab);setTimeout(function(){var el=id==="wp"?document.querySelector(".wp"):id==="road"?document.querySelector(".road"):$(id);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},120);return}
