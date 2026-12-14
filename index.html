@@ -2562,7 +2562,7 @@ function vfOpen(k){var el=$("vpk");if(!el){el=document.createElement("div");el.i
  el.innerHTML='<div class="tkp-bg" data-vpx></div><div class="tkp-p"><div class="tkp-h"><b style="flex:1">'+esc(VFT[k])+'</b><button class="tkp-x" data-vpx aria-label="Cerrar">×</button></div><div class="tkp-l">'+vfOpts(k).map(function(x){var on=x[0]===cur;return '<button class="tkp-r'+(on?" on":"")+'" data-vfo="'+k+"|"+esc(x[0])+'">'+(k==="net"&&x[0]!=="all"?nIco(x[0]==="Solana"?"sol":(Object.keys(VC).filter(function(c){return VC[c]===x[0]})[0]||"")):"")+'<span class="tkp-n"><b>'+esc(x[1])+'</b></span><span class="tkp-b">'+(on?"✓":"")+"</span></button>"}).join("")+"</div></div>";
  el.hidden=false;document.body.style.overflow="hidden";requestAnimationFrame(function(){el.classList.add("on")})}
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-vfs],[data-vfo]");if(!t)return;e.preventDefault();if(t.hasAttribute("data-vfs"))return vfOpen(t.getAttribute("data-vfs"));
- var v=t.getAttribute("data-vfo").split("|"),k=v[0],x=v.slice(1).join("|");if(k==="pf")S.vf=x;else if(k==="so")S.vs=x;else if(k==="tok")S.vtok=x;else S.vnet=x;S.vlim=6;LPV.more=false;vpClose();rLot()});
+ var v=t.getAttribute("data-vfo").split("|"),k=v[0],x=v.slice(1).join("|");if(k==="pf"){S.vf=x;if(x==="loop"&&S.vnet&&S.vnet!=="Solana")S.vnet="all"}else if(k==="so")S.vs=x;else if(k==="tok")S.vtok=x;else S.vnet=x;S.vlim=6;LPV.more=false;vpClose();rLot()});
 function lotCalc(){
  var d=Math.max(0,+S.lotN||0),a=Math.max(0,+S.lotP||0),y=d*a/100,e=$("lotRes");if(!e)return;
  var r=function(k,v){return '<div class="row"><span class="dim" style="font-size:13px">'+k+'</span><span class="v"><b>'+v+"</b></span></div>"};

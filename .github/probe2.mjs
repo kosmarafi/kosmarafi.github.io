@@ -10,5 +10,5 @@ await pg.evaluate(()=>{const x=[...document.querySelectorAll("[data-vfo]")].find
 await pg.evaluate(()=>{const e=[...document.querySelectorAll(".k")].find(x=>/depositar hoy|deposit today/i.test(x.textContent));e&&e.scrollIntoView()});await shot("v3");
 await pg.click('[data-vfs="pf"]');await pg.waitForTimeout(500);await pg.evaluate(()=>{const x=document.querySelector('[data-vfo="pf|loop"]');x&&x.click()});await pg.waitForTimeout(3000);
 await pg.evaluate(()=>{const e=[...document.querySelectorAll(".k")].find(x=>/depositar hoy|deposit today/i.test(x.textContent));e&&e.scrollIntoView()});await shot("v4");
-log("NETS",await pg.evaluate(()=>JSON.stringify([...document.querySelectorAll('[data-vfs]')].map(x=>x.innerText.replace(/\s+/g," ")))));
+log("NETS2",await pg.evaluate(()=>JSON.stringify([...document.querySelectorAll('[data-vfs]')].map(x=>x.innerText.replace(/\s+/g," ")))));
 await br.close();
