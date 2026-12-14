@@ -1236,7 +1236,7 @@ async function tcSolSend(fr,q,to,res){
  res((fr.x?"Paso 2 de 2: ":"")+"firma el envío a THORChain en tu wallet…");
  var o=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:[solTxTo(q.inbound_address,lam),memoIx(q.memo)],cuLimit:200000,memo:false});
  return{signature:o.signature,q:q}}
-function swTabs(){return '<div class="smode" role="tablist"><button role="tab" data-sm="sol" class="'+(SW.mode!=="x"?"on":"")+'">En una red</button><button role="tab" data-sm="x" class="'+(SW.mode==="x"?"on":"")+'">Entre redes</button></div>'}
+function swTabs(){return '<div class="smode" role="tablist"><button role="tab" data-sm="sol" class="'+(SW.mode!=="x"?"on":"")+'">En una red</button><button role="tab" data-sm="x" class="'+(SW.mode==="x"?"on":"")+'">Entre redes</button><button type="button" data-buy>Comprar</button></div>'}
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-sm],[data-act^='x']");if(!b)return;
  var m=b.getAttribute("data-sm");if(m){SW.mode=m;rSwap();if(m==="x")loadTC();return}
  var a=b.getAttribute("data-act");
@@ -2454,7 +2454,7 @@ document.addEventListener("change",function(e){var t=e.target;if(t&&t.hasAttribu
 function rPf(){
  if(window.kzEvmPos&&(hEvm()||"")!==EP.ow)setTimeout(loadEvmPos,0);
  var PP=S.positions.filter(function(p){return pfOk(p.evm?"evm":"sol")}),n=PP.length,ht=hTot(),tot=PP.reduce(function(a,p){return a+p.usd},0)+ht,nt=hSplit().show.length;loadHold();
- $("pfTot").innerHTML=wBar()+'<div class="row" style="margin-top:0"><span class="dim" style="font-size:14px">Valor total del portafolio</span><span class="v"><b>'+(n||nt?usd(tot):"—")+"</b>"+(nt&&n?'<small>'+usd(ht)+" en tokens · "+usd(tot-ht)+" en pools</small>":"")+"</span></div>";
+ $("pfTot").innerHTML=wBar()+'<div class="row" style="margin-top:0"><span class="dim" style="font-size:14px">Valor total del portafolio</span><span class="v"><b>'+(n||nt?usd(tot):"—")+"</b>"+(nt&&n?'<small>'+usd(ht)+" en tokens · "+usd(tot-ht)+" en pools</small>":"")+"</span></div>"+'<button class="btn chip" data-buy style="margin-top:10px;width:100%">Comprar cripto con tarjeta o banco</button>';
  var body;
  if(S.pfTab==="tok")body=hList();
  else if(S.pfTab==="vault")body=vaultsHtml();
@@ -3044,7 +3044,7 @@ var VTP={at:0,busy:false,err:"",key:""};
 /* Comisión de Kosmara al pedir prestado en Aave (en %; 0 = desactivada). Va en la misma firma que el préstamo, como el autoswap. */
 var BR_FEE=0.1;
 var BX=null,BR={want:"USDC",col:"ETH",lim:L0(),pos:null,posErr:"",posKey:"",posAt:0,posBusy:false,src:null,cmpErr:"",cmpBusy:false},BM=null;
-function brLoad(){if(window.kzBorrow)return Promise.resolve(kzBorrow);if(!BX)BX=new Promise(function(ok,ko){var s=document.createElement("script");s.src="./borrow.js?v=5";s.onload=function(){ok(window.kzBorrow)};s.onerror=function(){BX=null;ko(new Error("No se pudo cargar el módulo de préstamos."))};document.head.appendChild(s)});return BX}
+function brLoad(){if(window.kzBorrow)return Promise.resolve(kzBorrow);if(!BX)BX=new Promise(function(ok,ko){var s=document.createElement("script");s.src="./borrow.js?v=6";s.onload=function(){ok(window.kzBorrow)};s.onerror=function(){BX=null;ko(new Error("No se pudo cargar el módulo de préstamos."))};document.head.appendChild(s)});return BX}
 function bFam(s){s=String(s||"").toUpperCase().replace(/₮/g,"T");
  if(/^W?ETH$/.test(s))return"ETH";if(/^(WSTETH|STETH|WEETH|RETH|CBETH|EZETH|RSETH|WRSETH|OSETH|ETHX|METH|CMETH|SFRXETH|EETH)$/.test(s))return"ETH*";
  if(/^(WBTC|CBBTC|TBTC|BTCB|LBTC|BTC\.B|SOLVBTC|FBTC|BTC|ZBTC|XBTC)$/.test(s))return"BTC";if(/^(USDC|USDC\.E|USDBC)$/.test(s))return"USDC";if(/^(USDT|USDT0|USDT\.E)$/.test(s))return"USDT";
@@ -3175,7 +3175,7 @@ document.addEventListener("input",function(e){var id=e.target.id;if(!JLM||(id!==
 /* ---------- Loops: multiplicar rendimiento (Jupiter Lend, Solana) en una sola firma ---------- */
 var LPV={L:null,busy:false,more:false},LPM=null;
 function lpFam(s){s=String(s||"").toUpperCase();return /SOL$/.test(s)?"SOL":/USD/.test(s)?"USD":/BTC/.test(s)?"BTC":s}
-async function lpLoad(){if(LPV.L||LPV.busy)return;LPV.busy=true;try{var B=await brLoad(),V=await B.jupLend();LPV.L=V.filter(function(v){return v.cm!==v.bm&&lpFam(v.col)===lpFam(v.bor)&&B.loopOk(v)&&(v.stk||v.sr)>0&&(v.liq||0)>=20000&&v.ltv>=.8}).map(function(v){var L=Math.min(3,B.loopMaxL(v));return{v:v,L:L,apy:B.loopApy(v,L),base:(v.stk||0)+(v.sr||0)}}).filter(function(x){return x.apy>x.base}).sort(function(a,b){return b.apy-a.apy})}catch(e){LPV.L=[]}finally{LPV.busy=false}if(S.view==="lottery"||S.view==="vault")try{rLot()}catch(z){}}
+async function lpLoad(){if(LPV.L||LPV.busy)return;LPV.busy=true;try{var B=await brLoad(),V=await B.jupLend();LPV.L=V.filter(function(v){return v.type===0&&v.cm!==v.bm&&lpFam(v.col)===lpFam(v.bor)&&B.loopOk(v)&&(v.stk||v.sr)>0&&(v.liq||0)>=20000&&v.ltv>=.8}).map(function(v){var L=Math.min(3,B.loopMaxL(v));return{v:v,L:L,apy:B.loopApy(v,L),base:(v.stk||0)+(v.sr||0)}}).filter(function(x){return x.apy>x.base}).sort(function(a,b){return b.apy-a.apy})}catch(e){LPV.L=[]}finally{LPV.busy=false}if(S.view==="lottery"||S.view==="vault")try{rLot()}catch(z){}}
 function lpHtml(){if(!LPV.L){lpLoad();return '<div class="k" style="margin-top:16px">Multiplicar rendimiento</div><div class="dim">Cargando…</div>'}if(!LPV.L.length)return "";
  var L=LPV.more?LPV.L:LPV.L.slice(0,3);
  return '<div class="k" style="margin-top:16px">Multiplicar rendimiento <small>Solana</small></div><div class="dim" style="font-size:13px;line-height:1.5;margin-bottom:6px">Deposita, pide prestado y vuelve a depositar en un solo paso para multiplicar lo que rinde tu token. Más rendimiento, pero con riesgo de liquidación.</div><div class="plist">'+
@@ -3191,7 +3191,7 @@ function rLp(){var el=$("ps"),M=LPM;if(!el||!M)return;var v=M.v,K=lpCalc(),s=hSo
   '<div class="box" style="margin-top:12px"><label class="bal">Pones</label><div class="srow"><button class="tkb" type="button" data-lpp>'+ico({s:ps,m:pm,i:M.pay==="debt"?v.bi:v.ci})+"<b>"+esc(ps)+'</b><i aria-hidden="true">⇄</i></button><input id="lpa" class="num" type="text" inputmode="decimal" placeholder="0.0" value="'+esc(M.amt)+'"></div>'+
   '<div class="dim" style="margin-top:6px">'+(!s?"Conecta tu wallet de Solana para ver tu saldo.":bal==null?"Leyendo saldo…":"<span>Saldo</span> "+f(bal,6)+" "+esc(ps)+' · <a href="#" class="lk" data-lpm>Máx</a>')+"</div></div>"+
   '<div class="sum">'+R("Rendimiento anual neto",'<b class="up">'+f(K.apy,2)+" %</b>")+R("<span>Sin multiplicar</span>",f((v.stk||0)+(v.sr||0),2)+" %")+(K.a>0?R("Garantía total",f(K.col,4)+" "+esc(v.col)+" · "+usd(K.colU))+R("Deuda",f(K.D,4)+" "+esc(v.bor)+" · "+usd(K.debtU)):"")+R("Salud del préstamo",'<b class="'+hfCls(K.hf)+'">'+hfTxt(K.hf)+"</b>")+R("<span>Umbral de liquidación</span>",f(v.lt*100,0)+" %")+"</div>"+
-  '<div class="dim" style="margin-top:8px;font-size:12px;line-height:1.5">'+esc(v.col)+" y "+esc(v.bor)+" se mueven juntos, así que el riesgo de liquidación es bajo, pero no cero: si el interés del préstamo sube por encima de lo que rinde "+esc(v.col)+", el rendimiento neto puede quedar negativo. Puedes cerrar cuando quieras desde Borrow → Tus préstamos.</div>"+
+  '<div class="dim" style="margin-top:8px;font-size:12px;line-height:1.5">'+"Los dos tokens se mueven juntos, así que el riesgo de liquidación es bajo, pero no cero. Si el interés del préstamo sube por encima de lo que rinde la garantía, el rendimiento neto puede quedar negativo. Puedes cerrar cuando quieras desde Borrow → Tus préstamos.</div>"+
   '<button class="btn p" data-lpgo>Multiplicar</button><div class="stat" id="lpres"></div><div class="dim" style="margin-top:8px;font-size:12px">Una sola firma: préstamo flash, cambio y depósito en Jupiter Lend. Kosmara no toca tus fondos.</div></div>';
  el.style.setProperty("--tc","20,241,149");el.innerHTML=h;el.hidden=false}
 async function lpSend(t,r,feeL){var ixs=t.ixs;if(feeL>=5000){var d=new Uint8Array(12),dv=new DataView(d.buffer);dv.setUint32(0,2,true);dv.setBigUint64(4,BigInt(feeL),true);ixs=ixs.concat([{programId:"11111111111111111111111111111111",accounts:[{pubkey:S.pk,isSigner:true,isWritable:true},{pubkey:JFEE_TO,isSigner:false,isWritable:true}],data:u8b(d)}])}
@@ -3210,7 +3210,7 @@ async function lpGo(){var M=LPM,v=M.v,K=lpCalc(),r=function(t){var x=$("lpres");
   kzCelebrate(1);setTimeout(function(){loadBal();brPos(true)},3000)}
  catch(e){r('<span class="dn">'+esc(fe(e))+"</span>");if(bt)bt.disabled=false}}
 async function lpClose(x,el){var r=function(t){if(el)el.innerHTML=t},B=window.kzBorrow,v=x.v;
- try{if(!(await needSol()))return;if(!(await kzConfirm("Cerrar loop","Se devuelve toda la deuda de <b>"+esc(x.bsym)+"</b> con un préstamo flash, se retira tu <b>"+esc(x.csym)+"</b> y se cambia solo lo necesario. Lo que sobra queda en tu wallet.","Cerrar")))return;
+ try{if(!(await needSol()))return;if(!(await kzConfirm("Cerrar loop",tt("Se devuelve toda la deuda con un préstamo flash, se retira tu garantía y se cambia solo lo necesario. Lo que sobra queda en tu wallet."),"Cerrar")))return;
   r("Preparando…");var t=await B.loopTx(Object.assign(lpHelp(),{v:v,close:true,pid:x.id,owedRaw:x.debt*Math.pow(10,v.bd),colRaw:BigInt(Math.floor(x.col*Math.pow(10,v.cd)))})),fee=await lpFee(v.cm,t.swapIn,v.cd),o=await lpSend(t,r,fee);
   r(tt("Loop cerrado.")+' <a class="lk" href="https://solscan.io/tx/'+esc(o.signature)+'" target="_blank" rel="noopener">Ver transacción ↗</a>');kzCelebrate(1);setTimeout(function(){loadBal();brPos(true)},3000)}
  catch(e){r('<span class="dn">'+esc(fe(e))+"</span>")}}
@@ -3219,6 +3219,26 @@ document.addEventListener("click",function(e){var t=e.target.closest&&e.target.c
  if(t.hasAttribute("data-lpc")){var g=(BR.pos&&BR.pos.jl||[])[+t.getAttribute("data-lpc")];if(g)lpClose(g,$("jlr_"+t.getAttribute("data-lpc")));return}
  if(!LPM)return;if(t.hasAttribute("data-lpl")){LPM.L=+t.getAttribute("data-lpl");rLp()}else if(t.hasAttribute("data-lpp")){LPM.pay=LPM.pay==="col"?"debt":"col";LPM.amt="";rLp()}else if(t.hasAttribute("data-lpm")){var pm=LPM.pay==="debt"?LPM.v.bm:LPM.v.cm,b=(S.bal&&S.bal[pm])||0;if(pm===SOLM)b=Math.max(0,b-.02);LPM.amt=String(Math.floor(b*1e6)/1e6);rLp()}else if(t.hasAttribute("data-lpgo"))lpGo()});
 document.addEventListener("input",function(e){if(e.target.id!=="lpa"||!LPM)return;LPM.amt=e.target.value;var pos=e.target.selectionStart;rLp();var n=$("lpa");if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(z){}}});
+/* ---------- Comprar cripto: con tarjeta o banco (Onramper, que reúne MoonPay, Transak, Banxa…) y opción P2P sin KYC ---------- */
+/* ONR_KEY: clave pública de Onramper (pk_prod_…) del panel de partner. HH_REF / PEACH_REF: enlaces de referido. */
+var ONR_KEY="",HH_REF="https://hodlhodl.com/",PEACH_REF="https://peachbitcoin.com/";
+async function onrUrl(){var p={apiKey:ONR_KEY,themeName:"dark",defaultFiat:(KZC.c||"usd").toUpperCase(),partnerContext:"kosmara"},e=hEvm(),s=hSol();
+ p.defaultCrypto=s&&!e?"sol":"eth";
+ var nw=[];if(s)nw.push("solana:"+s);if(e)["ethereum","base","arbitrum","bsc","polygon","optimism"].forEach(function(n){nw.push(n+":"+e)});
+ if(nw.length){try{var r=await fetch(AL_API+"/onramp/sign",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({params:Object.assign({},p,{networkWallets:nw.join(",")})})});if(r.ok){var j=await r.json();if(j.sigV2){p.networkWallets=nw.join(",");Object.assign(p,j)}}}catch(z){}}
+ var q=new URLSearchParams();Object.keys(p).forEach(function(k){q.append(k,p[k])});return "https://buy.onramper.com/?"+q.toString()}
+async function buyOpen(){var el=$("ps");if(!el)return;
+ var me=hSol()||hEvm(),h='<div class="mb"><button class="x" data-act="closeps" aria-label="Cerrar">×</button><b style="font-size:20px">Comprar cripto</b><div class="dim" style="margin-top:4px">Con tarjeta, Apple Pay, Google Pay o transferencia. Llega directo a tu wallet.</div>';
+ if(!ONR_KEY)h+='<div class="box" style="margin-top:12px"><b>Muy pronto</b><div class="dim" style="margin-top:6px">Estamos activando la compra con tarjeta y banco dentro de Kosmara.</div></div>';
+ else h+='<div id="buyW" style="margin-top:12px"><div class="dim">Cargando…</div></div>';
+ if(me)h+='<div class="dim" style="margin-top:10px;font-size:12px"><span>Tu dirección</span>: <span class="num">'+esc(me.slice(0,6)+"…"+me.slice(-4))+'</span> · <a href="#" class="lk" data-buycp="'+esc(me)+'">Copiar</a></div>';
+ h+='<div class="k" style="margin-top:18px">Sin verificación de identidad (P2P)</div><div class="dim" style="font-size:13px;line-height:1.5">Compras bitcoin directamente a otra persona. El dinero queda bloqueado en un depósito seguro (escrow) hasta que las dos partes confirman. Suele ser algo más caro y lento.</div>'+
+  '<div class="srow" style="gap:8px;margin-top:10px"><a class="btn chip" href="'+esc(HH_REF)+'" target="_blank" rel="noopener">Hodl Hodl ↗</a><a class="btn chip" href="'+esc(PEACH_REF)+'" target="_blank" rel="noopener">Peach ↗</a></div>'+
+  '<div class="dim" style="margin-top:12px;font-size:12px;line-height:1.5">La compra la hace cada proveedor, que es quien verifica tu identidad si hace falta. Kosmara no recibe tus datos ni tus fondos.</div></div>';
+ el.style.setProperty("--tc","20,241,149");el.innerHTML=h;el.hidden=false;
+ if(ONR_KEY){var u=await onrUrl(),w=$("buyW");if(w)w.innerHTML='<iframe src="'+esc(u)+'" title="Onramper" style="width:100%;height:600px;border:0;border-radius:16px;background:#0b1a17" allow="accelerometer; autoplay; camera; gyroscope; payment; microphone"></iframe><a class="lk" href="'+esc(u)+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px">Abrir en una pestaña nueva ↗</a>'}}
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-buy],[data-buycp]");if(!t)return;e.preventDefault();
+ if(t.hasAttribute("data-buycp")){try{navigator.clipboard.writeText(t.getAttribute("data-buycp"));toast(tt("Dirección copiada."))}catch(z){}return}buyOpen()});
 /* Fase 3: pedir, devolver, añadir o retirar garantía en Aave v3 */
 function bmRes(){var m=BM.m;return m?m.R:[]}
 function bmOpts(kind){var R=bmRes(),o=[];if(kind==="col"){R.filter(function(r){return r.canCol}).sort(function(a,b){return (bFam(b.sym)===BR.col)-(bFam(a.sym)===BR.col)||b.liq-a.liq}).forEach(function(r){o.push({k:r.asset,r:r,s:sy(r.sym)})})}
