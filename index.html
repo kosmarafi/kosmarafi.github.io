@@ -105,7 +105,7 @@ th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);white-
 .hrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 4px;flex-wrap:wrap}
 .hrow select{width:auto;font-size:13px;padding:6px 8px}
 .sum{font-size:13px;line-height:1.7;margin:10px 0}
-.m{position:fixed;inset:0;background:rgba(0,0,0,.76);display:flex;align-items:flex-end;justify-content:center;z-index:50}.m[hidden]{display:none}
+.m{position:fixed;inset:0;background:rgba(0,0,0,.76);display:flex;align-items:flex-end;justify-content:center;z-index:50}#sheet{z-index:60}.m[hidden]{display:none}
 .mb{width:100%;max-width:540px;max-height:92vh;overflow-y:auto;background:#0d0d12;border:1px solid var(--line);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + min(env(safe-area-inset-bottom,0px),18px));position:relative}
 .x{position:absolute;right:12px;top:8px;background:none;border:0;color:var(--dim);font-size:28px;line-height:1}
 .wbtn{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;padding:11px 14px;border-radius:14px;border:0;font-size:16px;text-align:left}
@@ -1653,7 +1653,7 @@ function openSheet(){S.sheetOpen=true;S.wv="main";try{window.dispatchEvent(new E
    un punto verde y la dirección recortada (8AMf...hQ21). */
 var RC_PEND=(function(){try{var id=localStorage.getItem("kz_w");return id!=="-"&&!!localStorage.getItem("kz_pk")}catch(e){return false}})();
 setTimeout(function(){if(RC_PEND){RC_PEND=false;rConn()}},4000);
-function rConn(){if(S.view==="borrow")setTimeout(rBrMain,0);if(window.rBurger)rBurger();var b=$("bConn"),a=S.pk||S.eaddr,w=a&&WID(S.pk?S.wid:S.eid);
+function rConn(){try{if(VT.p&&$("ps")&&!$("ps").hidden)setTimeout(function(){if(VT.p)rVt()},0)}catch(_){}if(S.view==="borrow")setTimeout(rBrMain,0);if(window.rBurger)rBurger();var b=$("bConn"),a=S.pk||S.eaddr,w=a&&WID(S.pk?S.wid:S.eid);
  if(!a&&RC_PEND){var sa=LS("kz_pk")||"",sw=WID(LS("kz_w")||"ph");b.className="wchip";b.setAttribute("aria-label","Reconectando tu wallet");
   b.innerHTML='<span class="wc-i" style="opacity:.6">'+(sw?wIcon(sw):"")+"</span>";b.className="wchip wico";return}
  if(!a){b.className="ywallet";b.textContent="Conectar wallet";b.removeAttribute("aria-label");return}
@@ -2893,7 +2893,7 @@ function rVt(el){el=el||$("ps");var p=VT.p;if(!el||!p)return;var it=p.vt,L=vtPay
   '<div style="margin-top:12px"></div>'+(md!=="direct"&&md!=="wrap"?'<div class="dim" style="font-size:12px;margin:2px 0 6px">Kosmara cambia '+esc(pay.s)+(pay.far?" de "+esc(VC[pay.c]):"")+" a "+esc(sy(it.sym))+(md!=="swap"?", lo pasa a "+esc(VC[it.chain]):"")+" y lo deposita en el vault. Todo desde tu wallet, sin custodia.</div>":"")+'<div class="box"><div class="srow"><button class="tkb" type="button" data-vpk aria-label="Elegir con qué pagas">'+vpIco(pay)+"<b>"+esc(pay.s)+"</b>"+(pay.far?'<small class="dim" style="margin-left:2px">'+esc(VC[pay.c])+"</small>":"")+'<i aria-hidden="true">▾</i></button><input id="vtamt" class="num" type="text" inputmode="decimal" value="'+esc(VT.amt)+'" placeholder="0.0"></div>'+
   '<div class="dim" style="margin-top:6px">'+(!hEvm()?"Conecta tu wallet de Ethereum para ver tu saldo.":!HD.evm?"Leyendo saldo…":"Saldo: "+f(pay.a,6)+" "+esc(pay.s)+(pay.far?" en "+esc(VC[pay.c]):"")+' · <a href="#" class="lk" data-act="vtmax">Máx</a>')+"</div></div>"+
   '<div class="sum" id="vtsum">'+vtSum()+"</div>"+
-  '<button class="btn p" data-act="vtdep">Depositar</button><div class="stat" id="vtres"></div>'+
+  ((pay&&pay.c==="sol"?!S.pk:!S.eaddr)?'<button class="btn p" data-act="open">'+(pay&&pay.c==="sol"?"Conecta tu wallet de Solana para depositar":"Conecta tu wallet EVM para depositar")+'</button><div class="dim" style="font-size:12px;margin-top:6px">'+(pay&&pay.c!=="sol"&&S.wch.e?"La dirección EVM que añadiste es solo de lectura: puedes ver el saldo, pero para firmar hace falta conectar una wallet EVM (MetaMask, Rabby o una cuenta Ethereum de Phantom).":"Hace falta firmar desde tu wallet para depositar.")+'</div><div class="stat" id="vtres"></div>':'<button class="btn p" data-act="vtdep">Depositar</button><div class="stat" id="vtres"></div>')+
   '</div>';
  vtSig()}
 function vtSum(){var it=VT.p.vt,pay=vtPay(),a=+String(VT.amt).replace(",",".")||0,md=vtMode(it,pay);if(!(a>0))return '<div class="dim">Introduce una cantidad.</div>';
