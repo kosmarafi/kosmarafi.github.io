@@ -3044,7 +3044,7 @@ var VTP={at:0,busy:false,err:"",key:""};
 /* Comisión de Kosmara al pedir prestado en Aave (en %; 0 = desactivada). Va en la misma firma que el préstamo, como el autoswap. */
 var BR_FEE=0.1;
 var BX=null,BR={want:"USDC",col:"ETH",lim:L0(),pos:null,posErr:"",posKey:"",posAt:0,posBusy:false,src:null,cmpErr:"",cmpBusy:false},BM=null;
-function brLoad(){if(window.kzBorrow)return Promise.resolve(kzBorrow);if(!BX)BX=new Promise(function(ok,ko){var s=document.createElement("script");s.src="./borrow.js?v=4";s.onload=function(){ok(window.kzBorrow)};s.onerror=function(){BX=null;ko(new Error("No se pudo cargar el módulo de préstamos."))};document.head.appendChild(s)});return BX}
+function brLoad(){if(window.kzBorrow)return Promise.resolve(kzBorrow);if(!BX)BX=new Promise(function(ok,ko){var s=document.createElement("script");s.src="./borrow.js?v=5";s.onload=function(){ok(window.kzBorrow)};s.onerror=function(){BX=null;ko(new Error("No se pudo cargar el módulo de préstamos."))};document.head.appendChild(s)});return BX}
 function bFam(s){s=String(s||"").toUpperCase().replace(/₮/g,"T");
  if(/^W?ETH$/.test(s))return"ETH";if(/^(WSTETH|STETH|WEETH|RETH|CBETH|EZETH|RSETH|WRSETH|OSETH|ETHX|METH|CMETH|SFRXETH|EETH)$/.test(s))return"ETH*";
  if(/^(WBTC|CBBTC|TBTC|BTCB|LBTC|BTC\.B|SOLVBTC|FBTC|BTC|ZBTC|XBTC)$/.test(s))return"BTC";if(/^(USDC|USDC\.E|USDBC)$/.test(s))return"USDC";if(/^(USDT|USDT0|USDT\.E)$/.test(s))return"USDT";
@@ -3058,8 +3058,9 @@ function hfTxt(h){return h===Infinity||h>99?"∞":f(h,2)}
 function hfCls(h){return h<1.2?"dn":h<1.6?"wa":"up"}
 /* Fase 1: préstamos abiertos */
 async function brPos(force){var e=hEvm(),s=hSol(),key=(e||"")+"|"+(s||"");if(BR.posBusy||(!force&&BR.posKey===key&&Date.now()-BR.posAt<60000&&BR.pos))return;BR.posBusy=true;
- try{var out={aave:[],v4:[],kam:[]},err=[];
+ try{var out={aave:[],v4:[],kam:[],jl:[]},err=[];
   var P=[];if(e)P.push(brLoad().then(function(B){return B.userPositions(e)}).then(function(L){out.aave=L}).catch(function(x){err.push("Aave: "+fe(x))}));
+  if(s)P.push(brLoad().then(function(B){return B.jlPositions(s)}).then(function(L){out.jl=L}).catch(function(x){err.push("Jupiter Lend: "+fe(x))}));
   if(s)P.push(loadKamino().then(function(){out.kam=(KM.L||[]).filter(function(x){return x.kind==="lend"&&x.bor>0.01})}).catch(function(x){err.push("Kamino: "+fe(x))}));
   await Promise.all(P);BR.pos=out;BR.posErr=err.join(" · ");BR.posKey=key;BR.posAt=Date.now()}catch(x){BR.posErr=fe(x)}finally{BR.posBusy=false}if(S.view==="borrow")rBrMain()}
 function rBrMain(){var el=$("brMain");if(!el)return;var e=hEvm(),s=hSol();
@@ -3073,6 +3074,11 @@ function rBrMain(){var el=$("brMain");if(!el)return;var e=hEvm(),s=hSol();
    (a.debt?'<div class="brl"><span class="dim">Puedes pedir aún</span><span>'+usd(a.avail)+"</span></div>":"")+
    '<div class="brb"><button class="btn chip" data-bra="repay" data-bri="'+i+'">Devolver</button><button class="btn chip" data-bra="add" data-bri="'+i+'">Añadir garantía</button><button class="btn chip" data-bra="borrow" data-bri="'+i+'">Pedir más</button><button class="btn chip" data-bra="withdraw" data-bri="'+i+'">Retirar garantía</button></div></div>'});
  (P.v4||[]).forEach(function(x){n++;h+='<div class="brp"><div class="brh"><b>'+esc(x.name||"Aave V4")+" · "+esc(x.cn||bCn(x.chain))+'</b></div><div class="brl"><span class="dim">Debes</span><span><b>'+f(x.amt,6)+" "+esc(sy(x.sym))+"</b> "+usd(x.usd)+(x.apy!=null?' <small class="dim">· '+f(pc(x.apy),2)+" % anual</small>":"")+'</span></div><div class="brb"><a class="btn chip" href="https://app.aave.com/" target="_blank" rel="noopener">Gestionar en Aave ↗</a></div></div>'});
+ (P.jl||[]).forEach(function(x,i){n++;var hf=x.acc.hf;
+  h+='<div class="brp"><div class="brh"><b>Jupiter Lend · '+esc(x.csym)+"/"+esc(x.bsym)+" · Solana</b>"+(x.debt>0?'<span class="brhf '+hfCls(hf)+'"><span>Salud</span> '+hfTxt(hf)+"</span>":"")+"</div>"+
+   (x.debt>0?'<div class="brl"><span class="dim">Debes</span><span><b>'+f(x.debt,6)+" "+esc(x.bsym)+"</b> "+usd(x.du)+(x.v&&x.v.bApy!=null?' <small class="dim">· '+f(x.v.bApy,2)+" % anual</small>":"")+"</span></div>":"")+
+   '<div class="brl"><span class="dim">Garantía</span><span><b>'+f(x.col,6)+" "+esc(x.csym)+"</b> "+usd(x.cu)+"</span></div>"+(x.debt>0?'<div class="brl"><span class="dim">Puedes pedir aún</span><span>'+usd(x.acc.avail)+"</span></div>":"")+
+   '<div class="brb"><button class="btn chip" data-brj="repay" data-bri="'+i+'">Devolver</button><button class="btn chip" data-brj="add" data-bri="'+i+'">Añadir garantía</button><button class="btn chip" data-brj="borrow" data-bri="'+i+'">Pedir más</button><button class="btn chip" data-brj="withdraw" data-bri="'+i+'">Retirar garantía</button></div></div>'});
  (P.kam||[]).forEach(function(x){n++;h+='<div class="brp"><div class="brh"><b>Kamino · '+esc(x.name||"Lend")+'</b>'+(x.ltv!=null?'<span class="brhf '+(x.ltv>80?"dn":x.ltv>65?"wa":"up")+'">LTV '+f(x.ltv,1)+" %</span>":"")+'</div><div class="brl"><span class="dim">Debes</span><span><b>'+usd(x.bor)+'</b></span></div><div class="brl"><span class="dim">Garantía</span><span>'+usd(x.dep)+'</span></div><div class="brb"><a class="btn chip" href="https://app.kamino.finance/" target="_blank" rel="noopener">Gestionar en Kamino ↗</a></div></div>'});
  if(!n)h+='<div class="dim" style="font-size:14px;line-height:1.6">No tienes préstamos abiertos. Elige abajo qué quieres pedir y con qué garantía.</div>';
  if(BR.posErr)h+='<div class="stat">'+esc(BR.posErr)+'</div>';
@@ -3092,7 +3098,7 @@ function brRows(){var S0=BR.src;if(!S0)return[];var W=BR.want,C=BR.col,P=BR.pf||
   Object.keys(km).forEach(function(k){var L=km[k].L,Bs=L.filter(function(r){return (W==="all"||bFam(r.sym)===W)&&r.bApy>0}).sort(function(x,y){return x.bApy-y.bApy});if(W!=="all")Bs=Bs.slice(0,1);
    Bs.forEach(function(b){var c=L.filter(function(r){return (C==="all"||bFam(r.sym)===C)&&r.ltv>0&&r.mint!==b.mint}).sort(function(x,y){return y.ltv-x.ltv})[0];
    if(c)out.push({pr:"Kamino",sub:km[k].n,net:"Solana",apy:b.bApy,ltv:pc(c.ltv),liq:b.liq,tvl:b.tvl,B:{s:sy(b.sym),m:b.mint},C:{s:sy(c.sym),m:c.mint},url:"https://app.kamino.finance/"})})})}
- if(P==="all"||P==="Jupiter")(S0.jup||[]).forEach(function(v){if((W==="all"||bFam(v.bor)===W)&&(C==="all"||bFam(v.col)===C))out.push({pr:"Jupiter",sub:"Lend",net:"Solana",apy:v.bApy,ltv:pc(v.ltv),liq:v.liq,B:{s:v.bor,m:v.bm,i:v.bi},C:{s:v.col,m:v.cm,i:v.ci},url:"https://jup.ag/lend/borrow"})});
+ if(P==="all"||P==="Jupiter")(S0.jup||[]).forEach(function(v){if((W==="all"||bFam(v.bor)===W)&&(C==="all"||bFam(v.col)===C))out.push({pr:"Jupiter",sub:"Lend",net:"Solana",apy:v.bApy,ltv:pc(v.ltv),liq:v.liq,B:{s:v.bor,m:v.bm,i:v.bi},C:{s:v.col,m:v.cm,i:v.ci},tvl:v.tvl,jgo:v.id})});
  out=out.filter(function(r){return r.liq==null||r.liq>=100});
  var nc={};out.forEach(function(r){var k=r.net;if(!nc[k])nc[k]={n:k,c:0,id:r.go?S0.aave[r.go.mi].chain:"sol"};nc[k].c++});if(BR.net&&BR.net!=="all"&&!nc[BR.net])BR.net="all";BR.nets=Object.keys(nc).map(function(k){return nc[k]}).sort(function(a,b){return b.c-a.c});
  if(BR.net&&BR.net!=="all")out=out.filter(function(r){return r.net===BR.net});
@@ -3116,15 +3122,55 @@ function rBrCmp(){var el=$("brCmp");if(!el)return;var ch=function(L,v,at){return
  var h='<div class="k">Comparar préstamos</div><div class="brf">'+bf("want")+bf("col")+bf("net")+bf("pf")+"</div>";
  if(!BR.src){el.innerHTML=h+'<div class="dim" style="margin-top:10px">Cargando tipos de Aave, Kamino y Jupiter…</div>';brCmp();return}
  var L=brRows();
- h+=L.length?'<div class="plist">'+L.slice(0,BR.lim).map(function(r,i){var a=!!r.go;return (a?'<div class="row pick prow" role="button" tabindex="0" data-brgo="'+i+'">':'<a class="row pick prow brr" href="'+esc(r.url)+'" target="_blank" rel="noopener">')+
+ h+=L.length?'<div class="plist">'+L.slice(0,BR.lim).map(function(r,i){var a=!!(r.go||r.jgo);return (a?'<div class="row pick prow" role="button" tabindex="0" data-brgo="'+i+'">':'<a class="row pick prow brr" href="'+esc(r.url)+'" target="_blank" rel="noopener">')+
   '<div class="a"><span class="icos">'+ico(r.B)+ico(r.C)+"</span><b>"+esc(r.B.s)+"/"+esc(r.C.s)+'</b><span class="tag o">'+esc(r.pr)+'</span></div><div class="r up"><b>'+(r.apy!=null?f(r.apy,2)+"%":"—")+"</b></div>"+
   '<small class="dim">'+esc(r.net)+(r.sub?" · "+esc(r.sub):"")+" · <span>LTV máx.</span> "+f(r.ltv,0)+"%"+(r.tvl?'<br><span style="white-space:nowrap">TVL '+cuFmt("tvl",r.tvl)+"</span>":r.liq!=null?'<br><span style="white-space:nowrap"><span>Disponible</span> '+cuFmt("tvl",r.liq)+"</span>":"")+'</small><small class="dim" style="text-align:right">'+(a?"Pedir":"Abrir ↗")+"</small>"+(a?"</div>":"</a>")}).join("")+"</div>"
   :'<div class="dim" style="margin-top:10px">'+(BR.cmpBusy?"Cargando…":"No hay préstamos con esa combinación ahora mismo.")+"</div>";
  if(L.length>BR.lim)h+='<button class="btn p" style="background:rgba(255,255,255,.1);color:#fff" data-br="more">Ver más</button>';
  if(BR.cmpErr)h+='<div class="stat">'+esc(BR.cmpErr)+"</div>";
- h+='<div class="dim" style="margin-top:10px;font-size:12px">Interés anual variable. En Aave, Spark, Compound y Morpho pides directamente desde Kosmara; Kamino y Jupiter se abren en su web.</div>';
+ h+='<div class="dim" style="margin-top:10px;font-size:12px">Interés anual variable. Pides directamente desde Kosmara en todos los protocolos menos Kamino, que se abre en su web.</div>';
  el.innerHTML=h;BR.vis=L;var on=el.querySelector(".brnet .on");if(on&&on.previousElementSibling)on.parentNode.scrollLeft=on.offsetLeft-on.parentNode.offsetLeft-20}
 function rBr(){rBrMain();rBrCmp()}
+/* Jupiter Lend dentro de Kosmara: pedir, devolver, añadir y retirar garantía con la API de Jupiter (firma en tu wallet de Solana) */
+var JLM=null;
+function jlOpen(mode,v,p){if(!v)return;JLM={mode:mode,v:v,p:p||null,ca:"",ba:"",all:false};if(hSol())loadBal().then(function(){if(JLM)rJl()});rJl()}
+function jlBal(m){if(!S.bal)return null;return S.bal[m]||0}
+function jlCalc(){var M=JLM,v=M.v,p=M.p,md=M.mode,ca=+String(M.ca).replace(",",".")||0,ba=+String(M.ba).replace(",",".")||0,col=p?p.col:0,debt=p?p.debt:0;
+ if(md==="new"||md==="add")col+=ca;if(md==="withdraw")col=Math.max(0,col-ca);if(md==="new"||md==="borrow")debt+=ba;if(md==="repay")debt=Math.max(0,debt-ba);
+ var cu=col*v.cpx,du=debt*v.bpx;return{ca:ca,ba:ba,cu:cu,du:du,max:Math.max(0,cu*v.ltv-du),hf:du>1e-9?cu*v.lt/du:Infinity}}
+function rJl(){var el=$("ps"),M=JLM;if(!el||!M)return;var v=M.v,p=M.p,md=M.mode,K=jlCalc(),s=hSol(),R=function(k,x){return '<div class="row" style="margin-top:4px"><span class="dim">'+k+'</span><span class="v">'+x+"</span></div>"},C={s:v.col,m:v.cm,i:v.ci},Bt={s:v.bor,m:v.bm,i:v.bi};
+ var h='<div class="mb"><button class="x" data-act="closeps" aria-label="Cerrar">×</button><b style="font-size:20px">'+BMT[md]+'</b><div class="dim">Jupiter Lend · '+esc(v.col)+"/"+esc(v.bor)+" · Solana</div>";
+ if(md==="new"||md==="add"||md==="withdraw"){var cb=md==="withdraw"?(p?p.col:0):jlBal(v.cm);h+='<div class="box" style="margin-top:12px"><label class="bal">'+(md==="withdraw"?"Garantía que retiras":"Garantía que depositas")+'</label><div class="srow"><span class="tkb">'+ico(C)+"<b>"+esc(v.col)+'</b></span><input id="jlca" class="num" type="text" inputmode="decimal" placeholder="0.0" value="'+esc(M.ca)+'"></div>'+
+  '<div class="dim" style="margin-top:6px">'+(!s?"Conecta tu wallet de Solana para ver tu saldo.":cb==null?"Leyendo saldo…":(md==="withdraw"?"Depositado: ":"Saldo: ")+f(cb,6)+" "+esc(v.col)+' · <a href="#" class="lk" data-jl="cmax">Máx</a>')+"</div></div>"}
+ if(md==="new"||md==="borrow"||md==="repay"){var bb=jlBal(v.bm);h+='<div class="box" style="margin-top:8px"><label class="bal">'+(md==="repay"?"Devuelves":"Pides prestado")+'</label><div class="srow"><span class="tkb">'+ico(Bt)+"<b>"+esc(v.bor)+'</b></span><input id="jlba" class="num" type="text" inputmode="decimal" placeholder="0.0" value="'+esc(M.ba)+'"></div>'+
+  '<div class="dim" style="margin-top:6px">'+(md==="repay"?"<span>Debes</span> "+f(p?p.debt:0,6)+" "+esc(v.bor)+(bb!=null?" · <span>Saldo</span> "+f(bb,6):"")+' · <a href="#" class="lk" data-jl="bmax">Todo</a>':"<span>Interés anual</span> "+f((v.bApy||0)+BR_FEE,2)+" %"+(v.liq!=null?" · <span>disponible</span> "+usd(v.liq):"")+(s?' · <a href="#" class="lk" data-jl="bmax">Máx. seguro</a>':""))+"</div></div>"}
+ var ok=!(K.du>0)||K.hf>=1.05;
+ h+='<div class="sum">'+R("Garantía total",usd(K.cu))+R("Deuda total",usd(K.du))+(md!=="repay"?R("Aún podrías pedir",usd(K.max)):"")+R("Salud del préstamo",'<b class="'+hfCls(K.hf)+'">'+hfTxt(K.hf)+"</b>")+R("<span>Umbral de liquidación</span> "+esc(v.col),f(v.lt*100,0)+" %")+"</div>";
+ if(K.du>0&&K.hf<1.5&&K.hf>=1.05)h+='<div class="dim dn" style="margin-top:6px">Salud baja: una caída pequeña del precio de la garantía podría liquidarte.</div>';
+ if(!ok)h+='<div class="dim dn" style="margin-top:6px">Con esta cantidad el préstamo quedaría en liquidación. Pide menos o añade garantía.</div>';
+ h+='<button class="btn p" data-jl="go"'+(ok?"":" disabled")+">"+BMT[md]+'</button><div class="stat" id="jlres"></div><div class="dim" style="margin-top:8px;font-size:12px">Va directo al contrato del protocolo desde tu wallet. Kosmara no toca tus fondos.</div></div>';
+ el.style.setProperty("--tc","255,159,67");el.innerHTML=h;el.hidden=false}
+async function jlGo(){var M=JLM,v=M.v,p=M.p,md=M.mode,K=jlCalc(),r=function(t){var x=$("jlres");if(x)x.innerHTML=t},bt=document.querySelector('[data-jl="go"]'),B=window.kzBorrow;
+ try{if(!(await needSol()))return;if(!(window.kzSdk&&kzSdk.sendJson))throw new Error("El módulo de Solana aún está cargando. Prueba en unos segundos.");if(bt)bt.disabled=true;r("Preparando la operación…");
+  var raw=function(x,d){return B.raw(String(x),d).toString()},col="0",debt="0",feeL=0;
+  if((md==="new"||md==="add")&&K.ca>0){var cb=jlBal(v.cm)||0;if(K.ca>cb-(v.cm===SOLM?.01:0)+1e-12)throw new Error("No tienes saldo suficiente de "+v.col+(v.cm===SOLM?" (se reservan 0,01 SOL para las comisiones de red)":"")+".");col=raw(K.ca,v.cd)}
+  if(md==="withdraw"&&K.ca>0)col=M.all&&!(p&&p.debt>0)?B.JMAX:"-"+raw(Math.min(K.ca,p?p.col:K.ca),v.cd);
+  if((md==="new"||md==="borrow")&&K.ba>0){debt=raw(K.ba,v.bd);if(BR_FEE>0){var P=await solPx([SOLM]),ps=P[SOLM]&&+P[SOLM].usdPrice;if(ps)feeL=Math.floor(K.ba*v.bpx*BR_FEE/100/ps*1e9)}}
+  if(md==="repay"&&K.ba>0){var all=M.all||K.ba>=(p?p.debt:0),bb=jlBal(v.bm)||0;if(all&&bb<(p?p.debt:0)*1.001&&v.bm!==SOLM){all=false;K.ba=bb}if(!all&&K.ba>bb+1e-12)throw new Error("No tienes suficiente "+v.bor+".");debt=all?B.JMAX:"-"+raw(K.ba,v.bd)}
+  if(col==="0"&&debt==="0")throw new Error("Introduce una cantidad.");
+  var tx=await B.jlTx(solanaWeb3,S.pk,v,p?p.id:0,col,debt,async function(m){var a=await rc("getAccountInfo",[m,{encoding:"base64"}]);return a&&a.value?a.value.owner:"TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"},{owedRaw:p?p.debt*Math.pow(10,v.bd):0});
+  var ixs=tx.ixs;if(feeL>=5000&&KS_RCV){var d=new Uint8Array(12),dv=new DataView(d.buffer);dv.setUint32(0,2,true);dv.setBigUint64(4,BigInt(feeL),true);ixs=ixs.concat([{programId:"11111111111111111111111111111111",accounts:[{pubkey:S.pk,isSigner:true,isWritable:true},{pubkey:JFEE_TO,isSigner:false,isWritable:true}],data:u8b(d)}])}
+  r("Firma en tu wallet…");var o=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:ixs,alts:tx.alts,cuLimit:1000000});
+  $("ps").innerHTML='<div class="mb"><button class="x" data-act="closeps" aria-label="Cerrar">×</button><div class="vdone"><div class="vdone-i" aria-hidden="true">✅</div><b>'+BMD[md]+'</b><div class="dim">Jupiter Lend · '+esc(v.col)+"/"+esc(v.bor)+'</div><a class="lk" href="https://solscan.io/tx/'+esc(o.signature)+'" target="_blank" rel="noopener">Ver transacción ↗</a><button class="btn p" data-act="closeps">Cerrar</button></div></div>';JLM=null;
+  kzCelebrate(1);setTimeout(function(){loadBal();brPos(true)},3000);setTimeout(function(){brPos(true)},12000)}
+ catch(e){r('<span class="dn">'+esc(fe(e))+"</span>");if(bt)bt.disabled=false}}
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-jl],[data-brj]");if(!t)return;e.preventDefault();
+ if(t.hasAttribute("data-brj")){var g=(BR.pos&&BR.pos.jl||[])[+t.getAttribute("data-bri")];if(g)jlOpen(t.getAttribute("data-brj"),g.v,g);return}
+ var a=t.getAttribute("data-jl"),M=JLM;if(!M)return;
+ if(a==="go")return jlGo();
+ if(a==="cmax"){if(M.mode==="withdraw"){var p=M.p;M.all=true;M.ca=String(p?p.col:0);if(p&&p.debt>0){var mw=Math.max(0,p.col-(p.debt*M.v.bpx*1.6/M.v.lt)/M.v.cpx);M.ca=String(Math.floor(mw*1e6)/1e6);M.all=false}}else{var b=jlBal(M.v.cm)||0;if(M.v.cm===SOLM)b=Math.max(0,b-.01);M.ca=String(Math.floor(b*1e6)/1e6)}rJl()}
+ if(a==="bmax"){if(M.mode==="repay"){M.ba=String(M.p?M.p.debt:0);M.all=true}else{M.ba="";var K=jlCalc(),tg=Math.min(K.cu*M.v.lt/1.6-K.du,K.max*.98);M.ba=tg>0?String(Math.floor(tg/M.v.bpx*1e6)/1e6):"0"}rJl()}});
+document.addEventListener("input",function(e){var id=e.target.id;if(!JLM||(id!=="jlca"&&id!=="jlba"))return;if(id==="jlca")JLM.ca=e.target.value;else JLM.ba=e.target.value;JLM.all=false;var pos=e.target.selectionStart;rJl();var n=$(id);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(z){}}});
 /* Fase 3: pedir, devolver, añadir o retirar garantía en Aave v3 */
 function bmRes(){var m=BM.m;return m?m.R:[]}
 function bmOpts(kind){var R=bmRes(),o=[];if(kind==="col"){R.filter(function(r){return r.canCol}).sort(function(a,b){return (bFam(b.sym)===BR.col)-(bFam(a.sym)===BR.col)||b.liq-a.liq}).forEach(function(r){o.push({k:r.asset,r:r,s:sy(r.sym)})})}
@@ -3224,7 +3270,7 @@ async function bmGo(){var B=window.kzBorrow,md=BM.mode,m=BM.m,c=m.chain,K=bmCalc
  catch(e){r('<span class="dn">'+esc(fe(e))+"</span>");if(bt)bt.disabled=false}}
 document.addEventListener("click",function(e){var q=e.target.closest("[data-brw],[data-brc],[data-brpf],[data-brso],[data-brnet],[data-bmpk],[data-bmo]");if(q){if(q.hasAttribute("data-brnet"))BR.net=q.getAttribute("data-brnet");else if(q.hasAttribute("data-brw"))BR.want=q.getAttribute("data-brw");else if(q.hasAttribute("data-brc"))BR.col=q.getAttribute("data-brc");else if(q.hasAttribute("data-brpf"))BR.pf=q.getAttribute("data-brpf");else if(q.hasAttribute("data-brso"))BR.sort=q.getAttribute("data-brso");else if(BM&&q.hasAttribute("data-bmpk")){var k0=q.getAttribute("data-bmpk");BM.pk=BM.pk===k0?"":k0;return rBm()}else if(BM&&q.hasAttribute("data-bmo")){var o0=q.getAttribute("data-bmo").split("|");if(o0[0]==="col"){BM.ck=o0[1];BM.ca=""}else{BM.bk=o0[1];BM.ba=""}BM.pk="";BM.all=false;return bmData()}BR.lim=L0();return rBrCmp()}
  var t=e.target.closest("[data-br],[data-bra],[data-brgo]");if(!t)return;
- if(t.hasAttribute("data-brgo")){var x=(BR.vis||[])[+t.getAttribute("data-brgo")];if(x&&x.go)brOpen("new",BR.src.aave[x.go.mi],null,x.go).catch(function(z){toast(fe(z))});return}
+ if(t.hasAttribute("data-brgo")){var x=(BR.vis||[])[+t.getAttribute("data-brgo")];if(x&&x.jgo){jlOpen("new",(BR.src.jup||[]).filter(function(v){return v.id===x.jgo})[0]);return}if(x&&x.go)brOpen("new",BR.src.aave[x.go.mi],null,x.go).catch(function(z){toast(fe(z))});return}
  if(t.hasAttribute("data-bra")){var g=(BR.pos&&BR.pos.aave||[])[+t.getAttribute("data-bri")];if(g)brOpen(t.getAttribute("data-bra"),null,g).catch(function(z){toast(fe(z))});return}
  var a=t.getAttribute("data-br");e.preventDefault();
  if(a==="conn")openSheet();else if(a==="more"){BR.lim=9999;rBrCmp()}else if(a==="go")bmGo();
