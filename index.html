@@ -3018,7 +3018,7 @@ function brRows(){var S0=BR.src;if(!S0)return[];var W=BR.want,C=BR.col,P=BR.pf||
 var BPF=[["all","Todos"],["Aave","Aave v3"],["V4","Aave V4"],["Kamino","Kamino"],["Jupiter","Jupiter"]],BSO=[["apy","Menor interés"],["liq","Más disponible"]];
 function rBrCmp(){var el=$("brCmp");if(!el)return;var ch=function(L,v,at){return L.map(function(x){return '<button class="btn chip'+(x[0]===v?" on":"")+'" data-'+at+'="'+esc(x[0])+'">'+esc(x[1])+"</button>"}).join("")};
  var h='<div class="k">Comparar préstamos</div><div class="dim brlb">Quiero pedir</div><div class="chips brch">'+ch(BWANT,BR.want,"brw")+'</div><div class="dim brlb">Con garantía</div><div class="chips brch">'+ch(BCOL,BR.col,"brc")+"</div>"+
-  '<div class="chips" style="margin-top:14px;display:grid;grid-template-columns:repeat(5,1fr);gap:5px">'+ch(BPF,BR.pf||"all","brpf")+'</div><div class="chips" style="margin-top:6px">'+ch(BSO,BR.sort||"apy","brso")+"</div>";
+  '<div class="chips brch" style="margin-top:14px">'+ch(BPF,BR.pf||"all","brpf")+'</div><div class="chips" style="margin-top:6px">'+ch(BSO,BR.sort||"apy","brso")+"</div>";
  if(!BR.src){el.innerHTML=h+'<div class="dim" style="margin-top:10px">Cargando tipos de Aave, Kamino y Jupiter…</div>';brCmp();return}
  var L=brRows(),NL=BR.nets||[];
  h+='<div class="brnet">'+'<button class="btn chip'+(!BR.net||BR.net==="all"?" on":"")+'" data-brnet="all">Todas las redes</button>'+NL.map(function(x){return '<button class="btn chip'+(BR.net===x.n?" on":"")+'" data-brnet="'+esc(x.n)+'">'+(typeof chIco==="function"?chIco(x.id,"ci"):"")+esc(x.n)+"</button>"}).join("")+"</div>";
@@ -3029,7 +3029,7 @@ function rBrCmp(){var el=$("brCmp");if(!el)return;var ch=function(L,v,at){return
  if(L.length>BR.lim)h+='<button class="btn p" style="background:rgba(255,255,255,.1);color:#fff" data-br="more">Ver más</button>';
  if(BR.cmpErr)h+='<div class="stat">'+esc(BR.cmpErr)+"</div>";
  h+='<div class="dim" style="margin-top:10px;font-size:12px">Interés anual variable. En Aave pides directamente desde Kosmara; Kamino y Jupiter se abren en su web.</div>';
- el.innerHTML=h;BR.vis=L}
+ el.innerHTML=h;BR.vis=L;var on=el.querySelector(".brnet .on");if(on&&on.previousElementSibling)on.parentNode.scrollLeft=on.offsetLeft-on.parentNode.offsetLeft-20}
 function rBr(){rBrMain();rBrCmp()}
 /* Fase 3: pedir, devolver, añadir o retirar garantía en Aave v3 */
 function bmRes(){var m=BM.m;return m?m.R:[]}
