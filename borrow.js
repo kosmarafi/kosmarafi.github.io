@@ -339,7 +339,8 @@
     var pick = function (v, ks) { for (var i = 0; i < ks.length; i++) if (v[ks[i]] != null && v[ks[i]] !== "") return +v[ks[i]]; return null; };
     JLC = { at: Date.now(), L: (V || []).map(function (v) {
       var s = v.supplyToken || {}, b = v.borrowToken || {}, br = pick(v, ["borrowRate", "borrowRateLiquidity", "borrowRateVault"]);
-      return { id: v.id, col: s.uiSymbol || s.symbol, bor: b.uiSymbol || b.symbol, cm: s.address, bm: b.address, ci: s.logoUrl || "", bi: b.logoUrl || "", bApy: br != null ? br / 100 : null, ltv: (+v.collateralFactor || 0) / 1000, liq: null };
+      return { id: v.id, col: s.uiSymbol || s.symbol, bor: b.uiSymbol || b.symbol, cm: s.address, bm: b.address, ci: s.logoUrl || "", bi: b.logoUrl || "", bApy: br != null ? br / 100 : null, ltv: (+v.collateralFactor || 0) / 1000,
+        lt: (+v.liquidationThreshold || 0) / 1000, cd: +s.decimals, bd: +b.decimals, cpx: +s.price || 0, bpx: +b.price || 0, liq: v.borrowable != null ? +v.borrowable / Math.pow(10, +b.decimals) * (+b.price || 0) : null, tvl: v.totalSupply != null ? +v.totalSupply / Math.pow(10, +s.decimals) * (+s.price || 0) : null, min: +v.minimumBorrowing || 0 };
     }) };
     return JLC.L;
   }
@@ -357,7 +358,26 @@
     MOC = { at: Date.now(), L: L }; return L;
   }
 
+  /* ---------- Jupiter Lend (Solana): posiciones del usuario y operaciones con su API (instrucciones para firmar en la wallet) ---------- */
+  var JLB = "https://lite-api.jup.ag/lend/v1/borrow/", JMAX = "-170141183460469231731687303715884105728";
+  async function jlPositions(user) {
+    var r = await fetch(JLB + "positions?users=" + user); if (!r.ok) throw new Error("Jupiter Lend: HTTP " + r.status);
+    var L = await r.json(), V = await jupLend().catch(function () { return []; });
+    return (L || []).filter(function (p) { return !p.isLiquidated && (+p.supply > 0 || +p.borrow > 0); }).map(function (p) {
+      var v = V.filter(function (x) { return x.id === p.vaultId; })[0] || {}, t = p.vault || {}, s = t.supplyToken || {}, b = t.borrowToken || {};
+      var cd = v.cd != null ? v.cd : +s.decimals, bd = v.bd != null ? v.bd : +b.decimals, cpx = v.cpx || +s.price || 0, bpx = v.bpx || +b.price || 0;
+      var col = +p.supply / Math.pow(10, cd), debt = +p.borrow / Math.pow(10, bd), cu = col * cpx, du = debt * bpx, lt = v.lt || 0, lv = v.ltv || 0;
+      return { kind: "jl", id: p.id, vaultId: p.vaultId, v: v, col: col, debt: debt, cu: cu, du: du, csym: v.col || s.uiSymbol || s.symbol, bsym: v.bor || b.uiSymbol || b.symbol,
+        acc: { col: cu, debt: du, lt: lt, ltv: lv, avail: Math.max(0, cu * lv - du), hf: du > 0 ? cu * lt / du : Infinity } };
+    });
+  }
+  async function jlOperate(signer, vaultId, positionId, col, debt) {
+    var r = await fetch(JLB + "operate-instructions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ signer: signer, vaultId: vaultId, positionId: positionId || 0, colAmount: String(col), debtAmount: String(debt) }) });
+    var j = await r.json().catch(function () { return {}; }); if (!r.ok || !j.instructions) throw new Error("Jupiter Lend: " + (j.error || j.message || ("HTTP " + r.status)));
+    return j;
+  }
+
   G.kzBorrow = { ready: true, version: "1.0.0", CHX: CHX, IDS: IDS, mm: mm, rpc: rpc, raw: raw, MAXU: MAXU, markets: markets, market: market, account: account, userPositions: userPositions,
     balance: balance, allowance: allowance, needApprove: needApprove, approveTx: approveTx, wrapTx: wrapTx, supplyTx: supplyTx, borrowTx: borrowTx, repayTx: repayTx, withdrawTx: withdrawTx,
-    kamino: kamino, jupLend: jupLend, account4: account4, supply4: supply4, setCol4: setCol4, borrow4: borrow4, repay4: repay4, withdraw4: withdraw4, H7: H7, acct: acct, spender: spender, opSupply: opSupply, opBorrow: opBorrow, opRepay: opRepay, opWithdraw: opWithdraw, forkErr: function () { return FKE.slice(); }, morpho: morpho, morphoErr: function () { return MOC.err || ""; } };
+    kamino: kamino, jupLend: jupLend, jlPositions: jlPositions, jlOperate: jlOperate, JMAX: JMAX, account4: account4, supply4: supply4, setCol4: setCol4, borrow4: borrow4, repay4: repay4, withdraw4: withdraw4, H7: H7, acct: acct, spender: spender, opSupply: opSupply, opBorrow: opBorrow, opRepay: opRepay, opWithdraw: opWithdraw, forkErr: function () { return FKE.slice(); }, morpho: morpho, morphoErr: function () { return MOC.err || ""; } };
 })(typeof window !== "undefined" ? window : globalThis);
