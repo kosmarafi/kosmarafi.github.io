@@ -3024,7 +3024,7 @@ function bfVal(k){if(k==="want")return (BWANT.filter(function(x){return x[0]===B
  if(k==="pf")return (BPF.filter(function(x){return x[0]===(BR.pf||"all")})[0]||[,"Todos"])[1];if(k==="net"){if(!BR.net||BR.net==="all")return "Todas";var n=(BR.nets||[]).filter(function(x){return x.n===BR.net})[0];return (n&&nIco(n.id)||"")+esc(BR.net)}return ""}
 function nIco(id){return typeof chIco==="function"&&(CHI[id]||(CH[id]&&CH[id].logoURI))?chIco(id,"ci"):""}
 function bfOpts(k){if(k==="want")return BWANT;if(k==="col")return BCOL;if(k==="pf")return BPF;return [["all","Todas las redes"]].concat((BR.nets||[]).map(function(x){return [x.n,x.n,x.id]}))}
-var BFT={want:"Quiero pedir",col:"Con garantía",net:"Red",pf:"Protocolo"};
+var BFT={want:"Pedir",col:"Garantía",net:"Red",pf:"Protocolo"};
 function bfOpen(k){var el=$("vpk");if(!el){el=document.createElement("div");el.id="vpk";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");document.body.appendChild(el)}
  var cur=k==="want"?BR.want:k==="col"?BR.col:k==="pf"?(BR.pf||"all"):(BR.net||"all");
  el.innerHTML='<div class="tkp-bg" data-vpx></div><div class="tkp-p"><div class="tkp-h"><b style="flex:1">'+esc(BFT[k])+'</b><button class="tkp-x" data-vpx aria-label="Cerrar">×</button></div><div class="tkp-l">'+
