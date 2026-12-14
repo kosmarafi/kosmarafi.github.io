@@ -2966,13 +2966,13 @@ var VTP={at:0,busy:false,err:"",key:""};
 /* Comisión de Kosmara al pedir prestado en Aave (en %; 0 = desactivada). Va en la misma firma que el préstamo, como el autoswap. */
 var BR_FEE=0;
 var BX=null,BR={want:"USDC",col:"ETH",lim:8,pos:null,posErr:"",posKey:"",posAt:0,posBusy:false,src:null,cmpErr:"",cmpBusy:false},BM=null;
-function brLoad(){if(window.kzBorrow)return Promise.resolve(kzBorrow);if(!BX)BX=new Promise(function(ok,ko){var s=document.createElement("script");s.src="./borrow.js?v=2";s.onload=function(){ok(window.kzBorrow)};s.onerror=function(){BX=null;ko(new Error("No se pudo cargar el módulo de préstamos."))};document.head.appendChild(s)});return BX}
+function brLoad(){if(window.kzBorrow)return Promise.resolve(kzBorrow);if(!BX)BX=new Promise(function(ok,ko){var s=document.createElement("script");s.src="./borrow.js?v=3";s.onload=function(){ok(window.kzBorrow)};s.onerror=function(){BX=null;ko(new Error("No se pudo cargar el módulo de préstamos."))};document.head.appendChild(s)});return BX}
 function bFam(s){s=String(s||"").toUpperCase().replace(/₮/g,"T");
  if(/^W?ETH$/.test(s))return"ETH";if(/^(WSTETH|STETH|WEETH|RETH|CBETH|EZETH|RSETH|WRSETH|OSETH|ETHX|METH|CMETH|SFRXETH|EETH)$/.test(s))return"ETH*";
  if(/^(WBTC|CBBTC|TBTC|BTCB|LBTC|BTC\.B|SOLVBTC|FBTC|BTC|ZBTC|XBTC)$/.test(s))return"BTC";if(/^(USDC|USDC\.E|USDBC)$/.test(s))return"USDC";if(/^(USDT|USDT0|USDT\.E)$/.test(s))return"USDT";
  if(/^W?SOL$/.test(s))return"SOL";if(/^(JITOSOL|MSOL|JUPSOL|BSOL|INF|BBSOL|HSOL|DSOL|VSOL|BNSOL|PICOSOL|STRONGSOL|LAINESOL|HUBSOL)$/.test(s))return"SOL*";
  if(/^(EURC|EURE|EURS)$/.test(s))return"EUR";if(/^(DAI|USDS|XDAI|WXDAI)$/.test(s))return"DAI";return s}
-var BWANT=[["USDC","USDC"],["USDT","USDT"],["DAI","DAI / USDS"],["EUR","EURC"],["ETH","ETH"],["BTC","BTC"],["SOL","SOL"]],BCOL=[["ETH","ETH"],["BTC","BTC"],["ETH*","ETH en staking"],["SOL","SOL"],["SOL*","SOL en staking"],["USDC","USDC"],["USDT","USDT"]];
+var BWANT=[["all","Todos"],["USDC","USDC"],["USDT","USDT"],["DAI","DAI / USDS"],["EUR","EURC"],["ETH","ETH"],["BTC","BTC"],["SOL","SOL"]],BCOL=[["all","Todos"],["ETH","ETH"],["BTC","BTC"],["ETH*","ETH en staking"],["SOL","SOL"],["SOL*","SOL en staking"],["USDC","USDC"],["USDT","USDT"]];
 var MOCN={130:"Unichain",747474:"Katana",999:"HyperEVM",480:"World Chain",1135:"Lisk",21000000:"Corn",57073:"Ink",137:"Polygon"},MOSL={1:"ethereum",8453:"base",42161:"arbitrum",10:"optimism",137:"polygon",130:"unichain",747474:"katana"};
 function pc(v){v=+v||0;return v>1.0001?v:v*100}
 function bCn(c){return (window.kzBorrow&&kzBorrow.CHX[c]&&kzBorrow.CHX[c].n)||MOCN[c]||VC[c]||("Red "+c)}
@@ -3006,12 +3006,15 @@ async function brCmp(force){if(BR.cmpBusy||(BR.src&&!force&&Date.now()-BR.src.at
   BR.src={at:Date.now(),aave:v(0),kam:v(1),jup:v(2)};var bad=["Aave","Kamino","Jupiter"].filter(function(x,i){return R[i].status!=="fulfilled"});BR.cmpErr=bad.length?"Sin datos ahora de: "+bad.join(", "):""}
  catch(e){BR.cmpErr=fe(e)}finally{BR.cmpBusy=false}if(S.view==="borrow")rBrCmp()}
 function brRows(){var S0=BR.src;if(!S0)return[];var W=BR.want,C=BR.col,P=BR.pf||"all",out=[];
- if(P==="all"||P==="Aave"||P==="V4")(S0.aave||[]).forEach(function(m,mi){if(P==="Aave"&&m.v4||P==="V4"&&!m.v4)return;var b=m.R.filter(function(r){return r.canBor&&r.bApy!=null&&bFam(r.sym)===W}).sort(function(x,y){return x.bApy-y.bApy})[0],c=m.R.filter(function(r){return r.canCol&&bFam(r.sym)===C&&(!b||r.asset!==b.asset)}).sort(function(x,y){return y.ltv-x.ltv})[0];
-  if(b&&c)out.push({pr:m.v4?"Aave V4":"Aave",sub:m.v4?m.name.replace(/^Aave V4 · /,""):m.sub||"",net:m.cn,apy:b.bApy,ltv:pc(c.ltv),liq:b.liq,tvl:b.tvl,B:{s:sy(b.sym),m:b.asset,i:b.img},C:{s:sy(c.nat&&bFam(c.sym)==="ETH"?c.nat:c.sym),m:c.asset,i:c.img},go:{mi:mi,b:b.asset,c:c.asset}})});
+ if(P==="all"||P==="Aave"||P==="V4")(S0.aave||[]).forEach(function(m,mi){if(P==="Aave"&&m.v4||P==="V4"&&!m.v4)return;var fw=function(r){return W==="all"||bFam(r.sym)===W},fc=function(r){return C==="all"||bFam(r.sym)===C};
+  var Bs=m.R.filter(function(r){return r.canBor&&r.bApy!=null&&fw(r)}).sort(function(x,y){return x.bApy-y.bApy});if(W!=="all")Bs=Bs.slice(0,1);
+  Bs.forEach(function(b){var c=m.R.filter(function(r){return r.canCol&&fc(r)&&r.asset!==b.asset}).sort(function(x,y){return y.ltv-x.ltv})[0];
+  if(c)out.push({pr:m.v4?"Aave V4":"Aave",sub:m.v4?m.name.replace(/^Aave V4 · /,""):m.sub||"",net:m.cn,apy:b.bApy,ltv:pc(c.ltv),liq:b.liq,tvl:b.tvl,B:{s:sy(b.sym),m:b.asset,i:b.img},C:{s:sy(c.nat&&bFam(c.sym)==="ETH"?c.nat:c.sym),m:c.asset,i:c.img},go:{mi:mi,b:b.asset,c:c.asset}})})});
  if(P==="all"||P==="Kamino"){var km={};(S0.kam||[]).forEach(function(r){(km[r.market]=km[r.market]||{n:r.mk,L:[]}).L.push(r)});
-  Object.keys(km).forEach(function(k){var L=km[k].L,b=L.filter(function(r){return bFam(r.sym)===W&&r.bApy>0}).sort(function(x,y){return x.bApy-y.bApy})[0],c=L.filter(function(r){return bFam(r.sym)===C&&r.ltv>0}).sort(function(x,y){return y.ltv-x.ltv})[0];
-   if(b&&c)out.push({pr:"Kamino",sub:km[k].n,net:"Solana",apy:b.bApy,ltv:pc(c.ltv),liq:b.liq,tvl:b.tvl,B:{s:sy(b.sym),m:b.mint},C:{s:sy(c.sym),m:c.mint},url:"https://app.kamino.finance/"})})}
- if(P==="all"||P==="Jupiter")(S0.jup||[]).forEach(function(v){if(bFam(v.bor)===W&&bFam(v.col)===C)out.push({pr:"Jupiter",sub:"Lend",net:"Solana",apy:v.bApy,ltv:pc(v.ltv),liq:v.liq,B:{s:v.bor,m:v.bm,i:v.bi},C:{s:v.col,m:v.cm,i:v.ci},url:"https://jup.ag/lend/borrow"})});
+  Object.keys(km).forEach(function(k){var L=km[k].L,Bs=L.filter(function(r){return (W==="all"||bFam(r.sym)===W)&&r.bApy>0}).sort(function(x,y){return x.bApy-y.bApy});if(W!=="all")Bs=Bs.slice(0,1);
+   Bs.forEach(function(b){var c=L.filter(function(r){return (C==="all"||bFam(r.sym)===C)&&r.ltv>0&&r.mint!==b.mint}).sort(function(x,y){return y.ltv-x.ltv})[0];
+   if(c)out.push({pr:"Kamino",sub:km[k].n,net:"Solana",apy:b.bApy,ltv:pc(c.ltv),liq:b.liq,tvl:b.tvl,B:{s:sy(b.sym),m:b.mint},C:{s:sy(c.sym),m:c.mint},url:"https://app.kamino.finance/"})})})}
+ if(P==="all"||P==="Jupiter")(S0.jup||[]).forEach(function(v){if((W==="all"||bFam(v.bor)===W)&&(C==="all"||bFam(v.col)===C))out.push({pr:"Jupiter",sub:"Lend",net:"Solana",apy:v.bApy,ltv:pc(v.ltv),liq:v.liq,B:{s:v.bor,m:v.bm,i:v.bi},C:{s:v.col,m:v.cm,i:v.ci},url:"https://jup.ag/lend/borrow"})});
  out=out.filter(function(r){return r.liq==null||r.liq>=100});
  var nc={};out.forEach(function(r){var k=r.net;if(!nc[k])nc[k]={n:k,c:0,id:r.go?S0.aave[r.go.mi].chain:"sol"};nc[k].c++});if(BR.net&&BR.net!=="all"&&!nc[BR.net])BR.net="all";BR.nets=Object.keys(nc).map(function(k){return nc[k]}).sort(function(a,b){return b.c-a.c});
  if(BR.net&&BR.net!=="all")out=out.filter(function(r){return r.net===BR.net});
@@ -3024,7 +3027,7 @@ function bfOpts(k){if(k==="want")return BWANT;if(k==="col")return BCOL;if(k==="p
 var BFT={want:"Quiero pedir",col:"Con garantía",net:"Red",pf:"Protocolo"};
 function bfOpen(k){var el=$("vpk");if(!el){el=document.createElement("div");el.id="vpk";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");document.body.appendChild(el)}
  var cur=k==="want"?BR.want:k==="col"?BR.col:k==="pf"?(BR.pf||"all"):(BR.net||"all");
- el.innerHTML='<div class="tkp-bg" data-vpx></div><div class="tkp-p"><div class="tkp-h"><b>'+esc(BFT[k])+'</b><button class="tkp-x" data-vpx aria-label="Cerrar">×</button></div><div class="tkp-l">'+
+ el.innerHTML='<div class="tkp-bg" data-vpx></div><div class="tkp-p"><div class="tkp-h"><b style="flex:1">'+esc(BFT[k])+'</b><button class="tkp-x" data-vpx aria-label="Cerrar">×</button></div><div class="tkp-l">'+
   bfOpts(k).map(function(x){var on=x[0]===cur;return '<button class="tkp-r'+(on?" on":"")+'" data-bfo="'+k+"|"+esc(x[0])+'">'+(x[2]!=null?nIco(x[2]):"")+'<span class="tkp-n"><b>'+esc(x[1])+'</b></span><span class="tkp-b">'+(on?"✓":"")+"</span></button>"}).join("")+"</div></div>";
  el.hidden=false;document.body.style.overflow="hidden";requestAnimationFrame(function(){el.classList.add("on")})}
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-bf],[data-bfo]");if(!t)return;e.preventDefault();if(t.hasAttribute("data-bf"))return bfOpen(t.getAttribute("data-bf"));
