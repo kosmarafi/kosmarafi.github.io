@@ -67,7 +67,13 @@
             canBor: b.borrowingState === "ENABLED" && !b.borrowCapReached && !r.isFrozen && !r.isPaused, liq: b.availableLiquidity ? +b.availableLiquidity.usd : 0, tvl: s2.total ? +s2.total.value * (+r.usdExchangeRate || 0) : null };
         }) };
     }).filter(function (m) { return m.R.length; });
-    try { MK = MK.concat(await v4Markets()); } catch (e) {}
+    var EX = await Promise.allSettled([v4Markets(), forkMarkets()]);
+    EX.forEach(function (r) { if (r.status === "fulfilled") MK = MK.concat(r.value); });
+    /* Compound con base no-dólar (p. ej. WETH): sus precios vienen en unidades de la base; se pasan a dólares con el precio de ese token en otro mercado de la misma red */
+    MK.forEach(function (m) { if (m.kind !== "comet" || /USD|DAI/i.test(m.R[0].sym)) return; var b = m.R[0], px = 0;
+      MK.some(function (o) { if (o === m || o.chain !== m.chain || o.kind === "comet") return false; var r = o.R.filter(function (y) { return String(y.asset).toLowerCase() === String(b.asset).toLowerCase() && y.px > 0; })[0]; if (r) { px = r.px; return true; } return false; });
+      if (!px) { m.R.forEach(function (r) { r.canBor = false; r.canCol = false; }); return; }
+      m.R.forEach(function (r) { r.px *= px; r.liq *= px; if (r.tvl) r.tvl *= px; }); });
     MKT = Date.now(); return MK;
   }
   /* ---------- Aave V4 (hub y spokes): mercados por spoke, posiciones y operaciones directas en el spoke ---------- */
@@ -109,7 +115,7 @@
   function borrow4(spoke, rid, amt, user) { return { to: spoke, data: "0xd6bda0c0" + w(rid) + w(amt) + w(user), lbl: "Pedir préstamo" }; }
   function repay4(spoke, rid, amt, user) { return { to: spoke, data: "0xb1e8f8ef" + w(rid) + (amt === "max" ? w(MAXU) : w(amt)) + w(user), lbl: "Devolver" }; }
   function withdraw4(spoke, rid, amt, user) { return { to: spoke, data: "0x0ad58d2f" + w(rid) + (amt === "max" ? H7 : w(amt)) + w(user), lbl: "Retirar garantía" }; }
-  function market(c, pool) { pool = String(pool).toLowerCase(); return (MK || []).filter(function (m) { return m.chain === c && String(m.pool).toLowerCase() === pool; })[0]; }
+  function market(c, pool, key) { pool = String(pool).toLowerCase(); return (MK || []).filter(function (m) { return m.chain === c && String(m.pool).toLowerCase() === pool && (!key || m.key === key); })[0]; }
 
   /* ---------- Cuenta del usuario en un mercado (on-chain) ---------- */
   async function account(c, pool, user) {
@@ -119,7 +125,7 @@
   }
   /* Depósitos y deudas del usuario en todos los mercados (API de Aave) */
   async function userPositions(user) {
-    var M = await markets(), mk = M.map(function (m) { return { address: m.pool, chainId: m.chain }; });
+    var M = await markets(), mk = M.filter(function (m) { return !m.kind && !m.v4; }).map(function (m) { return { address: m.pool, chainId: m.chain }; });
     var R = await Promise.all([
       gql("query($r:UserSuppliesRequest!){userSupplies(request:$r){market{address chain{chainId}} currency{symbol address decimals} balance{amount{value} usd} isCollateral}}", { r: { markets: mk, user: user } }).catch(function () { return { userSupplies: [] }; }),
       gql("query($r:UserBorrowsRequest!){userBorrows(request:$r){market{address chain{chainId}} currency{symbol address decimals} debt{amount{value} usd} apy{value}}}", { r: { markets: mk, user: user } })
@@ -132,6 +138,7 @@
     var L = Object.keys(by).map(function (k) { return by[k]; }).filter(function (g) { return g.debt.length; });
     await Promise.all(L.map(async function (g) { try { g.acc = await account(g.chain, g.pool, user); } catch (e) {} }));
     try { L = L.concat(await v4Positions(user)); } catch (e) {}
+    try { L = L.concat(await forkPositions(user)); } catch (e) {}
     return L;
   }
 
@@ -147,6 +154,172 @@
   function repayTx(pool, asset, amt, user) { return { to: pool, data: "0x573ade81" + w(asset) + w(amt) + w(2) + w(user), lbl: "Devolver" }; }
   function withdrawTx(pool, asset, amt, to) { return { to: pool, data: "0x69328dec" + w(asset) + w(amt) + w(to), lbl: "Retirar garantía" }; }
   async function needApprove(c, token, user, sp, amt) { var a = await allowance(c, token, user, sp); return a >= amt ? [] : [approveTx(token, sp, amt)]; }
+
+  /* ---------- Más protocolos de préstamo EVM, todos desde Kosmara: Spark (fork de Aave v3), Compound v3 y Morpho ---------- */
+  /* Varias lecturas en una sola petición (JSON-RPC por lotes); si el nodo no lo admite, una a una */
+  async function multi(c, L) {
+    if (!L.length) return [];
+    var RL = (CHX[c] && CHX[c].rpc) || [];
+    for (var i = 0; i < RL.length; i++) {
+      try {
+        var out = new Array(L.length);
+        for (var s = 0; s < L.length; s += 60) {
+          var part = L.slice(s, s + 60), body = part.map(function (q, k) { return { jsonrpc: "2.0", id: s + k, method: "eth_call", params: [{ to: q[0], data: q[1] }, "latest"] }; });
+          var r = await fetch(RL[i], { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), j = await r.json();
+          if (!Array.isArray(j)) throw new Error("sin lotes");
+          j.forEach(function (x) { out[x.id] = x.error ? null : x.result; });
+        }
+        return out;
+      } catch (e) {}
+    }
+    return Promise.all(L.map(function (q) { return call(c, q[0], q[1]).catch(function () { return null; }); }));
+  }
+  function A(hex, i) { var s = (hex || "0x").slice(2 + (i || 0) * 64, 2 + ((i || 0) + 1) * 64); return s ? "0x" + s.slice(24) : ""; }
+  function S(hex) { try { var h = (hex || "0x").slice(2); if (h.length === 64) { var b = h.replace(/(00)+$/, ""); return decodeURIComponent(b.replace(/(..)/g, "%$1")); } var n = parseInt(h.slice(64, 128), 16), d = h.slice(128, 128 + n * 2); return decodeURIComponent(d.replace(/(..)/g, "%$1")); } catch (e) { return "?"; } }
+  function apy(aprRay) { var r = Number(aprRay) / 1e27; return (Math.pow(1 + r / 31536000, 31536000) - 1) * 100; }
+  var NATW = { WETH: "ETH", WBNB: "BNB", WAVAX: "AVAX", WPOL: "POL", WMATIC: "POL" };
+  var FK = { spark: [{ c: 1, pool: "0xC13e21B648A5Ee794902342038FF3aDAB66BE987", n: "Spark" }],
+    comet: [
+      { c: 1, pool: "0xc3d688B66703497DAA19211EEdff47f25384cdc3" }, { c: 1, pool: "0xA17581A9E3356d9A858b789D68B4d866e593aE94" }, { c: 1, pool: "0x3Afdc9BCA9213A35503b077a6072F3D0d5AB0840" },
+      { c: 8453, pool: "0xb125E6687d4313864e53df431d5425969c15Eb2F" }, { c: 8453, pool: "0x46e6b214b524310239732D51387075E0e70970bf" },
+      { c: 42161, pool: "0x9c4ec768c28520B50860ea7a15bd7213a9fF58bf" }, { c: 42161, pool: "0xd98Be00b5D27fc98112BdE293e487f8D4cA57d07" },
+      { c: 10, pool: "0x2e44e174f7D53F0212823acC11C01A11d58c5bCB" }, { c: 137, pool: "0xF25212E676D1F7F89Cd72fFEe66158f541246445" }],
+    morpho: { 1: "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb", 8453: "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb" } };
+  /* Spark: mismo contrato que Aave v3; los datos se leen de su PoolDataProvider y su oráculo */
+  async function sparkMarket(x) {
+    var c = x.c, ap = A(await call(c, x.pool, "0x0542975c")), dp = A(await call(c, ap, "0xe860accb")), or = A(await call(c, ap, "0xfca513a8"));
+    var lh = (await call(c, x.pool, "0xd1946dbc")).slice(2), n = parseInt(lh.slice(64, 128), 16), as = [];
+    for (var i = 0; i < n; i++) as.push("0x" + lh.slice(128 + i * 64 + 24, 128 + (i + 1) * 64));
+    var Q = []; as.forEach(function (a) { Q.push([dp, "0x3e150141" + w(a)], [dp, "0x35ea6a75" + w(a)], [or, "0xb3596f07" + w(a)], [a, "0x95d89b41"]); });
+    var V = await multi(c, Q), R = [];
+    as.forEach(function (a, i) {
+      var cf = V[i * 4], rd = V[i * 4 + 1], p = V[i * 4 + 2], sy = S(V[i * 4 + 3]); if (!cf || !rd) return;
+      var dec = Number(U(cf, 0)), ltv = Number(U(cf, 1)) / 1e4, lt = Number(U(cf, 2)) / 1e4, colOn = U(cf, 5) > 0n, borOn = U(cf, 6) > 0n, act = U(cf, 8) > 0n, frz = U(cf, 9) > 0n, px = Number(U(p, 0)) / 1e8;
+      var tot = Number(U(rd, 2)) / Math.pow(10, dec), deb = Number(U(rd, 4)) / Math.pow(10, dec);
+      R.push({ sym: sy, asset: a, dec: dec, img: "", px: px, nat: NATW[sy] || "", bApy: apy(U(rd, 6)), sApy: 0, ltv: ltv, lt: lt, canCol: colOn && ltv > 0 && act && !frz, canBor: borOn && act && !frz, liq: Math.max(0, tot - deb) * px, tvl: tot * px });
+    });
+    return { pf: "Spark", pr: "Spark", kind: "spark", chain: c, cn: CHX[c].n, name: x.n, sub: "", pool: x.pool, dp: dp, R: R };
+  }
+  /* Compound v3 (Comet): un token para pedir (base) y varias garantías por mercado */
+  async function cometMarket(x) {
+    var c = x.c, P = x.pool, V = await multi(c, [[P, "0xc55dae63"], [P, "0xa46fe83b"], [P, "0x7eb71131"], [P, "0xe7dad6bd"], [P, "0x18160ddd"], [P, "0x8285ef40"], [P, "0x70f3c4b1"]]);
+    var base = A(V[0]), na = Number(U(V[1])), ut = U(V[2]), bpf = A(V[3]), ts = U(V[4]), tb = U(V[5]);
+    var Q = [[P, "0x9fa83b5a" + w(ut)], [P, "0x41976e09" + w(bpf)], [base, "0x95d89b41"], [base, "0x313ce567"]];
+    for (var i = 0; i < na; i++) Q.push([P, "0xc8c7fe6b" + w(i)]);
+    var W1 = await multi(c, Q), rate = Number(U(W1[0])) / 1e18, bpx = Number(U(W1[1])) / 1e8, bsy = S(W1[2]), bdec = Number(U(W1[3])), info = W1.slice(4).filter(Boolean);
+    var Q2 = []; info.forEach(function (h) { var a = A(h, 1), pf = A(h, 2); Q2.push([P, "0x41976e09" + w(pf)], [a, "0x95d89b41"], [a, "0x313ce567"], [P, "0x59e017bd" + w(a)]); });
+    var W2 = await multi(c, Q2), R = [];
+    var tsU = Number(ts) / Math.pow(10, bdec), tbU = Number(tb) / Math.pow(10, bdec);
+    R.push({ sym: bsy, asset: base, dec: bdec, img: "", px: bpx, nat: "", bApy: (Math.exp(rate * 31536000) - 1) * 100, sApy: 0, ltv: 0, lt: 0, canCol: false, canBor: !(U(V[6]) > 0n), liq: Math.max(0, tsU - tbU) * bpx, tvl: tsU * bpx, base: true });
+    info.forEach(function (h, k) {
+      var a = A(h, 1), px = Number(U(W2[k * 4])) / 1e8, sy = S(W2[k * 4 + 1]), dec = Number(U(W2[k * 4 + 2])), bcf = Number(U(h, 4)) / 1e18, lcf = Number(U(h, 5)) / 1e18, cap = U(h, 7), tot = U(W2[k * 4 + 3], 0);
+      R.push({ sym: sy, asset: a, dec: dec, img: "", px: px, nat: NATW[sy] || "", bApy: null, sApy: 0, ltv: bcf, lt: lcf, canCol: bcf > 0 && tot < cap, canBor: false, liq: 0, tvl: Number(tot) / Math.pow(10, dec) * px });
+    });
+    return { pf: "Compound", pr: "Compound", kind: "comet", chain: c, cn: CHX[c].n, name: "Compound v3 · " + bsy, sub: bsy, pool: P, R: R };
+  }
+  /* Morpho: mercados aislados (un token para pedir y una garantía); lista de su API y parámetros leídos de la cadena */
+  async function morphoMarkets() {
+    var q = "{markets(first:200,where:{chainId_in:[1,8453],listed:true},orderBy:BorrowAssetsUsd,orderDirection:Desc){items{marketId lltv loanAsset{address symbol decimals PX logoURI} collateralAsset{address symbol decimals PX logoURI} state{borrowApy liquidityAssetsUsd supplyAssetsUsd} morphoBlue{chain{id}}}}}";
+    var j = null, r = null, PXs = ["priceUsd", "price{usd}", "price"];
+    for (var t = 0; t < PXs.length; t++) { r = await fetch("https://blue-api.morpho.org/graphql", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q.split("PX").join(PXs[t]) }) }); j = await r.json(); if (!j.errors && j.data) break; }
+    if (j.errors || !j.data) throw new Error("Morpho: " + JSON.stringify(j.errors || r.status).slice(0, 160));
+    var pu = function (a) { var v = a.priceUsd != null ? a.priceUsd : a.price; if (v && typeof v === "object") v = v.usd; a.priceUsd = +v || 0; return a; };
+    ((j.data.markets || {}).items || []).forEach(function (m) { if (m.loanAsset) pu(m.loanAsset); if (m.collateralAsset) pu(m.collateralAsset); });
+    var L = ((j.data.markets || {}).items || []).filter(function (m) { return m.collateralAsset && m.loanAsset && m.state && +m.state.liquidityAssetsUsd >= 10000 && m.loanAsset.priceUsd && m.collateralAsset.priceUsd; }).slice(0, 80);
+    var by = {}; L.forEach(function (m) { var c = m.morphoBlue.chain.id; (by[c] = by[c] || []).push(m); });
+    var out = [];
+    await Promise.all(Object.keys(by).map(async function (k) {
+      var c = +k, MO = FK.morpho[c], ms = by[k], V = await multi(c, ms.map(function (m) { return [MO, "0x2c3c9157" + w(m.marketId)]; }));
+      ms.forEach(function (m, i) {
+        var h = V[i]; if (!h || h.length < 2 + 64 * 5) return;
+        var mp = [A(h, 0), A(h, 1), A(h, 2), A(h, 3), U(h, 4)], la = m.loanAsset, ca = m.collateralAsset, lltv = Number(mp[4]) / 1e18;
+        out.push({ pf: "Morpho", pr: "Morpho", kind: "morpho", chain: c, cn: CHX[c].n, name: "Morpho · " + ca.symbol + "/" + la.symbol, sub: Math.round(lltv * 1000) / 10 + " %", pool: MO, key: m.marketId, mp: mp,
+          R: [{ sym: la.symbol, asset: la.address, dec: la.decimals, img: la.logoURI || "", px: +la.priceUsd, nat: "", bApy: +m.state.borrowApy * 100, ltv: 0, lt: 0, canCol: false, canBor: true, liq: +m.state.liquidityAssetsUsd, tvl: +m.state.supplyAssetsUsd || null },
+            { sym: ca.symbol, asset: ca.address, dec: ca.decimals, img: ca.logoURI || "", px: +ca.priceUsd, nat: NATW[ca.symbol] || "", bApy: null, ltv: lltv * 0.96, lt: lltv, canCol: true, canBor: false, liq: 0, tvl: null }] });
+      });
+    }));
+    return out;
+  }
+  async function forkMarkets() {
+    var J = [].concat(FK.spark.map(function (x) { return sparkMarket(x); }), FK.comet.map(function (x) { return cometMarket(x); }), [morphoMarkets()]);
+    var R = await Promise.allSettled(J), out = [];
+    R.forEach(function (r) { if (r.status === "fulfilled") out = out.concat(r.value); else FKE.push(String(r.reason && r.reason.message || r.reason).slice(0, 120)); });
+    return out.filter(function (m) { return m.R && m.R.some(function (r) { return r.canBor; }); });
+  }
+  var FKE = [];
+  function mpEnc(mp) { return w(mp[0]) + w(mp[1]) + w(mp[2]) + w(mp[3]) + w(mp[4]); }
+  function mShares(h) { return { col: U(h, 2), bsh: U(h, 1) }; }
+  async function morphoDebt(m, user) {
+    var V = await multi(m.chain, [[m.pool, "0x93c52062" + w(m.key) + w(user)], [m.pool, "0x5c60e39a" + w(m.key)]]), p = mShares(V[0]), tba = U(V[1], 2), tbs = U(V[1], 3);
+    var debt = p.bsh > 0n ? (p.bsh * (tba + 1n) + (tbs + 1000000n) - 1n) / (tbs + 1000000n) : 0n;
+    return { col: p.col, bsh: p.bsh, debt: debt };
+  }
+  /* Posiciones abiertas del usuario en Spark, Compound y Morpho (leídas de la cadena) */
+  async function forkPositions(user, only) {
+    var M = only || (MK || []).filter(function (m) { return m.kind === "spark" || m.kind === "comet" || m.kind === "morpho"; }), out = [];
+    await Promise.all(M.map(async function (m) {
+      try {
+        var g = { kind: m.kind, chain: m.chain, pool: m.pool, key: m.key, name: m.name, cn: m.cn, col: [], debt: [] }, c = m.chain, u = String(user);
+        if (m.kind === "spark") {
+          var V = await multi(c, m.R.map(function (r) { return [m.dp, "0x28dd2d01" + w(r.asset) + w(u)]; }));
+          m.R.forEach(function (r, i) { var h = V[i]; if (!h) return; var a = Number(U(h, 0)) / Math.pow(10, r.dec), d = Number(U(h, 2)) / Math.pow(10, r.dec);
+            if (a > 0) g.col.push({ sym: r.sym, asset: r.asset, dec: r.dec, amt: a, usd: a * r.px, isCol: U(h, 8) > 0n });
+            if (d > 0) g.debt.push({ sym: r.sym, asset: r.asset, dec: r.dec, amt: d, usd: d * r.px, apy: r.bApy }); });
+          if (g.debt.length) g.acc = await account(c, m.pool, u);
+        } else if (m.kind === "comet") {
+          var b = m.R[0], Q = [[m.pool, "0x374c49b4" + w(u)]].concat(m.R.slice(1).map(function (r) { return [m.pool, "0x5c2549ee" + w(u) + w(r.asset)]; })), V2 = await multi(c, Q);
+          var d2 = Number(U(V2[0])) / Math.pow(10, b.dec); if (d2 > 0) g.debt.push({ sym: b.sym, asset: b.asset, dec: b.dec, amt: d2, usd: d2 * b.px, apy: b.bApy });
+          m.R.slice(1).forEach(function (r, i) { var rw = U(V2[i + 1]), a = Number(rw) / Math.pow(10, r.dec); if (a > 0) g.col.push({ sym: r.sym, asset: r.asset, dec: r.dec, amt: a, usd: a * r.px, isCol: true, raw: rw }); });
+        } else {
+          var P = await morphoDebt(m, u), lr = m.R[0], cr = m.R[1];
+          if (P.debt > 0n) { var d3 = Number(P.debt) / Math.pow(10, lr.dec); g.debt.push({ sym: lr.sym, asset: lr.asset, dec: lr.dec, amt: d3, usd: d3 * lr.px, apy: lr.bApy }); }
+          if (P.col > 0n) { var a3 = Number(P.col) / Math.pow(10, cr.dec); g.col.push({ sym: cr.sym, asset: cr.asset, dec: cr.dec, amt: a3, usd: a3 * cr.px, isCol: true, raw: P.col }); }
+        }
+        if (!g.debt.length && !g.col.length) return;
+        if (!g.acc) g.acc = accCalc(m, g);
+        if (g.debt.length || only) out.push(g);
+      } catch (e) {}
+    }));
+    return out;
+  }
+  function accCalc(m, g) {
+    var col = 0, lt = 0, lv = 0, debt = g.debt.reduce(function (a, d) { return a + d.usd; }, 0);
+    g.col.forEach(function (x) { var r = m.R.filter(function (y) { return String(y.asset).toLowerCase() === String(x.asset).toLowerCase(); })[0]; if (!r || !x.isCol) return; col += x.usd; lt += x.usd * r.lt; lv += x.usd * r.ltv; });
+    return { col: col, debt: debt, lt: col ? lt / col : 0, ltv: col ? lv / col : 0, avail: Math.max(0, lv - debt), hf: debt > 0 ? lt / debt : Infinity };
+  }
+  /* Cuenta del usuario en cualquier mercado */
+  async function acct(m, user, g) {
+    if (m.v4) return (g && g.acc) || account4(m.chain, m.pool, user);
+    if (!m.kind || m.kind === "spark") return account(m.chain, m.pool, user);
+    var L = await forkPositionsOne(m, user); return L ? L.acc : { col: 0, debt: 0, avail: 0, lt: 0, ltv: 0, hf: Infinity };
+  }
+  async function forkPositionsOne(m, user) { var L = await forkPositions(user, [m]); return L[0] || null; }
+  /* Operaciones de cada protocolo (lista de transacciones; Kosmara las agrupa en una firma si la wallet lo admite) */
+  function spender(m) { return m.pool; }
+  async function opSupply(m, r, amt, u) {
+    if (m.v4) return [supply4(m.pool, r.rid, amt, u), setCol4(m.pool, r.rid, u)];
+    if (m.kind === "comet") return [{ to: m.pool, data: "0xf2b9fdb8" + w(r.asset) + w(amt), lbl: "Depositar garantía" }];
+    if (m.kind === "morpho") return [{ to: m.pool, data: "0x238d6579" + mpEnc(m.mp) + w(amt) + w(u) + w(0x100) + w(0), lbl: "Depositar garantía" }];
+    return [supplyTx(m.pool, r.asset, amt, u)];
+  }
+  async function opBorrow(m, r, amt, u) {
+    if (m.v4) return [borrow4(m.pool, r.rid, amt, u)];
+    if (m.kind === "comet") return [{ to: m.pool, data: "0xf3fef3a3" + w(r.asset) + w(amt), lbl: "Pedir préstamo" }];
+    if (m.kind === "morpho") return [{ to: m.pool, data: "0x50d8cd4b" + mpEnc(m.mp) + w(amt) + w(0) + w(u) + w(u), lbl: "Pedir préstamo" }];
+    return [borrowTx(m.pool, r.asset, amt, u)];
+  }
+  async function opRepay(m, r, amt, u) {
+    if (m.v4) return [repay4(m.pool, r.rid, amt, u)];
+    if (m.kind === "comet") return [{ to: m.pool, data: "0xf2b9fdb8" + w(r.asset) + w(amt === "max" ? MAXU : amt), lbl: "Devolver" }];
+    if (m.kind === "morpho") { var sh = 0n, as = amt; if (amt === "max") { sh = (await morphoDebt(m, u)).bsh; as = 0n; } return [{ to: m.pool, data: "0x20b76e81" + mpEnc(m.mp) + w(as) + w(sh) + w(u) + w(0x120) + w(0), lbl: "Devolver" }]; }
+    return [repayTx(m.pool, r.asset, amt === "max" ? MAXU : amt, u)];
+  }
+  async function opWithdraw(m, r, amt, u) {
+    if (m.v4) return [withdraw4(m.pool, r.rid, amt, u)];
+    if (m.kind === "comet") { if (amt === "max") amt = U(await call(m.chain, m.pool, "0x5c2549ee" + w(u) + w(r.asset))); return [{ to: m.pool, data: "0xf3fef3a3" + w(r.asset) + w(amt), lbl: "Retirar garantía" }]; }
+    if (m.kind === "morpho") { if (amt === "max") amt = (await morphoDebt(m, u)).col; return [{ to: m.pool, data: "0x8720316d" + mpEnc(m.mp) + w(amt) + w(u) + w(u), lbl: "Retirar garantía" }]; }
+    return [withdrawTx(m.pool, r.asset, amt === "max" ? MAXU : amt, u)];
+  }
 
   /* ---------- Comparador: otros protocolos ---------- */
   var KMC = { at: 0, L: [] }, JLC = { at: 0, L: [] }, MOC = { at: 0, L: [] };
@@ -186,5 +359,5 @@
 
   G.kzBorrow = { ready: true, version: "1.0.0", CHX: CHX, IDS: IDS, mm: mm, rpc: rpc, raw: raw, MAXU: MAXU, markets: markets, market: market, account: account, userPositions: userPositions,
     balance: balance, allowance: allowance, needApprove: needApprove, approveTx: approveTx, wrapTx: wrapTx, supplyTx: supplyTx, borrowTx: borrowTx, repayTx: repayTx, withdrawTx: withdrawTx,
-    kamino: kamino, jupLend: jupLend, account4: account4, supply4: supply4, setCol4: setCol4, borrow4: borrow4, repay4: repay4, withdraw4: withdraw4, H7: H7, morpho: morpho, morphoErr: function () { return MOC.err || ""; } };
+    kamino: kamino, jupLend: jupLend, account4: account4, supply4: supply4, setCol4: setCol4, borrow4: borrow4, repay4: repay4, withdraw4: withdraw4, H7: H7, acct: acct, spender: spender, opSupply: opSupply, opBorrow: opBorrow, opRepay: opRepay, opWithdraw: opWithdraw, forkErr: function () { return FKE.slice(); }, morpho: morpho, morphoErr: function () { return MOC.err || ""; } };
 })(typeof window !== "undefined" ? window : globalThis);
