@@ -1236,7 +1236,7 @@ async function tcSolSend(fr,q,to,res){
  res((fr.x?"Paso 2 de 2: ":"")+"firma el envío a THORChain en tu wallet…");
  var o=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:[solTxTo(q.inbound_address,lam),memoIx(q.memo)],cuLimit:200000,memo:false});
  return{signature:o.signature,q:q}}
-function swTabs(){return '<div class="smode" role="tablist"><button role="tab" data-sm="sol" class="'+(SW.mode!=="x"?"on":"")+'">En una red</button><button role="tab" data-sm="x" class="'+(SW.mode==="x"?"on":"")+'">Entre redes</button><button type="button" data-buy>Comprar</button></div>'}
+function swTabs(){return '<div class="smode" role="tablist"><button role="tab" data-sm="sol" class="'+(SW.mode!=="x"?"on":"")+'">En una red</button><button role="tab" data-sm="x" class="'+(SW.mode==="x"?"on":"")+'">Entre redes</button></div>'}
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-sm],[data-act^='x']");if(!b)return;
  var m=b.getAttribute("data-sm");if(m){SW.mode=m;rSwap();if(m==="x")loadTC();return}
  var a=b.getAttribute("data-act");
@@ -2454,7 +2454,7 @@ document.addEventListener("change",function(e){var t=e.target;if(t&&t.hasAttribu
 function rPf(){
  if(window.kzEvmPos&&(hEvm()||"")!==EP.ow)setTimeout(loadEvmPos,0);
  var PP=S.positions.filter(function(p){return pfOk(p.evm?"evm":"sol")}),n=PP.length,ht=hTot(),tot=PP.reduce(function(a,p){return a+p.usd},0)+ht,nt=hSplit().show.length;loadHold();
- $("pfTot").innerHTML=wBar()+'<div class="row" style="margin-top:0"><span class="dim" style="font-size:14px">Valor total del portafolio</span><span class="v"><b>'+(n||nt?usd(tot):"—")+"</b>"+(nt&&n?'<small>'+usd(ht)+" en tokens · "+usd(tot-ht)+" en pools</small>":"")+"</span></div>"+'<button class="btn chip" data-buy style="margin-top:10px;width:100%">Comprar cripto con tarjeta o banco</button>';
+ $("pfTot").innerHTML=wBar()+'<div class="row" style="margin-top:0"><span class="dim" style="font-size:14px">Valor total del portafolio</span><span class="v"><b>'+(n||nt?usd(tot):"—")+"</b>"+(nt&&n?'<small>'+usd(ht)+" en tokens · "+usd(tot-ht)+" en pools</small>":"")+"</span></div>";
  var body;
  if(S.pfTab==="tok")body=hList();
  else if(S.pfTab==="vault")body=vaultsHtml();
@@ -3220,7 +3220,7 @@ document.addEventListener("click",function(e){var t=e.target.closest&&e.target.c
  if(!LPM)return;if(t.hasAttribute("data-lpl")){LPM.L=+t.getAttribute("data-lpl");rLp()}else if(t.hasAttribute("data-lpp")){LPM.pay=LPM.pay==="col"?"debt":"col";LPM.amt="";rLp()}else if(t.hasAttribute("data-lpm")){var pm=LPM.pay==="debt"?LPM.v.bm:LPM.v.cm,b=(S.bal&&S.bal[pm])||0;if(pm===SOLM)b=Math.max(0,b-.02);LPM.amt=String(Math.floor(b*1e6)/1e6);rLp()}else if(t.hasAttribute("data-lpgo"))lpGo()});
 document.addEventListener("input",function(e){if(e.target.id!=="lpa"||!LPM)return;LPM.amt=e.target.value;var pos=e.target.selectionStart;rLp();var n=$("lpa");if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(z){}}});
 /* ---------- Comprar cripto: con tarjeta o banco (Onramper, que reúne MoonPay, Transak, Banxa…) ---------- */
-/* ONR_KEY: clave pública de Onramper (pk_prod_…) del panel de partner. */
+/* ONR_KEY: clave pública del proveedor. Oculto hasta tener la empresa y el alta como partner: no hay ningún botón [data-buy] en la interfaz. */
 var ONR_KEY="";
 async function onrUrl(){var p={apiKey:ONR_KEY,themeName:"dark",defaultFiat:(KZC.c||"usd").toUpperCase(),partnerContext:"kosmara"},e=hEvm(),s=hSol();
  p.defaultCrypto=s&&!e?"sol":"eth";
