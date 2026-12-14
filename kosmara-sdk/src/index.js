@@ -340,6 +340,44 @@ async function increase(o) {
 }
 
 /**
+ * Autoswap + depositar mas en una posicion abierta en UNA sola transaccion (una firma).
+ * o = { rpc, owner, mint, amountA, amountB (lo que habra DESPUES del cambio), decA, decB, slipBps, provider,
+ *       pre (Jupiter JSON), alts, solSide ("A"|"B"|null), solIn, solOut }
+ */
+async function swapAndIncrease(o) {
+  if (!o || !o.provider || !o.owner) throw new Error("Conecta tu wallet primero");
+  const rpc = createSolanaRpc(o.rpc);
+  const signer = createNoopSigner(address(o.owner));
+  const tokenMaxA = toUnits(o.amountA, o.decA), tokenMaxB = toUnits(o.amountB, o.decB);
+  if (tokenMaxA <= 0n && tokenMaxB <= 0n) throw new Error("Introduce una cantidad");
+  const WSOL = "So11111111111111111111111111111111111111112";
+  const solSide = o.solSide || null;
+  let wrapPre = [], wrapPost = [];
+  if (solSide) {
+    const [ata] = await findAssociatedTokenPda({ owner: signer.address, tokenProgram: TOKEN_PROGRAM_ADDRESS, mint: address(WSOL) });
+    const maxSol = solSide === "A" ? tokenMaxA : tokenMaxB;
+    const sOut = BigInt(Math.floor(o.solOut || 0));
+    const wrap = BigInt(Math.floor(o.solIn || 0)) + (maxSol > sOut ? maxSol - sOut : 0n);
+    wrapPre.push(getCreateAssociatedTokenIdempotentInstruction({ payer: signer, ata, owner: signer.address, mint: address(WSOL) }));
+    if (wrap > 0n) wrapPre.push(getTransferSolInstruction({ source: signer, destination: ata, amount: wrap }));
+    wrapPre.push(getSyncNativeInstruction({ account: ata }));
+    wrapPost.push(getCloseAccountInstruction({ account: ata, destination: signer.address, owner: signer }));
+  }
+  let res;
+  setNativeMintWrappingStrategy(solSide ? "none" : "keypair");
+  try {
+    res = await increaseLiquidityInstructions(rpc, address(o.mint), { tokenMaxA, tokenMaxB }, {
+      slippageToleranceBps: Math.max(1, Math.round(o.slipBps || 100)),
+      authority: signer,
+    });
+  } finally {
+    setNativeMintWrappingStrategy("keypair");
+  }
+  const pre = (o.pre || []).map((ix) => jupIx(ix, signer));
+  return sendIxs(Object.assign({ memo: "kosmara:v1:lp:add" }, o, { signer, cuLimit: o.cuLimit || 1000000 }), wrapPre.concat(pre, res.instructions, wrapPost));
+}
+
+/**
  * Retirar un porcentaje de la liquidez sin cerrar la posicion. o = { rpc, owner, mint, liquidity (texto), pct (1-100), slipBps, provider }
  */
 async function decrease(o) {
@@ -882,5 +920,5 @@ async function positions(o) {
   return res;
 }
 
-window.kzSdk = { ready: true, version: "0.9.0", sendJson, openPosition, swapAndOpen, positions, closePosition, harvest, increase, decrease, livePrices, autoOn, autoOff };
+window.kzSdk = { ready: true, version: "0.9.0", sendJson, openPosition, swapAndOpen, swapAndIncrease, positions, closePosition, harvest, increase, decrease, livePrices, autoOn, autoOff };
 window.dispatchEvent(new Event("kzsdk"));

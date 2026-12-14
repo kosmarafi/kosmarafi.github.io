@@ -100,7 +100,7 @@ async function buildOpen(o) {
 
 /* Mete el cambio de Jupiter (y la comisión) delante de la apertura de Raydium en UNA transacción:
    se reconstruyen las instrucciones de Raydium, se añaden las del cambio y se vuelve a compilar con las tablas de ambos. */
-async function withPre(conn, tx, pre, alts, owner) {
+async function withPre(conn, tx, pre, alts, owner, tag) {
   const msg = tx.message;
   const luts = [];
   for (const l of msg.addressTableLookups || []) { const r = await conn.getAddressLookupTable(l.accountKey); if (r.value) luts.push(r.value); }
@@ -112,7 +112,7 @@ async function withPre(conn, tx, pre, alts, owner) {
   for (const a of alts.concat([RAY_LUT])) { try { const r = await conn.getAddressLookupTable(new PublicKey(a)); if (r.value && !luts.some((x) => x.key.equals(r.value.key))) luts.push(r.value); } catch (e) {} }
   const ixs = [ComputeBudgetProgram.setComputeUnitLimit({ units: 1100000 }), ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 20000 })].concat(jup, rest);
   // Marca de Kosmara (Memo) para los puntos; si no cabe, se envía sin ella.
-  const memo = new TransactionInstruction({ programId: new PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"), keys: [], data: Buffer.from("kosmara:v1:lp:open:ray", "utf8") });
+  const memo = new TransactionInstruction({ programId: new PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"), keys: [], data: Buffer.from(tag || "kosmara:v1:lp:open:ray", "utf8") });
   const mk = (list) => new VersionedTransaction(new TransactionMessage({ payerKey: new PublicKey(owner), recentBlockhash: dec.recentBlockhash, instructions: list }).compileToV0Message(luts));
   try {
     const t = mk(ixs.concat([memo]));
@@ -258,7 +258,14 @@ async function buildIncrease(raydium, c, o) {
   } else { base = "MintB"; baseAmount = maxB; otherMax = maxA; }
   baseAmount = baseAmount.muln(985).divn(1000);
   const res = await raydium.clmm.increasePositionFromBase({ poolInfo: pi, ownerPosition: c.pos, ownerInfo: { useSOLBalance: true }, base, baseAmount, otherAmountMax: otherMax, txVersion: TxVersion.V0, computeBudgetConfig: { units: 500000, microLamports: 20000 } });
-  const tx = res.transaction;
+  let tx = res.transaction;
+  if (o.pre && o.pre.length) {
+    if (res.signers && res.signers.length) { const e = new Error("Necesita dos pasos"); e.kzBig = true; throw e; }
+    tx = await withPre(raydium.connection, tx, o.pre, o.alts || [], o.owner, "kosmara:v1:lp:add:ray");
+    let b; try { b = tx.serialize(); } catch (e) { b = null; }
+    if (!b || b.length > 1232) { const e = new Error("La transacción es demasiado grande"); e.kzBig = true; throw e; }
+    return { bytes: b };
+  }
   if (res.signers && res.signers.length) tx.sign(res.signers);
   return { bytes: tx.serialize() };
 }

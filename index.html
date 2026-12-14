@@ -3343,6 +3343,35 @@ async function incOne(p,kAB,form,r){var a0=form.a||0,b0x=form.b||0,SP=incSplit(p
    for(var i=0;i<6;i++){await loadBal();got=(S.bal[othM]||0)-b1;if(got>0)break;await new Promise(function(z){setTimeout(z,1500)})}}
   if(!(got>0))throw new Error("El cambio se hizo pero aún no veo el token en tu wallet. Prueba a depositar en unos segundos.");r("Paso 2 de 2: depositar…")}
  var g2=got*0.995;return one==="a"?{a:(a0-sp)*0.999,b:b0x+g2}:{a:a0+g2,b:(b0x-sp)*0.999}}
+/* Depositar más con autoswap en UNA sola firma.
+   Solana: Orca y Raydium meten el cambio de Jupiter y el depósito en la misma transacción; Meteora firma las dos de una vez.
+   EVM: permisos + cambio + depósito en una sola confirmación si la wallet admite agrupar (si no, se hace en pasos). */
+async function incSolOne(p,kAB,form,r){var SP=incSplit(p,kAB,form.a||0,form.b||0);if(!SP.dir)return null;
+ var dA=SP.dir==="a",payM=dA?p.mA:p.mB,othM=dA?p.mB:p.mA,payD=dA?p.decA:p.decB,othD=dA?p.decB:p.decA,amt=Math.floor(SP.s*Math.pow(10,payD)),pr=p.met?"Meteora":p.dex==="Raydium"?"Raydium":"Orca";
+ if(pr==="Orca"&&!(window.kzSdk&&kzSdk.swapAndIncrease))return null;if(pr==="Meteora"&&!(S.sw&&S.sw.signAllTransactions))return null;
+ r("Preparando el cambio y el depósito…");
+ var q=await jj("v1/quote?inputMint="+payM+"&outputMint="+othM+"&amount="+amt+"&slippageBps="+Math.round(ST.slip*100)+"&maxAccounts="+(pr==="Raydium"?14:20));
+ var fee=0;try{fee=await jfeeLamports(payM,othM,amt,q)}catch(e){fee=0}
+ var mo=(+q.otherAmountThreshold||0)/Math.pow(10,othD),keep=((dA?form.a:form.b)-SP.s)*.999,got=((dA?form.b:form.a)||0)+mo*.995,A=dA?keep:got,B=dA?got:keep,sl=Math.round(ST.slip*100);
+ if(pr==="Meteora"){var W=solanaWeb3,stx=await jupBuild(q,fee),MM=await metLoad(),bm=await MM.buildManage({rpc:rpcUrl(),owner:S.pk,pool:p.pool,position:p.mint,kind:"inc",amountA:A,amountB:B,slipBps:sl}),dep=bm.txs.map(function(b){return W.VersionedTransaction.deserialize(b)});
+  var sim=await rc("simulateTransaction",[u8b(stx.serialize()),{encoding:"base64",sigVerify:false,commitment:"confirmed"}]),sv=sim&&(sim.value||sim);if(sv&&sv.err)throw new Error("La simulación del cambio falló; no se ha enviado nada.");
+  r("Firma en tu wallet (una sola aprobación)…");var all=await S.sw.signAllTransactions([stx].concat(dep)),snd=function(t){return rc("sendTransaction",[u8b(t.serialize()),{encoding:"base64",skipPreflight:false,preflightCommitment:"confirmed",maxRetries:3}])};
+  var s1=await snd(all[0]);r("Cambio enviado, esperando confirmación…");if(!(await waitSig(s1)))throw new Error("El cambio no se confirmó a tiempo. Revisa tu wallet antes de repetir.");
+  if(fee>0)window.kzLastFee=fee;var sg=s1,ok=true;for(var i=1;i<all.length;i++){r("Depositando…");sg=await snd(all[i]);ok=await waitSig(sg)}return{signature:sg,confirmed:ok}}
+ var hasSol=pr==="Orca"&&(p.mA===SOLM||p.mB===SOLM),si=await jj("v1/swap-instructions",{quoteResponse:q,userPublicKey:S.pk,wrapAndUnwrapSol:!hasSol,dynamicComputeUnitLimit:false,dynamicSlippage:false});
+ var pre=[].concat(si.setupInstructions||[],[si.swapInstruction],si.cleanupInstruction?[si.cleanupInstruction]:[],si.otherInstructions||[]);
+ if(fee>0){var d=new Uint8Array(12),dv=new DataView(d.buffer);dv.setUint32(0,2,true);dv.setBigUint64(4,BigInt(Math.floor(fee)),true);pre.push({programId:"11111111111111111111111111111111",accounts:[{pubkey:S.pk,isSigner:true,isWritable:true},{pubkey:JFEE_TO,isSigner:false,isWritable:true}],data:u8b(d)})}
+ r("Firma en tu wallet (una sola firma)…");var o;
+ if(pr==="Raydium")o=await raySend((await (await rayLoad()).buildManage({rpc:rpcUrl(),owner:S.pk,mint:p.mint,kind:"inc",amtA:p.amtA,amtB:p.amtB,amountA:A,amountB:B,slipBps:sl,pre:pre,alts:si.addressLookupTableAddresses||[]})).bytes);
+ else o=await kzSdk.swapAndIncrease({rpc:rpcUrl(),owner:S.pk,mint:p.mint,amountA:A,amountB:B,decA:p.decA,decB:p.decB,slipBps:sl,provider:S.sw,pre:pre,alts:si.addressLookupTableAddresses||[],solSide:p.mA===SOLM?"A":p.mB===SOLM?"B":null,solIn:payM===SOLM?amt:0,solOut:othM===SOLM?(+q.otherAmountThreshold||0):0});
+ if(fee>0)window.kzLastFee=fee;return o}
+async function incEvmOne(p,kAB,form,r){var SP=incSplit(p,kAB,form.a||0,form.b||0);if(!SP.dir)return null;var C=kzEvmPos.CH[p.chain];await evSwitch(C.id);if(!(await evAtomic(C.id)))return null;
+ var dA=SP.dir==="a",payM=dA?p.mA:p.mB,othM=dA?p.mB:p.mA,payD=dA?p.decA:p.decB,othD=dA?p.decB:p.decA,isN=function(t){return t===p.wnative},tin=isN(payM)?KSE:payM,tout=isN(othM)?KSE:othM,raw=BigInt(Math.floor(SP.s*Math.pow(10,payD))),sl=Math.round(ST.slip*100),L=[];
+ r("Preparando el cambio y el depósito…");var K=await kyRoute(C.id,tin,tout,raw,sl),mo=Number(K.min)/Math.pow(10,othD),keep=((dA?form.a:form.b)-SP.s)*.999,got=((dA?form.b:form.a)||0)+mo*.995,A=dA?keep:got,B=dA?got:keep;
+ if(tin!==KSE){var al=await kzEvmPos.allowance(p.chain,payM,p.owner,K.router);if(al<raw){if(al>0n)L.push({to:payM,data:kzEvmPos.approveData(K.router,0n),lbl:"Reiniciar permiso"});L.push({to:payM,data:kzEvmPos.approveData(K.router,raw),lbl:"Permiso del cambio"})}}
+ L.push(K.tx);var tx=kzEvmPos.txIncrease(p,A,B,sl);
+ for(var i=0;i<tx.need.length;i++){var nd=tx.need[i],a2=await kzEvmPos.allowance(p.chain,nd.t,p.owner,p.npm),pend=a2;if(pend<nd.amt){if(a2>0n)L.push({to:nd.t,data:kzEvmPos.approveData(p.npm,0n),lbl:"Reiniciar permiso"});L.push({to:nd.t,data:kzEvmPos.approveData(p.npm,nd.amt),lbl:"Permiso del depósito"})}}
+ L.push({to:tx.to,data:tx.data,value:tx.value,lbl:"Depositar"});var h=await evRun(C.id,L,r);return{hash:h,C:C}}
 async function posAct(kind,mint){
  var p=S.positions.filter(function(x){return x.mint===mint})[0],el=$("pa_"+mint),r=function(h){if(el)el.innerHTML=h};if(!p)return;
  if(p.evm){if(!(await needEvm()))return r("Conecta una wallet de Ethereum para continuar.");if(String(S.eaddr).toLowerCase()!==p.owner)return r('<span class="dn">Esta posición es de otra dirección. Conecta la wallet dueña de la posición.</span>')}
@@ -3367,6 +3396,10 @@ async function posAct(kind,mint){
     A.oninput=info;B.oninput=info;
     m.querySelectorAll("[data-mx]").forEach(function(l){l.onclick=function(ev){ev.preventDefault();if(l.getAttribute("data-mx")==="a")A.value=dec(bA);else B.value=dec(bB);info()}})});
   if(!form)return;
+  try{var one=p.evm?await incEvmOne(p,kAB,form,r):await incSolOne(p,kAB,form,r);
+   if(one){var lk=p.evm?(one.hash?' <a class="lk" href="'+one.C.tx+esc(one.hash)+'" target="_blank" rel="noopener">Ver transacción ↗</a>':""):' <a class="lk" href="https://solscan.io/tx/'+esc(one.signature)+'" target="_blank" rel="noopener">Ver transacción ↗</a>';
+    r((p.evm||one.confirmed?tt("Liquidez depositada."):tt("Transacción enviada; aún sin confirmar."))+lk);kzCelebrate(1);setTimeout(function(){if(p.evm){loadEvmPos(true);try{loadHold(true)}catch(z){}}else{loadBal();loadPos()}},2500);return}}
+  catch(e){if(!e.kzBig)return r('<span class="dn">'+esc(fe(e))+"</span>")}
   try{form=await incOne(p,kAB,form,r);if(!form)return}catch(e){return r('<span class="dn">'+esc(fe(e))+"</span>")}
   }
  if(kind==="auto"){if(p.auto){if(!(await kzConfirm("Desactivar auto-composición","La posición <b>"+esc(p.pair)+"</b> dejará de reinvertir sola. Se revoca la delegación y recuperas el depósito (~0,0103 SOL) y cualquier saldo que estuviera en tránsito.","Desactivar")))return;kind="autoff"}
