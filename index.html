@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="Kosmara">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&family=Unbounded:wght@700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.0/lib/index.iife.min.js"></script>
-<style>.pftabs{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}.pftabs .chip{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;white-space:nowrap}.pftabs .chip .tag{margin:0;position:static}
+<style>.pftabs{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}.pftabs .chip{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;white-space:nowrap}.pftabs .chip .tag{margin:0;position:static}.pftabs .pfwide{grid-column:span 2}
 :root{--ink:#07070a;--line:#25262e;--dim:#8b8c99;--up:#22d68a;--dn:#ff5a6e;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),18px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
 *{box-sizing:border-box}
@@ -2453,12 +2453,13 @@ function ypVal(p){var e=p.est;if(!e)return p.est24==null?"—":f(p.est24,3)+"%";
 document.addEventListener("change",function(e){var t=e.target;if(t&&t.hasAttribute&&t.hasAttribute("data-yp")){LS("kz_yp",t.value);rPf()}});
 function rPf(){
  if(window.kzEvmPos&&(hEvm()||"")!==EP.ow)setTimeout(loadEvmPos,0);
- var PP=S.positions.filter(function(p){return pfOk(p.evm?"evm":"sol")}),n=PP.length,ht=hTot(),tot=PP.reduce(function(a,p){return a+p.usd},0)+ht,nt=hSplit().show.length;loadHold();
- $("pfTot").innerHTML=wBar()+'<div class="row" style="margin-top:0"><span class="dim" style="font-size:14px">Valor total del portafolio</span><span class="v"><b>'+(n||nt?usd(tot):"—")+"</b>"+(nt&&n?'<small>'+usd(ht)+" en tokens · "+usd(tot-ht)+" en pools</small>":"")+"</span></div>";
+ var PP=S.positions.filter(function(p){return pfOk(p.evm?"evm":"sol")}),n=PP.length,ht=hTot(),tot=PP.reduce(function(a,p){return a+p.usd},0)+ht,nt=hSplit().show.length;loadHold();var BRo=typeof BR!=="undefined"&&BR,LS0=BRo&&BRo.pos&&(hEvm()||hSol())?brSum():null,lnet=LS0&&LS0.n?LS0.col-LS0.debt:0;tot+=lnet;if(BRo&&(hEvm()||hSol())&&!BRo.pos&&!BRo.posBusy)brPos();
+ $("pfTot").innerHTML=wBar()+'<div class="row" style="margin-top:0"><span class="dim" style="font-size:14px">Valor total del portafolio</span><span class="v"><b>'+(n||nt?usd(tot):"—")+"</b>"+(nt&&(n||lnet)?'<small>'+usd(ht)+" en tokens"+(n?" · "+usd(tot-ht-lnet)+" en pools":"")+(lnet?" · "+usd(lnet)+" "+tt("en préstamos (neto)"):"")+"</small>":"")+"</span></div>";
  var body;
  if(S.pfTab==="tok")body=hList();
  else if(S.pfTab==="vault")body=vaultsHtml();
  else if(S.pfTab==="closed")body=closedHtml();
+ else if(S.pfTab==="loan")body=brCards().h;
  else if(n){var G=[["sol","Solana",function(p){return !p.evm}],[1,"Ethereum",function(p){return p.chain==="ETH"}],[56,"BNB Chain",function(p){return p.chain==="BSC"}],[8453,"Base",function(p){return p.chain==="BASE"}],[42161,"Arbitrum",function(p){return p.chain==="ARB"}],[10,"Optimism",function(p){return p.chain==="OP"}]].map(function(g){return [g,PP.filter(g[2])]}).filter(function(x){return x[1].length});
   body=G.map(function(x){return (G.length>1||x[0][0]!=="sol"?'<div class="pfnet">'+chIco(x[0][0],"pfni")+esc(x[0][1])+'<span class="dim">'+x[1].length+"</span></div>":"")+x[1].map(posCard).join("")}).join("")+(EP.err?'<div class="stat dn" style="margin-top:8px">'+esc(EP.err)+"</div>":"")}
  else if(!hSol()&&!hEvm())body='<div class="dim" style="margin-top:12px">'+(S.wch.a?"Esta dirección no tiene posiciones abiertas.":"Conecta tu wallet para ver tus posiciones.")+"</div>"+(wPanOn()?"":'<button class="btn p" data-act="open">Conectar wallet</button>'+wForm());
@@ -2466,7 +2467,7 @@ function rPf(){
  /* Si hay un filtro de red activo, se avisa para que no parezca que faltan cosas */
  var fnote=S.pfNet!=="all"&&hSol()&&hEvm()?'<div class="dim" style="font-size:13px;margin:10px 0 0">Mostrando solo '+(S.pfNet==="sol"?"Solana":"EVM")+'. <a class="lk" href="#" data-pfnet="all">Ver todas las redes</a></div>':"";
  if(!hSol()&&S.pfTab==="liq"&&hEvm()&&!n)fnote+='<div class="dim" style="font-size:13px;margin:10px 0 0">No hay ninguna dirección de Solana seleccionada arriba: elige tu wallet o una dirección guardada para ver tus pools de Solana.</div>';
- $("pfList").innerHTML='<div class="chips pftabs"><button class="btn chip'+(S.pfTab==="tok"?" on":"")+'" data-pft="tok">Tokens <span class="tag">'+nt+'</span></button><button class="btn chip'+(S.pfTab==="liq"?" on":"")+'" data-pft="liq">Posiciones <span class="tag">'+n+'</span></button><button class="btn chip'+(S.pfTab==="vault"?" on":"")+'" data-pft="vault">Vaults <span class="tag">'+vtCount()+'</span></button><button class="btn chip'+(S.pfTab==="closed"?" on":"")+'" data-pft="closed">Historial</button></div>'+fnote+body;
+ $("pfList").innerHTML='<div class="chips pftabs"><button class="btn chip'+(S.pfTab==="tok"?" on":"")+'" data-pft="tok">Tokens <span class="tag">'+nt+'</span></button><button class="btn chip'+(S.pfTab==="liq"?" on":"")+'" data-pft="liq">Posiciones <span class="tag">'+n+'</span></button><button class="btn chip'+(S.pfTab==="vault"?" on":"")+'" data-pft="vault">Vaults <span class="tag">'+vtCount()+'</span></button><button class="btn chip'+(S.pfTab==="loan"?" on":"")+'" data-pft="loan">Préstamos <span class="tag">'+(BRo&&BRo.pos?brSum().n:0)+'</span></button><button class="btn chip pfwide'+(S.pfTab==="closed"?" on":"")+'" data-pft="closed">Historial</button></div>'+fnote+body;
 }
 window.kzP=366;
 document.addEventListener("click",function(e){var t=e.target.closest("[data-pft]");if(t){S.pfTab=t.getAttribute("data-pft");rPf()}});
@@ -2566,7 +2567,7 @@ function rLot(){var vf=document.activeElement&&document.activeElement.id==="vq";
  var kz=E.filter(function(p){return p.pr==="Kosmara"})[0];if(kz)u=kz;
  if(u){S.lotP=String(Math.round(u.apr*10)/10)}
  var L=E.filter(function(p){return S.vf==="all"||p.pr===S.vf||(S.vf==="Morpho"&&p.pr==="Kosmara")}).sort(function(a,b){return S.vs==="apy"?b.apr-a.apr:b.tvl-a.tvl});
- $("lotMain").innerHTML='<div class="k">Vault Kosmara <small>'+(kz?"abierta en Base":"próximamente")+'</small></div>'+
+ $("lotMain").innerHTML='<div class="k">Vault Kosmara <small>'+(kz?"Base":"próximamente")+'</small></div>'+
   (kz?'<div class="plist" style="margin-bottom:12px">'+prow(kz)+"</div>":"")+
   '<div class="two" style="margin-top:0"><div><label for="lotN" style="margin-top:0">Depósito (USDC)</label><input id="lotN" type="number" inputmode="decimal" min="0" step="any" value="'+esc(S.lotN)+'"></div><div><label for="lotP" style="margin-top:0">Rendimiento anual (%)</label><input id="lotP" type="text" readonly tabindex="-1" style="pointer-events:none;opacity:.85" value="'+esc(String(S.lotP).replace(".",","))+'"></div></div>'+
   '<div id="lotRes"></div>';
@@ -2791,7 +2792,7 @@ setInterval(function(){if(S.view==="portfolio"&&!document.hidden&&(hSol()||hEvm(
 setInterval(function(){if(S.view==="portfolio"&&S.pfTab==="vault"&&!document.hidden){if(hEvm())loadVtPos(true);if(hSol()){loadVaults(true);loadKamino(true)}}},30000);
 function vtCount(){var n=0;
  if(hSol()&&pfOk("sol")){if(S.vlt)n+=S.vlt.length;else loadVaults();if(KM.L&&KM.key===hSol())n+=KM.L.length;else loadKamino()}
- if(hEvm()&&pfOk("evm")){if(S.vte&&VTP.key===hEvm())n+=S.vte.length;else loadVtPos()}
+ if(hEvm()&&pfOk("evm")){if(S.vte&&VTP.key===hEvm())n+=S.vte.filter(function(x){return x.kind!=="borrow"}).length;else loadVtPos()}
  return n}
 function vaultsHtml(){var e=pfOk("evm")?vtHtml():"",s=pfOk("sol")?solVaultsHtml()+kamHtml():"";if(!hSol()&&!hEvm())return '<div class="dim" style="margin-top:12px">Conecta una wallet para ver tus depósitos.</div>';
  if(!s&&!e)return '<div class="dim" style="margin-top:12px">'+(VL.err?esc(VL.err):"No tienes depósitos en vaults. Puedes depositar desde la pestaña Vault.")+"</div>";return s+e}
@@ -3062,11 +3063,11 @@ async function brPos(force){var e=hEvm(),s=hSol(),key=(e||"")+"|"+(s||"");if(BR.
   var P=[];if(e)P.push(brLoad().then(function(B){return B.userPositions(e)}).then(function(L){out.aave=L}).catch(function(x){err.push("Aave: "+fe(x))}));
   if(s)P.push(brLoad().then(function(B){return B.jlPositions(s)}).then(function(L){out.jl=L}).catch(function(x){err.push("Jupiter Lend: "+fe(x))}));
   if(s)P.push(loadKamino().then(function(){out.kam=(KM.L||[]).filter(function(x){return x.kind==="lend"&&x.bor>0.01})}).catch(function(x){err.push("Kamino: "+fe(x))}));
-  await Promise.all(P);BR.pos=out;BR.posErr=err.join(" · ");BR.posKey=key;BR.posAt=Date.now()}catch(x){BR.posErr=fe(x)}finally{BR.posBusy=false}if(S.view==="borrow")rBrMain()}
-function rBrMain(){var el=$("brMain");if(!el)return;var e=hEvm(),s=hSol();
- if(!e&&!s){el.innerHTML='<div class="k">Tus préstamos</div><div class="dim" style="font-size:14px;line-height:1.6">Conecta tu wallet para ver tus préstamos abiertos y su salud. Puedes comparar tipos abajo sin conectarla.</div><button class="btn p" data-br="conn" style="margin-top:12px">Conectar wallet</button>';return}
- var P=BR.pos,h='<div class="k">Tus préstamos</div>';
- if(!P){el.innerHTML=h+'<div class="dim">Buscando tus préstamos en todas las redes…</div>';brPos();return}if(BR.posKey!==(e||"")+"|"+(s||""))brPos();
+  await Promise.all(P);BR.pos=out;BR.posErr=err.join(" · ");BR.posKey=key;BR.posAt=Date.now()}catch(x){BR.posErr=fe(x)}finally{BR.posBusy=false}if(S.view==="borrow")rBrMain();if(S.view==="portfolio"&&S.pfTab==="loan")rPf()}
+function brCards(){var e=hEvm(),s=hSol(),el={innerHTML:""};
+ if(!e&&!s)return{h:'<div class="dim" style="margin-top:12px">Conecta tu wallet para ver tus préstamos.</div>',n:0};
+ var P=BR.pos,h="";
+ if(!P){brPos();return{h:'<div class="dim" style="margin-top:12px">Buscando tus préstamos en todas las redes…</div>',n:null}}if(BR.posKey!==(e||"")+"|"+(s||""))brPos();
  var n=0;(P.aave||[]).forEach(function(g,i){n++;var a=g.acc||{},hf=a.hf!=null?a.hf:null;
   h+='<div class="brp"><div class="brh"><b>'+esc(g.name)+" · "+esc(g.cn||bCn(g.chain))+"</b>"+(hf!=null?'<span class="brhf '+hfCls(hf)+'"><span>Salud</span> '+hfTxt(hf)+"</span>":"")+"</div>"+
    g.debt.map(function(d){return '<div class="brl"><span class="dim">Debes</span><span><b>'+f(d.amt,6)+" "+esc(sy(d.sym))+"</b> "+usd(d.usd)+' <small class="dim">· '+f(d.apy,2)+" % anual</small></span></div>"}).join("")+
@@ -3081,10 +3082,20 @@ function rBrMain(){var el=$("brMain");if(!el)return;var e=hEvm(),s=hSol();
    (x.debt>0&&lpFam(x.csym)===lpFam(x.bsym)&&x.cu>x.du?'<div class="brl"><span class="dim">Loop</span><span><b>×'+f(x.cu/(x.cu-x.du),1)+'</b> <button class="btn chip" data-lpc="'+i+'" style="margin-left:6px">Cerrar loop</button></span></div><div class="stat" id="jlr_'+i+'"></div>':"")+
    '<div class="brb"><button class="btn chip" data-brj="repay" data-bri="'+i+'">Devolver</button><button class="btn chip" data-brj="add" data-bri="'+i+'">Añadir garantía</button><button class="btn chip" data-brj="borrow" data-bri="'+i+'">Pedir más</button><button class="btn chip" data-brj="withdraw" data-bri="'+i+'">Retirar garantía</button></div></div>'});
  (P.kam||[]).forEach(function(x){n++;h+='<div class="brp"><div class="brh"><b>Kamino · '+esc(x.name||"Lend")+'</b>'+(x.ltv!=null?'<span class="brhf '+(x.ltv>80?"dn":x.ltv>65?"wa":"up")+'">LTV '+f(x.ltv,1)+" %</span>":"")+'</div><div class="brl"><span class="dim">Debes</span><span><b>'+usd(x.bor)+'</b></span></div><div class="brl"><span class="dim">Garantía</span><span>'+usd(x.dep)+'</span></div><div class="brb"><a class="btn chip" href="https://app.kamino.finance/" target="_blank" rel="noopener">Gestionar en Kamino ↗</a></div></div>'});
- if(!n)h+='<div class="dim" style="font-size:14px;line-height:1.6">No tienes préstamos abiertos. Elige abajo qué quieres pedir y con qué garantía.</div>';
+ if(!n)h+='<div class="dim" style="font-size:14px;line-height:1.6">No tienes préstamos abiertos. Puedes pedir uno desde Borrow.</div>';
  if(BR.posErr)h+='<div class="stat">'+esc(BR.posErr)+'</div>';
  h+='<div class="dim" style="margin-top:10px;font-size:12px">La salud indica lo lejos que estás de la liquidación: por debajo de 1 el protocolo vende parte de tu garantía. Mejor mantenerla por encima de 1,5.</div>';
- el.innerHTML=h}
+ return{h:h,n:n}}
+/* Resumen de tus préstamos en Borrow: el detalle vive en Portafolio → Préstamos */
+function brSum(){var P=BR.pos,L=[];if(!P)return null;(P.aave||[]).forEach(function(g){var a=g.acc||{};L.push({d:a.debt||0,c:a.col||0,hf:a.hf})});(P.jl||[]).forEach(function(x){L.push({d:x.du,c:x.cu,hf:x.acc.hf})});(P.kam||[]).forEach(function(x){L.push({d:x.bor||0,c:x.dep||0,hf:null})});
+ return{n:L.length,debt:L.reduce(function(a,x){return a+x.d},0),col:L.reduce(function(a,x){return a+x.c},0),hf:L.reduce(function(m,x){return x.hf!=null&&x.d>0&&x.hf<m?x.hf:m},Infinity)}}
+function rBrMain(){var el=$("brMain");if(!el)return;var e=hEvm(),s=hSol();
+ if(!e&&!s){el.innerHTML='<div class="k">Tus préstamos</div><div class="dim" style="font-size:14px;line-height:1.6">Conecta tu wallet para ver tus préstamos abiertos y su salud. Puedes comparar tipos abajo sin conectarla.</div><button class="btn p" data-br="conn" style="margin-top:12px">Conectar wallet</button>';return}
+ if(!BR.pos||BR.posKey!==(e||"")+"|"+(s||""))brPos();var M=brSum();
+ el.innerHTML='<div class="k">Tus préstamos</div>'+(!M?'<div class="dim">Buscando tus préstamos en todas las redes…</div>':!M.n?'<div class="dim" style="font-size:14px">No tienes préstamos abiertos. Elige abajo qué quieres pedir y con qué garantía.</div>':
+  '<div class="row" style="margin-top:0"><span><b>'+M.n+"</b> "+(M.n===1?tt("préstamo"):tt("préstamos"))+" · "+usd(M.debt)+'</span>'+(M.hf<Infinity?'<span class="brhf '+hfCls(M.hf)+'"><span>Salud</span> '+hfTxt(M.hf)+"</span>":"")+'</div><button class="btn p" data-gopfl style="margin-top:12px">Ver en Portafolio</button>')}
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-gopfl]");if(!t)return;e.preventDefault();S.pfTab="loan";location.hash="#portfolio"});
+
 /* Fase 2: comparador de tipos */
 async function brCmp(force){if(BR.cmpBusy||(BR.src&&!force&&Date.now()-BR.src.at<120000))return;BR.cmpBusy=true;
  try{var B=await brLoad(),R=await Promise.allSettled([B.markets(force),B.kamino(),B.jupLend()]),v=function(i){return R[i].status==="fulfilled"?R[i].value:[]};
@@ -3360,7 +3371,7 @@ function vtHtml(){if(!hEvm())return "";if(!S.vte||VTP.key!==hEvm()){loadVtPos();
  if(MK.length)H+='<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:17px">Recompensas</b><span class="tag o">Merkl</span></div>'+
   MK.map(function(m){return RW(esc(m.sym)+(m.chain&&m.chain!==1?" · "+esc(VC[m.chain]||CHF[m.chain]||""):""),f(m.amt,4)+" "+esc(m.sym)+' <small class="dim">'+usd(m.usd)+"</small>","up")+(m.pend>0?'<div class="dim" style="font-size:12px;margin-top:2px;text-align:right">+ '+f(m.pend,4)+" "+esc(m.sym)+" en camino ("+usd(m.pusd)+")</div>":"")}).join("")+
   '<div class="dim" style="font-size:12px;margin-top:8px">Por reclamar. Merkl actualiza las recompensas cada ~8 h; se reclaman en la app del protocolo (Aave Pro) o en merkl.xyz.</div></div>';
- return H+S.vte.map(function(x,i){var k="vt:"+x.chain+":"+String(x.pr==="Aave"?(x.key||x.asset):x.vault).toLowerCase(),pl=S.pools[k],ap=x.apy!=null?x.apy:pl&&pl.apr;
+ return H+S.vte.map(function(x,i){if(x.kind==="borrow")return "";var k="vt:"+x.chain+":"+String(x.pr==="Aave"?(x.key||x.asset):x.vault).toLowerCase(),pl=S.pools[k],ap=x.apy!=null?x.apy:pl&&pl.apr;
   var bw=x.kind==="borrow";
   return '<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:17px">'+esc(sy(x.sym))+'</b><span class="tag o">'+esc(x.pr==="Aave"?(bw?"Aave · préstamo":"Aave"):x.pr==="Kosmara"?"Vault Kosmara":"Morpho")+'</span></div><div class="dim" style="font-size:13px;margin-top:2px">'+esc(x.pr==="Aave"?(x.name||"Aave v3"):x.name)+" · "+esc(VC[x.chain]||CHF[x.chain]||x.cn||"")+"</div>"+
    '<div class="row" style="margin-top:8px"><span class="dim" style="font-size:13px">'+(bw?"Prestado":"Depositado")+'</span><span class="v"><b>'+f(x.amt,6)+" "+esc(sy(x.sym))+"</b></span></div>"+
