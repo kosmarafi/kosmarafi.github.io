@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="Kosmara">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&family=Unbounded:wght@700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.0/lib/index.iife.min.js"></script>
-<style>.pftabs{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}.pftabs .chip{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;white-space:nowrap}.pftabs .chip .tag{margin:0;position:static}.pftabs .pfwide{grid-column:span 2}
+<style>.pftabs{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}.pftabs .chip{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;white-space:nowrap}.pftabs .chip .tag{margin:0;position:static}.pftabs .pfwide{grid-column:span 2}.pfbk{display:grid!important;grid-template-columns:auto auto;justify-content:end;column-gap:8px;text-align:right}.pfbk span:nth-child(2n){text-align:left}
 :root{--ink:#07070a;--line:#25262e;--dim:#8b8c99;--up:#22d68a;--dn:#ff5a6e;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),18px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
 *{box-sizing:border-box}
@@ -2455,7 +2455,7 @@ document.addEventListener("change",function(e){var t=e.target;if(t&&t.hasAttribu
 function rPf(){
  if(window.kzEvmPos&&(hEvm()||"")!==EP.ow)setTimeout(loadEvmPos,0);
  var PP=S.positions.filter(function(p){return pfOk(p.evm?"evm":"sol")}),n=PP.length,ht=hTot(),tot=PP.reduce(function(a,p){return a+p.usd},0)+ht,nt=hSplit().show.length;loadHold();var BRo=typeof BR!=="undefined"&&BR,LS0=BRo&&BRo.pos&&(hEvm()||hSol())?brSum(1):null,lnet=LS0&&LS0.n?LS0.col-LS0.debt:0;tot+=lnet;if(BRo&&(hEvm()||hSol())&&!BRo.pos&&!BRo.posBusy)brPos();
- $("pfTot").innerHTML=wBar()+'<div class="row" style="margin-top:0"><span class="dim" style="font-size:14px">Valor total del portafolio</span><span class="v"><b>'+(n||nt?usd(tot):"—")+"</b>"+(nt&&(n||lnet)?'<small>'+usd(ht)+" en tokens"+(n?" · "+usd(tot-ht-lnet)+" en pools":"")+(lnet?" · "+usd(lnet)+" "+tt("en préstamos (neto)"):"")+"</small>":"")+"</span></div>";
+ $("pfTot").innerHTML=wBar()+'<div class="row" style="margin-top:0"><span class="dim" style="font-size:14px">Valor total del portafolio</span><span class="v"><b>'+(n||nt?usd(tot):"—")+"</b>"+(nt&&(n||lnet)?'<small class="pfbk">'+[[ht,"en tokens"],n?[tot-ht-lnet,"en pools"]:null,lnet?[lnet,"en préstamos (neto)"]:null].filter(Boolean).map(function(x){return "<span>"+usd(x[0])+"</span><span>"+tt(x[1])+"</span>"}).join("")+"</small>":"")+"</span></div>";
  var body;
  if(S.pfTab==="tok")body=hList();
  else if(S.pfTab==="vault")body=vaultsHtml();
