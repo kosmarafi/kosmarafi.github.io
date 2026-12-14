@@ -1,0 +1,15 @@
+name: probe3
+on: { push: { paths: [".github/probe3.mjs",".github/workflows/probe3.yml"] }, workflow_dispatch: {} }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: |
+          anvil --fork-url https://ethereum-rpc.publicnode.com --port 8545 --silent --auto-impersonate &
+          anvil --fork-url https://base-rpc.publicnode.com --port 8546 --silent --chain-id 8453 --auto-impersonate &
+          sleep 10
+          timeout 900 node .github/probe3.mjs
