@@ -1,0 +1,10 @@
+name: probe4
+on: { push: { paths: [".github/probe4.sh",".github/workflows/probe4.yml"] }, workflow_dispatch: {} }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: bash .github/probe4.sh
