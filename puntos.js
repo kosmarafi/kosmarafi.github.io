@@ -29,6 +29,18 @@
     "#kzhp ol{margin:6px 0 0;padding-left:22px}#kzhp ol li{padding:2px 0}#kzhp ol li.kzp-me{color:#7dffc9;font-weight:700}" +
     "#kzhp details summary{cursor:pointer;font-weight:600;color:#fff}#kzhp ul{margin:6px 0 0;padding-left:18px}#kzhp ul li{padding:2px 0}";
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
+  /* La estrella siempre justo encima de la barra de abajo (algunos navegadores de wallets, como Phantom abierto desde otra app, cambian su altura) */
+  function kzhPos() {
+    var b = document.querySelector("nav.bar"), k = document.getElementById("kzh"), pp = document.getElementById("kzhp");
+    if (!b || !k) return;
+    var r = b.getBoundingClientRect(), h = Math.max(0, (window.innerHeight || document.documentElement.clientHeight) - r.top);
+    if (!(h > 20 && h < 260)) return;
+    k.style.bottom = (h + 12) + "px";
+    if (pp) pp.style.bottom = (h + 74) + "px";
+  }
+  window.addEventListener("resize", kzhPos);
+  try { if (window.visualViewport) visualViewport.addEventListener("resize", kzhPos); } catch (e) {}
+  setInterval(kzhPos, 1500); setTimeout(kzhPos, 300);
 
   var btn = document.createElement("button");
   btn.id = "kzh"; btn.type = "button"; btn.setAttribute("aria-label", "Mis puntos de Kosmara"); btn.setAttribute("aria-expanded", "false");
