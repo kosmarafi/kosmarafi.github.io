@@ -2553,7 +2553,16 @@ function rWallet(){if(!$("wlMain"))return;
  }
  $("wlMain").innerHTML=h;
 }
-var VF=[["all","Todos"],["Aave","Aave"],["Morpho","Morpho"],["Jupiter","Jupiter"],["Kamino","Kamino"]],VS=[["tvl","Más usados"],["apy","Mayor rendimiento"]];
+var VF=[["all","Todos"],["Aave","Aave"],["Morpho","Morpho"],["Jupiter","Jupiter"],["Kamino","Kamino"],["loop","Multiplicar ×"]],VS=[["tvl","Más usados"],["apy","Mayor rendimiento"]],VTK=[["all","Todos"],["USDC","USDC"],["USDT","USDT"],["DAI","DAI / USDS"],["EUR","EURC"],["ETH","ETH"],["ETH*","ETH en staking"],["BTC","BTC"],["SOL","SOL"],["SOL*","SOL en staking"]],VFT={pf:"Protocolo",net:"Red",tok:"Token",so:"Ordenar"};
+function vNet(p){return p.vt?(VC[p.vt.chain]||"EVM"):"Solana"}
+function vfOpts(k){if(k==="pf")return VF;if(k==="so")return VS;if(k==="tok")return VTK;return [["all","Todas las redes"]].concat((S.vf==="loop"?["Solana"]:(S.vnets||[])).map(function(n){return [n,n]}))}
+function vfCur(k){return k==="pf"?S.vf:k==="so"?S.vs:k==="tok"?(S.vtok||"all"):(S.vnet||"all")}
+function vfb(k){var c=vfCur(k),o=vfOpts(k).filter(function(x){return x[0]===c})[0];return '<button class="brs" type="button" data-vfs="'+k+'"><small>'+esc(VFT[k])+"</small><span>"+esc(o?o[1]:k==="net"?"Todas":"Todos")+'</span><i aria-hidden="true">▾</i></button>'}
+function vfOpen(k){var el=$("vpk");if(!el){el=document.createElement("div");el.id="vpk";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");document.body.appendChild(el)}var cur=vfCur(k);
+ el.innerHTML='<div class="tkp-bg" data-vpx></div><div class="tkp-p"><div class="tkp-h"><b style="flex:1">'+esc(VFT[k])+'</b><button class="tkp-x" data-vpx aria-label="Cerrar">×</button></div><div class="tkp-l">'+vfOpts(k).map(function(x){var on=x[0]===cur;return '<button class="tkp-r'+(on?" on":"")+'" data-vfo="'+k+"|"+esc(x[0])+'">'+(k==="net"&&x[0]!=="all"?nIco(x[0]==="Solana"?"sol":(Object.keys(VC).filter(function(c){return VC[c]===x[0]})[0]||"")):"")+'<span class="tkp-n"><b>'+esc(x[1])+'</b></span><span class="tkp-b">'+(on?"✓":"")+"</span></button>"}).join("")+"</div></div>";
+ el.hidden=false;document.body.style.overflow="hidden";requestAnimationFrame(function(){el.classList.add("on")})}
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-vfs],[data-vfo]");if(!t)return;e.preventDefault();if(t.hasAttribute("data-vfs"))return vfOpen(t.getAttribute("data-vfs"));
+ var v=t.getAttribute("data-vfo").split("|"),k=v[0],x=v.slice(1).join("|");if(k==="pf")S.vf=x;else if(k==="so")S.vs=x;else if(k==="tok")S.vtok=x;else S.vnet=x;S.vlim=6;LPV.more=false;vpClose();rLot()});
 function lotCalc(){
  var d=Math.max(0,+S.lotN||0),a=Math.max(0,+S.lotP||0),y=d*a/100,e=$("lotRes");if(!e)return;
  var r=function(k,v){return '<div class="row"><span class="dim" style="font-size:13px">'+k+'</span><span class="v"><b>'+v+"</b></span></div>"};
@@ -2561,25 +2570,26 @@ function lotCalc(){
 }
 function vlHtml(L,E){var q=String(S.vq||"").trim().toLowerCase();if(S.vall&&q)L=L.filter(function(p){return String(p.A.s||"").toLowerCase().indexOf(q)>=0});
  return L.length?'<div class="plist">'+L.slice(0,S.vlim).map(prow).join("")+"</div>":'<div class="dim" style="margin-top:10px">'+(q?"No hay vaults con ese token.":E.length?"Este protocolo aún está cargando o no tiene vaults ahora mismo.":"Cargando rendimientos…")+"</div>"}
-document.addEventListener("input",function(e){if(e.target.id!=="vq")return;S.vq=e.target.value;var E=Object.keys(S.pools).map(function(k){return S.pools[k]}).filter(function(p){return p.kind&&p.apr>0}),L=E.filter(function(p){return S.vf==="all"||p.pr===S.vf||(S.vf==="Morpho"&&p.pr==="Kosmara")}).sort(function(a,b){return S.vs==="apy"?b.apr-a.apr:b.tvl-a.tvl}),v=$("vlist");if(v)v.innerHTML=vlHtml(L,E)});
+document.addEventListener("input",function(e){if(e.target.id!=="vq")return;S.vq=e.target.value;rLot()});
 function rLot(){var vf=document.activeElement&&document.activeElement.id==="vq";setTimeout(function(){if(vf){var q=$("vq");if(q&&document.activeElement!==q){q.focus();try{var n=q.value.length;q.setSelectionRange(n,n)}catch(z){}}}},0);
  var E=Object.keys(S.pools).map(function(k){return S.pools[k]}).filter(function(p){return p.kind&&p.apr>0}).sort(function(a,b){return b.tvl-a.tvl}),u=E.filter(function(p){return p.pr==="Morpho"&&p.A.s==="USDC"&&p.vt&&p.vt.chain===8453&&!p.vt.cfee})[0]||E.filter(function(p){return p.pr==="Jupiter"&&p.A.s==="USDC"})[0];
  var kz=E.filter(function(p){return p.pr==="Kosmara"})[0];if(kz)u=kz;
  if(u){S.lotP=String(Math.round(u.apr*10)/10)}
- var L=E.filter(function(p){return S.vf==="all"||p.pr===S.vf||(S.vf==="Morpho"&&p.pr==="Kosmara")}).sort(function(a,b){return S.vs==="apy"?b.apr-a.apr:b.tvl-a.tvl});
+ var L=E.filter(function(p){return (S.vf==="all"||p.pr===S.vf||(S.vf==="Morpho"&&p.pr==="Kosmara"))&&(!S.vnet||S.vnet==="all"||vNet(p)===S.vnet)&&(!S.vtok||S.vtok==="all"||bFam(p.A.s)===S.vtok)}).sort(function(a,b){return S.vs==="apy"?b.apr-a.apr:b.tvl-a.tvl});
+ S.vnets=[];E.forEach(function(p){var n=vNet(p);if(S.vnets.indexOf(n)<0)S.vnets.push(n)});
  $("lotMain").innerHTML='<div class="k">Vault Kosmara <small>'+(kz?"Base":"próximamente")+'</small></div>'+
   (kz?'<div class="plist" style="margin-bottom:12px">'+prow(kz)+"</div>":"")+
   '<div class="two" style="margin-top:0"><div><label for="lotN" style="margin-top:0">Depósito (USDC)</label><input id="lotN" type="number" inputmode="decimal" min="0" step="any" value="'+esc(S.lotN)+'"></div><div><label for="lotP" style="margin-top:0">Rendimiento anual (%)</label><input id="lotP" type="text" readonly tabindex="-1" style="pointer-events:none;opacity:.85" value="'+esc(String(S.lotP).replace(".",","))+'"></div></div>'+
   '<div id="lotRes"></div>';
- $("lotInfo").innerHTML='<div class="k">'+(kz?"Cómo funciona":"Cómo funcionará")+'</div>'+
-  '<div class="row" style="margin-top:0"><div><b style="font-size:14px">Tus fondos, siempre retirables</b><small>Cada depósito va entero a la vault de Morpho y se retira de ahí. No pasa por la tesorería de Kosmara. Retirar depende de la liquidez disponible en Steakhouse Prime USDC.</small></div></div>'+
-  '<div class="row"><div><b style="font-size:14px">Código de Morpho auditado</b><small>Usa el envoltorio oficial de Morpho sobre una vault sin comisión propia. Kosmara no escribe el contrato ni puede mover tus fondos. Kosmara ha renunciado a bloquear depósitos o retiradas.</small></div></div>'+
-  lpHtml()+'<div class="k" style="margin-top:16px">Dónde depositar hoy</div><div class="chips" style="margin-top:0;display:grid;grid-template-columns:repeat(5,1fr);gap:5px">'+VF.map(function(c){return '<button class="btn chip'+(S.vf===c[0]?" on":"")+'" style="padding-left:2px;padding-right:2px;font-size:12px;min-width:0" data-vf="'+c[0]+'">'+c[1]+"</button>"}).join("")+"</div>"+
-  '<div class="chips" style="margin-top:6px">'+VS.map(function(c){return '<button class="btn chip'+(S.vs===c[0]?" on":"")+'" data-vs="'+c[0]+'">'+c[1]+"</button>"}).join("")+"</div>"+
-  (S.vall?'<input id="vq" type="search" placeholder="Buscar token" value="'+esc(S.vq||"")+'" autocomplete="off" style="margin-top:10px">':"")+
+ $("lotInfo").innerHTML=
+  '<div class="k">Dónde depositar hoy</div><div class="brf">'+vfb("pf")+vfb("net")+vfb("tok")+vfb("so")+"</div>"+
+  (S.vf==="loop"?lpList():(S.vall?'<input id="vq" type="search" placeholder="Buscar token" value="'+esc(S.vq||"")+'" autocomplete="off" style="margin-top:10px">':"")+
   '<div id="vlist">'+vlHtml(L,E)+"</div>"+
   (S.aaveSt?'<div class="stat">'+esc(S.aaveSt)+(S.aaveErr?rbtn("aave"):"")+"</div>":"")+
-  (!S.vall&&L.length>S.vlim?'<button class="btn p" style="background:rgba(255,255,255,.1);color:#fff" data-act="vmore">Ver más</button>':"");
+  (!S.vall&&L.length>S.vlim?'<button class="btn p" style="background:rgba(255,255,255,.1);color:#fff" data-act="vmore">Ver más</button>':""))+
+  '<div class="k" style="margin-top:22px">'+(kz?"Cómo funciona la Vault Kosmara":"Cómo funcionará la Vault Kosmara")+'</div>'+
+  '<div class="row" style="margin-top:0"><div><b style="font-size:14px">Tus fondos, siempre retirables</b><small>Cada depósito va entero a la vault de Morpho y se retira de ahí. No pasa por la tesorería de Kosmara. Retirar depende de la liquidez disponible en Steakhouse Prime USDC.</small></div></div>'+
+  '<div class="row"><div><b style="font-size:14px">Código de Morpho auditado</b><small>Usa el envoltorio oficial de Morpho sobre una vault sin comisión propia. Kosmara no escribe el contrato ni puede mover tus fondos. Kosmara ha renunciado a bloquear depósitos o retiradas.</small></div></div>';
  lotCalc();
 }
 function dlPdf(){
@@ -3187,6 +3197,12 @@ document.addEventListener("input",function(e){var id=e.target.id;if(!JLM||(id!==
 var LPV={L:null,busy:false,more:false},LPM=null;
 function lpFam(s){s=String(s||"").toUpperCase();return /SOL$/.test(s)?"SOL":/USD/.test(s)?"USD":/BTC/.test(s)?"BTC":s}
 async function lpLoad(){if(LPV.L||LPV.busy)return;LPV.busy=true;try{var B=await brLoad(),V=await B.jupLend();LPV.L=V.filter(function(v){return v.type===0&&v.cm!==v.bm&&lpFam(v.col)===lpFam(v.bor)&&B.loopOk(v)&&(v.stk||v.sr)>0&&(v.liq||0)>=20000&&v.ltv>=.8}).map(function(v){var L=Math.min(3,B.loopMaxL(v));return{v:v,L:L,apy:B.loopApy(v,L),base:(v.stk||0)+(v.sr||0)}}).filter(function(x){return x.apy>x.base}).sort(function(a,b){return b.apy-a.apy})}catch(e){LPV.L=[]}finally{LPV.busy=false}if(S.view==="lottery"||S.view==="vault")try{rLot()}catch(z){}}
+function lpList(){if(!LPV.L){lpLoad();return '<div class="dim" style="margin-top:10px">Cargando…</div>'}
+ var L=LPV.L.filter(function(x){return (!S.vnet||S.vnet==="all"||S.vnet==="Solana")&&(!S.vtok||S.vtok==="all"||bFam(x.v.col)===S.vtok||bFam(x.v.bor)===S.vtok)}).slice().sort(function(a,b){return S.vs==="apy"?b.apy-a.apy:(b.v.tvl||0)-(a.v.tvl||0)}),V=LPV.more?L:L.slice(0,S.vlim||6);
+ if(!L.length)return '<div class="dim" style="margin-top:10px">No hay opciones con ese filtro.</div>';
+ return '<div class="dim" style="font-size:13px;line-height:1.5;margin:10px 0 6px">Deposita, pide prestado y vuelve a depositar en un solo paso para multiplicar lo que rinde tu token. Más rendimiento, pero con riesgo de liquidación.</div><div class="plist">'+
+  V.map(function(x){var v=x.v;return '<div class="row pick prow" role="button" tabindex="0" data-lpo="'+LPV.L.indexOf(x)+'"><div class="a"><span class="icos">'+ico({s:v.col,m:v.cm,i:v.ci})+ico({s:v.bor,m:v.bm,i:v.bi})+"</span><b>"+esc(v.col)+'</b><span class="tag o">×'+f(x.L,1)+'</span></div><div class="r up"><b>'+f(x.apy,2)+"%</b></div><small class=\"dim\">Jupiter Lend · Solana · <span>sin multiplicar</span> "+f(x.base,2)+"%</small><small class=\"dim\" style=\"text-align:right\">Multiplicar</small></div>"}).join("")+"</div>"+
+  (!LPV.more&&L.length>V.length?'<button class="btn p" style="background:rgba(255,255,255,.1);color:#fff" data-lpo="more">Ver más</button>':"")}
 function lpHtml(){if(!LPV.L){lpLoad();return '<div class="k" style="margin-top:16px">Multiplicar rendimiento</div><div class="dim">Cargando…</div>'}if(!LPV.L.length)return "";
  var L=LPV.more?LPV.L:LPV.L.slice(0,3);
  return '<div class="k" style="margin-top:16px">Multiplicar rendimiento <small>Solana</small></div><div class="dim" style="font-size:13px;line-height:1.5;margin-bottom:6px">Deposita, pide prestado y vuelve a depositar en un solo paso para multiplicar lo que rinde tu token. Más rendimiento, pero con riesgo de liquidación.</div><div class="plist">'+
