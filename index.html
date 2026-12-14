@@ -1308,7 +1308,7 @@ var SRC={
  Jupiter:{h:function(){return S.key?{"x-api-key":S.key}:{}},
   u:function(q){return q?null:"https://api.jup.ag/lend/v1/earn/tokens"},
   r:function(j){return Array.isArray(j)?j:j.data||[]},
-  n:function(p){var a=p.asset||{},d=a.decimals!=null?+a.decimals:+p.decimals||6,r=+p.totalRate,o=mk("Jupiter",p.address,{m:a.address||p.assetAddress,s:sy(a.symbol||p.symbol||"?"),d:d,i:a.logoUrl||a.logo_url||""},{m:"-",s:"",d:0,i:""},0,(+p.totalAssets||0)/Math.pow(10,d)*(+a.price||0),0,isFinite(r)?(r>1?r/100:r*100):null,null,"https://jup.ag/lend/earn");o.kind="Earn · un solo token";return o}},
+  n:function(p){var a=p.asset||{},d=a.decimals!=null?+a.decimals:+p.decimals||6,r=+p.totalRate,o=mk("Jupiter",p.address,{m:a.address||p.assetAddress,s:sy(a.symbol||p.symbol||"?"),d:d,i:a.logoUrl||a.logo_url||""},{m:"-",s:"",d:0,i:""},0,(+p.totalAssets||0)/Math.pow(10,d)*(+a.price||0),0,isFinite(r)?Math.max(0,(r>1?r/100:r*100)-((typeof JE_BPS==="number"?JE_BPS:0)/100)):null,null,"https://jup.ag/lend/earn");o.kind="Earn · un solo token";return o}},
  Kamino:{u:function(q){return q?null:"https://api.kamino.finance/strategies/metrics?env=mainnet-beta&status=LIVE"},
   r:function(j){return Array.isArray(j)?j:j.data||[]},
   n:function(p){var k=(p.kaminoApy&&p.kaminoApy.vault)||{},v=(p.apy&&p.apy.vault)||{},a=k.apy7d!=null?k.apy7d:v.totalApy,o=mk("Kamino",p.strategy,{m:p.tokenAMint,s:sy(p.tokenA||"?"),d:9,i:""},{m:p.tokenBMint,s:sy(p.tokenB||"?"),d:9,i:""},v.poolPrice||0,p.totalValueLocked,0,a!=null?a*100:null,null,"https://app.kamino.finance/liquidity/"+p.strategy);o.kind="Vault automático";return o.tvl>1000?o:null}}
@@ -2826,7 +2826,7 @@ async function evRun(c,txs,r){if(!txs.length)return null;var C=(window.kzEvmPos&
 async function loadAave(){
  try{var V=await vtLoad(),aE="",R=await Promise.all([V.aaveMarkets().catch(function(e){aE=fe(e);return[]}),V.morphoVaults().catch(function(){return[]})]),n=0;
   Object.keys(S.pools).forEach(function(k){if(k.indexOf("vt:")===0||k.indexOf("aave:")===0)delete S.pools[k]});
-  R[0].concat(R[1]).forEach(function(it){var id=it.pr==="Aave"?(it.key||it.asset):it.vault,o=mk(it.pr,id,{m:it.asset,s:sy(it.sym),d:it.dec,i:it.img||""},{m:"-",s:"",d:0,i:""},0,it.tvl,0,it.apy,null,"");
+  R[0].concat(R[1]).forEach(function(it){var id=it.pr==="Aave"?(it.key||it.asset):it.vault,o=mk(it.pr,id,{m:it.asset,s:sy(it.sym),d:it.dec,i:it.img||""},{m:"-",s:"",d:0,i:""},0,it.tvl,0,vNetApy(it),null,"");
    o.k="vt:"+it.chain+":"+String(id).toLowerCase();o.net=V.NET[it.chain];o.kind=(it.pr==="Aave"?(it.sub||"Depósito"):it.name.replace(it.sym,"").replace(/\s+/g," ").trim())+" · "+VC[it.chain];o.vt=it;S.pools[o.k]=o;n++});
   S.aaveErr=aE&&!n?1:0;S.aaveSt=aE&&!n?"Aave y Morpho: "+aE:""}catch(e){S.aaveSt="Vaults: "+fe(e);S.aaveErr=1}
  if(S.view==="lottery")rLot();if(S.view==="home")rHome();if(S.view==="portfolio"&&S.pfTab==="vault")rPf()}
@@ -2902,6 +2902,8 @@ async function vtAppr(c,tok,sp,need,perm,sym){var ow=S.eaddr,al=await kzVault.al
  if(al>0n)L.push({to:tok,data:kzVault.approveData(sp,0n),lbl:"Reiniciar el permiso de "+sym});L.push({to:tok,data:kzVault.approveData(sp,perm?UMAX:need),lbl:"Permiso de "+sym});return L}
 /* Comisión de Kosmara al entrar en una vault EVM (en puntos básicos: 10 = 0,1 %). Va en la misma firma que el depósito. No se cobra al mover entre vaults ni en la Vault Kosmara (ya cobra sobre el rendimiento). */
 var VT_BPS=10;
+/* Rendimiento que se muestra: ya descontada la comisión de entrada, repartida en 1 año (4 % → 3,9 %) */
+function vNetApy(it){var a=it&&it.apy;if(a==null||!VT_BPS||it.kfee!=null||it.pr==="Kosmara")return a;return Math.max(0,a-VT_BPS/100)}
 function vFee(it,dep){if(!VT_BPS||VT.move||!KS_RCV||(it&&(it.kfee!=null||it.pr==="Kosmara")))return 0n;return dep*BigInt(VT_BPS)/10000n}
 async function vtDepB(it,dep){var ow=S.eaddr,fee=vFee(it,dep),d2=dep-fee,tx=await kzVault.depositTx(it,ow,d2,false);return (await vtAppr(it.chain,it.asset,tx.spender,d2,VT.perm,sy(it.sym))).concat(fee>0n?[{to:it.asset,data:"0xa9059cbb"+h32(KS_RCV)+h32(fee),lbl:"Depósito"}]:[]).concat([{to:tx.to,data:tx.data,value:tx.value,lbl:"Depósito"}])}
 function vNatFee(it,raw){var fee=vFee(it,raw);return fee>0n?[{to:KS_RCV,data:"0x",value:"0x"+fee.toString(16),lbl:"Depósito"}]:[]}
@@ -3001,7 +3003,7 @@ function mvOpen(i){var x=(S.vte||[])[i];if(!x)return;var k0=vtKeyOf(x),fam=bFam(
  var el=$("vpk");if(!el){el=document.createElement("div");el.id="vpk";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");document.body.appendChild(el)}
  el.innerHTML='<div class="tkp-bg" data-vpx></div><div class="tkp-p"><div class="tkp-h"><b style="flex:1">Mover '+esc(sy(x.sym))+' a…</b><button class="tkp-x" data-vpx aria-label="Cerrar">×</button></div>'+
   '<div class="dim" style="font-size:13px;margin:0 2px 8px">Ahora: '+esc(x.pr==="Aave"?(x.name||"Aave"):x.name||x.pr)+" · "+esc(VC[x.chain]||"")+(cur&&cur.apr?" · "+f(cur.apr,2)+" %":"")+'.</div><div class="tkp-l">'+
-  L.map(function(p,j){var v=p.vt,nm=v.pr==="Aave"?(v.name||"Aave"):v.pr==="Kosmara"?"Vault Kosmara":v.name||v.pr;return '<button class="tkp-r" data-mvt="'+j+'">'+ico(p.A)+'<span class="tkp-n"><b>'+esc(nm)+"</b><small>"+esc(VC[v.chain]||"")+" · TVL "+cuFmt("tvl",p.tvl||0)+'</small></span><span class="tkp-b num up">'+f(p.apr,2)+" %</span></button>"}).join("")+"</div></div>";
+  L.map(function(p,j){var v=p.vt,nm=v.pr==="Aave"?(v.name||"Aave"):v.pr==="Kosmara"?"Vault Kosmara":v.name||v.pr;return '<button class="tkp-r" data-mvt="'+j+'">'+ico(p.A)+'<span class="tkp-n"><b>'+esc(nm)+"</b><small>"+esc(VC[v.chain]||"")+" · TVL "+cuFmt("tvl",p.tvl||0)+'</small></span><span class="tkp-b num up">'+f(p.vt&&p.vt.apy!=null?p.vt.apy:p.apr,2)+" %</span></button>"}).join("")+"</div></div>";
  el.hidden=false;document.body.style.overflow="hidden";requestAnimationFrame(function(){el.classList.add("on")})}
 function bnStr(v,d){var s=v.toString().padStart(d+1,"0");return (s.slice(0,s.length-d)+(d?"."+s.slice(s.length-d):"")).replace(/\.?0+$/,"")||"0"}
 async function mvGo(t){var x=MV.x,it=t.vt,C=kzEvmPos.CH[kzVault.KEY[x.chain]],nm=it.pr==="Aave"?(it.name||"Aave"):it.pr==="Kosmara"?"Vault Kosmara":it.name||it.pr;
@@ -3026,7 +3028,7 @@ var VTP={at:0,busy:false,err:"",key:""};
 /* ---------- Borrow: tus préstamos, comparador y préstamos en Aave v3 (borrow.js) ----------
    Sin custodia: todo se firma en la wallet del usuario y va directo al protocolo. */
 /* Comisión de Kosmara al pedir prestado en Aave (en %; 0 = desactivada). Va en la misma firma que el préstamo, como el autoswap. */
-var BR_FEE=0;
+var BR_FEE=0.1;
 var BX=null,BR={want:"USDC",col:"ETH",lim:L0(),pos:null,posErr:"",posKey:"",posAt:0,posBusy:false,src:null,cmpErr:"",cmpBusy:false},BM=null;
 function brLoad(){if(window.kzBorrow)return Promise.resolve(kzBorrow);if(!BX)BX=new Promise(function(ok,ko){var s=document.createElement("script");s.src="./borrow.js?v=3";s.onload=function(){ok(window.kzBorrow)};s.onerror=function(){BX=null;ko(new Error("No se pudo cargar el módulo de préstamos."))};document.head.appendChild(s)});return BX}
 function bFam(s){s=String(s||"").toUpperCase().replace(/₮/g,"T");
@@ -3071,7 +3073,7 @@ function brRows(){var S0=BR.src;if(!S0)return[];var W=BR.want,C=BR.col,P=BR.pf||
  if(P==="all"||P==="Aave"||P==="V4")(S0.aave||[]).forEach(function(m,mi){if(P==="Aave"&&m.v4||P==="V4"&&!m.v4)return;var fw=function(r){return W==="all"||bFam(r.sym)===W},fc=function(r){return C==="all"||bFam(r.sym)===C};
   var Bs=m.R.filter(function(r){return r.canBor&&r.bApy!=null&&fw(r)}).sort(function(x,y){return x.bApy-y.bApy});if(W!=="all")Bs=Bs.slice(0,1);
   Bs.forEach(function(b){var c=m.R.filter(function(r){return r.canCol&&fc(r)&&r.asset!==b.asset}).sort(function(x,y){return y.ltv-x.ltv})[0];
-  if(c)out.push({pr:m.v4?"Aave V4":"Aave",sub:m.v4?m.name.replace(/^Aave V4 · /,""):m.sub||"",net:m.cn,apy:b.bApy,ltv:pc(c.ltv),liq:b.liq,tvl:b.tvl,B:{s:sy(b.sym),m:b.asset,i:b.img},C:{s:sy(c.nat&&bFam(c.sym)==="ETH"?c.nat:c.sym),m:c.asset,i:c.img},go:{mi:mi,b:b.asset,c:c.asset}})})});
+  if(c)out.push({pr:m.v4?"Aave V4":"Aave",sub:m.v4?m.name.replace(/^Aave V4 · /,""):m.sub||"",net:m.cn,apy:b.bApy+BR_FEE,ltv:pc(c.ltv),liq:b.liq,tvl:b.tvl,B:{s:sy(b.sym),m:b.asset,i:b.img},C:{s:sy(c.nat&&bFam(c.sym)==="ETH"?c.nat:c.sym),m:c.asset,i:c.img},go:{mi:mi,b:b.asset,c:c.asset}})})});
  if(P==="all"||P==="Kamino"){var km={};(S0.kam||[]).forEach(function(r){(km[r.market]=km[r.market]||{n:r.mk,L:[]}).L.push(r)});
   Object.keys(km).forEach(function(k){var L=km[k].L,Bs=L.filter(function(r){return (W==="all"||bFam(r.sym)===W)&&r.bApy>0}).sort(function(x,y){return x.bApy-y.bApy});if(W!=="all")Bs=Bs.slice(0,1);
    Bs.forEach(function(b){var c=L.filter(function(r){return (C==="all"||bFam(r.sym)===C)&&r.ltv>0&&r.mint!==b.mint}).sort(function(x,y){return y.ltv-x.ltv})[0];
@@ -3167,7 +3169,7 @@ function rBm(){var el=$("ps");if(!el||!BM)return;var m=BM.m,md=BM.mode,K=bmCalc(
  else if(showC){var cb=bmHeld(c);h+='<div class="box" style="margin-top:12px"><label class="bal">'+(md==="withdraw"?"Garantía que retiras":"Garantía que depositas")+'</label><div class="srow">'+bmSel("col")+'<input id="bmca" class="num" type="text" inputmode="decimal" placeholder="0.0" value="'+esc(BM.ca)+'"></div>'+bmPk("col")+
   '<div class="dim" style="margin-top:6px">'+(!u?"Conecta tu wallet de Ethereum para ver tu saldo.":cb==null?"Leyendo saldo…":(md==="withdraw"?"Depositado: ":"Saldo: ")+f(cb,6)+" "+esc(c?c.s||sy(c.r.sym):"")+' · <a href="#" class="lk" data-br="cmax">Máx</a>')+"</div></div>"}
  if(showB){var bb=md==="repay"?BM.bal[BM.bk]:null;h+='<div class="box" style="margin-top:8px"><label class="bal">'+(md==="repay"?"Devuelves":"Pides prestado")+'</label><div class="srow">'+bmSel("bor")+'<input id="bmba" class="num" type="text" inputmode="decimal" placeholder="0.0" value="'+esc(BM.ba)+'"></div>'+bmPk("bor")+
-  '<div class="dim" style="margin-top:6px">'+(md==="repay"?"<span>Debes</span> "+f(bmOwed(b),6)+" "+esc(b?b.s:"")+(bb!=null?" · <span>Saldo</span> "+f(bb,6):"")+' · <a href="#" class="lk" data-br="bmax">Todo</a>':(b?"<span>Interés anual</span> "+f(b.r.bApy,2)+" % · <span>disponible</span> "+usd(b.r.liq)+(u?' · <a href="#" class="lk" data-br="bmax">Máx. seguro</a>':""):""))+"</div></div>"}
+  '<div class="dim" style="margin-top:6px">'+(md==="repay"?"<span>Debes</span> "+f(bmOwed(b),6)+" "+esc(b?b.s:"")+(bb!=null?" · <span>Saldo</span> "+f(bb,6):"")+' · <a href="#" class="lk" data-br="bmax">Todo</a>':(b?"<span>Interés anual</span> "+f(b.r.bApy+(md==="new"||md==="borrow"?BR_FEE:0),2)+" % · <span>disponible</span> "+usd(b.r.liq)+(u?' · <a href="#" class="lk" data-br="bmax">Máx. seguro</a>':""):""))+"</div></div>"}
  var hf=K.hf,okHf=!(K.debt>0)||hf>=1.05;
  var py2=(md==="new"||md==="add")&&K.ca>0?bmPay():null,pm2=py2?bmMode(py2,c):"";
  h+='<div class="sum">'+(pm2==="swap"||pm2==="bridge"?R("Autoswap",f(K.ca,6)+" "+esc(py2.s)+(py2.far?" ("+esc(bCn(py2.c))+")":"")+" → "+esc(c.s)+(py2.far?" ("+esc(m.cn)+")":"")):"")+R("Garantía total",usd(K.col))+R("Deuda total",usd(K.debt))+(md!=="repay"?R("Aún podrías pedir",usd(K.max)):"")+R("Salud del préstamo",'<b class="'+hfCls(hf)+'">'+hfTxt(hf)+"</b>")+(c&&showC?R("<span>Umbral de liquidación</span> "+esc(c.s),f(pc(c.r.lt),0)+" %"):"")+"</div>";
