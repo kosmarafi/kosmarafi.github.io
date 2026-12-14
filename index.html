@@ -840,7 +840,7 @@ window.kzP=44;
 var SW={from:"SOL",to:"USDC",amt:"",slip:1,res:[],sel:"",net:(function(){try{var v=localStorage.getItem("kz_swnet");return !v||v==="sol"||isNaN(+v)?"sol":+v}catch(e){return "sol"}})(),mode:"sol",np:false};
 /* ---------- Redes (LI.FI): lista de cadenas con logo y datos para la wallet ---------- */
 window.kzP=44;
-var LIFI="https://li.quest/v1",LIFI_INT="kosmara-defi",LIFI_FEE=0.002,LIFI_XFEE=0.003; /* afiliado LI.FI: nombre de integrador del portal y comisión en fracción (0.003 = 0,3 %). Vacío = sin comisión. */
+var LIFI="https://li.quest/v1",LIFI_INT="kosmara-defi",LIFI_FEE=0.002,LIFI_XFEE=0.002; /* afiliado LI.FI: nombre de integrador del portal y comisión en fracción (0.002 = 0,2 %, igual en la misma red y entre redes). Vacío = sin comisión. */
 var NETL=["sol",1,56,8453,42161,43114,999,4663,137,10,130,143,146,59144],CH={},CHL=0;
 var CHF={sol:"Solana",1:"Ethereum",56:"BNB Chain",8453:"Base",42161:"Arbitrum",43114:"Avalanche",999:"HyperEVM",4663:"Robinhood Chain",137:"Polygon",10:"Optimism",130:"Unichain",143:"Monad",146:"Sonic",59144:"Linea"};
 var NAT="0x0000000000000000000000000000000000000000";
@@ -1018,8 +1018,8 @@ document.addEventListener("click",function(e){var t=e.target.closest&&e.target.c
 /* ---------- Swap entre redes (THORChain) ---------- */
 window.kzP=46;
 var TCB="https://gateway.liquify.com/chain/thorchain_api/thorchain";
-/* Afiliado de Kosmara en THORChain: THORName o dirección thor1… y comisión en puntos básicos (30 = 0,3 %; máx. 1000). Vacío = sin comisión. */
-var TC_AFF="thor15te48306vf9l354lpd2me70tezeep7aee6zg25",TC_BPS=30;
+/* Afiliado de Kosmara en THORChain: THORName o dirección thor1… y comisión en puntos básicos (20 = 0,2 %; máx. 1000). Vacío = sin comisión. */
+var TC_AFF="thor15te48306vf9l354lpd2me70tezeep7aee6zg25",TC_BPS=20;
 var TCN={BTC:"Bitcoin",ETH:"Ethereum",BSC:"BNB Chain",AVAX:"Avalanche",BASE:"Base",SOL:"Solana",LTC:"Litecoin",DOGE:"Dogecoin",BCH:"Bitcoin Cash",GAIA:"Cosmos",TRON:"Tron",XRP:"XRP Ledger",ZEC:"Zcash"};
 var TCE={ETH:{id:"0x1",x:"https://etherscan.io/tx/"},BSC:{id:"0x38",x:"https://bscscan.com/tx/",add:{chainName:"BNB Smart Chain",nativeCurrency:{name:"BNB",symbol:"BNB",decimals:18},rpcUrls:["https://bsc-dataseed.binance.org"],blockExplorerUrls:["https://bscscan.com"]}},
  AVAX:{id:"0xa86a",x:"https://snowtrace.io/tx/",add:{chainName:"Avalanche C-Chain",nativeCurrency:{name:"AVAX",symbol:"AVAX",decimals:18},rpcUrls:["https://api.avax.network/ext/bc/C/rpc"],blockExplorerUrls:["https://snowtrace.io"]}},
@@ -1097,7 +1097,7 @@ function rX(){swTint();xuDef();if(!XS.ld&&!XS.err)loadTC();xuDest();
  slipHtml()+
  '<div id="xq">'+xuRH()+"</div>"+
  '<button class="btn p" data-act="xswap">Swap</button><div class="stat" id="xres"></div>'+
- '<div class="dim" style="margin-top:6px">Kosmara pide precio a THORChain y a LI.FI (que busca entre varios puentes) y te propone el mejor. Firmas tú con tu wallet de Solana o de cualquier red EVM; Kosmara no toca tus fondos. Comisión de Kosmara entre redes: 0,3 %.</div>';autoQ()}
+ '<div class="dim" style="margin-top:6px">Kosmara pide precio a THORChain y a LI.FI (que busca entre varios puentes) y te propone el mejor. Firmas tú con tu wallet de Solana o de cualquier red EVM; Kosmara no toca tus fondos. Comisión de Kosmara entre redes: 0,2 %.</div>';autoQ()}
 function xuRH(){if(!XU.R.length)return "";var ok=XU.R.filter(function(q){return !q.err});
  return '<div class="xroutes">'+XU.R.map(function(q){if(q.err)return '<div class="xr off"><b>'+esc(q.p)+'</b><small class="dim">'+esc(q.err)+"</small></div>";var best=q===ok[0];
   return '<button class="xr'+(XU.sel===q.p?" on":"")+'" data-xr="'+esc(q.p)+'"><span><b>'+esc(q.p)+(best?' <em class="xbest">Mejor precio</em>':"")+"</b><small>"+esc(q.via||"")+(q.sec?" · ≈ "+(q.sec<90?Math.max(1,Math.round(q.sec))+" s":Math.round(q.sec/60)+" min"):"")+'</small></span><span class="v"><b>'+fs(q.out)+" "+esc(XU.to.s)+"</b><small>"+(best?(q.usd?"≈ "+cur(q.usd,2):""):f(q.diff,2)+" %")+"</small></span></button>"}).join("")+"</div>"}
