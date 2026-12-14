@@ -1,4 +1,4 @@
-import * as W from "@solana/web3.js";import * as M from "@meteora-ag/dlmm";import BN from "bn.js";
+import * as W from "@solana/web3.js";import BN from "bn.js";import { createRequire } from "module";const require=createRequire(import.meta.url);const M=require("@meteora-ag/dlmm");
 const DLMM=M.default||M.DLMM;const C=new W.Connection("https://api.mainnet-beta.solana.com","confirmed");
 const sigs=(await C.getSignaturesForAddress(new W.PublicKey("LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo"),{limit:60})).filter(x=>!x.err).map(x=>x.signature);
 const seen=new Set();let found=null;
