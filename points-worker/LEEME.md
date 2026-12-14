@@ -44,3 +44,10 @@ Pendiente para la v2: vaults, borrows, Raydium/Meteora y redes EVM.
    - `TG_SECRET` (*Secret*): un texto largo inventado (solo letras y números).
 5. Abre una vez `https://TU-WORKER/admin/tgsetup?key=TU_ADMIN_KEY`: debe responder `"ok": true`.
 6. En Kosmara → menú → Alertas → «Conectar Telegram».
+
+## Onramper (comprar con tarjeta o banco)
+
+1. Date de alta como partner en Onramper y copia tu clave pública `pk_prod_…`; Claude la pone en `ONR_KEY` de index.html.
+2. En el panel de Onramper fija tu comisión de partner (margen) y crea la clave de firma Ed25519.
+3. En el Worker `kosmara-points` → Settings → Variables, añade el secreto `ONRAMPER_SIGN_KEY` con la clave privada en PEM (`-----BEGIN PRIVATE KEY-----…`).
+4. Vuelve a desplegar el Worker con este `worker.js` (incluye la ruta `/onramp/sign`). Sin ese secreto, el widget funciona igual pero el usuario pega su dirección a mano.
