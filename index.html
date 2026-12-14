@@ -1890,7 +1890,7 @@ document.addEventListener("click",function(e){
 window.kzP=334;
 var VIEWS=["home","pools","portfolio","swap","lottery","wallet"];
 window.kzP=335;
-S.positions=[];S.pfTab="tok";S.lotN="1000";S.lotP="6";S.vf="all";S.vs="tvl";S.vlim=6;S.view="home";
+S.positions=[];S.pfTab="tok";S.lotN="1000";S.lotP="6";S.vf="all";S.vs="all";S.vlim=6;S.view="home";
 window.kzP=336;
 /* Correo de soporte: en el móvil abre la app de correo (mailto); en el PC, donde mailto no suele tener programa asignado, abre Gmail en una pestaña nueva con el mensaje ya dirigido */
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href^="mailto:"]');if(!a)return;
@@ -2555,7 +2555,7 @@ function rWallet(){if(!$("wlMain"))return;
  }
  $("wlMain").innerHTML=h;
 }
-var VF=[["all","Todos"],["Aave","Aave"],["Morpho","Morpho"],["Jupiter","Jupiter"],["Kamino","Kamino"],["loop","Multiplicar ×"]],VS=[["tvl","Más usados"],["apy","Mayor rendimiento"]],VTK=[["all","Todos"],["USDC","USDC"],["USDT","USDT"],["DAI","DAI / USDS"],["EUR","EURC"],["ETH","ETH"],["ETH*","ETH en staking"],["BTC","BTC"],["SOL","SOL"],["SOL*","SOL en staking"]],VFT={pf:"Protocolo",net:"Red",tok:"Token",so:"Ordenar"};
+var VF=[["all","Todos"],["Aave","Aave"],["Morpho","Morpho"],["Jupiter","Jupiter"],["Kamino","Kamino"],["loop","Multiplicar ×"]],VS=[["all","Todos"],["tvl","Más usados"],["apy","Mayor rendimiento"]],VTK=[["all","Todos"],["USDC","USDC"],["USDT","USDT"],["DAI","DAI / USDS"],["EUR","EURC"],["ETH","ETH"],["ETH*","ETH en staking"],["BTC","BTC"],["SOL","SOL"],["SOL*","SOL en staking"]],VFT={pf:"Protocolo",net:"Red",tok:"Token",so:"Ordenar"};
 function vNet(p){return p.vt?(VC[p.vt.chain]||"EVM"):"Solana"}
 function vfOpts(k){if(k==="pf")return VF;if(k==="so")return VS;if(k==="tok")return VTK;return [["all","Todas las redes"]].concat((S.vf==="loop"?["Solana"]:(S.vnets||[])).map(function(n){return [n,n]}))}
 function vfCur(k){return k==="pf"?S.vf:k==="so"?S.vs:k==="tok"?(S.vtok||"all"):(S.vnet||"all")}
@@ -2564,7 +2564,7 @@ function vfOpen(k){var el=$("vpk");if(!el){el=document.createElement("div");el.i
  el.innerHTML='<div class="tkp-bg" data-vpx></div><div class="tkp-p"><div class="tkp-h"><b style="flex:1">'+esc(VFT[k])+'</b><button class="tkp-x" data-vpx aria-label="Cerrar">×</button></div><div class="tkp-l">'+vfOpts(k).map(function(x){var on=x[0]===cur;return '<button class="tkp-r'+(on?" on":"")+'" data-vfo="'+k+"|"+esc(x[0])+'">'+(k==="net"&&x[0]!=="all"?nIco(x[0]==="Solana"?"sol":(Object.keys(VC).filter(function(c){return VC[c]===x[0]})[0]||"")):"")+'<span class="tkp-n"><b>'+esc(x[1])+'</b></span><span class="tkp-b">'+(on?"✓":"")+"</span></button>"}).join("")+"</div></div>";
  el.hidden=false;document.body.style.overflow="hidden";requestAnimationFrame(function(){el.classList.add("on")})}
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-vfs],[data-vfo]");if(!t)return;e.preventDefault();if(t.hasAttribute("data-vfs"))return vfOpen(t.getAttribute("data-vfs"));
- var v=t.getAttribute("data-vfo").split("|"),k=v[0],x=v.slice(1).join("|");if(k==="pf"){S.vf=x;if(x==="loop"&&S.vnet&&S.vnet!=="Solana")S.vnet="all"}else if(k==="so")S.vs=x;else if(k==="tok")S.vtok=x;else S.vnet=x;S.vlim=6;LPV.more=false;vpClose();rLot()});
+ var v=t.getAttribute("data-vfo").split("|"),k=v[0],x=v.slice(1).join("|");if(k==="pf"){S.vf=x;if(x==="loop"&&S.vnet&&S.vnet!=="Solana")S.vnet="all"}else if(k==="so"){S.vs=x;S.vall=x!=="all";if(!S.vall)S.vq=""}else if(k==="tok")S.vtok=x;else S.vnet=x;S.vlim=6;LPV.more=false;S.vlim=S.vall?9999:6;vpClose();rLot()});
 function lotCalc(){
  var d=Math.max(0,+S.lotN||0),a=Math.max(0,+S.lotP||0),y=d*a/100,e=$("lotRes");if(!e)return;
  var r=function(k,v){return '<div class="row"><span class="dim" style="font-size:13px">'+k+'</span><span class="v"><b>'+v+"</b></span></div>"};
