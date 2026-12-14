@@ -54,7 +54,8 @@
   function sub(name, c) { var x = /^AaveV3(?:Ethereum|Base|Arbitrum|Optimism|BNB|Polygon|Avalanche|Gnosis|Linea|Scroll|Sonic|ZkSync|Plasma|Ink|Mantle|Soneium|Monad|Celo|Metis|XLayer)?(.*)$/.exec(name || ""); return x && x[1] ? x[1] : ""; }
   async function markets(force) {
     if (MK && !force && Date.now() - MKT < 120000) return MK;
-    var d = await gql("query($c:[ChainId!]!){markets(request:{chainIds:$c}){name address chain{chainId} reserves(request:{reserveType:BORROW}){underlyingToken{symbol address decimals imageUrl} acceptsNative{symbol} usdExchangeRate isFrozen isPaused borrowInfo{apy{value} availableLiquidity{usd} borrowingState borrowCapReached} supplyInfo{apy{value} maxLTV{value} liquidationThreshold{value} canBeCollateral supplyCapReached}}}}", { c: IDS });
+    var Q = "query($c:[ChainId!]!){markets(request:{chainIds:$c}){name address chain{chainId} reserves(request:{reserveType:BORROW}){underlyingToken{symbol address decimals imageUrl} acceptsNative{symbol} usdExchangeRate isFrozen isPaused borrowInfo{apy{value} availableLiquidity{usd} borrowingState borrowCapReached} supplyInfo{apy{value} maxLTV{value} liquidationThreshold{value} canBeCollateral supplyCapReached TOT}}}}", d;
+    try { d = await gql(Q.replace("TOT", "total{value}"), { c: IDS }); } catch (e) { d = await gql(Q.replace(" TOT", ""), { c: IDS }); }
     MK = (d.markets || []).map(function (m) {
       var c = m.chain.chainId, s = sub(m.name, c);
       return { chain: c, cn: (CHX[c] && CHX[c].n) || String(c), name: "Aave v3" + (s ? " · " + s : ""), sub: s, pool: m.address,
@@ -63,7 +64,7 @@
           return { sym: t.symbol, asset: t.address, dec: t.decimals, img: t.imageUrl || "", px: +r.usdExchangeRate || 0, nat: r.acceptsNative ? r.acceptsNative.symbol : "",
             bApy: b.apy ? +b.apy.value * 100 : null, sApy: s2.apy ? +s2.apy.value * 100 : 0, ltv: s2.maxLTV ? +s2.maxLTV.value : 0, lt: s2.liquidationThreshold ? +s2.liquidationThreshold.value : 0,
             canCol: !!s2.canBeCollateral && !(s2.maxLTV && +s2.maxLTV.value === 0) && !r.isFrozen && !r.isPaused && !s2.supplyCapReached,
-            canBor: b.borrowingState === "ENABLED" && !b.borrowCapReached && !r.isFrozen && !r.isPaused, liq: b.availableLiquidity ? +b.availableLiquidity.usd : 0 };
+            canBor: b.borrowingState === "ENABLED" && !b.borrowCapReached && !r.isFrozen && !r.isPaused, liq: b.availableLiquidity ? +b.availableLiquidity.usd : 0, tvl: s2.total ? +s2.total.value * (+r.usdExchangeRate || 0) : null };
         }) };
     }).filter(function (m) { return m.R.length; });
     try { MK = MK.concat(await v4Markets()); } catch (e) {}
@@ -80,7 +81,7 @@
       var px = (+sm.supplied.amount.value > 0 ? +sm.supplied.exchange.value / +sm.supplied.amount.value : 0) || (+sm.borrowable.amount.value > 0 ? +sm.borrowable.exchange.value / +sm.borrowable.amount.value : 0);
       if (!by[k]) by[k] = { v4: true, chain: c, cn: CHX[c].n, name: "Aave V4 · " + (r.spoke.displayName || ""), sub: "V4 · " + (r.spoke.displayName || ""), pool: r.spoke.address, R: [] };
       by[k].R.push({ sym: i.symbol, asset: u.address, dec: i.decimals, img: i.icon || "", px: px, nat: i.symbol === "WETH" && CHX[c].nat === "ETH" ? "ETH" : i.symbol === "WAVAX" ? "AVAX" : "", rid: r.onChainId, bApy: +sm.borrowApy.normalized, sApy: 0, ltv: cf, lt: cf,
-        canCol: !!r.canUseAsCollateral && cf > 0 && ok, canBor: !!r.canBorrow && ok, liq: +sm.borrowable.exchange.value || 0 });
+        canCol: !!r.canUseAsCollateral && cf > 0 && ok, canBor: !!r.canBorrow && ok, liq: +sm.borrowable.exchange.value || 0, tvl: +sm.supplied.exchange.value || null });
     });
     return Object.keys(by).map(function (k) { return by[k]; }).filter(function (m) { return m.R.some(function (r) { return r.canBor; }); });
   }
@@ -106,7 +107,7 @@
   function supply4(spoke, rid, amt, user) { return { to: spoke, data: "0x852a56a5" + w(rid) + w(amt) + w(user), lbl: "Depositar garantía" }; }
   function setCol4(spoke, rid, user) { return { to: spoke, data: "0x9e35c533" + w(rid) + w(1) + w(user), lbl: "Usar como garantía" }; }
   function borrow4(spoke, rid, amt, user) { return { to: spoke, data: "0xd6bda0c0" + w(rid) + w(amt) + w(user), lbl: "Pedir préstamo" }; }
-  function repay4(spoke, rid, amt, user) { return { to: spoke, data: "0xb1e8f8ef" + w(rid) + (amt === "max" ? H7 : w(amt)) + w(user), lbl: "Devolver" }; }
+  function repay4(spoke, rid, amt, user) { return { to: spoke, data: "0xb1e8f8ef" + w(rid) + (amt === "max" ? w(MAXU) : w(amt)) + w(user), lbl: "Devolver" }; }
   function withdraw4(spoke, rid, amt, user) { return { to: spoke, data: "0x0ad58d2f" + w(rid) + (amt === "max" ? H7 : w(amt)) + w(user), lbl: "Retirar garantía" }; }
   function market(c, pool) { pool = String(pool).toLowerCase(); return (MK || []).filter(function (m) { return m.chain === c && String(m.pool).toLowerCase() === pool; })[0]; }
 
@@ -155,7 +156,7 @@
     mk = (mk || []).filter(function (m) { return m.isVisibleInUi !== false; }).slice(0, 10);
     await Promise.all(mk.map(async function (m) {
       try { var R = await (await fetch(B + "/kamino-market/" + m.lendingMarket + "/reserves/metrics")).json();
-        (R || []).forEach(function (r) { out.push({ mk: m.name, market: m.lendingMarket, sym: r.liquidityToken, mint: r.liquidityTokenMint, bApy: +r.borrowApy * 100, ltv: +r.maxLtv, liq: (+r.totalSupplyUsd || 0) - (+r.totalBorrowUsd || 0) }); }); } catch (e) {}
+        (R || []).forEach(function (r) { out.push({ mk: m.name, market: m.lendingMarket, sym: r.liquidityToken, mint: r.liquidityTokenMint, bApy: +r.borrowApy * 100, ltv: +r.maxLtv, liq: (+r.totalSupplyUsd || 0) - (+r.totalBorrowUsd || 0), tvl: +r.totalSupplyUsd || null }); }); } catch (e) {}
     }));
     KMC = { at: Date.now(), L: out }; return out;
   }
