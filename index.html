@@ -3014,6 +3014,10 @@ async function mvGo(t){var x=MV.x,it=t.vt,C=kzEvmPos.CH[kzVault.KEY[x.chain]],nm
  var res=function(h){var e=$("vtres");if(e)e.innerHTML=h};
  try{if(!(await needEvm()))return;var ow=S.eaddr;res("Paso 1 de 2: retirar. Cambiando tu wallet a "+esc(C.name)+"…");await evSwitch(x.chain);
   var b0=await kzVault.balance(x.chain,x.asset,ow),L=(await kzVault.withdrawTxs(x,ow,form.pct,false)).map(function(q){return Object.assign(q,{lbl:"Retirada"})});
+  /* Misma red y mismo token: retirar y depositar en UNA sola confirmación si la wallet admite agrupar */
+  if(it.chain===x.chain&&String(it.asset).toLowerCase()===String(x.asset).toLowerCase()&&x.raw&&await evAtomic(x.chain)){
+   VT.p=t;VT.move=true;var exp=BigInt(x.raw)*BigInt(form.pct)/100n*999n/1000n,h1=await evRun(x.chain,L.concat(await vtDepB(it,exp)),res);VT.move=false;
+   res(tt("Movido.")+(h1?' <a class="lk" href="'+C.tx+esc(h1)+'" target="_blank" rel="noopener">'+tt("Ver transacción ↗")+"</a>":""));kzCelebrate(1);setTimeout(function(){loadVtPos(true);try{loadHold(true)}catch(z){}},3000);return}
   await evRun(x.chain,L,res);var got=0n;for(var k=0;k<10;k++){got=(await kzVault.balance(x.chain,x.asset,ow))-b0;if(got>0n)break;await new Promise(function(z){setTimeout(z,1500)})}
   if(got<=0n)throw new Error("La retirada se hizo pero aún no veo "+sy(x.sym)+" en tu wallet. Deposítalo desde Vault cuando llegue.");
   res("Paso 2 de 2: depositar en "+esc(nm)+"…");
@@ -3263,11 +3267,17 @@ function metKeep(){return (S.positions||[]).filter(function(x){return x.met})}
 async function metDec(p){if(p.dok)return;var r=await rc("getMultipleAccounts",[[p.A.m,p.B.m],{encoding:"jsonParsed"}]),v=(r&&r.value)||[];
  if(v[0]&&v[0].data&&v[0].data.parsed)p.A.d=+v[0].data.parsed.info.decimals;if(v[1]&&v[1].data&&v[1].data.parsed)p.B.d=+v[1].data.parsed.info.decimals;p.dok=true}
 async function metOpen(p,c,m){var M=await metLoad(),b=await M.buildOpen({rpc:rpcUrl(),owner:S.pk,pool:p.id,lower:c.pa,upper:c.pb,amountA:m.a,amountB:m.b,slipBps:Math.round(ST.slip*100)}),o;
- for(var i=0;i<b.txs.length;i++)o=await raySend(b.txs[i]);o.positionMint=b.position;return o}
+ if(b.txs.length>1&&S.sw&&S.sw.signAllTransactions)o=await raySendAll(b.txs,function(h){var e=$("pres");if(e)e.innerHTML=h});else for(var i=0;i<b.txs.length;i++)o=await raySend(b.txs[i]);o.positionMint=b.position;return o}
 async function rayOpen(p,c,m){
  var R=await rayLoad(),b=await R.buildOpen({rpc:rpcUrl(),owner:S.pk,pool:p.id,lower:c.pa,upper:c.pb,amountA:m.a,amountB:m.b,decA:p.A.d,decB:p.B.d,slipBps:Math.round(ST.slip*100)});
  var o=await raySend(b.bytes);o.positionMint=b.nftMint;return o}
 /* Simula, firma con la wallet y envía una transacción de Raydium ya preparada */
+/* Varias transacciones con UNA sola aprobación en la wallet: se simula la primera, se firman todas y se envían en orden */
+async function raySendAll(list,r){var V=solanaWeb3.VersionedTransaction,sim=await rc("simulateTransaction",[u8b(list[0]),{encoding:"base64",sigVerify:false,replaceRecentBlockhash:true,commitment:"confirmed"}]),sv=sim&&(sim.value||sim);
+ if(sv&&sv.err)throw new Error("La simulación falló, no se ha enviado nada.");if(r)r(tt("Firma en tu wallet (una sola aprobación)…"));
+ var all=await S.sw.signAllTransactions(list.map(function(b){return V.deserialize(b)})),sig="",ok=false;
+ for(var i=0;i<all.length;i++){if(r&&i)r(tt("Enviado, esperando confirmación…"));sig=await rc("sendTransaction",[u8b(all[i].serialize()),{encoding:"base64",skipPreflight:false,preflightCommitment:"confirmed",maxRetries:3}]);ok=await waitSig(sig);if(!ok&&i<all.length-1)throw new Error("Un paso no se confirmó a tiempo. Revisa tu wallet antes de repetir.")}
+ return{signature:sig,confirmed:ok}}
 async function raySend(bytes){var b={bytes:bytes};
  var sim=await rc("simulateTransaction",[u8b(b.bytes),{encoding:"base64",sigVerify:false,replaceRecentBlockhash:true,commitment:"confirmed"}]),sv=sim&&(sim.value||sim);
  if(sv&&sv.err){var lg=(sv.logs||[]).filter(function(l){return /rror|failed/.test(l)}).slice(-2).join(" · ");throw new Error("La simulación falló, no se ha enviado nada. "+(lg||JSON.stringify(sv.err)))}
@@ -3426,7 +3436,8 @@ async function posAct(kind,mint){
  var MSG={close:["Preparando el cierre…","Posición cerrada."],harv:["Preparando el cobro…","Rendimiento cobrado."],inc:["Preparando el depósito…","Liquidez depositada."],dec:["Preparando la retirada…","Liquidez retirada."],auto:["Activando la auto-composición…","Auto-composición activada."],autoff:["Desactivando la auto-composición…","Auto-composición desactivada."]}[kind];
  if(p.evm)return evmAct(kind,p,form,MSG,r);
  if(p.met){try{r(MSG[0]);var MM=await metLoad(),bm=await MM.buildManage({rpc:rpcUrl(),owner:S.pk,pool:p.pool,position:mint,kind:kind,pct:form&&form.pct,amountA:form&&form.a,amountB:form&&form.b,slipBps:Math.round(ST.slip*100)}),om;
-   for(var ti=0;ti<bm.txs.length;ti++){if(bm.txs.length>1)r(MSG[0]+" (firma "+(ti+1)+" de "+bm.txs.length+")");om=await raySend(bm.txs[ti])}
+   if(bm.txs.length>1&&S.sw&&S.sw.signAllTransactions)om=await raySendAll(bm.txs,r);
+   else for(var ti=0;ti<bm.txs.length;ti++){if(bm.txs.length>1)r(MSG[0]+" (firma "+(ti+1)+" de "+bm.txs.length+")");om=await raySend(bm.txs[ti])}
    r((om.confirmed?MSG[1]:"Transacción enviada; aún sin confirmar.")+' <a class="lk" href="https://solscan.io/tx/'+esc(om.signature)+'" target="_blank" rel="noopener">Ver transacción ↗</a>');kzCelebrate(1);setTimeout(function(){loadBal();loadPos()},1500)}
   catch(e){r('<span class="dn">'+esc(fe(e))+"</span>")}return}
  try{r(MSG[0]);
