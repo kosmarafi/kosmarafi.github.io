@@ -69,6 +69,11 @@
     }).filter(function (m) { return m.R.length; });
     var EX = await Promise.allSettled([v4Markets(), forkMarkets()]);
     EX.forEach(function (r) { if (r.status === "fulfilled") MK = MK.concat(r.value); });
+    /* Compound con base no-dólar (p. ej. WETH): sus precios vienen en unidades de la base; se pasan a dólares con el precio de ese token en otro mercado de la misma red */
+    MK.forEach(function (m) { if (m.kind !== "comet" || /USD|DAI/i.test(m.R[0].sym)) return; var b = m.R[0], px = 0;
+      MK.some(function (o) { if (o === m || o.chain !== m.chain || o.kind === "comet") return false; var r = o.R.filter(function (y) { return String(y.asset).toLowerCase() === String(b.asset).toLowerCase() && y.px > 0; })[0]; if (r) { px = r.px; return true; } return false; });
+      if (!px) { m.R.forEach(function (r) { r.canBor = false; r.canCol = false; }); return; }
+      m.R.forEach(function (r) { r.px *= px; r.liq *= px; if (r.tvl) r.tvl *= px; }); });
     MKT = Date.now(); return MK;
   }
   /* ---------- Aave V4 (hub y spokes): mercados por spoke, posiciones y operaciones directas en el spoke ---------- */
@@ -214,9 +219,12 @@
   }
   /* Morpho: mercados aislados (un token para pedir y una garantía); lista de su API y parámetros leídos de la cadena */
   async function morphoMarkets() {
-    var q = "{markets(first:200,where:{chainId_in:[1,8453],listed:true},orderBy:BorrowAssetsUsd,orderDirection:Desc){items{marketId lltv loanAsset{address symbol decimals priceUsd logoURI} collateralAsset{address symbol decimals priceUsd logoURI} state{borrowApy liquidityAssetsUsd supplyAssetsUsd} morphoBlue{chain{id}}}}}";
-    var r = await fetch("https://blue-api.morpho.org/graphql", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q }) }), j = await r.json();
+    var q = "{markets(first:200,where:{chainId_in:[1,8453],listed:true},orderBy:BorrowAssetsUsd,orderDirection:Desc){items{marketId lltv loanAsset{address symbol decimals PX logoURI} collateralAsset{address symbol decimals PX logoURI} state{borrowApy liquidityAssetsUsd supplyAssetsUsd} morphoBlue{chain{id}}}}}";
+    var j = null, r = null, PXs = ["priceUsd", "price{usd}", "price"];
+    for (var t = 0; t < PXs.length; t++) { r = await fetch("https://blue-api.morpho.org/graphql", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q.split("PX").join(PXs[t]) }) }); j = await r.json(); if (!j.errors && j.data) break; }
     if (j.errors || !j.data) throw new Error("Morpho: " + JSON.stringify(j.errors || r.status).slice(0, 160));
+    var pu = function (a) { var v = a.priceUsd != null ? a.priceUsd : a.price; if (v && typeof v === "object") v = v.usd; a.priceUsd = +v || 0; return a; };
+    ((j.data.markets || {}).items || []).forEach(function (m) { if (m.loanAsset) pu(m.loanAsset); if (m.collateralAsset) pu(m.collateralAsset); });
     var L = ((j.data.markets || {}).items || []).filter(function (m) { return m.collateralAsset && m.loanAsset && m.state && +m.state.liquidityAssetsUsd >= 10000 && m.loanAsset.priceUsd && m.collateralAsset.priceUsd; }).slice(0, 80);
     var by = {}; L.forEach(function (m) { var c = m.morphoBlue.chain.id; (by[c] = by[c] || []).push(m); });
     var out = [];

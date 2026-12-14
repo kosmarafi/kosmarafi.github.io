@@ -11,7 +11,7 @@ const ACC="0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
 B.CHX[1].rpc=["http://127.0.0.1:8545"];B.CHX[8453].rpc=["http://127.0.0.1:8546"];
 M=await B.markets(true);
 async function rpc(c,m,p){return B.rpc(c,m,p)}
-async function send(c,t,lbl){const h=await rpc(c,"eth_sendTransaction",[{from:ACC,to:t.to,data:t.data,value:t.value||"0x0",gas:"0x1E8480"}]);const r=await rpc(c,"eth_getTransactionReceipt",[h]);log("TX",c,lbl||t.lbl,r&&r.status);if(!r||r.status!=="0x1")throw new Error("fallo "+(lbl||t.lbl));}
+async function send(c,t,lbl){const h=await rpc(c,"eth_sendTransaction",[{from:ACC,to:t.to,data:t.data,value:t.value||"0x0",gas:"0x1E8480"}]);let r=null;for(let i=0;i<40&&!r;i++){r=await rpc(c,"eth_getTransactionReceipt",[h]);if(!r)await new Promise(z=>setTimeout(z,250))}log("TX",c,lbl||t.lbl,r&&r.status);if(!r||r.status!=="0x1")throw new Error("fallo "+(lbl||t.lbl));}
 async function run(c,L,lbl){for(const t of L)await send(c,t,lbl)}
 const W={1:"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",8453:"0x4200000000000000000000000000000000000006"};
 async function prep(c){await rpc(c,"anvil_setBalance",[ACC,"0x"+(100n*10n**18n).toString(16)]);await send(c,B.wrapTx(W[c],10n*10n**18n),"wrap")}
