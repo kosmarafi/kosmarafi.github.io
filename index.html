@@ -512,7 +512,7 @@ select,input,textarea{background:rgba(4,28,26,.45)}
 option{background:#133b39}
 .k{color:rgb(var(--tc));color:color-mix(in srgb,rgb(var(--tc)) 52%,#fff);text-shadow:0 1px 8px rgba(0,20,18,.4)}
 .ibar{background:linear-gradient(90deg,rgba(45,212,191,.16),rgba(240,200,120,.14));border-color:rgba(45,212,191,.35)}
-#vpk{position:fixed;inset:0;z-index:400;height:100vh;height:100dvh;bottom:auto}#vpk .tkp-p{max-height:82dvh!important}#vpk .tkp-l{padding-bottom:calc(28px + env(safe-area-inset-bottom))!important;overscroll-behavior:contain}
+#vpk{position:fixed;inset:0;z-index:400;height:100vh;height:100dvh;bottom:auto}#vpk .tkp-p{max-height:82dvh!important;overflow:hidden;will-change:transform;contain:layout paint}#vpk .tkp-l{padding-bottom:calc(28px + env(safe-area-inset-bottom))!important;overscroll-behavior:contain}
 #vpk .tkp-bg{position:absolute;inset:0;background:rgba(0,0,0,.6);opacity:0;transition:opacity .22s}
 #vpk .tkp-p{position:absolute;left:0;right:0;bottom:0;max-height:82vh;display:flex;flex-direction:column;background:#101016;border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;padding:14px 14px calc(12px + env(safe-area-inset-bottom,0px));transform:translateY(100%);transition:transform .26s cubic-bezier(.2,.8,.2,1)}
 
@@ -2559,7 +2559,7 @@ var VF=[["all","Todos"],["Aave","Aave"],["Morpho","Morpho"],["Jupiter","Jupiter"
 function vNet(p){return p.vt?(VC[p.vt.chain]||"EVM"):"Solana"}
 function vfOpts(k){if(k==="pf")return VF;if(k==="so")return VS;if(k==="tok")return VTK;return [["all","Todas las redes"]].concat((S.vf==="loop"?["Solana"]:(S.vnets||[])).map(function(n){return [n,n]}))}
 function vfCur(k){return k==="pf"?S.vf:k==="so"?S.vs:k==="tok"?(S.vtok||"all"):(S.vnet||"all")}
-function vfb(k){var c=vfCur(k),o=vfOpts(k).filter(function(x){return x[0]===c})[0];return '<button class="brs" type="button" data-vfs="'+k+'"><small>'+esc(VFT[k])+"</small><span>"+esc(o?o[1]:k==="net"?"Todas":"Todos")+'</span><i aria-hidden="true">▾</i></button>'}
+function vfb(k){var c=vfCur(k),o=vfOpts(k).filter(function(x){return x[0]===c})[0];return '<button class="brs" type="button" data-vfs="'+k+'"><small>'+esc(VFT[k])+"</small><span>"+esc(o&&!(k==="net"&&c==="all")?o[1]:k==="net"?"Todas":"Todos")+'</span><i aria-hidden="true">▾</i></button>'}
 function vfOpen(k){var el=$("vpk");if(!el){el=document.createElement("div");el.id="vpk";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");document.body.appendChild(el)}var cur=vfCur(k);
  el.innerHTML='<div class="tkp-bg" data-vpx></div><div class="tkp-p"><div class="tkp-h"><b style="flex:1">'+esc(VFT[k])+'</b><button class="tkp-x" data-vpx aria-label="Cerrar">×</button></div><div class="tkp-l">'+vfOpts(k).map(function(x){var on=x[0]===cur;return '<button class="tkp-r'+(on?" on":"")+'" data-vfo="'+k+"|"+esc(x[0])+'">'+(k==="net"&&x[0]!=="all"?nIco(x[0]==="Solana"?"sol":(Object.keys(VC).filter(function(c){return VC[c]===x[0]})[0]||"")):"")+'<span class="tkp-n"><b>'+esc(x[1])+'</b></span><span class="tkp-b">'+(on?"✓":"")+"</span></button>"}).join("")+"</div></div>";
  el.hidden=false;document.body.style.overflow="hidden";requestAnimationFrame(function(){el.classList.add("on")})}
@@ -2878,7 +2878,7 @@ function vpOpen(){if(!VT.p)return;var it=VT.p.vt,L=vtPays(it),el=$("vpk");if(!el
   G.map(function(g){var o=L.filter(g[1]);if(!o.length)return "";return '<div class="vp-g">'+esc(g[0])+"</div>"+o.map(function(x){var k=x.c+":"+x.m,i=L.indexOf(x);return '<button class="tkp-r'+(k===VT.pay||(!VT.pay&&i===0)?" on":"")+'" data-vpi="'+i+'">'+vpIco(x)+'<span class="tkp-n"><b>'+esc(x.s)+"</b><small>"+esc(x.c==="sol"?"Solana":VC[x.c]||"")+'</small></span><span class="tkp-b num">'+(x.a>0?f(x.a,x.a<1?6:4):"")+"</span></button>"}).join("")}).join("")+"</div></div>";
  el.hidden=false;document.body.style.overflow="hidden";requestAnimationFrame(function(){el.classList.add("on")})}
 var VP=[];
-function vpClose(){var el=$("vpk");if(!el)return;el.classList.remove("on");document.body.style.overflow="";setTimeout(function(){el.hidden=true},250)}
+function vpClose(){var el=$("vpk");if(!el)return;el.classList.remove("on");document.body.style.overflow="";clearTimeout(window.__vpT);window.__vpT=setTimeout(function(){if(!el.classList.contains("on"))el.hidden=true},260)}
 document.addEventListener("click",function(e){var c=e.target.closest&&e.target.closest("[data-vpk],[data-vpx],[data-vpi]");if(!c)return;
  if(c.hasAttribute("data-vpk"))return vpOpen();if(c.hasAttribute("data-vpx"))return vpClose();
  var x=VP[+c.getAttribute("data-vpi")];vpClose();if(!x||!VT.p)return;VT.pay=x.c+":"+x.m;VT.amt="";rVt()});
@@ -2962,7 +2962,7 @@ async function vtDeposit(){var p=VT.p,it=p.vt,c=it.chain,C0=kzEvmPos.CH[kzVault.
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-act='vtdep'],[data-act='vtmax'],[data-act='vtany'],[data-vtdep],[data-vtwd]");if(!t)return;
  if(t.hasAttribute("data-vtdep")){var k=t.getAttribute("data-vtdep");if(S.pools[k]){S.sel=k;rPs()}else toast("Cargando los vaults; prueba en unos segundos.");return}
  if(t.hasAttribute("data-vtwd")){var x=(S.vte||[])[+t.getAttribute("data-vtwd")];if(x)vtWithdraw(x,$("vtr_"+t.getAttribute("data-vtwd")));return}
- if(!VT.p)return;var a=t.getAttribute("data-act");if(a==="vtany"){e.preventDefault();vpOpen();if(!hSol()&&!hEvm())toast("Conecta tu wallet para ver tus tokens de todas las redes.");return}if(a==="vtdep")vtDeposit();else{e.preventDefault();var pay=vtPay(),g=pay.c==="sol"?(pay.m===SOLM?.01:0):pay.m===NAT0?kzEvmPos.CH[kzVault.KEY[pay.c]].gas:0;var dd=Math.pow(10,Math.min(8,pay.d));VT.amt=String(Math.floor(Math.max(0,pay.a-g)*dd)/dd);var i=$("vtamt");if(i)i.value=VT.amt;var s=$("vtsum");if(s)s.innerHTML=vtSum();vtSig()}});
+ if(!VT.p)return;var a=t.getAttribute("data-act");if(a==="vtany"){e.preventDefault();vpOpen();if(!hSol()&&!hEvm())toast("Conecta tu wallet para ver tus tokens de todas las redes.");return}if(a==="vtdep")vtDeposit();else{e.preventDefault();var pay=vtPay(),g=pay.c==="sol"?(pay.m===SOLM?.01:0):pay.m===NAT0?kzEvmPos.CH[kzVault.KEY[pay.c]].gas:0;var dd=Math.pow(10,Math.min(8,pay.d));if(g&&pay.a<=g){toast(tt("Tu saldo no llega para pagar la comisión de red (gas). Deja algo más de ")+f(g,4)+" "+pay.s+".");return}VT.amt=String(Math.floor(Math.max(0,pay.a-g)*dd)/dd);var i=$("vtamt");if(i)i.value=VT.amt;var s=$("vtsum");if(s)s.innerHTML=vtSum();vtSig()}});
 var VTI=null;document.addEventListener("input",function(e){if(e.target.id==="vtamt"&&VT.p){VT.amt=e.target.value;var s=$("vtsum");if(s)s.innerHTML=vtSum();clearTimeout(VTI);VTI=setTimeout(vtSig,500)}});
 document.addEventListener("change",function(e){if(!VT.p)return;if(e.target.id==="vtpay"){VT.pay=e.target.value;VT.amt="";rVt()}else if(e.target.id==="vtperm"){VT.perm=e.target.checked;LS("kz_vperm",VT.perm?"1":"");vtSig()}});
 /* Desde Solana a una vault EVM vía THORChain: envío desde Solana, espera a que llegue y deposita lo recibido */
@@ -3632,7 +3632,7 @@ async function loadPos(){var ow=hSol();if(!ow||!(window.kzSdk&&kzSdk.ready))retu
 })();
 window.addEventListener("kzsdk",function(){loadPos();if(S.sel&&!$("ps").hidden)rPs()});
 try{var kzM=document.createElement("script");kzM.type="module";kzM.src="./sdk/kz-sdk.js?v=15";document.head.appendChild(kzM)}catch(e){}
-try{var kzE=document.createElement("script");kzE.src="./evm-pos.js?v=3";kzE.onload=function(){loadEvmPos(true);loadAave()};document.head.appendChild(kzE)}catch(e){}
+try{var kzE=document.createElement("script");kzE.src="./evm-pos.js?v=4";kzE.onload=function(){loadEvmPos(true);loadAave()};document.head.appendChild(kzE)}catch(e){}
 
 window.kzP=400;
 rRoad();rHome();rPf();rWallet();rLot();rPer();["eth","bsc","base","arbitrum"].forEach(function(n){gtLoad(n);rNet(n)});
