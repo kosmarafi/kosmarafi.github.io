@@ -1,5 +1,5 @@
 import * as W from "@solana/web3.js";import BN from "bn.js";import { createRequire } from "module";const require=createRequire(import.meta.url);const M=require("@meteora-ag/dlmm");
-const DLMM=M.default||M.DLMM;const C=new W.Connection("https://api.mainnet-beta.solana.com","confirmed");
+const DLMM=(M.DLMM&&M.DLMM.create)?M.DLMM:(M.default&&M.default.create)?M.default:(M.default&&M.default.default)||M;console.log("DLMMKEYS",Object.keys(M).slice(0,8).join(","),typeof DLMM.getAllLbPairPositionsByUser);const C=new W.Connection("https://api.mainnet-beta.solana.com","confirmed");
 const sigs=(await C.getSignaturesForAddress(new W.PublicKey("LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo"),{limit:60})).filter(x=>!x.err).map(x=>x.signature);
 const seen=new Set();let found=null;
 for(const s of sigs){if(found)break;try{await new Promise(z=>setTimeout(z,600));const t=await C.getTransaction(s,{maxSupportedTransactionVersion:0});const u=t.transaction.message.staticAccountKeys[0].toBase58();if(seen.has(u))continue;seen.add(u);
