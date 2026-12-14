@@ -2357,7 +2357,7 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden){cle
 PR_T=setTimeout(posRefresh,10000);
 /* Menú de la posición (•••), como en Orca: las acciones quedan dentro para no cerrar nada sin querer. */
 function pMenu(p){var m=esc(p.mint),it=function(k,ic,tx,cl,dis){return '<button class="pmi'+(cl?" "+cl:"")+'" data-pm="'+k+'" data-mint="'+m+'"'+(dis?" disabled":"")+'><span class="pmic" aria-hidden="true">'+ic+"</span>"+tx+"</button>"};
- return '<div class="pmenu" role="menu">'+it("harv","&#127793;","Cosechar rendimiento","pmg",!(p.pend>0))+it("det","&#9776;","Detalles de la posición")+(p.evm?it("auto","&#8635;","Auto-composición <small>(próximamente)</small>","",true):p.dex==="Raydium"||p.met?it("auto","&#8635;","Auto-composición <small>(solo Orca)</small>","",true):it("auto","&#8635;",'Auto-composición<span class="pmck'+(p.auto?" on":"")+'" role="img" aria-label="'+(p.auto?"Activada":"Desactivada")+'"></span>'))+
+ return '<div class="pmenu" role="menu">'+it("harv","&#127793;","Cosechar rendimiento","pmg",!(p.pend>0))+it("det","&#9776;","Detalles de la posición")+(p.evm||p.dex==="Raydium"||p.met?"":it("auto","&#8635;",'Auto-composición<span class="pmck'+(p.auto?" on":"")+'" role="img" aria-label="'+(p.auto?"Activada":"Desactivada")+'"></span>'))+
   '<div class="pmsep"></div>'+it("inc","+","Depositar liquidez")+it("dec","&minus;","Retirar liquidez")+it("close","&times;","Cerrar posición","pmr")+"</div>"}
 document.addEventListener("click",function(e){
  var b=e.target.closest&&e.target.closest("[data-pmenu]"),it=e.target.closest&&e.target.closest("[data-pm]");
