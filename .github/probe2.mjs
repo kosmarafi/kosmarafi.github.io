@@ -10,7 +10,7 @@ await pg.goto("http://127.0.0.1:8080/_t.html#portfolio");await pg.waitForTimeout
 await pg.evaluate(()=>window._pa());await pg.waitForTimeout(2500);
 const shot=async t=>{const b=(await pg.screenshot()).toString("base64");for(let i=0;i*60000<b.length;i++)log("IMG",t,i,b.slice(i*60000,(i+1)*60000))};
 const info=async t=>log("INFO",t,await pg.evaluate(()=>document.querySelector("#kzOi").innerText));
-await pg.fill("#kzB","40.5");await info("onlyB");await shot("b");
+await pg.fill("#kzB","40.25");await info("onlyB");await shot("b");
 await pg.fill("#kzB","");await pg.fill("#kzA","0.3");await info("onlyA");
 await pg.fill("#kzA","0.17");await pg.fill("#kzB","20");await info("both");
 await br.close();

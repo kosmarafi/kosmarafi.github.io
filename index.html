@@ -933,12 +933,11 @@ async function eSwap(){
  var id=SW.net;try{if(!(await needEvm()))return;eres("Calculando precio actual…");var pv=EV.sel||"LI.FI",q;try{q=pv==="KyberSwap"?await qKyber():await qLifi(S.eaddr)}catch(z){EV.res=await evQuoteAll(S.eaddr);q=EV.res[0];pv=q.p}EV.sel=pv;EV.q=q;
   var to=evT(id,EV.to[id]);
   eres("Cambiando tu wallet a "+esc(chN(id))+"…");await evSwitch(id);
-  if(q.fr.address!==NAT&&q.appr){var al=BigInt(await ecall(q.fr.address,"0xdd62ed3e"+h32(S.eaddr)+h32(q.appr))||"0x0");
-   if(al<q.amt){if(al>0n){eres("Reiniciando el permiso del token…");await waitRc(await esend({to:q.fr.address,data:"0x095ea7b3"+h32(q.appr)+h32(0n)}))}
-    eres("Aprueba el uso de "+esc(q.fr.symbol)+"…");await waitRc(await esend({to:q.fr.address,data:"0x095ea7b3"+h32(q.appr)+h32(q.amt)}))}}
+  var AP=[];if(q.fr.address!==NAT&&q.appr){var al=BigInt(await ecall(q.fr.address,"0xdd62ed3e"+h32(S.eaddr)+h32(q.appr))||"0x0");
+   if(al<q.amt){if(al>0n)AP.push({to:q.fr.address,data:"0x095ea7b3"+h32(q.appr)+h32(0n),lbl:tt("Reiniciar permiso")});AP.push({to:q.fr.address,data:"0x095ea7b3"+h32(q.appr)+h32(q.amt),lbl:tt("Permiso de "+q.fr.symbol)})}}
   var tx;if(q.p==="KyberSwap"){var bd=await fetch(KS+"/"+q.chain+"/api/v1/route/build",{method:"POST",headers:{"Content-Type":"application/json","x-client-id":"kosmara"},body:JSON.stringify({routeSummary:q.rs,sender:S.eaddr,recipient:S.eaddr,slippageTolerance:Math.round(SW.slip*100)})}),bj=await bd.json();
    if(!bd.ok||bj.code!==0||!bj.data)throw new Error("KyberSwap: "+(bj.message||"no se pudo preparar el swap"));tx={to:bj.data.routerAddress,data:bj.data.data,value:"0x"+BigInt(bj.data.transactionValue||"0").toString(16)};if(bj.data.gas)tx.gas="0x"+Math.ceil(+bj.data.gas*1.25).toString(16)}
-  else{var t=q.raw.transactionRequest;tx={to:t.to,data:t.data,value:t.value||"0x0"};if(t.gasLimit)tx.gas=t.gasLimit}eres("Firma el swap en tu wallet…");var h=await esend(tx);
+  else{var t=q.raw.transactionRequest;tx={to:t.to,data:t.data,value:t.value||"0x0"};if(t.gasLimit)tx.gas=t.gasLimit}tx.lbl="Swap";var h=AP.length?await evRun(id,AP.concat([tx]),eres):(eres("Firma el swap en tu wallet…"),await esend(tx));
   var x=CH[id]&&CH[id].metamask&&CH[id].metamask.blockExplorerUrls&&CH[id].metamask.blockExplorerUrls[0];
   kzCelebrate();eres("Swap enviado."+(x?' <a class="lk" href="'+esc(x.replace(/\/$/,""))+"/tx/"+esc(h)+'" target="_blank" rel="noopener">Ver transacción ↗</a>':""));toast("Swap enviado en "+chN(id)+".");setTimeout(function(){loadHold(true)},8000)}
  catch(e){eres('<span class="dn">'+esc(fe(e))+"</span>")}}
@@ -1127,9 +1126,9 @@ async function xuLifiRun(){var fr=XU.from,to=XU.to,q,h,lk;
   if(sv&&sv.err){var lg=(sv.logs||[]).join(" ");throw new Error(/insufficient|0x1\b/i.test(lg)?"No tienes saldo suficiente (recuerda dejar algo de SOL para las comisiones).":"La simulación del envío falló; prueba otra vez o con otra cantidad.")}
   xres("Firma el envío en tu wallet de Solana…");var st0=await S.sw.signTransaction(tx);h=await rc("sendTransaction",[u8b(st0.serialize()),{encoding:"base64",skipPreflight:false,preflightCommitment:"confirmed",maxRetries:3}]);lk="https://solscan.io/tx/"+h}
  else{xres("Cambiando tu wallet a "+esc(chN(fr.c))+"…");await evSwitch(fr.c);
-  if(fr.m!==NAT&&q.raw.estimate.approvalAddress){var sp=q.raw.estimate.approvalAddress,al=BigInt(await ecall(fr.m,"0xdd62ed3e"+h32(S.eaddr)+h32(sp))||"0x0");
-   if(al<q.amt){if(al>0n){xres("Reiniciando el permiso de "+esc(fr.s)+"…");await waitRc(await esend({to:fr.m,data:"0x095ea7b3"+h32(sp)+h32(0n)}))}xres("Aprueba el uso de "+esc(fr.s)+"…");await waitRc(await esend({to:fr.m,data:"0x095ea7b3"+h32(sp)+h32(q.amt)}))}}
-  xres("Firma el envío en tu wallet…");var t2={to:T.to,data:T.data,value:"0x"+BigInt(T.value||"0").toString(16)};if(T.gasLimit)t2.gas="0x"+BigInt(T.gasLimit).toString(16);h=await esend(t2);lk=(CH[fr.c]&&CH[fr.c].metamask&&CH[fr.c].metamask.blockExplorerUrls?CH[fr.c].metamask.blockExplorerUrls[0].replace(/\/$/,"")+"/tx/":"https://blockscan.com/tx/")+h}
+  var AP=[];if(fr.m!==NAT&&q.raw.estimate.approvalAddress){var sp=q.raw.estimate.approvalAddress,al=BigInt(await ecall(fr.m,"0xdd62ed3e"+h32(S.eaddr)+h32(sp))||"0x0");
+   if(al<q.amt){if(al>0n)AP.push({to:fr.m,data:"0x095ea7b3"+h32(sp)+h32(0n),lbl:tt("Reiniciar permiso")});AP.push({to:fr.m,data:"0x095ea7b3"+h32(sp)+h32(q.amt),lbl:tt("Permiso de "+fr.s)})}}
+  var t2={to:T.to,data:T.data,value:"0x"+BigInt(T.value||"0").toString(16),lbl:tt("Envío entre redes")};if(T.gasLimit)t2.gas="0x"+BigInt(T.gasLimit).toString(16);h=AP.length?await evRun(fr.c,AP.concat([t2]),xres):(xres("Firma el envío en tu wallet…"),await esend(t2));lk=(CH[fr.c]&&CH[fr.c].metamask&&CH[fr.c].metamask.blockExplorerUrls?CH[fr.c].metamask.blockExplorerUrls[0].replace(/\/$/,"")+"/tx/":"https://blockscan.com/tx/")+h}
  var st=null;for(var i=0;i<200;i++){xres('Enviado. Esperando a que llegue a '+esc(xuCN(to.c))+'… (suele tardar de 1 a 10 minutos) <a class="lk" href="'+esc(lk)+'" target="_blank" rel="noopener">Ver ↗</a>');await new Promise(function(z){setTimeout(z,6000)});
   try{var sr=await fetch(LIFI+"/status?txHash="+h+"&fromChain="+xuLk(fr.c)+"&toChain="+xuLk(to.c));st=await sr.json()}catch(z){st=null}if(st&&(st.status==="DONE"||st.status==="FAILED"))break}
  if(st&&st.status==="DONE"){var rv=st.receiving||{},ra=rv.amount&&rv.token?+rv.amount/Math.pow(10,rv.token.decimals||to.d):0;xres("Hecho. "+(ra?"Has recibido "+fs(ra)+" "+esc((rv.token||{}).symbol||to.s)+" en "+esc(xuCN(to.c))+". ":"")+'<a class="lk" href="'+esc(lk)+'" target="_blank" rel="noopener">Ver transacción ↗</a>');kzCelebrate(1);setTimeout(function(){try{loadHold(true)}catch(z){}},4000)}
@@ -1224,7 +1223,11 @@ async function xSwap(){
 }
 /* Envío desde Solana a THORChain: si el token no es SOL, primero se cambia a SOL con Jupiter (firma 1); después, una transferencia de SOL con su memo a la bóveda (firma 2). */
 async function tcSolSend(fr,q,to,res){
- if(fr.x){res("Paso 1 de 2: firma el cambio de "+esc(fr.s)+" a SOL…");
+ if(fr.x){/* Primero, el cambio a SOL y el envío a THORChain en UNA sola transacción; si no cabe, en dos pasos */
+  try{res("Preparando el cambio y el envío…");var si0=await jj("v1/swap-instructions",{quoteResponse:q.pre.jq,userPublicKey:S.pk,wrapAndUnwrapSol:true,dynamicComputeUnitLimit:false,dynamicSlippage:false}),q2=await tcQ("SOL.SOL",to,q.pre.min/10n,q.dest),l2=q2.amt8*10n;
+   res(tt("Firma en tu wallet (una sola firma)…"));var o0=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:[].concat(si0.setupInstructions||[],[si0.swapInstruction],si0.cleanupInstruction?[si0.cleanupInstruction]:[],si0.otherInstructions||[],[solTxTo(q2.inbound_address,l2),memoIx(q2.memo)]),alts:si0.addressLookupTableAddresses||[],memo:false});
+   return{signature:o0.signature,q:q2}}catch(e0){if(!e0.kzBig)throw e0}
+  res("Paso 1 de 2: firma el cambio de "+esc(fr.s)+" a SOL…");
   var si=await jj("v1/swap-instructions",{quoteResponse:q.pre.jq,userPublicKey:S.pk,wrapAndUnwrapSol:true,dynamicComputeUnitLimit:false,dynamicSlippage:false});
   var o1=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:[].concat(si.setupInstructions||[],[si.swapInstruction],si.cleanupInstruction?[si.cleanupInstruction]:[],si.otherInstructions||[]),alts:si.addressLookupTableAddresses||[]});
   await waitSig(o1.signature);res("Cambio hecho. Preparando el envío a THORChain…");q=await tcQ("SOL.SOL",to,q.pre.min/10n,q.dest)}
@@ -2667,22 +2670,23 @@ async function ecMake(){var I=EC.info,res=function(h){var e=$("ecres");if(e)e.in
   var B0=await bal(),dec=function(k){return k==="A"?I.decA:I.decB},raw=function(v,k){return BigInt(Math.floor(v*Math.pow(10,dec(k))))},hum=function(v,k){return Number(v)/Math.pow(10,dec(k))};
   var gasR=BigInt(Math.floor(C.gas*1e18)),avail=function(k){var v=k==="A"?B0.A:B0.B,nat=(k==="A"?I.mA:I.mB)===I.wnative;return nat?(v>gasR?v-gasR:0n):v};
   var a=Pl.a,b=Pl.b;
+  var BL=[],ATm=await evAtomic(C.id);
   if(Pl.auto){var pk=EC.pay,ok=pk==="A"?"B":"A",tot=raw(Pl.sw+Pl.keep,pk);if(tot>avail(pk))throw new Error("No tienes saldo suficiente de "+(pk==="A"?I.symA:I.symB)+(((pk==="A"?I.mA:I.mB)===I.wnative)?" (se reserva un poco para el gas)":"")+".");
    if(Pl.sw>0){var tIn=pk==="A"?I.mA:I.mB,tOut=ok==="A"?I.mA:I.mB,kIn=tIn===I.wnative?KSE:tIn,kOut=tOut===I.wnative?KSE:tOut,amIn=raw(Pl.sw,pk),kc=KSC[C.id];
     res("Buscando el mejor precio para el swap…");var u=KS+"/"+kc+"/api/v1/routes?tokenIn="+kIn+"&tokenOut="+kOut+"&amountIn="+amIn.toString()+(KS_RCV&&KS_FEE_BPS>0?"&feeAmount="+KS_FEE_BPS+"&isInBps=true&chargeFeeBy=currency_in&feeReceiver="+KS_RCV:"");
     var rr=await fetch(u,{headers:{"x-client-id":"kosmara"}}),rj=await rr.json();if(!rr.ok||rj.code!==0||!rj.data)throw new Error("Swap: "+(rj&&rj.message?(/route not found/i.test(rj.message)?"no hay ruta para este par":rj.message):"sin ruta"));
-    var router=rj.data.routerAddress;if(kIn!==KSE){var al=await kzEvmPos.allowance(I.chain,tIn,ow,router);if(al<amIn){if(al>0n){res("Reiniciando el permiso del token…");await waitRc(await esend({to:tIn,data:kzEvmPos.approveData(router,0n)}))}res("Aprueba el uso de "+esc(pk==="A"?I.symA:I.symB)+" para el swap…");await waitRc(await esend({to:tIn,data:kzEvmPos.approveData(router,amIn)}))}}
+    var router=rj.data.routerAddress;if(kIn!==KSE){var al=await kzEvmPos.allowance(I.chain,tIn,ow,router);if(al<amIn){if(al>0n)BL.push({to:tIn,data:kzEvmPos.approveData(router,0n),lbl:tt("Reiniciar permiso")});BL.push({to:tIn,data:kzEvmPos.approveData(router,amIn),lbl:tt("Permiso de "+(pk==="A"?I.symA:I.symB))})}}
     var bd=await fetch(KS+"/"+kc+"/api/v1/route/build",{method:"POST",headers:{"Content-Type":"application/json","x-client-id":"kosmara"},body:JSON.stringify({routeSummary:rj.data.routeSummary,sender:S.eaddr,recipient:S.eaddr,slippageTolerance:sl})}),bj=await bd.json();
     if(!bd.ok||bj.code!==0||!bj.data)throw new Error("Swap: "+(bj.message||"no se pudo preparar"));var stx={to:bj.data.routerAddress,data:bj.data.data,value:"0x"+BigInt(bj.data.transactionValue||"0").toString(16)};if(bj.data.gas)stx.gas="0x"+Math.ceil(+bj.data.gas*1.25).toString(16);
-    res("Firma el swap en tu wallet (paso 1)…");var sh=await esend(stx);res('Swap enviado, esperando confirmación… <a class="lk" href="'+C.tx+esc(sh)+'" target="_blank" rel="noopener">Ver ↗</a>');await waitRc(sh);
-    var B1=await bal(),got=(ok==="A"?B1.A:B1.B)-(ok==="A"?B0.A:B0.B);if(got<=0n)throw new Error("El swap se hizo pero no veo el token recibido. Revisa tu wallet antes de seguir.");
-    var gotH=hum(got,ok)*(tOut===I.wnative?0.999:1);if(pk==="A"){a=Pl.keep;b=gotH}else{b=Pl.keep;a=gotH}}}
+    stx.lbl="Autoswap";BL.push(stx);var gotH;
+    if(ATm){gotH=hum(BigInt(rj.data.routeSummary.amountOut)*BigInt(10000-sl)/10000n,ok)*0.995}
+    else{await evRun(C.id,BL,res);BL=[];var B1=await bal(),got=(ok==="A"?B1.A:B1.B)-(ok==="A"?B0.A:B0.B);if(got<=0n)throw new Error("El swap se hizo pero no veo el token recibido. Revisa tu wallet antes de seguir.");
+     gotH=hum(got,ok)*(tOut===I.wnative?0.999:1)}if(pk==="A"){a=Pl.keep;b=gotH}else{b=Pl.keep;a=gotH}}}
   else{if(raw(a,"A")>avail("A")||raw(b,"B")>avail("B"))throw new Error("No tienes saldo suficiente de los dos tokens. Activa el autoswap para depositar con uno solo.")}
   var tx=kzEvmPos.txMint(I,ow,R.t.tl,R.t.tu,a,b,sl);
   for(var i=0;i<tx.need.length;i++){var nd=tx.need[i],sym=nd.t===I.mA?I.symA:I.symB,al2=await kzEvmPos.allowance(I.chain,nd.t,ow,I.npm);
-   if(al2<nd.amt){if(al2>0n){res("Reiniciando el permiso de "+esc(sym)+"…");await waitRc(await esend({to:nd.t,data:kzEvmPos.approveData(I.npm,0n)}))}res("Aprueba el uso de "+esc(sym)+" para la posición…");await waitRc(await esend({to:nd.t,data:kzEvmPos.approveData(I.npm,nd.amt)}))}}
-  res("Firma la creación de la posición en tu wallet…");var h=await esend({to:tx.to,data:tx.data,value:tx.value});
-  res('Enviada, esperando confirmación… <a class="lk" href="'+C.tx+esc(h)+'" target="_blank" rel="noopener">Ver ↗</a>');await waitRc(h);
+   if(al2<nd.amt){if(al2>0n)BL.push({to:nd.t,data:kzEvmPos.approveData(I.npm,0n),lbl:tt("Reiniciar permiso")});BL.push({to:nd.t,data:kzEvmPos.approveData(I.npm,nd.amt),lbl:tt("Permiso de "+sym)})}}
+  BL.push({to:tx.to,data:tx.data,value:tx.value,lbl:tt("Crear posición")});var h=await evRun(C.id,BL,res);
   res('Posición creada. <a class="lk" href="'+C.tx+esc(h)+'" target="_blank" rel="noopener">Ver transacción ↗</a> La verás en Portafolio → Posiciones.');kzCelebrate(1);setTimeout(function(){loadEvmPos(true);try{loadHold(true)}catch(z){}},3000)}
  catch(e){res('<span class="dn">'+esc(fe(e))+"</span>")}}
 
@@ -3014,6 +3018,10 @@ async function mvGo(t){var x=MV.x,it=t.vt,C=kzEvmPos.CH[kzVault.KEY[x.chain]],nm
  var res=function(h){var e=$("vtres");if(e)e.innerHTML=h};
  try{if(!(await needEvm()))return;var ow=S.eaddr;res("Paso 1 de 2: retirar. Cambiando tu wallet a "+esc(C.name)+"…");await evSwitch(x.chain);
   var b0=await kzVault.balance(x.chain,x.asset,ow),L=(await kzVault.withdrawTxs(x,ow,form.pct,false)).map(function(q){return Object.assign(q,{lbl:"Retirada"})});
+  /* Misma red y mismo token: retirar y depositar en UNA sola confirmación si la wallet admite agrupar */
+  if(it.chain===x.chain&&String(it.asset).toLowerCase()===String(x.asset).toLowerCase()&&x.raw&&await evAtomic(x.chain)){
+   VT.p=t;VT.move=true;var exp=BigInt(x.raw)*BigInt(form.pct)/100n*999n/1000n,h1=await evRun(x.chain,L.concat(await vtDepB(it,exp)),res);VT.move=false;
+   res(tt("Movido.")+(h1?' <a class="lk" href="'+C.tx+esc(h1)+'" target="_blank" rel="noopener">'+tt("Ver transacción ↗")+"</a>":""));kzCelebrate(1);setTimeout(function(){loadVtPos(true);try{loadHold(true)}catch(z){}},3000);return}
   await evRun(x.chain,L,res);var got=0n;for(var k=0;k<10;k++){got=(await kzVault.balance(x.chain,x.asset,ow))-b0;if(got>0n)break;await new Promise(function(z){setTimeout(z,1500)})}
   if(got<=0n)throw new Error("La retirada se hizo pero aún no veo "+sy(x.sym)+" en tu wallet. Deposítalo desde Vault cuando llegue.");
   res("Paso 2 de 2: depositar en "+esc(nm)+"…");
@@ -3253,7 +3261,7 @@ async function waitSig(sig){for(var i=0;i<30;i++){await new Promise(function(z){
    Prepara la transacción, se simula, la firma la wallet y se envía por nuestro RPC, igual que el resto. */
 var RAYP=null;
 function rayLoad(){if(window.kzRay&&kzRay.ready)return Promise.resolve(kzRay);if(RAYP)return RAYP;
- RAYP=new Promise(function(ok,ko){var s=document.createElement("script");s.type="module";s.src="./sdk/kz-ray.js?v=7";s.onerror=function(){RAYP=null;ko(new Error("No se pudo cargar el módulo de Raydium"))};
+ RAYP=new Promise(function(ok,ko){var s=document.createElement("script");s.type="module";s.src="./sdk/kz-ray.js?v=8";s.onerror=function(){RAYP=null;ko(new Error("No se pudo cargar el módulo de Raydium"))};
   document.head.appendChild(s);var n=0,iv=setInterval(function(){if(window.kzRay&&kzRay.ready){clearInterval(iv);ok(kzRay)}else if(++n>150){clearInterval(iv);RAYP=null;ko(new Error("El módulo de Raydium tarda demasiado en cargar"))}},100)});return RAYP}
 var METP=null;
 function metLoad(){if(window.kzMet&&kzMet.ready)return Promise.resolve(kzMet);if(METP)return METP;
@@ -3263,11 +3271,17 @@ function metKeep(){return (S.positions||[]).filter(function(x){return x.met})}
 async function metDec(p){if(p.dok)return;var r=await rc("getMultipleAccounts",[[p.A.m,p.B.m],{encoding:"jsonParsed"}]),v=(r&&r.value)||[];
  if(v[0]&&v[0].data&&v[0].data.parsed)p.A.d=+v[0].data.parsed.info.decimals;if(v[1]&&v[1].data&&v[1].data.parsed)p.B.d=+v[1].data.parsed.info.decimals;p.dok=true}
 async function metOpen(p,c,m){var M=await metLoad(),b=await M.buildOpen({rpc:rpcUrl(),owner:S.pk,pool:p.id,lower:c.pa,upper:c.pb,amountA:m.a,amountB:m.b,slipBps:Math.round(ST.slip*100)}),o;
- for(var i=0;i<b.txs.length;i++)o=await raySend(b.txs[i]);o.positionMint=b.position;return o}
+ if(b.txs.length>1&&S.sw&&S.sw.signAllTransactions)o=await raySendAll(b.txs,function(h){var e=$("pres");if(e)e.innerHTML=h});else for(var i=0;i<b.txs.length;i++)o=await raySend(b.txs[i]);o.positionMint=b.position;return o}
 async function rayOpen(p,c,m){
  var R=await rayLoad(),b=await R.buildOpen({rpc:rpcUrl(),owner:S.pk,pool:p.id,lower:c.pa,upper:c.pb,amountA:m.a,amountB:m.b,decA:p.A.d,decB:p.B.d,slipBps:Math.round(ST.slip*100)});
  var o=await raySend(b.bytes);o.positionMint=b.nftMint;return o}
 /* Simula, firma con la wallet y envía una transacción de Raydium ya preparada */
+/* Varias transacciones con UNA sola aprobación en la wallet: se simula la primera, se firman todas y se envían en orden */
+async function raySendAll(list,r){var V=solanaWeb3.VersionedTransaction,sim=await rc("simulateTransaction",[u8b(list[0]),{encoding:"base64",sigVerify:false,replaceRecentBlockhash:true,commitment:"confirmed"}]),sv=sim&&(sim.value||sim);
+ if(sv&&sv.err)throw new Error("La simulación falló, no se ha enviado nada.");if(r)r(tt("Firma en tu wallet (una sola aprobación)…"));
+ var all=await S.sw.signAllTransactions(list.map(function(b){return V.deserialize(b)})),sig="",ok=false;
+ for(var i=0;i<all.length;i++){if(r&&i)r(tt("Enviado, esperando confirmación…"));sig=await rc("sendTransaction",[u8b(all[i].serialize()),{encoding:"base64",skipPreflight:false,preflightCommitment:"confirmed",maxRetries:3}]);ok=await waitSig(sig);if(!ok&&i<all.length-1)throw new Error("Un paso no se confirmó a tiempo. Revisa tu wallet antes de repetir.")}
+ return{signature:sig,confirmed:ok}}
 async function raySend(bytes){var b={bytes:bytes};
  var sim=await rc("simulateTransaction",[u8b(b.bytes),{encoding:"base64",sigVerify:false,replaceRecentBlockhash:true,commitment:"confirmed"}]),sv=sim&&(sim.value||sim);
  if(sv&&sv.err){var lg=(sv.logs||[]).filter(function(l){return /rror|failed/.test(l)}).slice(-2).join(" · ");throw new Error("La simulación falló, no se ha enviado nada. "+(lg||JSON.stringify(sv.err)))}
@@ -3343,6 +3357,35 @@ async function incOne(p,kAB,form,r){var a0=form.a||0,b0x=form.b||0,SP=incSplit(p
    for(var i=0;i<6;i++){await loadBal();got=(S.bal[othM]||0)-b1;if(got>0)break;await new Promise(function(z){setTimeout(z,1500)})}}
   if(!(got>0))throw new Error("El cambio se hizo pero aún no veo el token en tu wallet. Prueba a depositar en unos segundos.");r("Paso 2 de 2: depositar…")}
  var g2=got*0.995;return one==="a"?{a:(a0-sp)*0.999,b:b0x+g2}:{a:a0+g2,b:(b0x-sp)*0.999}}
+/* Depositar más con autoswap en UNA sola firma.
+   Solana: Orca y Raydium meten el cambio de Jupiter y el depósito en la misma transacción; Meteora firma las dos de una vez.
+   EVM: permisos + cambio + depósito en una sola confirmación si la wallet admite agrupar (si no, se hace en pasos). */
+async function incSolOne(p,kAB,form,r){var SP=incSplit(p,kAB,form.a||0,form.b||0);if(!SP.dir)return null;
+ var dA=SP.dir==="a",payM=dA?p.mA:p.mB,othM=dA?p.mB:p.mA,payD=dA?p.decA:p.decB,othD=dA?p.decB:p.decA,amt=Math.floor(SP.s*Math.pow(10,payD)),pr=p.met?"Meteora":p.dex==="Raydium"?"Raydium":"Orca";
+ if(pr==="Orca"&&!(window.kzSdk&&kzSdk.swapAndIncrease))return null;if(pr==="Meteora"&&!(S.sw&&S.sw.signAllTransactions))return null;
+ r("Preparando el cambio y el depósito…");
+ var q=await jj("v1/quote?inputMint="+payM+"&outputMint="+othM+"&amount="+amt+"&slippageBps="+Math.round(ST.slip*100)+"&maxAccounts="+(pr==="Raydium"?14:20));
+ var fee=0;try{fee=await jfeeLamports(payM,othM,amt,q)}catch(e){fee=0}
+ var mo=(+q.otherAmountThreshold||0)/Math.pow(10,othD),keep=((dA?form.a:form.b)-SP.s)*.999,got=((dA?form.b:form.a)||0)+mo*.995,A=dA?keep:got,B=dA?got:keep,sl=Math.round(ST.slip*100);
+ if(pr==="Meteora"){var W=solanaWeb3,stx=await jupBuild(q,fee),MM=await metLoad(),bm=await MM.buildManage({rpc:rpcUrl(),owner:S.pk,pool:p.pool,position:p.mint,kind:"inc",amountA:A,amountB:B,slipBps:sl}),dep=bm.txs.map(function(b){return W.VersionedTransaction.deserialize(b)});
+  var sim=await rc("simulateTransaction",[u8b(stx.serialize()),{encoding:"base64",sigVerify:false,commitment:"confirmed"}]),sv=sim&&(sim.value||sim);if(sv&&sv.err)throw new Error("La simulación del cambio falló; no se ha enviado nada.");
+  r("Firma en tu wallet (una sola aprobación)…");var all=await S.sw.signAllTransactions([stx].concat(dep)),snd=function(t){return rc("sendTransaction",[u8b(t.serialize()),{encoding:"base64",skipPreflight:false,preflightCommitment:"confirmed",maxRetries:3}])};
+  var s1=await snd(all[0]);r("Cambio enviado, esperando confirmación…");if(!(await waitSig(s1)))throw new Error("El cambio no se confirmó a tiempo. Revisa tu wallet antes de repetir.");
+  if(fee>0)window.kzLastFee=fee;var sg=s1,ok=true;for(var i=1;i<all.length;i++){r("Depositando…");sg=await snd(all[i]);ok=await waitSig(sg)}return{signature:sg,confirmed:ok}}
+ var hasSol=pr==="Orca"&&(p.mA===SOLM||p.mB===SOLM),si=await jj("v1/swap-instructions",{quoteResponse:q,userPublicKey:S.pk,wrapAndUnwrapSol:!hasSol,dynamicComputeUnitLimit:false,dynamicSlippage:false});
+ var pre=[].concat(si.setupInstructions||[],[si.swapInstruction],si.cleanupInstruction?[si.cleanupInstruction]:[],si.otherInstructions||[]);
+ if(fee>0){var d=new Uint8Array(12),dv=new DataView(d.buffer);dv.setUint32(0,2,true);dv.setBigUint64(4,BigInt(Math.floor(fee)),true);pre.push({programId:"11111111111111111111111111111111",accounts:[{pubkey:S.pk,isSigner:true,isWritable:true},{pubkey:JFEE_TO,isSigner:false,isWritable:true}],data:u8b(d)})}
+ r("Firma en tu wallet (una sola firma)…");var o;
+ if(pr==="Raydium")o=await raySend((await (await rayLoad()).buildManage({rpc:rpcUrl(),owner:S.pk,mint:p.mint,kind:"inc",amtA:p.amtA,amtB:p.amtB,amountA:A,amountB:B,slipBps:sl,pre:pre,alts:si.addressLookupTableAddresses||[]})).bytes);
+ else o=await kzSdk.swapAndIncrease({rpc:rpcUrl(),owner:S.pk,mint:p.mint,amountA:A,amountB:B,decA:p.decA,decB:p.decB,slipBps:sl,provider:S.sw,pre:pre,alts:si.addressLookupTableAddresses||[],solSide:p.mA===SOLM?"A":p.mB===SOLM?"B":null,solIn:payM===SOLM?amt:0,solOut:othM===SOLM?(+q.otherAmountThreshold||0):0});
+ if(fee>0)window.kzLastFee=fee;return o}
+async function incEvmOne(p,kAB,form,r){var SP=incSplit(p,kAB,form.a||0,form.b||0);if(!SP.dir)return null;var C=kzEvmPos.CH[p.chain];await evSwitch(C.id);if(!(await evAtomic(C.id)))return null;
+ var dA=SP.dir==="a",payM=dA?p.mA:p.mB,othM=dA?p.mB:p.mA,payD=dA?p.decA:p.decB,othD=dA?p.decB:p.decA,isN=function(t){return t===p.wnative},tin=isN(payM)?KSE:payM,tout=isN(othM)?KSE:othM,raw=BigInt(Math.floor(SP.s*Math.pow(10,payD))),sl=Math.round(ST.slip*100),L=[];
+ r("Preparando el cambio y el depósito…");var K=await kyRoute(C.id,tin,tout,raw,sl),mo=Number(K.min)/Math.pow(10,othD),keep=((dA?form.a:form.b)-SP.s)*.999,got=((dA?form.b:form.a)||0)+mo*.995,A=dA?keep:got,B=dA?got:keep;
+ if(tin!==KSE){var al=await kzEvmPos.allowance(p.chain,payM,p.owner,K.router);if(al<raw){if(al>0n)L.push({to:payM,data:kzEvmPos.approveData(K.router,0n),lbl:"Reiniciar permiso"});L.push({to:payM,data:kzEvmPos.approveData(K.router,raw),lbl:"Permiso del cambio"})}}
+ L.push(K.tx);var tx=kzEvmPos.txIncrease(p,A,B,sl);
+ for(var i=0;i<tx.need.length;i++){var nd=tx.need[i],a2=await kzEvmPos.allowance(p.chain,nd.t,p.owner,p.npm),pend=a2;if(pend<nd.amt){if(a2>0n)L.push({to:nd.t,data:kzEvmPos.approveData(p.npm,0n),lbl:"Reiniciar permiso"});L.push({to:nd.t,data:kzEvmPos.approveData(p.npm,nd.amt),lbl:"Permiso del depósito"})}}
+ L.push({to:tx.to,data:tx.data,value:tx.value,lbl:"Depositar"});var h=await evRun(C.id,L,r);return{hash:h,C:C}}
 async function posAct(kind,mint){
  var p=S.positions.filter(function(x){return x.mint===mint})[0],el=$("pa_"+mint),r=function(h){if(el)el.innerHTML=h};if(!p)return;
  if(p.evm){if(!(await needEvm()))return r("Conecta una wallet de Ethereum para continuar.");if(String(S.eaddr).toLowerCase()!==p.owner)return r('<span class="dn">Esta posición es de otra dirección. Conecta la wallet dueña de la posición.</span>')}
@@ -3367,6 +3410,10 @@ async function posAct(kind,mint){
     A.oninput=info;B.oninput=info;
     m.querySelectorAll("[data-mx]").forEach(function(l){l.onclick=function(ev){ev.preventDefault();if(l.getAttribute("data-mx")==="a")A.value=dec(bA);else B.value=dec(bB);info()}})});
   if(!form)return;
+  try{var one=p.evm?await incEvmOne(p,kAB,form,r):await incSolOne(p,kAB,form,r);
+   if(one){var lk=p.evm?(one.hash?' <a class="lk" href="'+one.C.tx+esc(one.hash)+'" target="_blank" rel="noopener">Ver transacción ↗</a>':""):' <a class="lk" href="https://solscan.io/tx/'+esc(one.signature)+'" target="_blank" rel="noopener">Ver transacción ↗</a>';
+    r((p.evm||one.confirmed?tt("Liquidez depositada."):tt("Transacción enviada; aún sin confirmar."))+lk);kzCelebrate(1);setTimeout(function(){if(p.evm){loadEvmPos(true);try{loadHold(true)}catch(z){}}else{loadBal();loadPos()}},2500);return}}
+  catch(e){if(!e.kzBig)return r('<span class="dn">'+esc(fe(e))+"</span>")}
   try{form=await incOne(p,kAB,form,r);if(!form)return}catch(e){return r('<span class="dn">'+esc(fe(e))+"</span>")}
   }
  if(kind==="auto"){if(p.auto){if(!(await kzConfirm("Desactivar auto-composición","La posición <b>"+esc(p.pair)+"</b> dejará de reinvertir sola. Se revoca la delegación y recuperas el depósito (~0,0103 SOL) y cualquier saldo que estuviera en tránsito.","Desactivar")))return;kind="autoff"}
@@ -3393,7 +3440,8 @@ async function posAct(kind,mint){
  var MSG={close:["Preparando el cierre…","Posición cerrada."],harv:["Preparando el cobro…","Rendimiento cobrado."],inc:["Preparando el depósito…","Liquidez depositada."],dec:["Preparando la retirada…","Liquidez retirada."],auto:["Activando la auto-composición…","Auto-composición activada."],autoff:["Desactivando la auto-composición…","Auto-composición desactivada."]}[kind];
  if(p.evm)return evmAct(kind,p,form,MSG,r);
  if(p.met){try{r(MSG[0]);var MM=await metLoad(),bm=await MM.buildManage({rpc:rpcUrl(),owner:S.pk,pool:p.pool,position:mint,kind:kind,pct:form&&form.pct,amountA:form&&form.a,amountB:form&&form.b,slipBps:Math.round(ST.slip*100)}),om;
-   for(var ti=0;ti<bm.txs.length;ti++){if(bm.txs.length>1)r(MSG[0]+" (firma "+(ti+1)+" de "+bm.txs.length+")");om=await raySend(bm.txs[ti])}
+   if(bm.txs.length>1&&S.sw&&S.sw.signAllTransactions)om=await raySendAll(bm.txs,r);
+   else for(var ti=0;ti<bm.txs.length;ti++){if(bm.txs.length>1)r(MSG[0]+" (firma "+(ti+1)+" de "+bm.txs.length+")");om=await raySend(bm.txs[ti])}
    r((om.confirmed?MSG[1]:"Transacción enviada; aún sin confirmar.")+' <a class="lk" href="https://solscan.io/tx/'+esc(om.signature)+'" target="_blank" rel="noopener">Ver transacción ↗</a>');kzCelebrate(1);setTimeout(function(){loadBal();loadPos()},1500)}
   catch(e){r('<span class="dn">'+esc(fe(e))+"</span>")}return}
  try{r(MSG[0]);
@@ -3411,10 +3459,9 @@ async function evmAct(kind,p,form,MSG,r){
  var C=kzEvmPos.CH[p.chain],sl=Math.round(ST.slip*100),ow=p.owner;
  try{r("Cambiando tu wallet a "+esc(C.name)+"…");await evSwitch(C.id);r(MSG[0]);
   var tx=kind==="harv"?kzEvmPos.txHarvest(p,ow):kind==="dec"?kzEvmPos.txDecrease(p,ow,form.pct,sl):kind==="close"?kzEvmPos.txClose(p,ow,sl):kzEvmPos.txIncrease(p,form.a,form.b,sl);
-  if(kind==="inc")for(var i=0;i<tx.need.length;i++){var nd=tx.need[i],sym=nd.t===p.mA?p.symA:p.symB,al=await kzEvmPos.allowance(p.chain,nd.t,ow,p.npm);
-   if(al<nd.amt){if(al>0n){r("Reiniciando el permiso de "+esc(sym)+"…");await waitRc(await esend({to:nd.t,data:kzEvmPos.approveData(p.npm,0n)}))}
-    r("Aprueba el uso de "+esc(sym)+" en tu wallet…");await waitRc(await esend({to:nd.t,data:kzEvmPos.approveData(p.npm,nd.amt)}))}}
-  r("Firma en tu wallet…");var h=await esend({to:tx.to,data:tx.data,value:tx.value});
+  var AP=[];if(kind==="inc")for(var i=0;i<tx.need.length;i++){var nd=tx.need[i],sym=nd.t===p.mA?p.symA:p.symB,al=await kzEvmPos.allowance(p.chain,nd.t,ow,p.npm);
+   if(al<nd.amt){if(al>0n)AP.push({to:nd.t,data:kzEvmPos.approveData(p.npm,0n),lbl:tt("Reiniciar permiso")});AP.push({to:nd.t,data:kzEvmPos.approveData(p.npm,nd.amt),lbl:tt("Permiso de "+sym)})}}
+  var h;if(AP.length)h=await evRun(C.id,AP.concat([{to:tx.to,data:tx.data,value:tx.value,lbl:tt("Depositar")}]),r);else{r("Firma en tu wallet…");h=await esend({to:tx.to,data:tx.data,value:tx.value})}
   r('Enviada, esperando confirmación… <a class="lk" href="'+C.tx+esc(h)+'" target="_blank" rel="noopener">Ver transacción ↗</a>');await waitRc(h);
   r(MSG[1]+' <a class="lk" href="'+C.tx+esc(h)+'" target="_blank" rel="noopener">Ver transacción ↗</a>');kzCelebrate(1);setTimeout(function(){loadEvmPos(true);try{loadHold(true)}catch(z){}},2500)}
  catch(e){r('<span class="dn">'+esc(fe(e))+"</span>")}
@@ -3433,7 +3480,7 @@ async function loadPos(){var ow=hSol();if(!ow||!(window.kzSdk&&kzSdk.ready))retu
  try{if(p.on)p.on("accountChanged",function(k){if(k&&S.wid===w.id)go(k)})}catch(e){}
 })();
 window.addEventListener("kzsdk",function(){loadPos();if(S.sel&&!$("ps").hidden)rPs()});
-try{var kzM=document.createElement("script");kzM.type="module";kzM.src="./sdk/kz-sdk.js?v=14";document.head.appendChild(kzM)}catch(e){}
+try{var kzM=document.createElement("script");kzM.type="module";kzM.src="./sdk/kz-sdk.js?v=15";document.head.appendChild(kzM)}catch(e){}
 try{var kzE=document.createElement("script");kzE.src="./evm-pos.js?v=3";kzE.onload=function(){loadEvmPos(true);loadAave()};document.head.appendChild(kzE)}catch(e){}
 
 window.kzP=400;
