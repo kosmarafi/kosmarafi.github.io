@@ -667,7 +667,7 @@ Se detecta de dos formas: la marca kzdl=ph del enlace, o que la página ocupe ca
 
 <div class="view" data-view="borrow">
 <div class="all" style="padding:6px 2px"><h2 class="vt">Borrow</h2><div class="dim">Pide prestado usando tus criptos como garantía, sin venderlas.</div></div>
-<section class="b ctr" id="brMain" style="--tc:255,159,67"></section>
+<section class="b ctr" id="brMain" style="--tc:255,159,67" hidden></section>
 <section class="b ctr" id="brCmp" style="--tc:255,159,67"></section>
 </div>
 
@@ -3101,7 +3101,7 @@ function brCards(){var e=hEvm(),s=hSol(),el={innerHTML:""};
 /* Resumen de tus préstamos en Borrow: el detalle vive en Portafolio → Préstamos */
 function brSum(pf){var P=BR.pos,L=[],ok=function(k){return !pf||pfOk(k)};if(!P)return null;(P.aave||[]).forEach(function(g){if(!ok("evm"))return;var a=g.acc||{};L.push({d:a.debt||0,c:a.col||0,hf:a.hf})});(P.jl||[]).forEach(function(x){if(ok("sol"))L.push({d:x.du,c:x.cu,hf:x.acc.hf})});(P.kam||[]).forEach(function(x){if(ok("sol"))L.push({d:x.bor||0,c:x.dep||0,hf:null})});
  return{n:L.length,debt:L.reduce(function(a,x){return a+x.d},0),col:L.reduce(function(a,x){return a+x.c},0),hf:L.reduce(function(m,x){return x.hf!=null&&x.d>0&&x.hf<m?x.hf:m},Infinity)}}
-function rBrMain(){var el=$("brMain");if(!el)return;var e=hEvm(),s=hSol();
+function rBrMain(){var el=$("brMain");if(!el)return;el.hidden=true;return;var e=hEvm(),s=hSol();
  if(!e&&!s){el.innerHTML='<div class="k">Tus préstamos</div><div class="dim" style="font-size:14px;line-height:1.6">Conecta tu wallet para ver tus préstamos abiertos y su salud. Puedes comparar tipos abajo sin conectarla.</div><button class="btn p" data-br="conn" style="margin-top:12px">Conectar wallet</button>';return}
  if(!BR.pos||BR.posKey!==(e||"")+"|"+(s||""))brPos();var M=brSum();
  el.innerHTML='<div class="k">Tus préstamos</div>'+(!M?'<div class="dim">Buscando tus préstamos en todas las redes…</div>':!M.n?'<div class="dim" style="font-size:14px">No tienes préstamos abiertos. Elige abajo qué quieres pedir y con qué garantía.</div>':
