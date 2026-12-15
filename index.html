@@ -2581,9 +2581,7 @@ function rLot(){var vf=document.activeElement&&document.activeElement.id==="vq";
  var L=E.filter(function(p){return (S.vf==="all"||p.pr===S.vf||(S.vf==="Morpho"&&p.pr==="Kosmara"))&&(!S.vnet||S.vnet==="all"||vNet(p)===S.vnet)&&(!S.vtok||S.vtok==="all"||bFam(p.A.s)===S.vtok)}).sort(function(a,b){return S.vs==="apy"?b.apr-a.apr:b.tvl-a.tvl});
  S.vnets=[];E.forEach(function(p){var n=vNet(p);if(S.vnets.indexOf(n)<0)S.vnets.push(n)});
  $("lotMain").innerHTML='<div class="k">Vault Kosmara <span class="tag x2">×2 puntos</span> <small>'+(kz?"Base":"próximamente")+'</small></div>'+
-  (kz?'<div class="plist" style="margin-bottom:12px">'+prow(kz)+"</div>":"")+
-  '<div class="two" style="margin-top:0"><div><label for="lotN" style="margin-top:0">Depósito (USDC)</label><input id="lotN" type="number" inputmode="decimal" min="0" step="any" value="'+esc(S.lotN)+'"></div><div><label for="lotP" style="margin-top:0">Rendimiento anual (%)</label><input id="lotP" type="text" readonly tabindex="-1" style="pointer-events:none;opacity:.85" value="'+esc(String(S.lotP).replace(".",","))+'"></div></div>'+
-  '<div id="lotRes"></div>';
+  (kz?'<div class="plist" style="margin-bottom:0">'+prow(kz)+"</div>":"");
  $("lotInfo").innerHTML=
   '<div class="k">Dónde depositar hoy</div><div class="brf">'+vfb("pf")+vfb("net")+vfb("tok")+vfb("so")+"</div>"+
   (S.vf==="loop"?lpList():(S.vall?'<input id="vq" type="search" placeholder="Buscar token" value="'+esc(S.vq||"")+'" autocomplete="off" style="margin-top:10px">':"")+
