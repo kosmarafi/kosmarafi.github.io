@@ -663,6 +663,7 @@ Se detecta de dos formas: la marca kzdl=ph del enlace, o que la página ocupe ca
 <div class="all" style="padding:6px 2px"><h2 class="vt">Bóveda</h2><div class="dim">Rendimiento para ti y recompra del token, con tus fondos siempre retirables.</div></div>
 <section class="b ctr" id="lotMain" style="--tc:124,92,255"></section>
 <section class="b ctr" id="lotInfo" style="--tc:139,140,153"></section>
+<section class="b ctr" id="lotHow" style="--tc:139,140,153"></section>
 </div>
 
 <div class="view" data-view="borrow">
@@ -2588,8 +2589,9 @@ function rLot(){var vf=document.activeElement&&document.activeElement.id==="vq";
   (S.vf==="loop"?lpList():(S.vall?'<input id="vq" type="search" placeholder="Buscar token" value="'+esc(S.vq||"")+'" autocomplete="off" style="margin-top:10px">':"")+
   '<div id="vlist">'+vlHtml(L,E)+"</div>"+
   (S.aaveSt?'<div class="stat">'+esc(S.aaveSt)+(S.aaveErr?rbtn("aave"):"")+"</div>":"")+
-  (!S.vall&&L.length>S.vlim?'<button class="btn p" style="background:rgba(255,255,255,.1);color:#fff" data-act="vmore">Ver más</button>':""))+
-  '<div class="k" style="margin-top:22px">'+(kz?"Cómo funciona la Vault Kosmara":"Cómo funcionará la Vault Kosmara")+'</div>'+
+  (!S.vall&&L.length>S.vlim?'<button class="btn p" style="background:rgba(255,255,255,.1);color:#fff" data-act="vmore">Ver más</button>':""));
+ $("lotHow").innerHTML=
+  '<div class="k" style="margin-top:0">'+(kz?"Cómo funciona la Vault Kosmara":"Cómo funcionará la Vault Kosmara")+'</div>'+
   '<div class="row" style="margin-top:0"><div><b style="font-size:14px">Tus fondos, siempre retirables</b><small>Cada depósito va entero a la vault de Morpho y se retira de ahí. No pasa por la tesorería de Kosmara. Retirar depende de la liquidez disponible en Steakhouse Prime USDC.</small></div></div>'+
   '<div class="row"><div><b style="font-size:14px">Código de Morpho auditado</b><small>Usa el envoltorio oficial de Morpho sobre una vault sin comisión propia. Kosmara no escribe el contrato ni puede mover tus fondos. Kosmara ha renunciado a bloquear depósitos o retiradas.</small></div></div>';
  lotCalc();
