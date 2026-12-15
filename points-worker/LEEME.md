@@ -8,7 +8,7 @@ Las operaciones de Kosmara ya llevan la marca «kosmara» en la cadena desde el 
 
 - **Swaps** desde Kosmara (Solana): 1 punto por dólar. Mínimo 10 $ por swap y máximo 5.000 puntos de swaps al día por wallet. El volumen sale de la comisión del 0,2 % que llega a la cuenta KOSMARA SOL.
 - **Posiciones de Orca** abiertas desde Kosmara: 1 punto por cada 10 $ y día, ×2 si está en rango, ×1,5 desde los 30 días. Mínimo 20 $ por posición.
-- **Bóveda Kosmara** (Base, desde v2): 1 punto por cada 10 $ y día con **×2**, mínimo 20 $. Cuenta para la wallet EVM conectada en Kosmara (se inscribe sola al abrir Puntos) y empieza a contar desde que se inscribe.
+- **Bóvedas Kosmara** (una por red; ahora Base): 1 punto por cada 10 $ y día con **×2**, mínimo 20 $. Cuenta para la wallet EVM conectada en Kosmara (se inscribe sola al abrir Puntos) y empieza a contar desde que se inscribe.
 - **Referidos**: quien invita recibe el 10 % de los puntos de sus invitados (enlace `https://kosmarafi.github.io/?ref=TU_DIRECCION`).
 
 Pendiente: otras bóvedas, préstamos, Raydium/Meteora.
@@ -57,4 +57,4 @@ Pendiente: otras bóvedas, préstamos, Raydium/Meteora.
 
 1. D1 → *Console*: pega el bloque `-- Bóveda Kosmara` del final de `schema.sql` y *Execute*.
 2. Worker → *Edit code*: pega el `worker.js` nuevo y *Deploy*.
-3. (Opcional) Variable `BASE_RPC` con un RPC de Base propio; si no, usa `https://mainnet.base.org`.
+3. Para añadir una Bóveda Kosmara en otra red, basta con añadirla a `kz-vaults.json` (en la raíz de la web). El Worker la lee de ahí; no hace falta volver a pegarlo.

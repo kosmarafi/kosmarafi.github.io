@@ -237,28 +237,64 @@ async function accruePositions(env) {
   }
 }
 
-/* Bóveda Kosmara: una vez al día lee el saldo de cada wallet EVM inscrita y suma 1 punto por cada 10 $ y día, ×2 */
-async function evmBatch(env, calls) {
-  const r = await fetch(env.BASE_RPC || "https://mainnet.base.org", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(calls.map((c, i) => ({ jsonrpc: "2.0", id: i, method: "eth_call", params: [c, "latest"] }))) });
+/* Bóvedas Kosmara: una vez al día lee el saldo de cada wallet EVM inscrita en todas las bóvedas y suma 1 punto por cada 10 $ y día, ×2 */
+async function evmBatch(rpcUrl, calls) {
+  const r = await fetch(rpcUrl, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(calls.map((c, i) => ({ jsonrpc: "2.0", id: i, method: "eth_call", params: [c, "latest"] }))) });
   const j = await r.json();
   const out = [];
   (Array.isArray(j) ? j : []).forEach((x) => (out[x.id] = x.result && x.result !== "0x" ? BigInt(x.result) : 0n));
   return out;
 }
+/* Lista de Bóvedas Kosmara (una por red). Se lee de la web, así que para añadir una bóveda nueva
+ * basta con añadirla a kz-vaults.json en GitHub: no hace falta tocar este Worker. */
+const KZ_LIST = "https://kosmarafi.github.io/kz-vaults.json";
+const KZ_DEFAULT = [{ chain: 8453, rpc: "https://mainnet.base.org", vault: KZ_VAULT, asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", dec: 6, llama: "base", stable: true }];
+async function kzVaults(env) {
+  try {
+    const r = await fetch(KZ_LIST + "?t=" + Math.floor(Date.now() / 3600000), { cf: { cacheTtl: 600 } });
+    const j = await r.json();
+    if (Array.isArray(j) && j.length) return j.filter((v) => v && isEvm(v.vault) && v.rpc);
+  } catch (e) {}
+  return KZ_DEFAULT;
+}
 async function accrueVault(env) {
   const t = now();
   const { results } = await env.DB.prepare("SELECT v.w, v.last_acc FROM vault v JOIN wallets w ON w.w=v.w WHERE w.flagged=0 AND v.last_acc<=?1 LIMIT ?2").bind(t - DAY, VAULTS_PER_RUN).all();
   if (!results.length) return;
+  const V = await kzVaults(env);
   const pad = (a) => a.slice(2).toLowerCase().padStart(64, "0");
-  const sh = await evmBatch(env, results.map((r) => ({ to: KZ_VAULT, data: "0x70a08231" + pad(r.w) })));
-  const as = await evmBatch(env, results.map((r, i) => ({ to: KZ_VAULT, data: "0x07a2d13a" + (sh[i] || 0n).toString(16).padStart(64, "0") })));
+  const ids = V.filter((v) => !v.stable && v.llama && isEvm(v.asset)).map((v) => v.llama + ":" + v.asset);
+  let PX = {};
+  if (ids.length) {
+    try {
+      PX = (await (await fetch("https://coins.llama.fi/prices/current/" + ids.join(","))).json()).coins || {};
+    } catch (e) {}
+  }
+  const usd = results.map(() => 0), ok = results.map(() => true);
+  for (const v of V) {
+    try {
+      const sh = await evmBatch(v.rpc, results.map((r) => ({ to: v.vault, data: "0x70a08231" + pad(r.w) })));
+      const has = results.map((r, i) => (sh[i] || 0n) > 0n);
+      if (!has.some(Boolean)) {
+        results.forEach((r, i) => { if (sh[i] === undefined) ok[i] = false; });
+        continue;
+      }
+      const as = await evmBatch(v.rpc, results.map((r, i) => ({ to: v.vault, data: "0x07a2d13a" + (sh[i] || 0n).toString(16).padStart(64, "0") })));
+      const px = v.stable ? 1 : (PX[v.llama + ":" + v.asset] || {}).price || 0;
+      results.forEach((r, i) => {
+        if (sh[i] === undefined || as[i] === undefined) ok[i] = false;
+        else if (has[i]) usd[i] += (Number(as[i]) / 10 ** (v.dec || 18)) * px;
+      });
+    } catch (e) {
+      results.forEach((r, i) => (ok[i] = false));
+    }
+  }
   for (let i = 0; i < results.length; i++) {
     const r = results[i];
     const days = Math.floor((t - r.last_acc) / DAY);
-    if (days < 1 || sh[i] === undefined || as[i] === undefined) continue;
-    const usd = Number(sh[i] > 0n ? as[i] : 0n) / 1e6;
-    const pts = usd >= RULES.vaultMinUsd ? (usd / RULES.vaultUsdPerPoint) * days * RULES.vaultMult : 0;
-    await env.DB.prepare("UPDATE vault SET last_acc=last_acc+?1, usd=?2, pts=pts+?3 WHERE w=?4").bind(days * DAY, usd, pts, r.w).run();
+    if (days < 1 || !ok[i]) continue;
+    const pts = usd[i] >= RULES.vaultMinUsd ? (usd[i] / RULES.vaultUsdPerPoint) * days * RULES.vaultMult : 0;
+    await env.DB.prepare("UPDATE vault SET last_acc=last_acc+?1, usd=?2, pts=pts+?3 WHERE w=?4").bind(days * DAY, usd[i], pts, r.w).run();
     if (pts > 0) await addPoints(env, r.w, "lp", pts);
   }
 }

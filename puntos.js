@@ -69,11 +69,11 @@
   var RULES_HTML = "<details><summary>¿Cómo funciona?</summary><ul>" +
     "<li><b>Swap</b>: 1 punto por cada dólar (desde 10 $).</li>" +
     "<li><b>Posición en Orca</b>: 1 punto por cada 10 $ y día. ×2 si está en rango y ×1,5 a partir de 30 días.</li>" +
-    "<li><b>Bóveda Kosmara</b> (Base): 1 punto por cada 10 $ y día, <b>×2</b>. Desde 20 $. Conecta tu wallet EVM para que cuente.</li>" +
+    "<li><b>Bóvedas Kosmara: ×2</b>. 1 punto por cada 10 $ y día, multiplicado por 2. Desde 20 $. Ahora en Base; iremos abriendo una en cada red. Conecta tu wallet EVM para que cuente.</li>" +
     "<li><b>Invitar</b>: te llevas el 10 % de los puntos de quien invites, sin quitárselos.</li>" +
     "<li>Tope de 5.000 puntos al día por swaps. Las trampas (cambios de ida y vuelta, wallets duplicadas) se excluyen.</li>" +
     "<li>Al cerrar la temporada, los puntos se convertirán en tokens KORA de forma proporcional. Las cantidades se anunciarán antes del reparto.</li>" +
-    "</ul><p class='kzp-mut'>Por ahora cuentan Solana, Orca y la Bóveda Kosmara. Otras bóvedas, préstamos y Raydium llegarán más adelante. Los puntos no se compran ni se venden y no tienen valor económico por sí mismos.</p></details>";
+    "</ul><p class='kzp-mut'>Por ahora cuentan Solana, Orca y las Bóvedas Kosmara. Otras bóvedas, préstamos y Raydium llegarán más adelante. Los puntos no se compran ni se venden y no tienen valor económico por sí mismos.</p></details>";
   var ME = { w: "", at: 0, d: null, err: "" }, TOP = { at: 0, d: null }, REG = {};
 
   function refLink(w) { return SITE + "?ref=" + w; }
@@ -99,7 +99,7 @@
     var w = wallet();
     var head = '<span class="kzp-pill">Temporada ' + SEASON.n + "</span> <span class='kzp-mut'>desde el " + esc(SEASON.start) + "</span>";
     if (!w) {
-      card(head + '<p style="margin:8px 0 10px">Gana puntos usando Kosmara: swaps y posiciones de liquidez en Solana, y ×2 en la Bóveda Kosmara. Al final de la temporada se convertirán en tokens KORA.</p><button type="button" class="kzp-btn" data-h="conn">Conectar wallet</button>');
+      card(head + '<p style="margin:8px 0 10px">Gana puntos usando Kosmara: swaps y posiciones de liquidez en Solana, y <b>×2 en las Bóvedas Kosmara</b>. Al final de la temporada se convertirán en tokens KORA.</p><button type="button" class="kzp-btn" data-h="conn">Conectar wallet</button>');
       card(RULES_HTML);
       return;
     }
@@ -125,6 +125,7 @@
         (pos.length ? '<div class="kzp-row"><span>Posiciones que suman</span><b>' + pos.length + " · " + inR + " en rango</b></div>" : "") +
         (d.flagged ? '<p class="kzp-mut" style="margin:6px 0 0">Esta wallet está en revisión. Si crees que es un error, escríbenos a ' + MAIL + '.</p>' : "") +
         '<p class="kzp-mut" style="margin:8px 0 0">Los swaps se suman en unas horas; las posiciones y la Bóveda, una vez al día.</p>');
+      card('<b style="color:#ffd166">×2 en las Bóvedas Kosmara</b><div class="kzp-mut">Lo que deposites en una Bóveda Kosmara suma el doble de puntos. Ahora en Base; iremos abriendo una en cada red.</div>');
       refCard(w, d);
       if (TOP.d && TOP.d.top && TOP.d.top.length) {
         card("<details><summary>Clasificación</summary><ol>" + TOP.d.top.slice(0, 10).map(function (r) { return '<li class="' + (r.w === w ? "kzp-me" : "") + '">' + esc(short(r.w)) + " · " + nf(r.total) + "</li>"; }).join("") + "</ol></details>");
