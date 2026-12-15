@@ -1406,6 +1406,12 @@ function tickP(t,p){return Math.pow(1.0001,t)*Math.pow(10,p.A.d-p.B.d)}
 function pTick(x,p){return Math.log(x/Math.pow(10,p.A.d-p.B.d))/Math.log(1.0001)}
 async function loadLiq(p){
  var id=p.id;if(LQ[id]&&(LQ[id].ld||Date.now()-LQ[id].at<60000))return;LQ[id]={ld:1,at:Date.now()};
+ if(p.pr==="Raydium"||p.pr==="Meteora"){try{var pts=[];
+   if(p.pr==="Raydium"){var j=await (await fetch("https://api-v3.raydium.io/pools/line/liquidity?id="+id)).json();((j.data&&j.data.line)||[]).forEach(function(x){var a=+x.price,b=+x.liquidity;if(a>0&&b>=0)pts.push([a,b])})}
+   else{var M=await metLoad();if(!M.bins)throw new Error("sin datos");var r=await M.bins({rpc:rpcUrl(),pool:id,n:80});pts=r.pts||[]}
+   pts.sort(function(x,y){return x[0]-y[0]});if(pts.length<2)throw new Error("sin datos");LQ[id]={ok:1,pts:pts,at:Date.now()}}
+  catch(e){LQ[id]={err:e.message||"sin datos",at:Date.now()}}
+  if(S.sel===id)drawRange();return}
  try{var W=window.solanaWeb3;if(!W)throw new Error("sin librería de Solana");
   var a=await rc("getAccountInfo",[id,{encoding:"base64"}]);if(!a||!a.value)throw new Error("pool no encontrado");
   var w=b64u(a.value.data[0]),ts=w[41]|(w[42]<<8),L=Number(u128le(w,49)),cur=i32le(w,81),span=88*ts,s0=Math.floor(cur/span)*span,st=[],PK=W.PublicKey,pp=new PK(id).toBuffer(),pg=new PK(WPROG),enc=new TextEncoder();
@@ -1421,16 +1427,19 @@ async function loadLiq(p){
  }catch(e){LQ[id]={err:e.message||"sin datos",at:Date.now()}}
  if(S.sel===id)drawRange();
 }
+function liqPx(q,x){var P=q.pts;if(x<P[0][0]||x>P[P.length-1][0])return null;var lo=0,hi=P.length-1;while(hi-lo>1){var m=(lo+hi)>>1;if(P[m][0]<=x)lo=m;else hi=m}return Math.max(0,P[lo][1])}
 function liqAt(q,t){
  if(t<q.cov[0]||t>=q.cov[1])return null;var l=q.L,i;
  if(t>=q.cur){for(i=0;i<q.up.length&&q.up[i][0]<=t;i++)l=q.up[i][1]}else{for(i=0;i<q.dn.length&&q.dn[i][0]>t;i++)l=q.dn[i][1]}
  return Math.max(0,l)}
 function rWin(p,c){var h=Math.max(Math.abs(c.pb/p.p-1),Math.abs(1-c.pa/p.p),.01)*1.9*RV.zoom;return[p.p*Math.max(.02,1-h),p.p*(1+h)]}
+/* Ventana visible del gráfico: fija mientras arrastras y después, para que la otra barra no se mueva; se recalcula al cambiar de pool, de zoom o de ±% */
+function curWin(p,c){return RV.drag&&RV.win?RV.win:RV.keep&&RV.keepId===p.id&&RV.keepZ===RV.zoom&&String(ST.r)==="c"&&c.pa>RV.keep[0]&&c.pb<RV.keep[1]?RV.keep:rWin(p,c)}
 function pct(x,p){var v=(x/p.p-1)*100;return (v>0?"+":"")+f(v,Math.abs(v)<10?1:0)+"%"}
 function drawRange(){
  var el=$("rsvg"),p=S.pools[S.sel];if(!el||!p||!(p.p>0))return;
- var c=pcalc(),w=rWin(p,c),W=340,H=150,B=118,N=56,q=LQ[p.id],X=function(x){return (x-w[0])/(w[1]-w[0])*W},bars=[],mx=0,i;
- if(q&&q.ok){for(i=0;i<N;i++){var x0=w[0]+(w[1]-w[0])*i/N,x1=w[0]+(w[1]-w[0])*(i+1)/N,l=liqAt(q,pTick((x0+x1)/2,p));bars.push([x0,x1,l]);if(l>mx)mx=l}}
+ var c=pcalc(),w=curWin(p,c),W=340,H=150,B=118,N=56,q=LQ[p.id],X=function(x){return (x-w[0])/(w[1]-w[0])*W},bars=[],mx=0,i;
+ if(q&&q.ok){for(i=0;i<N;i++){var x0=w[0]+(w[1]-w[0])*i/N,x1=w[0]+(w[1]-w[0])*(i+1)/N,l=q.pts?liqPx(q,(x0+x1)/2):liqAt(q,pTick((x0+x1)/2,p));bars.push([x0,x1,l]);if(l>mx)mx=l}}
  var g='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="transparent"/>';
  bars.forEach(function(b){if(b[2]==null||!mx)return;var h=Math.max(1,b[2]/mx*(B-30)),inr=b[1]>c.pa&&b[0]<c.pb;
   g+='<rect x="'+(X(b[0])+.6).toFixed(1)+'" y="'+(B-h).toFixed(1)+'" width="'+Math.max(1,X(b[1])-X(b[0])-1.2).toFixed(1)+'" height="'+h.toFixed(1)+'" rx="1" fill="'+(inr?"rgba(20,241,149,.55)":"rgba(255,255,255,.16)")+'"/>'});
@@ -1442,23 +1451,23 @@ function drawRange(){
   g+='<g class="rv-h" data-h="'+h[0]+'"><line x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="30" y2="'+B+'" stroke="#14f195" stroke-width="2"/><rect x="'+(x-9).toFixed(1)+'" y="30" width="18" height="26" rx="4" fill="#14f195"/><line x1="'+(x-2.5).toFixed(1)+'" x2="'+(x-2.5).toFixed(1)+'" y1="37" y2="49" stroke="#04140c" stroke-width="1.6"/><line x1="'+(x+2.5).toFixed(1)+'" x2="'+(x+2.5).toFixed(1)+'" y1="37" y2="49" stroke="#04140c" stroke-width="1.6"/>'+
    '<text x="'+(h[3]<0?x-13:x+13).toFixed(1)+'" y="48" text-anchor="'+(h[3]<0?"end":"start")+'" class="rv-pc">'+pct(h[2],p)+"</text></g>"});
  for(i=0;i<4;i++){var v=w[0]+(w[1]-w[0])*(i+.5)/4;g+='<text x="'+X(v).toFixed(1)+'" y="'+(B+18)+'" text-anchor="middle" class="rv-ax">'+fp(v)+"</text>"}
- if(!(q&&q.ok))g+='<text x="'+W/2+'" y="'+(B-44)+'" text-anchor="middle" class="rv-ax">'+(p.pr!=="Orca"?"Liquidez por precio: de momento solo en pools de Orca":q&&q.err?"No se pudo leer la liquidez del pool":"Leyendo la liquidez del pool…")+"</text>";
+ if(!(q&&q.ok))g+='<text x="'+W/2+'" y="'+(B-44)+'" text-anchor="middle" class="rv-ax">'+(p.pr!=="Orca"&&p.pr!=="Raydium"&&p.pr!=="Meteora"?"Liquidez por precio: de momento solo en pools de Solana":q&&q.err?"No se pudo leer la liquidez del pool":"Leyendo la liquidez del pool…")+"</text>";
  el.innerHTML=g;
  var rt=$("rratio");if(rt)rt.textContent=f(c.fa*100,1)+"% "+p.A.s+" / "+f((1-c.fa)*100,1)+"% "+p.B.s;
  [["rmin",c.pa],["rmax",c.pb]].forEach(function(z){var e=$(z[0]);if(e&&document.activeElement!==e)e.value=String(+z[1].toPrecision(7)).replace(".",",")});
  if(RV.open)drawChart();
 }
-function rStep(p,dir,which){var c=pcalc(),q=LQ[p.id],k=q&&q.ok?Math.pow(1.0001,q.ts):1.0025,lo=c.pa,hi=c.pb;
+function rStep(p,dir,which){var c=pcalc(),q=LQ[p.id],k=q&&q.ok&&q.ts?Math.pow(1.0001,q.ts):1.0025,lo=c.pa,hi=c.pb;
  if(which==="lo")lo=dir>0?lo*k:lo/k;else hi=dir>0?hi*k:hi/k;if(lo>=hi)return;ST.r="c";ST.cmin=String(lo);ST.cmax=String(hi);rChips();sumPs()}
 function rChips(){document.querySelectorAll("#ps [data-pr]").forEach(function(b){b.classList.toggle("on",String(ST.r)===b.getAttribute("data-pr"))})}
-function rDrag(e){var el=$("rsvg"),p=S.pools[S.sel];if(!el||!p)return;var r=el.getBoundingClientRect(),c=pcalc(),w=rWin(p,c),x=w[0]+(e.clientX-r.left)/r.width*(w[1]-w[0]);
+function rDrag(e){var el=$("rsvg"),p=S.pools[S.sel];if(!el||!p)return;var r=el.getBoundingClientRect(),c=pcalc(),w=curWin(p,c),x=w[0]+(e.clientX-r.left)/r.width*(w[1]-w[0]);
  if(e.type==="pointerdown"){RV.drag=Math.abs(x-c.pa)<=Math.abs(x-c.pb)?"lo":"hi";RV.win=w;try{el.setPointerCapture(e.pointerId)}catch(z){}}
  if(!RV.drag)return;e.preventDefault();w=RV.win||w;x=w[0]+(e.clientX-r.left)/r.width*(w[1]-w[0]);x=Math.max(w[0]*1.0001,Math.min(w[1],x));
  var lo=c.pa,hi=c.pb;if(RV.drag==="lo")lo=Math.min(x,hi*.999);else hi=Math.max(x,lo*1.001);
  ST.r="c";ST.cmin=String(lo);ST.cmax=String(hi);rChips();sumPs()}
 document.addEventListener("pointerdown",function(e){if(e.target.closest&&e.target.closest("#rsvg"))rDrag(e)});
 document.addEventListener("pointermove",function(e){if(RV.drag)rDrag(e)});
-document.addEventListener("pointerup",function(){if(RV.drag){RV.drag="";RV.win=null;drawRange()}});
+document.addEventListener("pointerup",function(){if(RV.drag){var p=S.pools[S.sel];RV.keep=RV.win;RV.keepId=p&&p.id;RV.keepZ=RV.zoom;RV.drag="";RV.win=null;drawRange()}});
 document.addEventListener("pointercancel",function(){RV.drag="";RV.win=null});
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-rz],[data-rs],[data-tf],[data-act='rchart']");if(!b)return;var p=S.pools[S.sel];if(!p)return;
  if(b.hasAttribute("data-rz")){var z=b.getAttribute("data-rz");RV.zoom=z==="0"?1:Math.max(.25,Math.min(8,RV.zoom*(z==="+"?.67:1.5)));drawRange()}
@@ -1531,7 +1540,7 @@ function rPs(){
  ((p.pr==="Orca"&&window.kzSdk&&kzSdk.ready)||(p.pr==="Raydium"&&p.clmm)||p.pr==="Meteora"?'<button class="btn p" data-act="mkpos">Crear posición</button><div class="stat" id="pres"></div>'+
   '<div class="dim" style="margin-top:10px">Con autoswap activado, al crear la posición Kosmara cambia antes la parte necesaria para dejar tus fondos en la proporción del rango. '+(p.pr==="Raydium"?"Todo se firma una sola vez en tu wallet.":"Todo se firma una sola vez en tu wallet.")+'</div></div>'
  :'<div class="stat" id="pres"></div><a class="btn p" href="'+esc(p.url)+'" target="_blank" rel="noopener">Crear posición en '+p.pr+' ↗</a></div>');
- el.hidden=false;sumPs();if(p.pr==="Orca")loadLiq(p);if(RV.open)loadOh(p);
+ el.hidden=false;sumPs();if(p.pr==="Orca"||p.pr==="Raydium"||p.pr==="Meteora")loadLiq(p);if(RV.open)loadOh(p);
 }
 async function autoswap(){
  var p=S.pools[S.sel],c=pcalc(),pay=c.payB?p.B:p.A,oth=c.payB?p.A:p.B,amt=Math.floor(c.swapIn*Math.pow(10,pay.d));
@@ -3417,7 +3426,7 @@ function rayLoad(){if(window.kzRay&&kzRay.ready)return Promise.resolve(kzRay);if
   document.head.appendChild(s);var n=0,iv=setInterval(function(){if(window.kzRay&&kzRay.ready){clearInterval(iv);ok(kzRay)}else if(++n>150){clearInterval(iv);RAYP=null;ko(new Error("El módulo de Raydium tarda demasiado en cargar"))}},100)});return RAYP}
 var METP=null;
 function metLoad(){if(window.kzMet&&kzMet.ready)return Promise.resolve(kzMet);if(METP)return METP;
- METP=new Promise(function(ok,ko){var s=document.createElement("script");s.type="module";s.src="./sdk/kz-met.js?v=1";s.onerror=function(){METP=null;ko(new Error("No se pudo cargar el módulo de Meteora"))};
+ METP=new Promise(function(ok,ko){var s=document.createElement("script");s.type="module";s.src="./sdk/kz-met.js?v=2";s.onerror=function(){METP=null;ko(new Error("No se pudo cargar el módulo de Meteora"))};
   document.head.appendChild(s);var n=0,iv=setInterval(function(){if(window.kzMet&&kzMet.ready){clearInterval(iv);ok(kzMet)}else if(++n>200){clearInterval(iv);METP=null;ko(new Error("El módulo de Meteora tarda demasiado en cargar"))}},100)});return METP}
 function metKeep(){return (S.positions||[]).filter(function(x){return x.met})}
 async function metDec(p){if(p.dok)return;var r=await rc("getMultipleAccounts",[[p.A.m,p.B.m],{encoding:"jsonParsed"}]),v=(r&&r.value)||[];

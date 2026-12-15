@@ -126,4 +126,23 @@ async function buildOpen(o) {
   return { txs, position: kp.publicKey.toBase58(), lowerBin: lo, upperBin: hi, lowerPrice: binPrice(lo, step, dx, dy), upperPrice: binPrice(hi + 1, step, dx, dy) };
 }
 
-window.kzMet = { ready: true, version: "0.1.0", positions, buildManage, buildOpen };
+/* Liquidez por precio (bins alrededor del activo) para dibujar las barras del rango.
+ * Devuelve pts = [[precio Y por X, valor del bin en token Y]] ordenados por precio. */
+async function bins(o) {
+  const c = conn(o.rpc);
+  const d = await pool(c, o.pool);
+  const n = o.n || 80;
+  const r = await d.getBinsAroundActiveBin(n, n);
+  const dx = dec(d.tokenX), dy = dec(d.tokenY);
+  const pts = [];
+  (r.bins || []).forEach((b) => {
+    let px = Number(b.pricePerToken);
+    if (!(px > 0) && b.price != null) px = Number(b.price) * Math.pow(10, dx - dy);
+    if (!(px > 0)) return;
+    pts.push([px, (num(b.xAmount) / Math.pow(10, dx)) * px + num(b.yAmount) / Math.pow(10, dy)]);
+  });
+  pts.sort((x, y) => x[0] - y[0]);
+  return { active: r.activeBin, step: d.lbPair && d.lbPair.binStep, pts };
+}
+
+window.kzMet = { ready: true, version: "0.2.0", positions, buildManage, buildOpen, bins };
