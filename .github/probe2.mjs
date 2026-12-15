@@ -7,7 +7,7 @@ await pg.goto("http://127.0.0.1:8080/_t.html#pools");await pg.waitForTimeout(150
 for(const pr of ["Meteora","Raydium"]){
   const k=await pg.evaluate(pr=>{const L=Object.values(S.pools).filter(p=>p.pr===pr&&(pr!=="Raydium"||p.clmm)&&/SOL/.test(p.A.s+p.B.s)).sort((a,b)=>b.tvl-a.tvl);return L[0]&&L[0].k},pr);
   log("POOL",pr,k);if(!k)continue;
-  await pg.evaluate(k=>{const b=document.querySelector('[data-pool="'+k+'"]');if(b)b.click();else{S.sel=k}},k);
+  await pg.evaluate(k=>{S.sel=k;rPs()},k);
   await pg.waitForTimeout(20000);
   const r=await pg.evaluate(()=>{const p=S.pools[S.sel];const q=LQ[p.id];return {sel:S.sel,q:q&&{ok:q.ok,err:q.err,n:q.pts&&q.pts.length,first:q.pts&&q.pts[0],last:q.pts&&q.pts[q.pts.length-1]},price:p.p,bars:document.querySelectorAll("#rsvg rect[rx]").length}});
   log("RES",pr,JSON.stringify(r));
