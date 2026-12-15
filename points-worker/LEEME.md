@@ -8,9 +8,10 @@ Las operaciones de Kosmara ya llevan la marca «kosmara» en la cadena desde el 
 
 - **Swaps** desde Kosmara (Solana): 1 punto por dólar. Mínimo 10 $ por swap y máximo 5.000 puntos de swaps al día por wallet. El volumen sale de la comisión del 0,2 % que llega a la cuenta KOSMARA SOL.
 - **Posiciones de Orca** abiertas desde Kosmara: 1 punto por cada 10 $ y día, ×2 si está en rango, ×1,5 desde los 30 días. Mínimo 20 $ por posición.
+- **Bóveda Kosmara** (Base, desde v2): 1 punto por cada 10 $ y día con **×2**, mínimo 20 $. Cuenta para la wallet EVM conectada en Kosmara (se inscribe sola al abrir Puntos) y empieza a contar desde que se inscribe.
 - **Referidos**: quien invita recibe el 10 % de los puntos de sus invitados (enlace `https://kosmarafi.github.io/?ref=TU_DIRECCION`).
 
-Pendiente para la v2: vaults, borrows, Raydium/Meteora y redes EVM.
+Pendiente: otras bóvedas, préstamos, Raydium/Meteora.
 
 ## Pasos (una vez, unos 15 minutos)
 
@@ -51,3 +52,9 @@ Pendiente para la v2: vaults, borrows, Raydium/Meteora y redes EVM.
 2. En el panel de Onramper fija tu comisión de partner (margen) y crea la clave de firma Ed25519.
 3. En el Worker `kosmara-points` → Settings → Variables, añade el secreto `ONRAMPER_SIGN_KEY` con la clave privada en PEM (`-----BEGIN PRIVATE KEY-----…`).
 4. Vuelve a desplegar el Worker con este `worker.js` (incluye la ruta `/onramp/sign`). Sin ese secreto, el widget funciona igual pero el usuario pega su dirección a mano.
+
+## Bóveda Kosmara ×2 (actualización)
+
+1. D1 → *Console*: pega el bloque `-- Bóveda Kosmara` del final de `schema.sql` y *Execute*.
+2. Worker → *Edit code*: pega el `worker.js` nuevo y *Deploy*.
+3. (Opcional) Variable `BASE_RPC` con un RPC de Base propio; si no, usa `https://mainnet.base.org`.

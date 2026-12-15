@@ -54,17 +54,26 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function nf(n) { return (Math.round(+n || 0)).toLocaleString("es-ES"); }
   function short(a) { return a ? a.slice(0, 4) + "…" + a.slice(-4) : ""; }
-  function wallet() { try { return (window.S && window.S.pk) || ""; } catch (e) { return ""; } }
+  function wallet() { try { return (window.S && (window.S.pk || window.S.eaddr)) || ""; } catch (e) { return ""; } }
+  function evmW() { try { return (window.S && window.S.pk && window.S.eaddr) || ""; } catch (e) { return ""; } }
+  var ME2 = { w: "", at: 0, d: null };
+  function loadEvm(e) {
+    if (!PTS_API || !e) { ME2 = { w: "", at: 0, d: null }; return Promise.resolve(); }
+    if (ME2.w === e && Date.now() - ME2.at < 60000) return Promise.resolve();
+    return register(e).then(function () { return fetch(PTS_API + "/me?w=" + e); }).then(function (r) { return r.json(); })
+      .then(function (j) { ME2 = { w: e, at: Date.now(), d: j && !j.error ? j : null }; }).catch(function () { ME2 = { w: e, at: Date.now(), d: null }; });
+  }
   function card(h) { var d = document.createElement("div"); d.className = "kzp-card"; d.innerHTML = h; bd.appendChild(d); return d; }
 
   /* ---------- Puntos ---------- */
   var RULES_HTML = "<details><summary>¿Cómo funciona?</summary><ul>" +
     "<li><b>Swap</b>: 1 punto por cada dólar (desde 10 $).</li>" +
     "<li><b>Posición en Orca</b>: 1 punto por cada 10 $ y día. ×2 si está en rango y ×1,5 a partir de 30 días.</li>" +
+    "<li><b>Bóveda Kosmara</b> (Base): 1 punto por cada 10 $ y día, <b>×2</b>. Desde 20 $. Conecta tu wallet EVM para que cuente.</li>" +
     "<li><b>Invitar</b>: te llevas el 10 % de los puntos de quien invites, sin quitárselos.</li>" +
     "<li>Tope de 5.000 puntos al día por swaps. Las trampas (cambios de ida y vuelta, wallets duplicadas) se excluyen.</li>" +
     "<li>Al cerrar la temporada, los puntos se convertirán en tokens KORA de forma proporcional. Las cantidades se anunciarán antes del reparto.</li>" +
-    "</ul><p class='kzp-mut'>Por ahora cuentan Solana y Orca. Vaults, préstamos, Raydium y redes EVM llegarán más adelante. Los puntos no se compran ni se venden y no tienen valor económico por sí mismos.</p></details>";
+    "</ul><p class='kzp-mut'>Por ahora cuentan Solana, Orca y la Bóveda Kosmara. Otras bóvedas, préstamos y Raydium llegarán más adelante. Los puntos no se compran ni se venden y no tienen valor económico por sí mismos.</p></details>";
   var ME = { w: "", at: 0, d: null, err: "" }, TOP = { at: 0, d: null }, REG = {};
 
   function refLink(w) { return SITE + "?ref=" + w; }
@@ -90,7 +99,7 @@
     var w = wallet();
     var head = '<span class="kzp-pill">Temporada ' + SEASON.n + "</span> <span class='kzp-mut'>desde el " + esc(SEASON.start) + "</span>";
     if (!w) {
-      card(head + '<p style="margin:8px 0 10px">Gana puntos usando Kosmara: swaps y posiciones de liquidez en Solana. Al final de la temporada se convertirán en tokens KORA.</p><button type="button" class="kzp-btn" data-h="conn">Conectar wallet de Solana</button>');
+      card(head + '<p style="margin:8px 0 10px">Gana puntos usando Kosmara: swaps y posiciones de liquidez en Solana, y ×2 en la Bóveda Kosmara. Al final de la temporada se convertirán en tokens KORA.</p><button type="button" class="kzp-btn" data-h="conn">Conectar wallet</button>');
       card(RULES_HTML);
       return;
     }
@@ -101,18 +110,21 @@
       return;
     }
     var box = card(head + '<p class="kzp-mut" style="margin:8px 0 0">Cargando tus puntos…</p>');
-    Promise.all([loadMe(w), loadTop()]).then(function () {
+    Promise.all([loadMe(w), loadTop(), loadEvm(evmW())]).then(function () {
       if (pn.hidden) return;
       bd.innerHTML = "";
       var d = ME.d;
       if (!d || ME.err) { card(head + '<p style="margin:8px 0 0">' + esc(ME.err || "No se pudo cargar el contador.") + "</p>"); card(RULES_HTML); return; }
       var pos = d.positions || [], inR = pos.filter(function (p) { return p.in_range; }).length;
-      card(head + '<div class="kzp-big" style="margin-top:8px">' + nf(d.total) + ' <span style="font-size:15px;font-weight:600;color:#9fb7b2">puntos</span></div>' +
+      var e2 = ME2.d && ME2.w === evmW() ? ME2.d : null, vt = d.vault || (e2 && e2.vault) || null, extra = e2 ? (+e2.total || 0) : 0;
+      var vRow = vt ? '<div class="kzp-row"><span>Bóveda Kosmara ×2' + (vt.usd > 0 ? " (" + nf(vt.usd) + " $)" : "") + '</span><b>' + nf(vt.pts) + "</b></div>" : "";
+      card(head + '<div class="kzp-big" style="margin-top:8px">' + nf((+d.total || 0) + extra) + ' <span style="font-size:15px;font-weight:600;color:#9fb7b2">puntos</span></div>' +
         '<div class="kzp-mut" style="margin:2px 0 8px">' + (d.rank ? "Puesto #" + nf(d.rank) + (TOP.d ? " de " + nf(TOP.d.wallets) : "") : "Aún sin puntos: haz tu primer swap o abre una posición") + "</div>" +
-        '<div class="kzp-row"><span>Swaps</span><b>' + nf(d.swap) + '</b></div><div class="kzp-row"><span>Posiciones de liquidez</span><b>' + nf(d.lp) + '</b></div><div class="kzp-row"><span>Invitados (' + nf(d.invited) + ')</span><b>' + nf(d.ref) + "</b></div>" +
+        '<div class="kzp-row"><span>Swaps</span><b>' + nf(d.swap) + '</b></div><div class="kzp-row"><span>Posiciones de liquidez</span><b>' + nf((+d.lp || 0) - (d.vault ? +d.vault.pts || 0 : 0)) + '</b></div>' + vRow + '<div class="kzp-row"><span>Invitados (' + nf(d.invited) + ')</span><b>' + nf((+d.ref || 0) + (e2 ? +e2.ref || 0 : 0)) + "</b></div>" +
+        (e2 ? '<p class="kzp-mut" style="margin:6px 0 0">Incluye tu wallet EVM ' + esc(short(evmW())) + " (cuenta aparte en la clasificación).</p>" : "") +
         (pos.length ? '<div class="kzp-row"><span>Posiciones que suman</span><b>' + pos.length + " · " + inR + " en rango</b></div>" : "") +
         (d.flagged ? '<p class="kzp-mut" style="margin:6px 0 0">Esta wallet está en revisión. Si crees que es un error, escríbenos a ' + MAIL + '.</p>' : "") +
-        '<p class="kzp-mut" style="margin:8px 0 0">Los swaps se suman en unas horas y las posiciones una vez al día.</p>');
+        '<p class="kzp-mut" style="margin:8px 0 0">Los swaps se suman en unas horas; las posiciones y la Bóveda, una vez al día.</p>');
       refCard(w, d);
       if (TOP.d && TOP.d.top && TOP.d.top.length) {
         card("<details><summary>Clasificación</summary><ol>" + TOP.d.top.slice(0, 10).map(function (r) { return '<li class="' + (r.w === w ? "kzp-me" : "") + '">' + esc(short(r.w)) + " · " + nf(r.total) + "</li>"; }).join("") + "</ol></details>");

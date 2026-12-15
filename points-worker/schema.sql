@@ -1,6 +1,6 @@
 -- Kosmara · base de datos de puntos (Cloudflare D1). Pégalo en la consola de la base de datos y pulsa Execute.
 CREATE TABLE IF NOT EXISTS wallets (
-  w TEXT PRIMARY KEY,          -- dirección de Solana
+  w TEXT PRIMARY KEY,          -- dirección de Solana o EVM (0x… en minúsculas)
   ref TEXT,                    -- quién le invitó
   created INTEGER,
   last_sig TEXT,               -- última transacción revisada
@@ -45,3 +45,11 @@ CREATE TABLE IF NOT EXISTS alerts (
   last TEXT
 );
 CREATE INDEX IF NOT EXISTS alerts_code ON alerts(code);
+
+-- Bóveda Kosmara (Base): puntos ×2 por el saldo depositado
+CREATE TABLE IF NOT EXISTS vault (
+  w TEXT PRIMARY KEY,          -- dirección EVM (0x… en minúsculas)
+  last_acc INTEGER,            -- hasta cuándo se han contado los días
+  usd REAL DEFAULT 0,          -- saldo en la última lectura
+  pts REAL DEFAULT 0
+);

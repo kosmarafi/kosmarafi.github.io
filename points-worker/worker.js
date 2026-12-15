@@ -36,7 +36,13 @@ const RULES = {
   lpLongMult: 1.5,
   lpMinUsd: 20, // posiciones más pequeñas no puntúan
   refShare: 0.1, // 10 % para quien invita
+  vaultUsdPerPoint: 10, // Bóveda Kosmara: 1 punto por cada 10 $ y día…
+  vaultMult: 2, // …con ×2
+  vaultMinUsd: 20,
 };
+/* Bóveda Kosmara (Base): ERC-4626 sobre Morpho, activo USDC (6 decimales) */
+const KZ_VAULT = "0x6C10bf4e658C1e247f84d2190Ee59f26e9723919";
+const VAULTS_PER_RUN = 100;
 const WALLETS_PER_RUN = 12; // límite de peticiones del plan gratuito (50 por ejecución)
 const POSITIONS_PER_RUN = 100;
 const DAY = 86400;
@@ -44,7 +50,10 @@ const DAY = 86400;
 /* ---------- utilidades ---------- */
 const now = () => Math.floor(Date.now() / 1000);
 const today = () => new Date().toISOString().slice(0, 10);
-const isAddr = (a) => typeof a === "string" && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a);
+const isSol = (a) => typeof a === "string" && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a);
+const isEvm = (a) => typeof a === "string" && /^0x[0-9a-fA-F]{40}$/.test(a);
+const isAddr = (a) => isSol(a) || isEvm(a);
+const normW = (a) => (isEvm(a) ? a.toLowerCase() : a);
 
 function cors(env, res) {
   const h = new Headers(res.headers);
@@ -228,11 +237,37 @@ async function accruePositions(env) {
   }
 }
 
+/* Bóveda Kosmara: una vez al día lee el saldo de cada wallet EVM inscrita y suma 1 punto por cada 10 $ y día, ×2 */
+async function evmBatch(env, calls) {
+  const r = await fetch(env.BASE_RPC || "https://mainnet.base.org", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(calls.map((c, i) => ({ jsonrpc: "2.0", id: i, method: "eth_call", params: [c, "latest"] }))) });
+  const j = await r.json();
+  const out = [];
+  (Array.isArray(j) ? j : []).forEach((x) => (out[x.id] = x.result && x.result !== "0x" ? BigInt(x.result) : 0n));
+  return out;
+}
+async function accrueVault(env) {
+  const t = now();
+  const { results } = await env.DB.prepare("SELECT v.w, v.last_acc FROM vault v JOIN wallets w ON w.w=v.w WHERE w.flagged=0 AND v.last_acc<=?1 LIMIT ?2").bind(t - DAY, VAULTS_PER_RUN).all();
+  if (!results.length) return;
+  const pad = (a) => a.slice(2).toLowerCase().padStart(64, "0");
+  const sh = await evmBatch(env, results.map((r) => ({ to: KZ_VAULT, data: "0x70a08231" + pad(r.w) })));
+  const as = await evmBatch(env, results.map((r, i) => ({ to: KZ_VAULT, data: "0x07a2d13a" + (sh[i] || 0n).toString(16).padStart(64, "0") })));
+  for (let i = 0; i < results.length; i++) {
+    const r = results[i];
+    const days = Math.floor((t - r.last_acc) / DAY);
+    if (days < 1 || sh[i] === undefined || as[i] === undefined) continue;
+    const usd = Number(sh[i] > 0n ? as[i] : 0n) / 1e6;
+    const pts = usd >= RULES.vaultMinUsd ? (usd / RULES.vaultUsdPerPoint) * days * RULES.vaultMult : 0;
+    await env.DB.prepare("UPDATE vault SET last_acc=last_acc+?1, usd=?2, pts=pts+?3 WHERE w=?4").bind(days * DAY, usd, pts, r.w).run();
+    if (pts > 0) await addPoints(env, r.w, "lp", pts);
+  }
+}
+
 async function cron(env) {
   const P = await prices([SOL_MINT]);
   const solUsd = P[SOL_MINT] || 0;
   const since = Math.floor(Date.parse(env.SEASON_START || "2026-12-09") / 1000);
-  const { results } = await env.DB.prepare("SELECT w, last_sig FROM wallets WHERE flagged=0 ORDER BY scanned ASC LIMIT ?1").bind(WALLETS_PER_RUN).all();
+  const { results } = await env.DB.prepare("SELECT w, last_sig FROM wallets WHERE flagged=0 AND w NOT LIKE '0x%' ORDER BY scanned ASC LIMIT ?1").bind(WALLETS_PER_RUN).all();
   for (const wr of results) {
     try {
       await scanWallet(env, Object.assign({ since }, wr), solUsd);
@@ -241,6 +276,9 @@ async function cron(env) {
   }
   try {
     await accruePositions(env);
+  } catch (e) {}
+  try {
+    await accrueVault(env);
   } catch (e) {}
   try {
     await alertsCron(env);
@@ -356,19 +394,22 @@ async function api(req, env) {
       b = await req.json();
     } catch (e) {}
     if (!isAddr(b.w)) return json({ error: "Dirección no válida" }, 400);
-    const ref = isAddr(b.ref) && b.ref !== b.w ? b.ref : null;
+    b.w = normW(b.w);
+    const ref = isAddr(b.ref) && normW(b.ref) !== b.w ? normW(b.ref) : null;
     await env.DB.prepare("INSERT OR IGNORE INTO wallets (w, ref, created) VALUES (?1, ?2, ?3)").bind(b.w, ref, now()).run();
+    if (isEvm(b.w)) await env.DB.prepare("INSERT OR IGNORE INTO vault (w, last_acc) VALUES (?1, ?2)").bind(b.w, now()).run();
     return json({ ok: true });
   }
   if (u.pathname === "/me") {
-    const w = u.searchParams.get("w");
+    const w = normW(u.searchParams.get("w"));
     if (!isAddr(w)) return json({ error: "Dirección no válida" }, 400);
     const r = await env.DB.prepare(`SELECT w, swap, lp, refp, ${TOTAL} AS total, flagged, created FROM wallets WHERE w=?1`).bind(w).first();
     if (!r) return json({ registered: false });
     const rank = await env.DB.prepare(`SELECT COUNT(*) AS n FROM wallets WHERE flagged=0 AND ${TOTAL} > ?1`).bind(r.total).first();
     const inv = await env.DB.prepare("SELECT COUNT(*) AS n FROM wallets WHERE ref=?1").bind(w).first();
     const pos = await env.DB.prepare("SELECT pos, usd, in_range, pts, opened FROM positions WHERE w=?1 AND closed=0").bind(w).all();
-    return json({ registered: true, total: r.total, swap: r.swap, lp: r.lp, ref: r.refp, flagged: !!r.flagged, rank: r.total > 0 ? rank.n + 1 : null, invited: inv.n, positions: pos.results, season: { n: 1, start: env.SEASON_START || "2026-12-09" } });
+    const vault = isEvm(w) ? await env.DB.prepare("SELECT usd, pts FROM vault WHERE w=?1").bind(w).first() : null;
+    return json({ registered: true, vault, total: r.total, swap: r.swap, lp: r.lp, ref: r.refp, flagged: !!r.flagged, rank: r.total > 0 ? rank.n + 1 : null, invited: inv.n, positions: pos.results, season: { n: 1, start: env.SEASON_START || "2026-12-09" } });
   }
   if (u.pathname === "/top") {
     const { results } = await env.DB.prepare(`SELECT w, ${TOTAL} AS total FROM wallets WHERE flagged=0 AND ${TOTAL} > 0 ORDER BY total DESC LIMIT 20`).all();
@@ -377,7 +418,7 @@ async function api(req, env) {
   }
   if (u.pathname === "/admin/flag") {
     if (!env.ADMIN_KEY || u.searchParams.get("key") !== env.ADMIN_KEY) return json({ error: "No autorizado" }, 401);
-    const w = u.searchParams.get("w"), on = u.searchParams.get("on") !== "0";
+    const w = normW(u.searchParams.get("w")), on = u.searchParams.get("on") !== "0";
     if (!isAddr(w)) return json({ error: "Dirección no válida" }, 400);
     await env.DB.prepare("UPDATE wallets SET flagged=?1 WHERE w=?2").bind(on ? 1 : 0, w).run();
     return json({ ok: true, w, flagged: on });
