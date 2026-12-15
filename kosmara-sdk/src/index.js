@@ -807,6 +807,7 @@ async function positions(o) {
     let harv = null;
     let entry = null;
     let pnl = null;
+    let hodl = null; // valor que tendrían hoy los tokens depositados (netos de retiradas) si no se hubieran metido en la pool
     let dur = "—";
     if (hist) {
       if (hist.opened) dur = duration(now - hist.opened);
@@ -816,7 +817,16 @@ async function positions(o) {
       let wpx = 0;
       let fa = 0;
       let fb = 0;
+      let nA = 0;
+      let nB = 0;
       hist.events.forEach((e) => {
+        if (e.kind === "inc") {
+          nA += e.a;
+          nB += e.b;
+        } else if (e.kind === "dec") {
+          nA -= e.a;
+          nB -= e.b;
+        }
         if (e.kind === "fee") {
           fa += e.a;
           fb += e.b;
@@ -844,6 +854,7 @@ async function positions(o) {
         });
       }
       if (dep > 0 && usd != null) pnl = usd + (wd || 0) + (harv || 0) + (pend || 0) - dep;
+      if (dep > 0 && usd != null) hodl = val(nA, nB);
     }
 
     // Rendimiento estimado por periodo, con la misma formula que Orca:
@@ -890,6 +901,7 @@ async function positions(o) {
       dep,
       pnl,
       pnlPct: pnl != null && dep > 0 ? (pnl / dep) * 100 : null,
+      hodl,
       harv,
       pend,
       pendA: pendA / Math.pow(10, dA),
