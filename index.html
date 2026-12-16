@@ -2711,7 +2711,7 @@ function rEc0(){var el=$("ecf");if(!el)return;var p=EC.p;
  var I=EC.info,Pl=ecPlan(),R=Pl.R,inR=R.t.full||(I.price>R.lo&&I.price<R.hi);
  var chips=[1,5,10,20].map(function(x){return '<button class="btn chip'+(EC.r===x&&EC.lo===""?" on":"")+'" data-ecr="'+x+'">±'+x+"%</button>"}).join("")+'<button class="btn chip'+(EC.r==="full"?" on":"")+'" data-ecr="full">Completo</button>';
  el.innerHTML='<div class="dim" style="margin-top:6px">'+esc(I.dex)+" · comisión "+f(I.fee,4)+"% · precio "+fp(I.price)+" "+esc(I.symB)+" por "+esc(I.symA)+"</div>"+
-  '<div class="chips">'+chips+"</div>"+
+  '<div class="chips">'+chips+"</div>"+(I.hooks?'<div class="dim" style="margin-top:6px;font-size:13px">Esta pool de Uniswap v4 usa un hook (un contrato extra que la propia pool añade). Si el hook no permite la operación, tu wallet te avisará antes de firmar.</div>':"")+
   (EC.r==="full"?'<div class="dim" style="margin-top:6px">Rango completo: la posición siempre está dentro de rango, pero gana menos comisiones por dólar.</div>':
   '<div class="srow" style="gap:8px;margin-top:8px"><label class="dim" style="flex:1">Mínimo<input id="eclo" class="num" type="text" inputmode="decimal" value="'+esc(EC.lo!==""?EC.lo:+R.lo.toPrecision(6))+'"></label><label class="dim" style="flex:1">Máximo<input id="echi" class="num" type="text" inputmode="decimal" value="'+esc(EC.hi!==""?EC.hi:+R.hi.toPrecision(6))+'"></label></div>')+
   '<svg id="ecsvg" class="ecsvg" viewBox="0 0 340 140" role="img" aria-label="Liquidez del pool por precio y tu rango"></svg><div class="yest" id="ecyest"></div>'+
@@ -2783,9 +2783,8 @@ async function ecMake(){var I=EC.info,res=function(h){var e=$("ecres");if(e)e.in
      gotH=hum(got,ok)*(tOut===I.wnative?0.999:1)}if(pk==="A"){a=Pl.keep;b=gotH}else{b=Pl.keep;a=gotH}}}
   else{if(raw(a,"A")>avail("A")||raw(b,"B")>avail("B"))throw new Error("No tienes saldo suficiente de los dos tokens. Activa el autoswap para depositar con uno solo.")}
   var tx=kzEvmPos.txMint(I,ow,R.t.tl,R.t.tu,a,b,sl);
-  for(var i=0;i<tx.need.length;i++){var nd=tx.need[i],sym=nd.t===I.mA?I.symA:I.symB,al2=await kzEvmPos.allowance(I.chain,nd.t,ow,I.npm);
-   if(al2<nd.amt){if(al2>0n)BL.push({to:nd.t,data:kzEvmPos.approveData(I.npm,0n),lbl:tt("Reiniciar permiso")});BL.push({to:nd.t,data:kzEvmPos.approveData(I.npm,nd.amt),lbl:tt("Permiso de "+sym)})}}
-  BL.push({to:tx.to,data:tx.data,value:tx.value,lbl:tt("Crear posición")});var h=await evRun(C.id,BL,res);
+  (await kzEvmPos.needTxs(I.chain,ow,tx,I.npm,function(t){return t===I.mA?I.symA:I.symB})).forEach(function(x){x.lbl=tt(x.lbl);BL.push(x)});
+  BL.push({to:tx.to,data:tx.data,value:tx.value,lbl:tt("Crear posición")});var h=await evRun(C.id,BL,res);if(I.v4&&kzEvmPos.v4Track)await kzEvmPos.v4Track(I.chain,ow,h);
   res('Posición creada. <a class="lk" href="'+C.tx+esc(h)+'" target="_blank" rel="noopener">Ver transacción ↗</a> La verás en Portafolio → Posiciones.');kzCelebrate(1);setTimeout(function(){loadEvmPos(true);try{loadHold(true)}catch(z){}},3000)}
  catch(e){res('<span class="dn">'+esc(fe(e))+"</span>")}}
 
@@ -3611,7 +3610,7 @@ async function incEvmOne(p,kAB,form,r){var SP=incSplit(p,kAB,form.a||0,form.b||0
  r("Preparando el cambio y el depósito…");var K=await kyRoute(C.id,tin,tout,raw,sl),mo=Number(K.min)/Math.pow(10,othD),keep=((dA?form.a:form.b)-SP.s)*.999,got=((dA?form.b:form.a)||0)+mo*.995,A=dA?keep:got,B=dA?got:keep;
  if(tin!==KSE){var al=await kzEvmPos.allowance(p.chain,payM,p.owner,K.router);if(al<raw){if(al>0n)L.push({to:payM,data:kzEvmPos.approveData(K.router,0n),lbl:"Reiniciar permiso"});L.push({to:payM,data:kzEvmPos.approveData(K.router,raw),lbl:"Permiso del cambio"})}}
  L.push(K.tx);var tx=kzEvmPos.txIncrease(p,A,B,sl);
- for(var i=0;i<tx.need.length;i++){var nd=tx.need[i],a2=await kzEvmPos.allowance(p.chain,nd.t,p.owner,p.npm),pend=a2;if(pend<nd.amt){if(a2>0n)L.push({to:nd.t,data:kzEvmPos.approveData(p.npm,0n),lbl:"Reiniciar permiso"});L.push({to:nd.t,data:kzEvmPos.approveData(p.npm,nd.amt),lbl:"Permiso del depósito"})}}
+ (await kzEvmPos.needTxs(p.chain,p.owner,tx,p.npm,function(t){return t===p.mA?p.symA:p.symB})).forEach(function(x){L.push(x)});
  L.push({to:tx.to,data:tx.data,value:tx.value,lbl:"Depositar"});var h=await evRun(C.id,L,r);return{hash:h,C:C}}
 /* Ventana de éxito tras cobrar, depositar, retirar o cerrar una posición */
 function posDone(kind,p,ok,url){var el=$("ps");if(!el)return;var T={close:"Posición cerrada con éxito",harv:"Rendimiento cobrado con éxito",inc:"Liquidez depositada con éxito",dec:"Liquidez retirada con éxito",auto:"Auto-composición activada",autoff:"Auto-composición desactivada"}[kind]||"Hecho";
@@ -3690,8 +3689,7 @@ async function evmAct(kind,p,form,MSG,r){
  var C=kzEvmPos.CH[p.chain],sl=Math.round(ST.slip*100),ow=p.owner;
  try{r("Cambiando tu wallet a "+esc(C.name)+"…");await evSwitch(C.id);r(MSG[0]);
   var tx=kind==="harv"?kzEvmPos.txHarvest(p,ow):kind==="dec"?kzEvmPos.txDecrease(p,ow,form.pct,sl):kind==="close"?kzEvmPos.txClose(p,ow,sl):kzEvmPos.txIncrease(p,form.a,form.b,sl);
-  var AP=[];if(kind==="inc")for(var i=0;i<tx.need.length;i++){var nd=tx.need[i],sym=nd.t===p.mA?p.symA:p.symB,al=await kzEvmPos.allowance(p.chain,nd.t,ow,p.npm);
-   if(al<nd.amt){if(al>0n)AP.push({to:nd.t,data:kzEvmPos.approveData(p.npm,0n),lbl:tt("Reiniciar permiso")});AP.push({to:nd.t,data:kzEvmPos.approveData(p.npm,nd.amt),lbl:tt("Permiso de "+sym)})}}
+  var AP=[];if(kind==="inc")(await kzEvmPos.needTxs(p.chain,ow,tx,p.npm,function(t){return t===p.mA?p.symA:p.symB})).forEach(function(x){x.lbl=tt(x.lbl);AP.push(x)});
   var h;if(AP.length)h=await evRun(C.id,AP.concat([{to:tx.to,data:tx.data,value:tx.value,lbl:tt("Depositar")}]),r);else{r("Firma en tu wallet…");h=await esend({to:tx.to,data:tx.data,value:tx.value})}
   r('Enviada, esperando confirmación… <a class="lk" href="'+C.tx+esc(h)+'" target="_blank" rel="noopener">Ver transacción ↗</a>');await waitRc(h);
   r(MSG[1]+' <a class="lk" href="'+C.tx+esc(h)+'" target="_blank" rel="noopener">Ver transacción ↗</a>');posDone(kind,p,true,C.tx+h);kzCelebrate(1);setTimeout(function(){loadEvmPos(true);try{loadHold(true)}catch(z){}},2500)}
@@ -3712,7 +3710,7 @@ async function loadPos(){var ow=hSol();if(!ow||!(window.kzSdk&&kzSdk.ready))retu
 })();
 window.addEventListener("kzsdk",function(){loadPos();if(S.sel&&!$("ps").hidden)rPs()});
 try{var kzM=document.createElement("script");kzM.type="module";kzM.src="./sdk/kz-sdk.js?v=16";document.head.appendChild(kzM)}catch(e){}
-try{var kzE=document.createElement("script");kzE.src="./evm-pos.js?v=5";kzE.onload=function(){loadEvmPos(true);loadAave()};document.head.appendChild(kzE)}catch(e){}
+try{var kzE=document.createElement("script");kzE.src="./evm-pos.js?v=6";kzE.onload=function(){loadEvmPos(true);loadAave()};document.head.appendChild(kzE)}catch(e){}
 
 window.kzP=400;
 rRoad();rHome();rPf();rWallet();rLot();rPer();["eth","bsc","base","arbitrum"].forEach(function(n){gtLoad(n);rNet(n)});

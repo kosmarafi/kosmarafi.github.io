@@ -172,6 +172,7 @@
     var out = [], errs = [];
     await Promise.all(Object.keys(CH).map(async function (chain) {
       try { out = out.concat(await chainPositions(chain, owner, opts)); } catch (e) { errs.push(CH[chain].name); }
+      try { out = out.concat(await v4Positions(chain, owner, opts)); } catch (e) {}
     }).concat(Object.keys(CRV).map(async function (chain) {
       try { out = out.concat(await curvePositions(chain, owner)); } catch (e) {}
     })).concat([(async function () { try { out = out.concat(await balancerPositions(owner)); } catch (e) {} })()]));
@@ -268,6 +269,195 @@
     };
   }
 
+
+  /* ---------- Uniswap v4 (PositionManager + StateView + Permit2) ---------- */
+var KM=(1n<<64n)-1n,KRC=[0x1n,0x8082n,0x800000000000808an,0x8000000080008000n,0x808bn,0x80000001n,0x8000000080008081n,0x8000000000008009n,0x8an,0x88n,0x80008009n,0x8000000an,0x8000808bn,0x800000000000008bn,0x8000000000008089n,0x8000000000008003n,0x8000000000008002n,0x8000000000000080n,0x800an,0x800000008000000an,0x8000000080008081n,0x8000000000008080n,0x80000001n,0x8000000080008008n],
+KROT=[[0,36,3,41,18],[1,44,10,45,2],[62,6,43,15,61],[28,55,25,21,56],[27,20,39,8,14]];
+function krol(v,n){return n?((v<<BigInt(n))|(v>>BigInt(64-n)))&KM:v}
+function kf(s){var C=[],D=[],B=new Array(25),x,y,r;for(r=0;r<24;r++){for(x=0;x<5;x++)C[x]=s[x]^s[x+5]^s[x+10]^s[x+15]^s[x+20];for(x=0;x<5;x++)D[x]=C[(x+4)%5]^krol(C[(x+1)%5],1);for(x=0;x<25;x++)s[x]^=D[x%5];
+ for(x=0;x<5;x++)for(y=0;y<5;y++)B[y+5*((2*x+3*y)%5)]=krol(s[x+5*y],KROT[x][y]);for(x=0;x<5;x++)for(y=0;y<5;y++)s[x+5*y]=B[x+5*y]^((~B[(x+1)%5+5*y]&KM)&B[(x+2)%5+5*y]);s[0]^=KRC[r]}}
+function keccakHex(hex){hex=String(hex).replace(/^0x/,"");var b=[],i;for(i=0;i<hex.length;i+=2)b.push(parseInt(hex.substr(i,2),16));b.push(1);while(b.length%136)b.push(0);b[b.length-1]|=0x80;
+ var s=new Array(25).fill(0n);for(var o=0;o<b.length;o+=136){for(i=0;i<17;i++){var v=0n;for(var k=7;k>=0;k--)v=(v<<8n)|BigInt(b[o+i*8+k]);s[i]^=v}kf(s)}
+ var out="";for(i=0;i<4;i++){var l=s[i];for(var k=0;k<8;k++){out+=Number(l&0xffn).toString(16).padStart(2,"0");l>>=8n}}return "0x"+out}
+
+  var V4 = {
+    ETH: { pm: "0xbd216513d74c8cf14cf4747e6aaa6420ff64ee9e", sv: "0x7ffe42c4a5deea5b0fec41c94c136cf115597227", bs: "https://eth.blockscout.com" },
+    BASE: { pm: "0x7c5f5a4bbd8fd63184577525326123b519429bdc", sv: "0xa3c0c9b65bad0b08107aa264b0f3db444b867a71", bs: "https://base.blockscout.com" },
+    ARB: { pm: "0xd88f38f930b7952f2db2432cb002e7abbf3dd869", sv: "0x76fd297e2d437cd7f76d50f01afe6160f86e9990", bs: "https://arbitrum.blockscout.com" },
+    OP: { pm: "0x3c3ea4b57a46241e54610e5f022e5c45859a1017", sv: "0xc18a3169788f4f75a170290584eca6395c75ecdb", bs: "https://optimism.blockscout.com" },
+    BSC: { pm: "0x7a4a5c919ae2541aed11041a1aeee68f1287f95b", sv: "0xd13dd3d6e93f276fafc9db9e6bb47c1180aee0c4", bs: "" },
+  };
+  var P2 = "0x000000000022d473030f116ddee9f6b43ac78ba3", ZERO = "0x0000000000000000000000000000000000000000", MAX160 = (1n << 160n) - 1n;
+  var NATPX = { ETH: "coingecko:ethereum", BASE: "coingecko:ethereum", ARB: "coingecko:ethereum", OP: "coingecko:ethereum", BSC: "coingecko:binancecoin" };
+  function hexb(d) { var h = String(d || "").replace(/^0x/, ""); return w(h.length / 2) + h.padEnd(Math.ceil(h.length / 64) * 64, "0"); } // bytes dinámicos (longitud + datos)
+  function encBytesArr(arr) { // bytes[]: longitud, offsets, elementos
+    var n = arr.length, head = w(n), offs = "", tail = "", pos = n * 32;
+    arr.forEach(function (d) { var e = hexb(d); offs += w(pos); tail += e; pos += e.length / 2; });
+    return head + offs + tail;
+  }
+  function unlock(actions, params) { // abi.encode(bytes actions, bytes[] params)
+    var a = hexb(actions.map(function (x) { return x.toString(16).padStart(2, "0"); }).join("")), off2 = 64 + a.length / 2;
+    return w(64) + w(off2) + a + encBytesArr(params);
+  }
+  function modLiq(actions, params) { var u = unlock(actions, params); return "0xdd46508f" + w(64) + w(deadline()) + w(u.length / 2) + u; }
+  function keyEnc(k) { return w(k.c0) + w(k.c1) + w(k.fee) + w(BigInt(k.ts)) + w(k.hooks); }
+  function poolIdOf(k) { return keccakHex(keyEnc(k)); }
+  async function v4Tok(chain, list) {
+    list.forEach(function (t) { if (t === ZERO) TOK[chain + t] = { dec: 18, sym: CH[chain].native }; });
+    var need = list.filter(function (t, i) { return list.indexOf(t) === i && !TOK[chain + t]; });
+    if (need.length) {
+      var tr = await calls(chain, need.map(function (t) { return [t, SEL.decimals]; }).concat(need.map(function (t) { return [t, SEL.symbol]; })));
+      need.forEach(function (t, i) { TOK[chain + t] = { dec: Number(U(words(tr[i])[0] || "12")), sym: str(tr[need.length + i]) || t.slice(0, 6) }; });
+    }
+  }
+  async function v4Px(chain, ts) {
+    var keys = ts.map(function (t) { return t === ZERO ? NATPX[chain] : CH[chain].llama + ":" + t; }), PX = await prices(keys), o = {};
+    ts.forEach(function (t, i) { o[t] = PX[keys[i].toLowerCase()] || 0; });
+    return o;
+  }
+  /** Pool de Uniswap v4 por su id (bytes32). La clave (tokens, comisión, espaciado y hook) se lee del PositionManager. */
+  async function poolInfoV4(chain, id) {
+    var V = V4[chain];
+    if (!V) return null;
+    id = String(id).toLowerCase();
+    var r = await calls(chain, [[V.pm, "0x86b6be7d" + id.slice(2, 52).padEnd(64, "0")], [V.sv, "0xc815641c" + id.slice(2)]]);
+    var k = words(r[0]), s0 = words(r[1]);
+    if (k.length < 5 || !s0.length) return null;
+    var key = { c0: A(k[0]), c1: A(k[1]), fee: Number(U(k[2])), ts: Number(I(k[3], 24)), hooks: A(k[4]) };
+    if (key.c0 === ZERO && key.c1 === ZERO) return null;
+    if (poolIdOf(key) !== id) return null;
+    await v4Tok(chain, [key.c0, key.c1]);
+    var a = TOK[chain + key.c0], b = TOK[chain + key.c1], sp = Number(U(s0[0])) / Q96, kk = Math.pow(10, a.dec - b.dec), p01 = sp * sp * kk;
+    var inv = rank(a.sym, key.c0, ZERO) > rank(b.sym, key.c1, ZERO), PX = await v4Px(chain, [key.c0, key.c1]), px0 = PX[key.c0], px1 = PX[key.c1];
+    if (!px0 && px1) px0 = px1 * p01;
+    if (!px1 && px0 && p01 > 0) px1 = px0 / p01;
+    var lpFee = Number(U(s0[3]));
+    return {
+      v4: true, chain: chain, pool: id, key: key, sv: V.sv, dex: "Uniswap v4", dexKey: "uni4", npm: V.pm, slip: false, wnative: ZERO, hooks: key.hooks !== ZERO,
+      t0: key.c0, t1: key.c1, dec0: a.dec, dec1: b.dec, fee: lpFee / 10000, ts: key.ts, sp: sp, tick: Number(I(s0[1], 24)), inv: inv,
+      mA: inv ? key.c1 : key.c0, mB: inv ? key.c0 : key.c1, symA: inv ? b.sym : a.sym, symB: inv ? a.sym : b.sym,
+      decA: inv ? b.dec : a.dec, decB: inv ? a.dec : b.dec, pxA: inv ? px1 : px0, pxB: inv ? px0 : px1, price: inv ? (p01 > 0 ? 1 / p01 : 0) : p01,
+    };
+  }
+  function liqFor(sp, tl, tu, d0, d1) { // liquidez máxima que cabe con d0/d1 (brutos)
+    var sa = sqrtAt(tl), sb = sqrtAt(tu), a0 = Number(d0), a1 = Number(d1);
+    if (sp <= sa) return a0 * sa * sb / (sb - sa);
+    if (sp >= sb) return a1 / (sb - sa);
+    var l0 = a0 > 0 ? a0 * sp * sb / (sb - sp) : Infinity, l1 = a1 > 0 ? a1 / (sp - sa) : Infinity;
+    return Math.min(l0, l1);
+  }
+  function v4Need(c0, c1, m0, m1) { return [{ t: c0, amt: m0 }, { t: c1, amt: m1 }].filter(function (x) { return x.t !== ZERO && x.amt > 0n; }); }
+  function txMintV4(info, owner, tl, tu, a, b, slipBps) {
+    var rA = BigInt(Math.floor(a * Math.pow(10, info.decA))), rB = BigInt(Math.floor(b * Math.pow(10, info.decB)));
+    var d0 = info.inv ? rB : rA, d1 = info.inv ? rA : rB, L = liqFor(info.sp, tl, tu, d0, d1) * (1 - slipBps / 10000 - 0.0005);
+    var Lb = BigInt(Math.max(0, Math.floor(L))), k = info.key, nat = k.c0 === ZERO;
+    var acts = [0x02, 0x0d], par = [keyEnc(k) + w(BigInt(tl)) + w(BigInt(tu)) + w(Lb) + w(d0) + w(d1) + w(owner) + w(12 * 32) + w(0), w(k.c0) + w(k.c1)];
+    if (nat) { acts.push(0x14); par.push(w(ZERO) + w(owner)); }
+    return { to: info.npm, data: modLiq(acts, par), value: "0x" + (nat ? d0 : 0n).toString(16), need: v4Need(k.c0, k.c1, d0, d1), p2: true };
+  }
+  function txIncreaseV4(p, a, b, slipBps) {
+    var rA = BigInt(Math.floor(a * Math.pow(10, p.decA))), rB = BigInt(Math.floor(b * Math.pow(10, p.decB)));
+    var d0 = p.inv ? rB : rA, d1 = p.inv ? rA : rB, L = BigInt(Math.max(0, Math.floor(liqFor(p.sp, p.tl, p.tu, d0, d1) * (1 - slipBps / 10000 - 0.0005)))), k = p.key, nat = k.c0 === ZERO;
+    var acts = [0x00, 0x0d], par = [w(BigInt(p.tokenId)) + w(L) + w(d0) + w(d1) + w(5 * 32) + w(0), w(k.c0) + w(k.c1)];
+    if (nat) { acts.push(0x14); par.push(w(ZERO) + w(p.owner)); }
+    return { to: p.npm, data: modLiq(acts, par), value: "0x" + (nat ? d0 : 0n).toString(16), need: v4Need(k.c0, k.c1, d0, d1), p2: true };
+  }
+  function txDecreaseV4(p, owner, pct, slipBps) {
+    var Lt = BigInt(p.liq), part = pct >= 100 ? Lt : (Lt * BigInt(Math.round(pct * 100))) / 10000n, frac = Number(part) / Number(Lt || 1n);
+    var par = [w(BigInt(p.tokenId)) + w(part) + w(minOut(p.raw0, frac, slipBps)) + w(minOut(p.raw1, frac, slipBps)) + w(5 * 32) + w(0), w(p.key.c0) + w(p.key.c1) + w(owner)];
+    return { to: p.npm, data: modLiq([0x01, 0x11], par), value: "0x0" };
+  }
+  function txHarvestV4(p, owner) {
+    var par = [w(BigInt(p.tokenId)) + w(0) + w(0) + w(0) + w(5 * 32) + w(0), w(p.key.c0) + w(p.key.c1) + w(owner)];
+    return { to: p.npm, data: modLiq([0x01, 0x11], par), value: "0x0" };
+  }
+  function txCloseV4(p, owner, slipBps) {
+    var par = [w(BigInt(p.tokenId)) + w(minOut(p.raw0, 1, slipBps)) + w(minOut(p.raw1, 1, slipBps)) + w(4 * 32) + w(0), w(p.key.c0) + w(p.key.c1) + w(owner)];
+    return { to: p.npm, data: modLiq([0x03, 0x11], par), value: "0x0" };
+  }
+  /** Permisos que hacen falta antes de una transacción (ERC-20 normal o, en v4, a través de Permit2). Devuelve transacciones con etiqueta. */
+  async function needTxs(chain, owner, tx, spender, symOf) {
+    var out = [], now = Math.floor(Date.now() / 1000);
+    for (var i = 0; i < (tx.need || []).length; i++) {
+      var nd = tx.need[i], sym = symOf ? symOf(nd.t) : "";
+      if (!tx.p2) {
+        var al = await allowance(chain, nd.t, owner, spender);
+        if (al < nd.amt) { if (al > 0n) out.push({ to: nd.t, data: approveData(spender, 0n), lbl: "Reiniciar permiso" }); out.push({ to: nd.t, data: approveData(spender, nd.amt), lbl: "Permiso de " + sym }); }
+        continue;
+      }
+      var r = await calls(chain, [[nd.t, SEL.allowance + w(owner) + w(P2)], [P2, "0x927da105" + w(owner) + w(nd.t) + w(spender)]]), a1 = U(words(r[0])[0]), pw = words(r[1]);
+      if (a1 < nd.amt) { if (a1 > 0n) out.push({ to: nd.t, data: approveData(P2, 0n), lbl: "Reiniciar permiso" }); out.push({ to: nd.t, data: approveData(P2, MAX128), lbl: "Permiso de " + sym + " (Permit2)" }); }
+      var pa = pw.length ? U(pw[0]) : 0n, pe = pw.length > 1 ? Number(U(pw[1])) : 0;
+      if (pa < nd.amt || pe < now + 120) out.push({ to: P2, data: "0x87517c45" + w(nd.t) + w(spender) + w(nd.amt > MAX160 ? MAX160 : nd.amt) + w(now + 30 * 86400), lbl: "Permiso de " + sym + " para Uniswap v4" });
+    }
+    return out;
+  }
+  /* posiciones v4: ids por Blockscout (o los creados desde Kosmara en este navegador) y datos en la cadena */
+  function v4Mem(chain, owner, add) {
+    var k = "kz_v4_" + chain + "_" + owner, L = [];
+    try { L = JSON.parse(G.localStorage.getItem(k) || "[]"); } catch (e) {}
+    if (add && L.indexOf(add) < 0) { L.push(add); try { G.localStorage.setItem(k, JSON.stringify(L)); } catch (e) {} }
+    return L;
+  }
+  async function v4Track(chain, owner, hash) { // guarda el id del NFT creado
+    try {
+      var V = V4[chain], r = (await rpcBatch(chain, [["eth_getTransactionReceipt", [hash]]]))[0], T = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+      ((r && r.logs) || []).forEach(function (l) { if (String(l.address).toLowerCase() === V.pm && l.topics[0] === T && A(l.topics[2].slice(2)) === owner) v4Mem(chain, owner, BigInt(l.topics[3]).toString()); });
+    } catch (e) {}
+  }
+  async function v4Ids(chain, owner) {
+    var V = V4[chain], ids = v4Mem(chain, owner).slice();
+    if (V.bs) {
+      try {
+        var url = V.bs + "/api/v2/addresses/" + owner + "/nft?type=ERC-721", n = 0;
+        while (url && n++ < 5) {
+          var j = await (await fetch(url)).json();
+          (j.items || []).forEach(function (x) { var t = x.token || {}, ad = String(t.address_hash || t.address || "").toLowerCase(); if (ad === V.pm && x.id != null && ids.indexOf(String(x.id)) < 0) ids.push(String(x.id)); });
+          var np = j.next_page_params;
+          url = np ? V.bs + "/api/v2/addresses/" + owner + "/nft?type=ERC-721&" + Object.keys(np).map(function (k) { return k + "=" + encodeURIComponent(np[k]); }).join("&") : null;
+        }
+      } catch (e) {}
+    }
+    return ids;
+  }
+  async function v4Positions(chain, owner, opts) {
+    var V = V4[chain], ids = await v4Ids(chain, owner);
+    if (!ids.length) return [];
+    var q = [];
+    ids.forEach(function (id) { var b = BigInt(id); q.push([V.pm, "0x6352211e" + w(b)], [V.pm, "0x7ba03aad" + w(b)], [V.pm, "0x1efeed33" + w(b)]); });
+    var r = await calls(chain, q), list = [];
+    ids.forEach(function (id, i) {
+      var own = A(words(r[3 * i])[0]), pi = words(r[3 * i + 1]), liq = U(words(r[3 * i + 2])[0]);
+      if (own !== owner || pi.length < 6) return;
+      var info = U(pi[5]), tl = Number(BigInt.asIntN(24, (info >> 8n) & 0xffffffn)), tu = Number(BigInt.asIntN(24, (info >> 32n) & 0xffffffn));
+      var key = { c0: A(pi[0]), c1: A(pi[1]), fee: Number(U(pi[2])), ts: Number(I(pi[3], 24)), hooks: A(pi[4]) };
+      list.push({ id: BigInt(id), key: key, pid: poolIdOf(key), tl: tl, tu: tu, liq: liq });
+    });
+    if (!list.length) return [];
+    var q2 = [];
+    list.forEach(function (x) { q2.push([V.sv, "0xc815641c" + x.pid.slice(2)], [V.sv, "0xdacf1d2f" + x.pid.slice(2) + w(V.pm) + w(BigInt(x.tl)) + w(BigInt(x.tu)) + w(x.id)], [V.sv, "0x53e9c1fb" + x.pid.slice(2) + w(BigInt(x.tl)) + w(BigInt(x.tu))]); });
+    var r2 = await calls(chain, q2), M256 = (1n << 256n);
+    list.forEach(function (x, i) {
+      var s0 = words(r2[3 * i]), pi = words(r2[3 * i + 1]), fg = words(r2[3 * i + 2]);
+      x.sp = s0.length ? Number(U(s0[0])) / Q96 : 0; x.lpFee = s0.length > 3 ? Number(U(s0[3])) : x.key.fee;
+      var d0 = fg.length > 1 && pi.length > 2 ? ((U(fg[0]) - U(pi[1])) % M256 + M256) % M256 : 0n, d1 = fg.length > 1 && pi.length > 2 ? ((U(fg[1]) - U(pi[2])) % M256 + M256) % M256 : 0n;
+      x.f0 = (d0 * x.liq) >> 128n; x.f1 = (d1 * x.liq) >> 128n;
+    });
+    list = list.filter(function (x) { return opts.all || x.liq > 0n || x.f0 > 0n || x.f1 > 0n; });
+    if (!list.length) return [];
+    var toks = [];
+    list.forEach(function (x) { [x.key.c0, x.key.c1].forEach(function (t) { if (toks.indexOf(t) < 0) toks.push(t); }); });
+    await v4Tok(chain, toks);
+    var PXo = await v4Px(chain, toks), PX = {};
+    toks.forEach(function (t) { PX[(CH[chain].llama + ":" + t).toLowerCase()] = PXo[t]; });
+    WN[chain + V.pm] = ZERO;
+    return list.map(function (x) {
+      var o = build(chain, { d: { name: "Uniswap v4", k: "uni4", npm: V.pm }, id: x.id, t0: x.key.c0, t1: x.key.c1, fee: x.lpFee, tl: x.tl, tu: x.tu, liq: x.liq, f0: x.f0, f1: x.f1 }, x.sp, x.pid, PX, owner);
+      o.v4 = true; o.key = x.key; o.sp = x.sp; o.sv = V.sv;
+      return o;
+    });
+  }
+
   /* ---------- transacciones (las firma la wallet del usuario) ---------- */
   function deadline() { return BigInt(Math.floor(Date.now() / 1000) + 1200); }
   function collectTo(p, owner) { // cobra a la wallet; si un token es el nativo envuelto (WETH/WBNB) se entrega como ETH/BNB
@@ -278,15 +468,18 @@
   }
   function minOut(rawAmt, frac, slipBps) { var v = rawAmt * frac * (1 - slipBps / 10000); return v > 0 ? BigInt(Math.floor(v)) : 0n; }
   function txHarvest(p, owner) {
+    if (p.v4) return txHarvestV4(p, owner);
     var c = collectTo(p, owner);
     return { to: p.npm, data: c.length === 1 ? c[0] : multicall(c), value: "0x0" };
   }
   function txDecrease(p, owner, pct, slipBps) {
+    if (p.v4) return txDecreaseV4(p, owner, pct, slipBps);
     var L = BigInt(p.liq), part = pct >= 100 ? L : (L * BigInt(Math.round(pct * 100))) / 10000n, frac = Number(part) / Number(L || 1n);
     var dec = SEL.decrease + w(BigInt(p.tokenId)) + w(part) + w(minOut(p.raw0, frac, slipBps)) + w(minOut(p.raw1, frac, slipBps)) + w(deadline());
     return { to: p.npm, data: multicall([dec].concat(collectTo(p, owner))), value: "0x0" };
   }
   function txClose(p, owner, slipBps) {
+    if (p.v4) return txCloseV4(p, owner, slipBps);
     var steps = [];
     if (BigInt(p.liq) > 0n) steps.push(SEL.decrease + w(BigInt(p.tokenId)) + w(BigInt(p.liq)) + w(minOut(p.raw0, 1, slipBps)) + w(minOut(p.raw1, 1, slipBps)) + w(deadline()));
     steps = steps.concat(collectTo(p, owner));
@@ -295,6 +488,7 @@
   }
   /** Depositar: a y b en unidades del par mostrado (A/B). El lado nativo (ETH/BNB) se paga con saldo nativo. */
   function txIncrease(p, a, b, slipBps) {
+    if (p.v4) return txIncreaseV4(p, a, b, slipBps);
     var rawA = BigInt(Math.floor(a * Math.pow(10, p.decA))), rawB = BigInt(Math.floor(b * Math.pow(10, p.decB)));
     var d0 = p.inv ? rawB : rawA, d1 = p.inv ? rawA : rawB, s = BigInt(10000 - slipBps);
     var data = SEL.increase + w(BigInt(p.tokenId)) + w(d0) + w(d1) + w((d0 * s) / 10000n) + w((d1 * s) / 10000n) + w(deadline());
@@ -316,6 +510,7 @@
   /** Datos de una pool concentrada y el gestor de posiciones que le corresponde (por su fábrica). null si no es compatible. */
   async function poolInfo(chain, pool) {
     pool = String(pool).toLowerCase();
+    if (pool.length === 66) return poolInfoV4(chain, pool);
     var dexes = DEX.filter(function (d) { return d.chain === chain; });
     var need = dexes.filter(function (d) { return !FACT[chain + d.npm] || !WN[chain + d.npm]; });
     if (need.length) {
@@ -377,6 +572,7 @@
   }
   /** Transacción para crear la posición. a y b: cantidades en el par mostrado (A/B). */
   function txMint(info, owner, tl, tu, a, b, slipBps) {
+    if (info.v4) return txMintV4(info, owner, tl, tu, a, b, slipBps);
     var rA = BigInt(Math.floor(a * Math.pow(10, info.decA))), rB = BigInt(Math.floor(b * Math.pow(10, info.decB)));
     var d0 = info.inv ? rB : rA, d1 = info.inv ? rA : rB, u = used(info, tl, tu, d0, d1), f = 1 - slipBps / 10000;
     var m0 = BigInt(Math.max(0, Math.floor(u[0] * f))), m1 = BigInt(Math.max(0, Math.floor(u[1] * f)));
@@ -394,8 +590,9 @@
     var ts = info.ts, span = Math.ceil(Math.log(1 + pct / 100) / Math.log(1.0001)), c0 = Math.floor(info.tick / ts);
     var wLo = Math.floor((c0 - Math.ceil(span / ts)) / 256), wHi = Math.floor((c0 + Math.ceil(span / ts)) / 256);
     if (wHi - wLo > 60) { var mid = Math.floor(c0 / 256); wLo = mid - 30; wHi = mid + 30; }
-    var q = [[info.pool, "0x1a686502"]];
-    for (var wd = wLo; wd <= wHi; wd++) q.push([info.pool, "0x5339c296" + w(wd)]);
+    var v4 = !!info.v4, pid = v4 ? info.pool.slice(2) : "", tgt = v4 ? info.sv : info.pool;
+    var q = [[tgt, v4 ? "0xfa6793d5" + pid : "0x1a686502"]];
+    for (var wd = wLo; wd <= wHi; wd++) q.push([tgt, (v4 ? "0x1c7ccb4c" + pid : "0x5339c296") + w(wd)]);
     var r = await calls(info.chain, q), L = U(words(r[0])[0]), tk = [];
     for (var i = 1; i < r.length; i++) {
       var bm = U(words(r[i])[0]);
@@ -404,7 +601,7 @@
     }
     tk = tk.filter(function (t) { return Math.abs(t - info.tick) <= span * 1.2; }).sort(function (x, y) { return x - y; });
     if (tk.length > 400) { var ci = tk.findIndex(function (t) { return t > info.tick; }); if (ci < 0) ci = tk.length; tk = tk.slice(Math.max(0, ci - 200), ci + 200); }
-    var tr = tk.length ? await calls(info.chain, tk.map(function (t) { return [info.pool, "0xf30dba93" + w(t)]; })) : [], net = {};
+    var tr = tk.length ? await calls(info.chain, tk.map(function (t) { return [tgt, (v4 ? "0xcaedab54" + pid : "0xf30dba93") + w(t)]; })) : [], net = {};
     tk.forEach(function (t, j) { net[t] = I(words(tr[j])[1], 128); });
     // segmentos [tick inferior, tick superior, liquidez] recorriendo desde el tick actual
     var seg = [], up = tk.filter(function (t) { return t > info.tick; }), dn = tk.filter(function (t) { return t <= info.tick; }).reverse();
@@ -422,5 +619,5 @@
     return { L: Number(L), pts: out };
   }
 
-  G.kzEvmPos = { ready: true, version: "2.2.0", liqLine: liqLine, CH: CH, DEX: DEX, NETK: NETK, positions: positions, poolInfo: poolInfo, ticks: ticks, split: split, ratio: ratio, txMint: txMint, txHarvest: txHarvest, txDecrease: txDecrease, txClose: txClose, txIncrease: txIncrease, allowance: allowance, balances: balances, approveData: approveData, _calls: calls, _multicall: multicall };
+  G.kzEvmPos = { ready: true, version: "2.3.0", liqLine: liqLine, needTxs: needTxs, v4Track: v4Track, v4Positions: v4Positions, V4: V4, keccak: keccakHex, CH: CH, DEX: DEX, NETK: NETK, positions: positions, poolInfo: poolInfo, ticks: ticks, split: split, ratio: ratio, txMint: txMint, txHarvest: txHarvest, txDecrease: txDecrease, txClose: txClose, txIncrease: txIncrease, allowance: allowance, balances: balances, approveData: approveData, _calls: calls, _multicall: multicall };
 })(typeof window !== "undefined" ? window : globalThis);
