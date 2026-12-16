@@ -10,19 +10,20 @@ await rpc("anvil_setBalance",[MORPHO,"0x56BC75E2D63100000"]);
 log("FUNDUSDC",JSON.stringify(await send({to:USDC,data:"0xa9059cbb"+OW.slice(2).padStart(64,"0")+(5000n*10n**6n).toString(16).padStart(64,"0")},MORPHO)));
 log("WRAP",JSON.stringify(await send({to:WETH,data:"0xd0e30db0",value:"0x"+(3n*10n**18n).toString(16)})));
 const q='{poolGetPools(first:40,orderBy:totalLiquidity,orderDirection:desc,where:{chainIn:[MAINNET],protocolVersionIn:[3],minTvl:200000}){id address name type protocolVersion poolTokens{address symbol}}}';
-let v3=[];for(const dx of ["balancer-v3-ethereum","balancer_v3_ethereum","balancer-v3"]){try{const r=await fetch("https://api.geckoterminal.com/api/v2/networks/eth/dexes/"+dx+"/pools?sort=h24_volume_usd_desc");log("GT",dx,r.status);if(!r.ok)continue;const g=await r.json();v3=(g.data||[]).filter(d=>/WETH|USDC|ETH/.test(d.attributes.name)).slice(0,4).map(d=>[d.attributes.name,d.attributes.address]);if(v3.length)break}catch(e){}}
+let v3=[];for(const dx of ["balancer-v3-ethereum","balancer_v3_ethereum","balancer-v3"]){try{const r=await fetch("https://api.geckoterminal.com/api/v2/networks/eth/dexes/"+dx+"/pools?sort=h24_volume_usd_desc");log("GT",dx,r.status);if(!r.ok)continue;const g=await r.json();log("V3NAMES",JSON.stringify((g.data||[]).slice(0,15).map(d=>d.attributes.name)));v3=(g.data||[]).slice(0,15).map(d=>[d.attributes.name,d.attributes.address]);if(v3.length)break}catch(e){}}
 try{const r=await fetch("https://api.geckoterminal.com/api/v2/networks/eth/dexes?page=1");const g=await r.json();log("DEXES",JSON.stringify((g.data||[]).map(d=>d.id).filter(x=>/bal/.test(x))))}catch(e){}
 log("V3LIST",JSON.stringify(v3));
-const pools=[["80BAL20WETH","0x5c6ee304399dbdb9c8ef030ab642b10820db8f56000200000000000000000014"],["wstETH-WETH","0x93d199263632a4ef4bb438f1feb99e57b4b5f0bd0000000000000000000005c2"]].concat(v3);
+const pools=v3;const WST="0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",USDT="0xdac17f958d2ee523a2875f2db20b1a0e7f02c4b8";
+for(const t of [WST,USDT]){const dec=t===WST?18n:6n,amt=t===WST?2n*10n**18n:5000n*10n**6n;log("FUND2",t,JSON.stringify(await send({to:t,data:"0xa9059cbb"+OW.slice(2).padStart(64,"0")+amt.toString(16).padStart(64,"0")},MORPHO)))}let done=0;
 for(const [nm,id] of pools){try{
  const I=await E.balInfo("ETH",id);if(!I){log("NOINFO",nm);continue}
- const coin=I.coins.find(c=>c.a===WETH)||I.coins.find(c=>c.a===USDC);if(!coin){log("NOCOIN",nm,I.coins.map(c=>c.sym).join("/"));continue}
+ const coin=I.coins.find(c=>c.a===WETH)||I.coins.find(c=>c.a===USDC)||I.coins.find(c=>c.a===WST)||I.coins.find(c=>c.a===USDT);if(!coin){log("NOCOIN",nm,I.coins.map(c=>c.sym).join("/"));continue}
  const i=I.coins.indexOf(coin);log("INFO",nm,"v"+I.v,I.type,I.coins.map(c=>c.sym).join("/"),"bpti",I.bpti,"i",i);
- const human=coin.a===WETH?0.05:100,amts=I.coins.map((c,k)=>k===i?BigInt(Math.floor(human*10**c.dec)):0n);
+ const human=coin.a===WETH||coin.a===WST?0.05:100,amts=I.coins.map((c,k)=>k===i?BigInt(Math.floor(human*10**c.dec)):0n);
  const qi=await E.balQuoteIn(I,amts);log("QIN",nm,qi.toString());
  const tx=E.txBalAdd(I,OW,amts,qi*99n/100n);for(const x of await E.needTxs("ETH",OW,tx,tx.spender,t=>t))log("APP",nm,x.lbl,JSON.stringify(await send(x)));
  log("ADD",nm,JSON.stringify(await send(tx)));const u=await E.balUser(I,OW);log("USER",nm,u.lp.toString(),u.usd);
  const qo=await E.balQuoteOut(I,u.lp,i);log("QOUT",nm,qo.toString());
  const tr=E.txBalRemove(I,OW,u.lp,i,qo*99n/100n);for(const x of await E.needTxs("ETH",OW,tr,tr.spender,t=>"LP"))log("APP2",nm,JSON.stringify(await send(x)));
- log("REM",nm,JSON.stringify(await send(tr)));const u2=await E.balUser(I,OW);log("USER2",nm,u2.lp.toString());
+ log("REM",nm,JSON.stringify(await send(tr)));const u2=await E.balUser(I,OW);log("USER2",nm,u2.lp.toString());if(++done>=3)break;
 }catch(e){log("ERR",nm,e.message)}}
