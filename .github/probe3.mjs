@@ -10,9 +10,9 @@ await rpc("anvil_setBalance",[MORPHO,"0x56BC75E2D63100000"]);
 log("FUNDUSDC",JSON.stringify(await send({to:USDC,data:"0xa9059cbb"+OW.slice(2).padStart(64,"0")+(5000n*10n**6n).toString(16).padStart(64,"0")},MORPHO)));
 log("WRAP",JSON.stringify(await send({to:WETH,data:"0xd0e30db0",value:"0x"+(3n*10n**18n).toString(16)})));
 const q='{poolGetPools(first:40,orderBy:totalLiquidity,orderDirection:desc,where:{chainIn:[MAINNET],protocolVersionIn:[3],minTvl:200000}){id address name type protocolVersion poolTokens{address symbol}}}';
-let v3=[];for(const dx of ["balancer-v3-ethereum","balancer_v3_ethereum","balancer-v3"]){try{const r=await fetch("https://api.geckoterminal.com/api/v2/networks/eth/dexes/"+dx+"/pools?sort=h24_volume_usd_desc");log("GT",dx,r.status);if(!r.ok)continue;const g=await r.json();log("V3NAMES",JSON.stringify((g.data||[]).slice(0,15).map(d=>d.attributes.name)));v3=(g.data||[]).slice(0,15).map(d=>[d.attributes.name,d.attributes.address]);if(v3.length)break}catch(e){}}
-try{const r=await fetch("https://api.geckoterminal.com/api/v2/networks/eth/dexes?page=1");const g=await r.json();log("DEXES",JSON.stringify((g.data||[]).map(d=>d.id).filter(x=>/bal/.test(x))))}catch(e){}
-log("V3LIST",JSON.stringify(v3));
+let v3=[];try{const bn=parseInt(await rpc("eth_blockNumber",[]),16);const lg=await rpc("eth_getLogs",[{address:"0xba1333333333a1ba1108e8412f11850a5c319ba9",fromBlock:"0x"+(bn-1500).toString(16),toBlock:"0x"+bn.toString(16)}]);
+ const seen={};lg.forEach(l=>{if(l.topics[1]){const a="0x"+l.topics[1].slice(26);seen[a]=(seen[a]||0)+1}});v3=Object.entries(seen).sort((a,b)=>b[1]-a[1]).slice(0,20).map(x=>["v3pool "+x[1],x[0]])}catch(e){log("LOGERR",e.message)}
+log("V3LIST",JSON.stringify(v3.slice(0,20)));
 const pools=v3;const WST="0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",USDT="0xdac17f958d2ee523a2875f2db20b1a0e7f02c4b8";
 for(const t of [WST,USDT]){const dec=t===WST?18n:6n,amt=t===WST?2n*10n**18n:5000n*10n**6n;log("FUND2",t,JSON.stringify(await send({to:t,data:"0xa9059cbb"+OW.slice(2).padStart(64,"0")+amt.toString(16).padStart(64,"0")},MORPHO)))}let done=0;
 for(const [nm,id] of pools){try{
