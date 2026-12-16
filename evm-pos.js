@@ -4,7 +4,7 @@
 (function (G) {
   "use strict";
   var CH = {
-    ETH: { name: "Ethereum", id: 1, rpc: ["https://ethereum-rpc.publicnode.com", "https://eth.drpc.org"], llama: "ethereum", tx: "https://etherscan.io/tx/", nft: "https://etherscan.io/token/", acct: "https://etherscan.io/address/", native: "ETH", gas: 0.004 },
+    ETH: { name: "Ethereum", id: 1, rpc: ["https://ethereum-rpc.publicnode.com", "https://eth.drpc.org"], llama: "ethereum", tx: "https://etherscan.io/tx/", nft: "https://etherscan.io/token/", acct: "https://etherscan.io/address/", native: "ETH", gas: 0.0012 },
     BSC: { name: "BNB Chain", id: 56, rpc: ["https://bsc-rpc.publicnode.com", "https://bsc-dataseed.binance.org"], llama: "bsc", tx: "https://bscscan.com/tx/", nft: "https://bscscan.com/token/", acct: "https://bscscan.com/address/", native: "BNB", gas: 0.002 },
     BASE: { name: "Base", id: 8453, rpc: ["https://base-rpc.publicnode.com", "https://mainnet.base.org"], llama: "base", tx: "https://basescan.org/tx/", nft: "https://basescan.org/token/", acct: "https://basescan.org/address/", native: "ETH", gas: 0.0004 },
     ARB: { name: "Arbitrum", id: 42161, rpc: ["https://arbitrum-one-rpc.publicnode.com", "https://arb1.arbitrum.io/rpc"], llama: "arbitrum", tx: "https://arbiscan.io/tx/", nft: "https://arbiscan.io/token/", acct: "https://arbiscan.io/address/", native: "ETH", gas: 0.0004 },
@@ -387,5 +387,40 @@
     return { to: info.npm, data: val > 0n ? multicall([data, SEL.refund]) : data, value: "0x" + val.toString(16), need: [{ t: info.t0, amt: d0 }, { t: info.t1, amt: d1 }].filter(function (x) { return x.t !== info.wnative && x.amt > 0n; }) };
   }
 
-  G.kzEvmPos = { ready: true, version: "2.1.0", CH: CH, DEX: DEX, NETK: NETK, positions: positions, poolInfo: poolInfo, ticks: ticks, split: split, ratio: ratio, txMint: txMint, txHarvest: txHarvest, txDecrease: txDecrease, txClose: txClose, txIncrease: txIncrease, allowance: allowance, balances: balances, approveData: approveData, _calls: calls, _multicall: multicall };
+  /** Liquidez activa por precio alrededor del precio actual (±pct %), para las barras del rango.
+   *  Lee liquidity(), los tickBitmap y los ticks inicializados. Devuelve { L, pts } con pts = [[precio mostrado A/B, liquidez]] ordenados. */
+  async function liqLine(info, pct) {
+    pct = pct || 30;
+    var ts = info.ts, span = Math.ceil(Math.log(1 + pct / 100) / Math.log(1.0001)), c0 = Math.floor(info.tick / ts);
+    var wLo = Math.floor((c0 - Math.ceil(span / ts)) / 256), wHi = Math.floor((c0 + Math.ceil(span / ts)) / 256);
+    if (wHi - wLo > 60) { var mid = Math.floor(c0 / 256); wLo = mid - 30; wHi = mid + 30; }
+    var q = [[info.pool, "0x1a686502"]];
+    for (var wd = wLo; wd <= wHi; wd++) q.push([info.pool, "0x5339c296" + w(wd)]);
+    var r = await calls(info.chain, q), L = U(words(r[0])[0]), tk = [];
+    for (var i = 1; i < r.length; i++) {
+      var bm = U(words(r[i])[0]);
+      if (bm === 0n) continue;
+      for (var b = 0; b < 256; b++) if ((bm >> BigInt(b)) & 1n) tk.push(((wLo + i - 1) * 256 + b) * ts);
+    }
+    tk = tk.filter(function (t) { return Math.abs(t - info.tick) <= span * 1.2; }).sort(function (x, y) { return x - y; });
+    if (tk.length > 400) { var ci = tk.findIndex(function (t) { return t > info.tick; }); if (ci < 0) ci = tk.length; tk = tk.slice(Math.max(0, ci - 200), ci + 200); }
+    var tr = tk.length ? await calls(info.chain, tk.map(function (t) { return [info.pool, "0xf30dba93" + w(t)]; })) : [], net = {};
+    tk.forEach(function (t, j) { net[t] = I(words(tr[j])[1], 128); });
+    // segmentos [tick inferior, tick superior, liquidez] recorriendo desde el tick actual
+    var seg = [], up = tk.filter(function (t) { return t > info.tick; }), dn = tk.filter(function (t) { return t <= info.tick; }).reverse();
+    var lo = dn.length ? dn[0] : info.tick - span, Lc = L;
+    var hiB = up.length ? up[0] : info.tick + span;
+    seg.push([lo, hiB, Lc]);
+    for (var u = 0; u < up.length; u++) { Lc += net[up[u]]; seg.push([up[u], u + 1 < up.length ? up[u + 1] : up[u] + ts, Lc < 0n ? 0n : Lc]); }
+    Lc = L;
+    for (var d = 0; d < dn.length; d++) { Lc -= net[dn[d]]; seg.push([d + 1 < dn.length ? dn[d + 1] : dn[d] - ts, dn[d], Lc < 0n ? 0n : Lc]); }
+    var k = Math.pow(10, info.dec0 - info.dec1), px = function (t) { var p = Math.pow(1.0001, t) * k; return info.inv ? 1 / p : p; };
+    var pts = seg.map(function (s) { var a = px(s[0]), b = px(s[1]); return [Math.min(a, b), Number(s[2]), Math.max(a, b)]; }).sort(function (x, y) { return x[0] - y[0]; });
+    var out = [];
+    pts.forEach(function (s) { out.push([s[0], s[1]]); });
+    if (pts.length) out.push([pts[pts.length - 1][2], 0]);
+    return { L: Number(L), pts: out };
+  }
+
+  G.kzEvmPos = { ready: true, version: "2.2.0", liqLine: liqLine, CH: CH, DEX: DEX, NETK: NETK, positions: positions, poolInfo: poolInfo, ticks: ticks, split: split, ratio: ratio, txMint: txMint, txHarvest: txHarvest, txDecrease: txDecrease, txClose: txClose, txIncrease: txIncrease, allowance: allowance, balances: balances, approveData: approveData, _calls: calls, _multicall: multicall };
 })(typeof window !== "undefined" ? window : globalThis);
