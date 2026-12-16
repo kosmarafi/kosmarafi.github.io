@@ -8,15 +8,21 @@ const OW="0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",USDC="0xa0b86991c6218b36c1
 async function send(tx,from=OW){const h=await rpc("eth_sendTransaction",[{from,to:tx.to,data:tx.data,value:tx.value||"0x0",gas:"0x1c9c380"}]);let rc=null;for(let i=0;i<40&&!rc;i++){rc=await rpc("eth_getTransactionReceipt",[h]);if(!rc)await new Promise(z=>setTimeout(z,400))}return {ok:rc&&rc.status==="0x1",gas:rc&&parseInt(rc.gasUsed,16)}}
 await rpc("anvil_setBalance",[MORPHO,"0x56BC75E2D63100000"]);
 log("FUNDUSDC",JSON.stringify(await send({to:USDC,data:"0xa9059cbb"+OW.slice(2).padStart(64,"0")+(5000n*10n**6n).toString(16).padStart(64,"0")},MORPHO)));
-log("WRAP",JSON.stringify(await send({to:WETH,data:"0xd0e30db0",value:"0x"+(2n*10n**18n).toString(16)})));
-const pools=[["3pool","0xbebc44782c7db0a1a60cb6fe97d0b483032ff1c7",USDC,100],["steth","0xdc24316b9ae028f1497c275eb9192a3ea0f67022",E.EEE,0.05],["tricrypto2","0xd51a44d3fae010294c616388b506acda1bfaae46",WETH,0.05],["usde-usdc","0x02950460e2b9529d0e00284a5fa2d7bdf3fa4d72",USDC,100],["crvusd-usdc","0x4dece678ceceb27446b35c672dc7d61f30bad69e",USDC,100]];
-for(const [nm,pa,coin,human] of pools){try{
- const I=await E.curveInfo("ETH",pa);if(!I){log("NOINFO",nm);continue}
- const i=I.coins.findIndex(c=>c.a===coin);log("INFO",nm,I.kind,I.i128,I.n,i,I.coins.map(c=>c.sym).join("/"),I.gauge);
- if(i<0)continue;const amts=I.coins.map((c,j)=>j===i?BigInt(Math.floor(human*10**c.dec)):0n);
- const q=await E.curveQuoteIn(I,amts);log("QIN",nm,q.toString());
- const tx=E.txCurveAdd(I,amts,q*99n/100n);for(const x of await E.needTxs("ETH",OW,tx,I.pool,t=>t))log("APP",nm,JSON.stringify(await send(x)));
- log("ADD",nm,JSON.stringify(await send(tx)));const u=await E.curveUser(I,OW);log("USER",nm,u.lp.toString(),u.usd);
- const qo=await E.curveQuoteOut(I,u.lp,i);log("QOUT",nm,qo.toString());
- log("REM",nm,JSON.stringify(await send(E.txCurveRemove(I,u.lp,i,qo*99n/100n))));const u2=await E.curveUser(I,OW);log("USER2",nm,u2.lp.toString());
+log("WRAP",JSON.stringify(await send({to:WETH,data:"0xd0e30db0",value:"0x"+(3n*10n**18n).toString(16)})));
+const q='{poolGetPools(first:40,orderBy:totalLiquidity,orderDirection:desc,where:{chainIn:[MAINNET],protocolVersionIn:[3],minTvl:200000}){id address name type protocolVersion poolTokens{address symbol}}}';
+const j=await (await fetch("https://api-v3.balancer.fi/",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({query:q})})).json();
+const v3=(j.data&&j.data.poolGetPools||[]).filter(p=>p.poolTokens.some(t=>[WETH,USDC].includes(t.address.toLowerCase()))).slice(0,4).map(p=>[p.name+" "+p.type,p.id]);
+log("V3LIST",JSON.stringify(v3));
+const pools=[["80BAL20WETH","0x5c6ee304399dbdb9c8ef030ab642b10820db8f56000200000000000000000014"],["wstETH-WETH","0x93d199263632a4ef4bb438f1feb99e57b4b5f0bd0000000000000000000005c2"]].concat(v3);
+for(const [nm,id] of pools){try{
+ const I=await E.balInfo("ETH",id);if(!I){log("NOINFO",nm);continue}
+ const coin=I.coins.find(c=>c.a===WETH)||I.coins.find(c=>c.a===USDC);if(!coin){log("NOCOIN",nm,I.coins.map(c=>c.sym).join("/"));continue}
+ const i=I.coins.indexOf(coin);log("INFO",nm,"v"+I.v,I.type,I.coins.map(c=>c.sym).join("/"),"bpti",I.bpti,"i",i);
+ const human=coin.a===WETH?0.05:100,amts=I.coins.map((c,k)=>k===i?BigInt(Math.floor(human*10**c.dec)):0n);
+ const qi=await E.balQuoteIn(I,amts);log("QIN",nm,qi.toString());
+ const tx=E.txBalAdd(I,OW,amts,qi*99n/100n);for(const x of await E.needTxs("ETH",OW,tx,tx.spender,t=>t))log("APP",nm,x.lbl,JSON.stringify(await send(x)));
+ log("ADD",nm,JSON.stringify(await send(tx)));const u=await E.balUser(I,OW);log("USER",nm,u.lp.toString(),u.usd);
+ const qo=await E.balQuoteOut(I,u.lp,i);log("QOUT",nm,qo.toString());
+ const tr=E.txBalRemove(I,OW,u.lp,i,qo*99n/100n);for(const x of await E.needTxs("ETH",OW,tr,tr.spender,t=>"LP"))log("APP2",nm,JSON.stringify(await send(x)));
+ log("REM",nm,JSON.stringify(await send(tr)));const u2=await E.balUser(I,OW);log("USER2",nm,u2.lp.toString());
 }catch(e){log("ERR",nm,e.message)}}

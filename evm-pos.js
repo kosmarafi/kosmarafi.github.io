@@ -200,7 +200,7 @@
     var r = await fetch("https://api-v3.balancer.fi/", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: q }) }), j = await r.json();
     return ((j.data && j.data.poolGetPools) || []).filter(function (p) { return BALCH[p.chain] && p.userBalance && +p.userBalance.totalBalanceUsd >= 0.01; }).map(function (p) {
       var chain = BALCH[p.chain];
-      return { evm: true, lp: true, chain: chain, chainName: CH[chain].name, dex: "Balancer", owner: owner, mint: "lp_bal_" + chain + "_" + String(p.address).toLowerCase(),
+      return { evm: true, lp: true, balPool: String(p.id).toLowerCase(), chain: chain, chainName: CH[chain].name, dex: "Balancer", owner: owner, mint: "lp_bal_" + chain + "_" + String(p.address).toLowerCase(),
         pair: (p.poolTokens || []).map(function (t) { return t.symbol; }).join("/") || p.name, usd: +p.userBalance.totalBalanceUsd,
         stakedUsd: (p.userBalance.stakedBalances || []).reduce(function (a, x) { return a + (+x.balanceUsd || 0); }, 0),
         url: "https://balancer.fi/pools/" + String(p.chain).toLowerCase() + "/v" + (p.protocolVersion || 2) + "/" + p.id, pend: 0 };
@@ -501,6 +501,80 @@ function keccakHex(hex){hex=String(hex).replace(/^0x/,"");var b=[],i;for(i=0;i<h
     });
   }
 
+
+  /* ---------- Balancer v2 (Vault.joinPool/exitPool) y v3 (Router): depositar y retirar desde Kosmara ---------- */
+  var BV2 = "0xba12222222228d8ba445958a75a0704d566bf2c8", BV3 = "0xba1333333333a1ba1108e8412f11850a5c319ba9";
+  var BQ = { ETH: "0xe39b5e3b6d74016b2f6a9673d7d7493b6df549d5", BASE: "0x300ab2038eac391f26d9f895dc61f8f66a548833", ARB: "0xe39b5e3b6d74016b2f6a9673d7d7493b6df549d5", OP: "0xe39b5e3b6d74016b2f6a9673d7d7493b6df549d5" };
+  var BR3 = { ETH: "0xae563e3f8219521950555f5962419c8919758ea2", BASE: "0x3f170631ed9821ca51a59d996ab095162438dc10", ARB: "0xeaedc32a51c510d35ebc11088fd5ff2b47aacf2e", OP: "0xe2fa4e1d17725e72dcdafe943ecf45df4b9e285b" };
+  var BALN = { ETH: "MAINNET", BASE: "BASE", ARB: "ARBITRUM", OP: "OPTIMISM" };
+  function arr(L) { return w(L.length) + L.map(function (x) { return w(x); }).join(""); }
+  function tupleReq(assets, amts, ud, flag) { // (address[],uint256[],bytes,bool)
+    var a = arr(assets), m = arr(amts), u = hexb(ud);
+    return w(128) + w(128 + a.length / 2) + w(128 + a.length / 2 + m.length / 2) + w(flag ? 1 : 0) + a + m + u;
+  }
+  async function balInfo(chain, id) {
+    if (!BALN[chain]) return null;
+    id = String(id).toLowerCase();
+    var q = '{poolGetPool(id:"' + id + '",chain:' + BALN[chain] + '){id address name type protocolVersion poolTokens{address symbol decimals} dynamicData{totalLiquidity totalShares} staking{gauge{gaugeAddress}}}}';
+    var j = await (await fetch("https://api-v3.balancer.fi/", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: q }) })).json(), m = j.data && j.data.poolGetPool;
+    if (!m) return null;
+    var v = +m.protocolVersion, addr = String(m.address).toLowerCase(), pid = String(m.id).toLowerCase(), meta = {};
+    (m.poolTokens || []).forEach(function (t) { meta[String(t.address).toLowerCase()] = { sym: t.symbol, dec: +t.decimals }; });
+    var r = await calls(chain, [v === 3 ? [BV3, "0xca4f2803" + w(addr)] : [BV2, "0xf94d4668" + pid.slice(2)], [addr, "0x18160ddd"]]), ws = words(r[0]);
+    if (!ws.length) return null;
+    var off = Number(U(ws[0])) / 32, n = Number(U(ws[off])), toks = [];
+    for (var i = 0; i < n; i++) toks.push(A(ws[off + 1 + i]));
+    var miss = toks.filter(function (t) { return !meta[t] && t !== addr && !TOK[chain + t]; });
+    if (miss.length) { var tr = await calls(chain, miss.map(function (t) { return [t, SEL.decimals]; }).concat(miss.map(function (t) { return [t, SEL.symbol]; }))); miss.forEach(function (t, i) { TOK[chain + t] = { dec: Number(U(words(tr[i])[0] || "12")), sym: str(tr[miss.length + i]) || t.slice(0, 6) }; }); }
+    var bi = toks.indexOf(addr), coins = [];
+    toks.forEach(function (t, i) { if (i === bi) return; var mm = meta[t] || TOK[chain + t]; coins.push({ a: t, dec: mm.dec, sym: mm.sym, ix: i }); });
+    var g = m.staking && m.staking.gauge && m.staking.gauge.gaugeAddress;
+    return { bal: true, v: v, chain: chain, pool: addr, pid: pid, type: m.type, name: m.name, toks: toks, bpti: bi, coins: coins, n: coins.length, lp: addr, gauge: g ? String(g).toLowerCase() : "",
+      usdTotal: +(m.dynamicData && m.dynamicData.totalLiquidity) || 0, supply: U(words(r[1])[0] || "0"), router: BR3[chain] };
+  }
+  function balJoinData(I, amts, min) { // userData EXACT_TOKENS_IN_FOR_BPT_OUT (1)
+    return w(1) + w(96) + w(min) + arr(amts);
+  }
+  function balAll(I, amts) { var L = I.toks.map(function () { return 0n; }); I.coins.forEach(function (c, i) { L[c.ix] = amts[i]; }); return L; }
+  async function balQuoteIn(I, amts) {
+    var d;
+    if (I.v === 3) d = [I.router, "0xda001f7d" + w(I.pool) + w(128) + w(ZERO) + w(128 + 32 + amts.length * 32) + arr(amts) + w(0)];
+    else d = [BQ[I.chain], "0x9ebbf05d" + I.pid.slice(2) + w(ZERO) + w(ZERO) + w(128) + tupleReq(I.toks, balAll(I, amts), balJoinData(I, amts, 0n), false)];
+    var r = await calls(I.chain, [d]);
+    if (!r[0] || !words(r[0]).length) throw new Error("La pool no acepta este depósito con una sola moneda.");
+    return U(words(r[0])[0]);
+  }
+  function txBalAdd(I, owner, amts, min) {
+    if (I.v === 3) return { to: I.router, spender: I.router, p2: true, data: "0xc08bc851" + w(I.pool) + w(160) + w(min) + w(0) + w(160 + 32 + amts.length * 32) + arr(amts) + w(0), value: "0x0",
+      need: I.coins.map(function (c, i) { return { t: c.a, amt: amts[i] }; }).filter(function (x) { return x.amt > 0n; }) };
+    var all = balAll(I, amts), max = all.slice();
+    return { to: BV2, spender: BV2, data: "0xb95cac28" + I.pid.slice(2) + w(owner) + w(owner) + w(128) + tupleReq(I.toks, max, balJoinData(I, amts, min), false), value: "0x0",
+      need: I.coins.map(function (c, i) { return { t: c.a, amt: amts[i] }; }).filter(function (x) { return x.amt > 0n; }) };
+  }
+  async function balQuoteOut(I, burn, i) {
+    var c = I.coins[i], d;
+    if (I.v === 3) d = [I.router, "0x23b39241" + w(I.pool) + w(burn) + w(c.a) + w(ZERO) + w(160) + w(0)];
+    else d = [BQ[I.chain], "0xc7b2c52c" + I.pid.slice(2) + w(ZERO) + w(ZERO) + w(128) + tupleReq(I.toks, I.toks.map(function () { return 0n; }), w(0) + w(burn) + w(I.bpti >= 0 ? i : c.ix), false)];
+    var r = await calls(I.chain, [d]);
+    if (!r[0] || !words(r[0]).length) throw new Error("No se pudo calcular la retirada.");
+    if (I.v === 3) return U(words(r[0])[0]);
+    var ws = words(r[0]), off = Number(U(ws[1])) / 32;
+    return U(ws[off + 1 + c.ix]);
+  }
+  function txBalRemove(I, owner, burn, i, min) {
+    var c = I.coins[i];
+    if (I.v === 3) return { to: I.router, spender: I.router, data: "0xecb2182c" + w(I.pool) + w(burn) + w(c.a) + w(min) + w(0) + w(192) + w(0), value: "0x0", need: [{ t: I.pool, amt: burn }] };
+    var mins = I.toks.map(function () { return 0n; }); mins[c.ix] = min;
+    return { to: BV2, spender: BV2, data: "0x8bdb3913" + I.pid.slice(2) + w(owner) + w(owner) + w(128) + tupleReq(I.toks, mins, w(0) + w(burn) + w(I.bpti >= 0 ? i : c.ix), false), value: "0x0", need: [] };
+  }
+  function txBalUnstake(I, amt) { return { to: I.gauge, data: "0x2e1a7d4d" + w(amt), value: "0x0" }; }
+  async function balUser(I, owner) {
+    var q = [[I.pool, SEL.balanceOf + w(owner)]];
+    if (I.gauge) q.push([I.gauge, SEL.balanceOf + w(owner)]);
+    var r = await calls(I.chain, q), lp = U(words(r[0])[0]), st = I.gauge && r[1] ? U(words(r[1])[0] || "0") : 0n;
+    return { lp: lp, staked: st, usd: Number(lp + st) / Number(I.supply || 1n) * I.usdTotal };
+  }
+
   /* ---------- transacciones (las firma la wallet del usuario) ---------- */
   function deadline() { return BigInt(Math.floor(Date.now() / 1000) + 1200); }
   function collectTo(p, owner) { // cobra a la wallet; si un token es el nativo envuelto (WETH/WBNB) se entrega como ETH/BNB
@@ -662,5 +736,5 @@ function keccakHex(hex){hex=String(hex).replace(/^0x/,"");var b=[],i;for(i=0;i<h
     return { L: Number(L), pts: out };
   }
 
-  G.kzEvmPos = { ready: true, version: "2.4.0", curveInfo: curveInfo, curveQuoteIn: curveQuoteIn, txCurveAdd: txCurveAdd, curveQuoteOut: curveQuoteOut, txCurveRemove: txCurveRemove, txGaugeOut: txGaugeOut, curveUser: curveUser, EEE: EEE, liqLine: liqLine, needTxs: needTxs, v4Track: v4Track, v4Positions: v4Positions, V4: V4, keccak: keccakHex, CH: CH, DEX: DEX, NETK: NETK, positions: positions, poolInfo: poolInfo, ticks: ticks, split: split, ratio: ratio, txMint: txMint, txHarvest: txHarvest, txDecrease: txDecrease, txClose: txClose, txIncrease: txIncrease, allowance: allowance, balances: balances, approveData: approveData, _calls: calls, _multicall: multicall };
+  G.kzEvmPos = { ready: true, version: "2.5.0", balInfo: balInfo, balQuoteIn: balQuoteIn, txBalAdd: txBalAdd, balQuoteOut: balQuoteOut, txBalRemove: txBalRemove, txBalUnstake: txBalUnstake, balUser: balUser, curveInfo: curveInfo, curveQuoteIn: curveQuoteIn, txCurveAdd: txCurveAdd, curveQuoteOut: curveQuoteOut, txCurveRemove: txCurveRemove, txGaugeOut: txGaugeOut, curveUser: curveUser, EEE: EEE, liqLine: liqLine, needTxs: needTxs, v4Track: v4Track, v4Positions: v4Positions, V4: V4, keccak: keccakHex, CH: CH, DEX: DEX, NETK: NETK, positions: positions, poolInfo: poolInfo, ticks: ticks, split: split, ratio: ratio, txMint: txMint, txHarvest: txHarvest, txDecrease: txDecrease, txClose: txClose, txIncrease: txIncrease, allowance: allowance, balances: balances, approveData: approveData, _calls: calls, _multicall: multicall };
 })(typeof window !== "undefined" ? window : globalThis);
