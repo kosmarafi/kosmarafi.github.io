@@ -3199,6 +3199,7 @@ async function gasFromEvm(c,need,r){var keys=["BASE","ARB","OP","ETH","BSC"].fil
 async function ensureGas(c,n,r,opt){opt=opt||{};if(!S.eaddr)return;var bal=opt.bal!=null?opt.bal:await gasBalNow();if(bal==null)return;var need=opt.need||await gasNeed(c,n);if(bal>=(opt.soft?need/3n:need))return;
  if(await gasFromSol(c,need,r,opt.rawSol))return;if(!opt.solOnly&&window.kzEvmPos&&await gasFromEvm(c,need,r))return;if(opt.soft&&bal>0n)return;
  throw new Error("Necesitas un poco de "+gNat(c)+" en "+gName(c)+" para pagar el gas"+(S.pk?" y no hay SOL ni otra red con saldo suficiente para cambiarlo automáticamente.":". Conecta Phantom con algo de SOL, o ten algo de "+gNat(c)+" en otra red, y Kosmara lo cambiará solo."))}
+window.kzGas={ensure:ensureGas,send:esend};
 /* Retirar (gratis) */
 async function vtWithdraw(x,el){var r=function(h){if(el)el.innerHTML=h},nat=x.pr==="Aave"&&x.native;
  var form=await kzConfirm("Retirar de "+(x.pr==="Aave"?"Aave":x.name),'<div>Tienes <b>'+f(x.amt,6)+" "+esc(sy(x.sym))+"</b> en "+esc(VC[x.chain])+'.</div><div class="srow" style="gap:6px;margin-top:10px">'+[25,50,75,100].map(function(v){return '<button class="btn kzpct'+(v===100?" on":"")+'" type="button" data-o="'+v+'">'+v+"%</button>"}).join("")+"</div>"+
