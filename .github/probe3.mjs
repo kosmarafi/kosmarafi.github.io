@@ -9,11 +9,12 @@ async function send(tx,from=OW){const h=await rpc("eth_sendTransaction",[{from,t
 // 1) blockscout check against mainnet owner of latest token
 try{const nx=await (await fetch(MAIN[0],{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:E.V4.BASE.pm,data:"0x75794a3c"},"latest"]})})).json();const id=BigInt(nx.result)-50n;
  const ow=await (await fetch(MAIN[0],{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:E.V4.BASE.pm,data:"0x6352211e"+id.toString(16).padStart(64,"0")},"latest"]})})).json();
- const o="0x"+ow.result.slice(26);log("BSOWNER",id.toString(),o);const pos=await E.positions(o);log("BSPOS",JSON.stringify(pos.filter(p=>p.v4).map(p=>({id:p.tokenId,pair:p.pair,usd:p.usd,pend:p.pend,fee:p.fee,lo:p.lo,hi:p.hi,price:p.price}))).slice(0,900))}catch(e){log("BSERR",e.message)}
+ const o="0x"+ow.result.slice(26);log("BSOWNER",id.toString(),o);try{const bj=await (await fetch("https://base.blockscout.com/api/v2/addresses/"+o+"/nft?type=ERC-721")).json();log("BSRAW",JSON.stringify(bj).slice(0,700))}catch(e){log("BSRAWERR",e.message)}const pos=await E.positions(o);log("BSPOS",JSON.stringify(pos.filter(p=>p.v4).map(p=>({id:p.tokenId,pair:p.pair,usd:p.usd,pend:p.pend,fee:p.fee,lo:p.lo,hi:p.hi,price:p.price}))).slice(0,900))}catch(e){log("BSERR",e.message)}
 E.CH.BASE.rpc=[FORK];
 // pool
-const gt=await (await fetch("https://api.geckoterminal.com/api/v2/networks/base/dexes/uniswap-v4-base/pools?sort=h24_volume_usd_desc")).json();
-const cands=(gt.data||[]).filter(d=>/^(ETH|WETH) \/ USDC/.test(d.attributes.name)||/^USDC \/ (ETH|WETH)/.test(d.attributes.name)).map(d=>[d.attributes.address,d.attributes.name,d.attributes.reserve_in_usd]);
+let gt={};for(let t=0;t<4;t++){const r=await fetch("https://api.geckoterminal.com/api/v2/networks/base/dexes/uniswap-v4-base/pools?sort=h24_volume_usd_desc");if(r.ok){gt=await r.json();break}log("GT",r.status);await new Promise(z=>setTimeout(z,5000))}
+log("GTN",JSON.stringify((gt.data||[]).slice(0,8).map(d=>d.attributes.name)));
+const cands=(gt.data||[]).filter(d=>/\bETH\b/.test(d.attributes.name)&&/USDC/.test(d.attributes.name)).map(d=>[d.attributes.address,d.attributes.name,d.attributes.reserve_in_usd]);
 log("CANDS",JSON.stringify(cands.slice(0,6)));
 let I=null;for(const c of cands){try{const x=await E.poolInfo("BASE",c[0]);log("INFO",c[1],x&&JSON.stringify({fee:x.fee,ts:x.ts,hooks:x.key.hooks,symA:x.symA,symB:x.symB,price:x.price,pxA:x.pxA}));if(x&&!x.hooks){I=x;break}}catch(e){log("INFOERR",e.message)}}
 if(!I){log("NOPOOL");process.exit(0)}
