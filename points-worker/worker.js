@@ -334,19 +334,87 @@ async function tg(env, method, body) {
   const r = await fetch("https://api.telegram.org/bot" + env.TG_BOT_TOKEN + "/" + method, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   return r.json();
 }
+/* ---------- Firma de la wallet: demuestra que quien pide el cambio es el dueño de la dirección ---------- */
+function b58dec(s) { let n = 0n; for (const c of s) { const i = B58.indexOf(c); if (i < 0) throw new Error("b58"); n = n * 58n + BigInt(i); } const out = []; while (n > 0n) { out.unshift(Number(n & 255n)); n >>= 8n; } for (const c of s) { if (c === "1") out.unshift(0); else break; } return new Uint8Array(out); }
+const KM = (1n << 64n) - 1n, KRC = [0x1n, 0x8082n, 0x800000000000808an, 0x8000000080008000n, 0x808bn, 0x80000001n, 0x8000000080008081n, 0x8000000000008009n, 0x8an, 0x88n, 0x80008009n, 0x8000000an, 0x8000808bn, 0x800000000000008bn, 0x8000000000008089n, 0x8000000000008003n, 0x8000000000008002n, 0x8000000000000080n, 0x800an, 0x800000008000000an, 0x8000000080008081n, 0x8000000000008080n, 0x80000001n, 0x8000000080008008n];
+const KROT = [[0, 36, 3, 41, 18], [1, 44, 10, 45, 2], [62, 6, 43, 15, 61], [28, 55, 25, 21, 56], [27, 20, 39, 8, 14]];
+const krol = (v, n) => (n ? ((v << BigInt(n)) | (v >> BigInt(64 - n))) & KM : v);
+function keccak(bytes) {
+  const b = Array.from(bytes); b.push(1); while (b.length % 136) b.push(0); b[b.length - 1] |= 0x80;
+  const s = new Array(25).fill(0n), C = [], D = [], B = new Array(25);
+  for (let o = 0; o < b.length; o += 136) {
+    for (let i = 0; i < 17; i++) { let v = 0n; for (let k = 7; k >= 0; k--) v = (v << 8n) | BigInt(b[o + i * 8 + k]); s[i] ^= v; }
+    for (let r = 0; r < 24; r++) {
+      for (let x = 0; x < 5; x++) C[x] = s[x] ^ s[x + 5] ^ s[x + 10] ^ s[x + 15] ^ s[x + 20];
+      for (let x = 0; x < 5; x++) D[x] = C[(x + 4) % 5] ^ krol(C[(x + 1) % 5], 1);
+      for (let x = 0; x < 25; x++) s[x] ^= D[x % 5];
+      for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) B[y + 5 * ((2 * x + 3 * y) % 5)] = krol(s[x + 5 * y], KROT[x][y]);
+      for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) s[x + 5 * y] = B[x + 5 * y] ^ ((~B[(x + 1) % 5 + 5 * y] & KM) & B[(x + 2) % 5 + 5 * y]);
+      s[0] ^= KRC[r];
+    }
+  }
+  const out = new Uint8Array(32); for (let i = 0; i < 4; i++) { let l = s[i]; for (let k = 0; k < 8; k++) { out[i * 8 + k] = Number(l & 255n); l >>= 8n; } } return out;
+}
+/* secp256k1 (coordenadas jacobianas) para recuperar la dirección de una firma personal_sign */
+const P = 2n ** 256n - 2n ** 32n - 977n, N = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
+const GX = 0x79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798n, GY = 0x483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8n;
+const md = (a, m = P) => ((a % m) + m) % m;
+function mpow(b, e, m) { let r = 1n; b = md(b, m); while (e > 0n) { if (e & 1n) r = (r * b) % m; b = (b * b) % m; e >>= 1n; } return r; }
+const inv = (a, m = P) => mpow(a, m - 2n, m);
+function jdbl([X, Y, Z]) { if (Y === 0n) return [0n, 1n, 0n]; const S = md(4n * X * Y * Y), M = md(3n * X * X), X3 = md(M * M - 2n * S), Y3 = md(M * (S - X3) - 8n * Y ** 4n), Z3 = md(2n * Y * Z); return [X3, Y3, Z3]; }
+function jadd(A, B) {
+  if (A[2] === 0n) return B; if (B[2] === 0n) return A;
+  const [X1, Y1, Z1] = A, [X2, Y2, Z2] = B, Z1s = md(Z1 * Z1), Z2s = md(Z2 * Z2), U1 = md(X1 * Z2s), U2 = md(X2 * Z1s), S1 = md(Y1 * Z2s * Z2), S2 = md(Y2 * Z1s * Z1);
+  if (U1 === U2) return S1 === S2 ? jdbl(A) : [0n, 1n, 0n];
+  const H = md(U2 - U1), R = md(S2 - S1), H2 = md(H * H), H3 = md(H * H2), X3 = md(R * R - H3 - 2n * U1 * H2), Y3 = md(R * (U1 * H2 - X3) - S1 * H3), Z3 = md(H * Z1 * Z2);
+  return [X3, Y3, Z3];
+}
+function jmul(Pt, k) { let R = [0n, 1n, 0n], Q = Pt; while (k > 0n) { if (k & 1n) R = jadd(R, Q); Q = jdbl(Q); k >>= 1n; } return R; }
+function aff([X, Y, Z]) { const zi = inv(Z), z2 = md(zi * zi); return [md(X * z2), md(Y * z2 * zi)]; }
+const hex = (u8) => Array.from(u8, (x) => x.toString(16).padStart(2, "0")).join("");
+function ecrecover(hash, sigHex) {
+  const s = sigHex.replace(/^0x/, ""); if (s.length !== 130) return null;
+  const r = BigInt("0x" + s.slice(0, 64)), sv = BigInt("0x" + s.slice(64, 128)); let v = parseInt(s.slice(128, 130), 16); if (v >= 27) v -= 27; if (v > 1 || r <= 0n || r >= N || sv <= 0n || sv >= N) return null;
+  const x = r, ysq = md(x ** 3n + 7n); let y = mpow(ysq, (P + 1n) / 4n, P); if (md(y * y) !== ysq) return null; if ((y & 1n) !== BigInt(v)) y = P - y;
+  const e = BigInt("0x" + hex(hash)) % N, ri = inv(r, N), u1 = md(-e * ri, N), u2 = md(sv * ri, N);
+  const Q = aff(jadd(jmul([GX, GY, 1n], u1), jmul([x, y, 1n], u2)));
+  const pub = new Uint8Array(64); const qx = Q[0].toString(16).padStart(64, "0"), qy = Q[1].toString(16).padStart(64, "0");
+  for (let i = 0; i < 32; i++) { pub[i] = parseInt(qx.substr(i * 2, 2), 16); pub[32 + i] = parseInt(qy.substr(i * 2, 2), 16); }
+  return "0x" + hex(keccak(pub)).slice(24);
+}
+/* Mensaje firmado: "Kosmara · avisos\nWallet: <w>\nAcción: alertas\nFecha: <ms>" con menos de 10 min de antigüedad (la web lo reutiliza esos minutos para no pedir otra firma) */
+async function walletSigned(b, path) {
+  const w = String(b.w || ""), msg = String(b.msg || ""), sig = String(b.sig || "");
+  const m = /^Kosmara · avisos\nWallet: (\S+)\nAcción: (\S+)\nFecha: (\d+)$/.exec(msg);
+  if (!m || m[1] !== w || m[2] !== "alertas" || Math.abs(Date.now() - Number(m[3])) > 600000) return false;
+  const bytes = new TextEncoder().encode(msg);
+  if (/^0x[0-9a-fA-F]{40}$/.test(w)) {
+    const pre = new TextEncoder().encode("\x19Ethereum Signed Message:\n" + bytes.length), all = new Uint8Array(pre.length + bytes.length); all.set(pre); all.set(bytes, pre.length);
+    return ecrecover(keccak(all), sig) === w.toLowerCase();
+  }
+  try {
+    const key = await crypto.subtle.importKey("raw", b58dec(w), { name: "Ed25519" }, false, ["verify"]);
+    const sb = Uint8Array.from(atob(sig), (c) => c.charCodeAt(0));
+    return await crypto.subtle.verify({ name: "Ed25519" }, key, sb, bytes);
+  } catch (e) { return false; }
+}
+
 function shortW(w) { return w.slice(0, 4) + "…" + w.slice(-4); }
+function maskMail(e) { if (!e) return null; const [a, d] = String(e).split("@"); return (a || "").slice(0, 2) + "***@" + (d || ""); }
 async function alertsApi(req, env, u) {
   const isW = (w) => isAddr(w) || /^0x[0-9a-fA-F]{40}$/.test(w || "");
   if (u.pathname === "/alerts/me") {
     const w = u.searchParams.get("w");
     if (!isW(w)) return json({ error: "Dirección no válida" }, 400);
     const r = await env.DB.prepare("SELECT tg_chat, email, prefs FROM alerts WHERE w=?1").bind(w).first();
-    return json({ ready: !!(env.TG_BOT_TOKEN && env.TG_BOT_NAME), bot: env.TG_BOT_NAME || null, tg: !!(r && r.tg_chat), email: (r && r.email) || null, prefs: r && r.prefs ? JSON.parse(r.prefs) : null });
+    return json({ ready: !!(env.TG_BOT_TOKEN && env.TG_BOT_NAME), bot: env.TG_BOT_NAME || null, tg: !!(r && r.tg_chat), email: maskMail(r && r.email), prefs: r && r.prefs ? JSON.parse(r.prefs) : null });
   }
   if (req.method !== "POST") return null;
   let b = {};
   try { b = await req.json(); } catch (e) {}
   if (u.pathname.startsWith("/alerts/") && !isW(b.w)) return json({ error: "Dirección no válida" }, 400);
+  /* Solo el dueño de la wallet puede cambiar sus avisos: la petición lleva un mensaje firmado por esa wallet */
+  if (u.pathname.startsWith("/alerts/") && !(await walletSigned(b, u.pathname))) return json({ error: "Firma de la wallet no válida o caducada. Vuelve a intentarlo." }, 401);
   if (u.pathname === "/alerts/start") {
     if (!env.TG_BOT_TOKEN || !env.TG_BOT_NAME) return json({ error: "Las alertas por Telegram aún no están activas." }, 503);
     const c = code6();
@@ -409,6 +477,7 @@ async function api(req, env) {
     if (!env.ONRAMPER_SIGN_KEY) return json({ error: "Firma de Onramper no configurada" }, 404);
     const b = await req.json().catch(() => ({})), P = b && b.params;
     if (!P || typeof P !== "object" || !P.apiKey) return json({ error: "Faltan parámetros" }, 400);
+    if (env.ONRAMPER_API_KEY && P.apiKey !== env.ONRAMPER_API_KEY) return json({ error: "Clave no permitida" }, 403);
     const ok = ["apiKey", "wallets", "networkWallets", "walletAddressTags", "defaultAmount", "defaultFiat", "defaultCrypto", "defaultPaymentMethod", "onlyOnramps", "mode", "partnerContext"];
     const q = new URLSearchParams(); Object.keys(P).filter((k) => ok.includes(k) && P[k] != null && P[k] !== "").forEach((k) => q.append(k, String(P[k]))); q.sort();
     const ts = new Date().toISOString(), nonce = crypto.randomUUID(), exp = new Date(Date.now() + 15 * 60 * 1000).toISOString();
@@ -420,7 +489,7 @@ async function api(req, env) {
     return json({ sigV2: "v2:" + btoa(bin), sigV2Timestamp: ts, sigV2Nonce: nonce, sigV2Expiry: exp, sigV2Fields: Array.from(q.keys()).join(",") });
   }
   if (u.pathname === "/admin/tgsetup") {
-    if (!env.ADMIN_KEY || u.searchParams.get("key") !== env.ADMIN_KEY) return json({ error: "No autorizado" }, 401);
+    if (!env.ADMIN_KEY || (u.searchParams.get("key") || req.headers.get("x-admin-key")) !== env.ADMIN_KEY) return json({ error: "No autorizado" }, 401);
     if (!env.TG_SECRET) return json({ error: "Falta TG_SECRET" }, 400);
     return json(await tg(env, "setWebhook", { url: u.origin + "/tg/" + env.TG_SECRET, allowed_updates: ["message"] }));
   }
@@ -453,7 +522,7 @@ async function api(req, env) {
     return json({ top: results, wallets: s.n, points: s.pts });
   }
   if (u.pathname === "/admin/flag") {
-    if (!env.ADMIN_KEY || u.searchParams.get("key") !== env.ADMIN_KEY) return json({ error: "No autorizado" }, 401);
+    if (!env.ADMIN_KEY || (u.searchParams.get("key") || req.headers.get("x-admin-key")) !== env.ADMIN_KEY) return json({ error: "No autorizado" }, 401);
     const w = normW(u.searchParams.get("w")), on = u.searchParams.get("on") !== "0";
     if (!isAddr(w)) return json({ error: "Dirección no válida" }, 400);
     await env.DB.prepare("UPDATE wallets SET flagged=?1 WHERE w=?2").bind(on ? 1 : 0, w).run();
