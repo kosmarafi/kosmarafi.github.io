@@ -1200,7 +1200,8 @@ async function evmChain(c){var t=TCE[c],p=S.ev,cur=await p.request({method:"eth_
 function h32(x){return (typeof x==="bigint"?x.toString(16):String(x).replace(/^0x/i,"").toLowerCase()).padStart(64,"0")}
 function hexU(s){return Array.from(new TextEncoder().encode(s)).map(function(b){return b.toString(16).padStart(2,"0")}).join("")}
 async function ecall(to,data){return S.ev.request({method:"eth_call",params:[{to:to,data:data},"latest"]})}
-async function esend(tx){tx.from=S.eaddr;return S.ev.request({method:"eth_sendTransaction",params:[tx]})}
+async function esend(tx){if(!tx._ng){try{var cid=parseInt(await S.ev.request({method:"eth_chainId"}),16);await ensureGas(cid,1,function(h){try{toast(String(h).replace(/<[^>]+>/g,""))}catch(z){}},{soft:true})}catch(e){if(/Necesitas un poco|rechaz|reject|denied/i.test(String(e&&e.message)+" "+fe(e)))throw e}}
+ var t={};for(var k in tx)if(k!=="_ng"&&k!=="lbl"&&tx[k]!==undefined)t[k]=tx[k];t.from=S.eaddr;return S.ev.request({method:"eth_sendTransaction",params:[t]})}
 async function waitRc(h){for(var i=0;i<90;i++){var r=await S.ev.request({method:"eth_getTransactionReceipt",params:[h]});if(r){if(r.status==="0x0")throw new Error("La transacción falló en la red.");return r}await new Promise(function(z){setTimeout(z,3000)})}throw new Error("La aprobación tarda demasiado; revisa tu wallet.")}
 async function xSwap(){
  var fr=xsTok(XS.from),to=XS.AM[XS.to],h,lk;
@@ -2998,7 +2999,7 @@ async function evAtomic(c){if(ATOM[c]!=null)return ATOM[c];var h="0x"+Number(c).
  try{var r=await S.ev.request({method:"wallet_getCapabilities",params:[S.eaddr,[h]]}),x=r&&(r[h]||r[String(c)]||r["0x"+Number(c).toString(16).toUpperCase()]);if(x){var a=x.atomic&&x.atomic.status;ok=a==="supported"||a==="ready"||!!(x.atomicBatch&&x.atomicBatch.supported)}}catch(e){}
  ATOM[c]=ok;return ok}
 /* Envía una lista de operaciones: en una sola confirmación si la wallet lo admite; si no, una tras otra. Devuelve el hash de la última. */
-async function evRun(c,txs,r){if(!txs.length)return null;var C=(window.kzEvmPos&&window.kzVault&&kzEvmPos.CH[kzVault.KEY[c]])||(window.kzBorrow&&kzBorrow.CHX[c])||{tx:""};
+async function evRun(c,txs,r){if(!txs.length)return null;await ensureGas(c,txs.length,r||function(){},{soft:true});txs.forEach(function(t){t._ng=1});var C=(window.kzEvmPos&&window.kzVault&&kzEvmPos.CH[kzVault.KEY[c]])||(window.kzBorrow&&kzBorrow.CHX[c])||{tx:""};
  if(txs.length>1&&await evAtomic(c)){var id=null;r("Confirma en tu wallet: "+txs.length+" operaciones en una sola firma…");
   try{id=await S.ev.request({method:"wallet_sendCalls",params:[{version:"2.0.0",chainId:"0x"+Number(c).toString(16),from:S.eaddr,atomicRequired:true,calls:txs.map(function(t){return{to:t.to,data:t.data,value:t.value||"0x0"}})}]});id=id&&id.id||id}
   catch(e){if(e.code===4001||/rechazado/.test(fe(e)))throw e;ATOM[c]=false;id=null}
@@ -3074,8 +3075,8 @@ async function vtSig(){var n=++VTS,e=function(){var x=$("vtsig");if(x&&n===VTS)x
  try{if(ow&&window.kzVault){var sp=it.pr==="Aave"?it.market:it.vault;needA=(await kzVault.allowance(it.chain,it.asset,ow,sp))<(md==="direct"?raw:1n)}}catch(z){}
  var A=md==="direct"?(needA?1:0)+1:md==="wrap"?(it.pr==="Aave"&&!it.v4?1:1+(needA?1:0)+1):md==="swap"?(needP?1:0)+1+(needA?1:0)+1:0;
  if(md==="bridge"){VT.sig="Firmas: "+(needP?"permiso y ":"")+"envío entre redes en "+VC[pay.c]+"; cuando llegue, "+(needA?"permiso y ":"")+"depósito en "+VC[it.chain]+".";return e()}
- if(md==="solx"){VT.sig="Firmas: envío desde Solana (cambio y puente en una sola firma); cuando llegue (1-10 min), "+(needA?"permiso y ":"")+"depósito en "+VC[it.chain]+". Necesitas un poco de "+vNat(it.chain)+" en "+VC[it.chain]+" para el gas del depósito.";return e()}
- if(md==="thor"){VT.sig="Firmas: "+(pay.m!==SOLM?"cambio a SOL y ":"")+"envío desde Solana; cuando llegue (5-20 min), "+(needA?"permiso y ":"")+"depósito en "+VC[it.chain]+". Necesitas un poco de "+vNat(it.chain)+" en "+VC[it.chain]+" para el gas del depósito.";return e()}
+ if(md==="solx"){VT.sig="Firmas: envío desde Solana (cambio y puente en una sola firma); cuando llegue (1-10 min), "+(needA?"permiso y ":"")+"depósito en "+VC[it.chain]+". Si no tienes "+vNat(it.chain)+" en "+VC[it.chain]+" para el gas del depósito, Kosmara cambia antes un poco de tu SOL por "+vNat(it.chain)+" (≈1-2 $).";return e()}
+ if(md==="thor"){VT.sig="Firmas: "+(pay.m!==SOLM?"cambio a SOL y ":"")+"envío desde Solana; cuando llegue (5-20 min), "+(needA?"permiso y ":"")+"depósito en "+VC[it.chain]+". Si no tienes "+vNat(it.chain)+" en "+VC[it.chain]+" para el gas del depósito, Kosmara cambia antes un poco de tu SOL por "+vNat(it.chain)+" (≈1-2 $).";return e()}
  var at=ow&&S.ev?await evAtomic(it.chain):false;VT.sig=A<=1?"Necesitarás 1 firma en tu wallet.":at?"Necesitarás 1 confirmación en tu wallet (agrupa "+A+" operaciones).":"Necesitarás "+A+" firmas en tu wallet"+(ow?"":" como máximo")+".";e()}
 /* Seguridad: solo se firman operaciones que van a los contratos oficiales de los agregadores */
 var KY_ROUTER="0x6131b5fae19ea4f9d964eac0408e4408b66337b5",LIFI_DIAMOND="0x1231deb6f5749ef6ce6943a275a1d3e7486f4eae";
@@ -3134,7 +3135,7 @@ document.addEventListener("change",function(e){if(!VT.p)return;if(e.target.id===
 async function vtThor(it,pay,raw,res){var c=it.chain,C0=kzEvmPos.CH[kzVault.KEY[c]],T=vtTc(it),ow=S.eaddr;if(!T)throw new Error("THORChain no entrega este token en "+VC[c]+".");
  if(!(await needSol()))return;if(!(window.kzSdk&&kzSdk.sendJson))throw new Error("El módulo de Solana aún está cargando. Prueba en unos segundos.");
  var B=await kzEvmPos.balances(kzVault.KEY[c],ow,T.nat?[]:[it.asset]),gas=BigInt(Math.floor(C0.gas*1e18));
- if(B.native<gas/2n)throw new Error("Necesitas un poco de "+vNat(c)+" en "+VC[c]+" (≈"+C0.gas+") para pagar el gas del depósito cuando lleguen los fondos.");
+ if(B.native<gas/2n){await ensureGas(c,2,res,{bal:B.native,need:gas,rawSol:pay.m===SOLM?raw:0n,solOnly:true});B=await kzEvmPos.balances(kzVault.KEY[c],ow,T.nat?[]:[it.asset])}
  var b0=T.nat?B.native:(B[it.asset]||B[String(it.asset).toLowerCase()]||0n);
  res("Consultando THORChain…");var fr,q,sl=Math.round(ST.slip*100);
  if(pay.m===SOLM){if(raw+10000000n>BigInt(Math.floor((S.bal[SOLM]||0)*1e9)))throw new Error("No tienes saldo suficiente de SOL (se reservan 0,01 SOL para las comisiones de red).");fr={a:"SOL.SOL",c:"SOL",s:"SOL"};q=await tcQ("SOL.SOL",T.p,raw/10n,ow)}
@@ -3155,7 +3156,7 @@ async function vtSolx(it,pay,raw,res){var c=it.chain,C0=kzEvmPos.CH[kzVault.KEY[
  if(!(await needSol()))return;if(!window.solanaWeb3)throw new Error("No se cargó la librería de Solana.");
  if(pay.m===SOLM&&raw+10000000n>BigInt(Math.floor((S.bal[SOLM]||0)*1e9)))throw new Error("No tienes saldo suficiente de SOL (se reservan 0,01 SOL para las comisiones de red).");
  var B=await kzEvmPos.balances(kzVault.KEY[c],ow,[]),gas=BigInt(Math.floor(C0.gas*1e18));
- if(B.native<gas/2n)throw new Error("Necesitas un poco de "+vNat(c)+" en "+VC[c]+" (≈"+C0.gas+") para pagar el gas del depósito cuando lleguen los fondos.");
+ if(B.native<gas/2n)await ensureGas(c,2,res,{bal:B.native,need:gas,rawSol:pay.m===SOLM?raw:0n,solOnly:true});
  res("Buscando la mejor ruta desde Solana…");
  var u=LIFI+"/quote?fromChain="+LIFI_SOL+"&toChain="+c+"&fromToken="+(pay.m===SOLM?LIFI_SOLN:pay.m)+"&toToken="+it.asset+"&fromAmount="+raw.toString()+"&fromAddress="+S.pk+"&toAddress="+ow+"&slippage="+ST.slip/100+(LIFI_INT?"&integrator="+encodeURIComponent(LIFI_INT)+(LIFI_FEE>0?"&fee="+LIFI_XFEE:""):"");
  var qr=await fetch(u),q=await qr.json();if(!qr.ok||!q.transactionRequest||!q.transactionRequest.data)throw new Error((q&&q.message)||"No hay ruta desde Solana para este importe.");
@@ -3171,6 +3172,34 @@ async function vtSolx(it,pay,raw,res){var c=it.chain,C0=kzEvmPos.CH[kzVault.KEY[
  res("Ha llegado. Cambiando tu wallet a "+esc(C0.name)+" para depositar…");if(!(await needEvm()))return;await evSwitch(c);
  var h=await evRun(c,await vtDepB(it,BigInt(rv.amount||"0")),res);
  vtDone(it,C0,h);VT.amt="";setTimeout(function(){loadVtPos(true);try{loadHold(true);loadBal()}catch(z){}},3000)}
+/* Gas automático: si en la red donde vas a operar no tienes su token nativo (ETH, BNB, POL…) para pagar el gas,
+   Kosmara cambia antes un poco de SOL (si tienes Solana conectada) o del nativo de otra red EVM donde sí tengas, y lo envía a tu misma dirección (LI.FI). */
+var GZ="0x0000000000000000000000000000000000000000";
+function gNat(c){var k=window.kzVault&&kzVault.KEY[c],C=(k&&kzEvmPos.CH[k])||(window.kzBorrow&&kzBorrow.CHX[c])||{};return C.native||(c==56?"BNB":c==137?"POL":c==43114?"AVAX":"ETH")}
+function gName(c){var k=window.kzVault&&kzVault.KEY[c],C=(k&&kzEvmPos.CH[k])||(window.kzBorrow&&kzBorrow.CHX[c])||{};return C.name||("red "+c)}
+async function gasNeed(c,n){var gp=0n;try{gp=BigInt(await S.ev.request({method:"eth_gasPrice"}))}catch(e){}if(!(gp>0n))gp=c==1?20000000000n:c==56?1000000000n:50000000n;return gp*350000n*BigInt(Math.max(1,Math.min(n||1,4)))*3n/2n}
+async function gasBalNow(){try{return BigInt(await S.ev.request({method:"eth_getBalance",params:[S.eaddr,"latest"]}))}catch(e){return null}}
+async function gasWait(sig,fc,c,r,lk){var st=null;for(var i=0;i<120;i++){r("Enviando "+esc(gNat(c))+" para el gas a "+esc(gName(c))+"…"+(lk?' <a class="lk" href="'+esc(safeU(lk))+'" target="_blank" rel="noopener">Ver ↗</a>':""));await new Promise(function(z){setTimeout(z,5000)});
+  try{st=await (await fetch(LIFI+"/status?txHash="+sig+"&fromChain="+fc+"&toChain="+c)).json()}catch(z){st=null}if(st&&(st.status==="DONE"||st.status==="FAILED"))break}
+ if(!st||st.status!=="DONE")throw new Error("El gas para "+gName(c)+" aún no ha llegado. Espera un poco y vuelve a intentarlo.")}
+async function gasFromSol(c,need,r,rawSol){if(!(S.pk&&S.sw&&window.solanaWeb3))return false;var q=null;
+ for(var k=1;k<=4&&!q;k*=2){try{var j=await (await fetch(LIFI+"/quote/toAmount?fromChain="+LIFI_SOL+"&toChain="+c+"&fromToken="+LIFI_SOLN+"&toToken="+GZ+"&toAmount="+(need*BigInt(k)).toString()+"&fromAddress="+S.pk+"&toAddress="+S.eaddr+"&slippage=0.01"+(LIFI_INT?"&integrator="+encodeURIComponent(LIFI_INT):""))).json();if(j.transactionRequest&&j.transactionRequest.data)q=j}catch(e){}}
+ if(!q)return false;var solIn=BigInt((q.action&&q.action.fromAmount)||"0");if(solIn+(rawSol||0n)+10000000n>BigInt(Math.floor((S.bal[SOLM]||0)*1e9)))return false;
+ r("No tienes "+esc(gNat(c))+" en "+esc(gName(c))+" para el gas. Firma en tu wallet de Solana el cambio de ≈"+f(Number(solIn)/1e9,4)+" SOL a "+esc(gNat(c))+"…");
+ var tx=solanaWeb3.VersionedTransaction.deserialize(b64u(q.transactionRequest.data)),st0=await S.sw.signTransaction(tx),sig=await rc("sendTransaction",[u8b(st0.serialize()),{encoding:"base64",skipPreflight:false,preflightCommitment:"confirmed",maxRetries:3}]);
+ await gasWait(sig,LIFI_SOL,c,r,"https://solscan.io/tx/"+sig);try{loadBal()}catch(z){}return true}
+async function gasFromEvm(c,need,r){var keys=["BASE","ARB","OP","ETH","BSC"].filter(function(k){return kzEvmPos.CH[k]&&kzEvmPos.CH[k].id!=c});
+ for(var x=0;x<keys.length;x++){var K=kzEvmPos.CH[keys[x]],fc=K.id,B;try{B=await kzEvmPos.balances(keys[x],String(S.eaddr).toLowerCase(),[])}catch(e){continue}if(!(B&&B.native>0n))continue;
+  var j=null;try{j=await (await fetch(LIFI+"/quote/toAmount?fromChain="+fc+"&toChain="+c+"&fromToken="+GZ+"&toToken="+GZ+"&toAmount="+(need*2n).toString()+"&fromAddress="+S.eaddr+"&toAddress="+S.eaddr+"&slippage=0.01"+(LIFI_INT?"&integrator="+encodeURIComponent(LIFI_INT):""))).json()}catch(e){}
+  if(!j||!j.transactionRequest)continue;var T=j.transactionRequest,val=BigInt(T.value||"0");if(val+BigInt(Math.floor((K.gas||0.0005)*1e18))>B.native)continue;lifiOk(T,null);
+  r("No tienes "+esc(gNat(c))+" en "+esc(gName(c))+" para el gas. Se cambia un poco de "+esc(K.native||"ETH")+" de "+esc(K.name)+": cambiando tu wallet a "+esc(K.name)+"…");await evSwitch(fc);
+  var h=await esend({_ng:1,to:T.to,data:T.data,value:"0x"+val.toString(16),gas:T.gasLimit?"0x"+BigInt(T.gasLimit).toString(16):undefined});
+  await gasWait(h,fc,c,r,K.tx?K.tx+h:"");r("Ha llegado el gas. Volviendo a "+esc(gName(c))+"…");await evSwitch(c);return true}
+ return false}
+async function ensureGas(c,n,r,opt){opt=opt||{};if(!S.eaddr)return;var bal=opt.bal!=null?opt.bal:await gasBalNow();if(bal==null)return;var need=opt.need||await gasNeed(c,n);if(bal>=(opt.soft?need/3n:need))return;
+ if(await gasFromSol(c,need,r,opt.rawSol))return;if(!opt.solOnly&&window.kzEvmPos&&await gasFromEvm(c,need,r))return;if(opt.soft&&bal>0n)return;
+ throw new Error("Necesitas un poco de "+gNat(c)+" en "+gName(c)+" para pagar el gas"+(S.pk?" y no hay SOL ni otra red con saldo suficiente para cambiarlo automáticamente.":". Conecta Phantom con algo de SOL, o ten algo de "+gNat(c)+" en otra red, y Kosmara lo cambiará solo."))}
+window.kzGas={ensure:ensureGas,send:esend};
 /* Retirar (gratis) */
 async function vtWithdraw(x,el){var r=function(h){if(el)el.innerHTML=h},nat=x.pr==="Aave"&&x.native;
  var form=await kzConfirm("Retirar de "+(x.pr==="Aave"?"Aave":x.name),'<div>Tienes <b>'+f(x.amt,6)+" "+esc(sy(x.sym))+"</b> en "+esc(VC[x.chain])+'.</div><div class="srow" style="gap:6px;margin-top:10px">'+[25,50,75,100].map(function(v){return '<button class="btn kzpct'+(v===100?" on":"")+'" type="button" data-o="'+v+'">'+v+"%</button>"}).join("")+"</div>"+
