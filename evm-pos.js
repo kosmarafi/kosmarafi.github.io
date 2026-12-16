@@ -132,9 +132,52 @@
   async function curvePools(chain) {
     if (CRVP[chain] && Date.now() - CRVP[chain].at < 600000) return CRVP[chain].L;
     var r = await fetch("https://api.curve.finance/v1/getPools/all/" + CRV[chain]), j = await r.json();
-    var L = ((j.data && j.data.poolData) || []).filter(function (p) { return +p.usdTotal >= 500000 && p.lpTokenAddress && +p.totalSupply > 0; });
-    CRVP[chain] = { L: L, at: Date.now() };
+    var ALL = ((j.data && j.data.poolData) || []).filter(function (p) { return p.lpTokenAddress && +p.totalSupply > 0; });
+    var L = ALL.filter(function (p) { return +p.usdTotal >= 500000; });
+    CRVP[chain] = { L: L, ALL: ALL, at: Date.now() };
     return L;
+  }
+  /* ---------- Curve: depositar y retirar desde Kosmara (sin rango: se recibe el token LP de la pool) ---------- */
+  var EEE = "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
+  async function curveInfo(chain, pool) {
+    pool = String(pool).toLowerCase();
+    await curvePools(chain);
+    var m = (CRVP[chain].ALL || []).filter(function (p) { return String(p.address).toLowerCase() === pool; })[0];
+    if (!m) return null;
+    var coins = (m.coins || []).map(function (c) { return { a: String(c.address).toLowerCase(), dec: +c.decimals || 18, sym: c.symbol, px: +c.usdPrice || 0 }; }), n = coins.length;
+    if (n < 2 || n > 4) return null;
+    var one = coins.map(function (c, i) { return i === 0 ? BigInt(10) ** BigInt(Math.max(0, c.dec - 2)) : 0n; });
+    var fx = one.map(function (v) { return w(v); }).join(""), dy = w(64) + w(1) + w(n) + fx;
+    var sel2 = { 2: "0xed8e84f3", 3: "0x3883e119", 4: "0xcf701ff7" }[n], sel1 = { 2: "0x8d8ea727", 3: "0x5b6f1b5a" }[n];
+    var q = [[pool, "0x3db06dd8" + dy], [pool, sel2 + fx + w(1)], [pool, sel1 ? sel1 + fx : "0x"], [pool, "0xcc2b27d7" + w(10n ** 15n) + w(0)], [pool, "0x4fb08c5e" + w(10n ** 15n) + w(0)]];
+    var r = await calls(chain, q), ok = function (x) { return x && x !== "0x" && words(x).length; };
+    var kind = ok(r[0]) ? "ng" : ok(r[1]) ? "fx" : sel1 && ok(r[2]) ? "fx0" : null;
+    if (!kind) return null;
+    return { crv: true, chain: chain, pool: pool, name: m.name, coins: coins, n: n, kind: kind, i128: !!ok(r[3]) || !ok(r[4]), lp: String(m.lpTokenAddress).toLowerCase(), gauge: m.gaugeAddress ? String(m.gaugeAddress).toLowerCase() : "",
+      usdTotal: +m.usdTotal || 0, supply: BigInt(m.totalSupply), apy: m.gaugeCrvApy || null };
+  }
+  function crvArr(info, amts) { return amts.map(function (v) { return w(v); }).join(""); }
+  async function curveQuoteIn(info, amts) {
+    var n = info.n, d = info.kind === "ng" ? "0x3db06dd8" + w(64) + w(1) + w(n) + crvArr(info, amts) : info.kind === "fx" ? { 2: "0xed8e84f3", 3: "0x3883e119", 4: "0xcf701ff7" }[n] + crvArr(info, amts) + w(1) : { 2: "0x8d8ea727", 3: "0x5b6f1b5a" }[n] + crvArr(info, amts);
+    var r = await calls(info.chain, [[info.pool, d]]);
+    return r[0] && words(r[0]).length ? U(words(r[0])[0]) : 0n;
+  }
+  function txCurveAdd(info, amts, minLp) {
+    var n = info.n, data = info.kind === "ng" ? "0xb72df5de" + w(64) + w(minLp) + w(n) + crvArr(info, amts) : { 2: "0x0b4c7e4d", 3: "0x4515cef3", 4: "0x029b2f34" }[n] + crvArr(info, amts) + w(minLp), val = 0n;
+    info.coins.forEach(function (c, i) { if (c.a === EEE) val += amts[i]; });
+    return { to: info.pool, data: data, value: "0x" + val.toString(16), need: info.coins.map(function (c, i) { return { t: c.a, amt: amts[i] }; }).filter(function (x) { return x.t !== EEE && x.amt > 0n; }) };
+  }
+  async function curveQuoteOut(info, burn, i) {
+    var r = await calls(info.chain, [[info.pool, (info.i128 ? "0xcc2b27d7" : "0x4fb08c5e") + w(burn) + w(i)]]);
+    return r[0] && words(r[0]).length ? U(words(r[0])[0]) : 0n;
+  }
+  function txCurveRemove(info, burn, i, min) { return { to: info.pool, data: (info.i128 ? "0x1a4d01d2" : "0xf1dc3cc9") + w(burn) + w(i) + w(min), value: "0x0" }; }
+  function txGaugeOut(info, amt) { return { to: info.gauge, data: "0x2e1a7d4d" + w(amt), value: "0x0" }; }
+  async function curveUser(info, owner) {
+    var q = [[info.lp, SEL.balanceOf + w(owner)]];
+    if (info.gauge) q.push([info.gauge, SEL.balanceOf + w(owner)]);
+    var r = await calls(info.chain, q), lp = U(words(r[0])[0]), st = info.gauge && r[1] ? U(words(r[1])[0]) : 0n;
+    return { lp: lp, staked: st, usd: Number(lp + st) / Number(info.supply || 1n) * info.usdTotal };
   }
   async function curvePositions(chain, owner) {
     var L = await curvePools(chain), q = [];
@@ -146,7 +189,7 @@
       if (lp + g === 0n) return;
       var share = Number(lp + g) / Number(BigInt(p.totalSupply)), usd = share * +p.usdTotal;
       if (usd < 0.01) return;
-      out.push({ evm: true, lp: true, chain: chain, chainName: CH[chain].name, dex: "Curve", owner: owner, mint: "lp_crv_" + chain + "_" + String(p.address).toLowerCase(),
+      out.push({ evm: true, lp: true, crvPool: String(p.address).toLowerCase(), chain: chain, chainName: CH[chain].name, dex: "Curve", owner: owner, mint: "lp_crv_" + chain + "_" + String(p.address).toLowerCase(),
         pair: (p.coins || []).map(function (c) { return c.symbol; }).join("/") || p.name, usd: usd, stakedUsd: Number(g) / Number(BigInt(p.totalSupply)) * +p.usdTotal,
         url: "https://www.curve.finance/dex/" + CRV[chain] + "/pools?search=" + p.address, pend: 0 });
     });
@@ -619,5 +662,5 @@ function keccakHex(hex){hex=String(hex).replace(/^0x/,"");var b=[],i;for(i=0;i<h
     return { L: Number(L), pts: out };
   }
 
-  G.kzEvmPos = { ready: true, version: "2.3.0", liqLine: liqLine, needTxs: needTxs, v4Track: v4Track, v4Positions: v4Positions, V4: V4, keccak: keccakHex, CH: CH, DEX: DEX, NETK: NETK, positions: positions, poolInfo: poolInfo, ticks: ticks, split: split, ratio: ratio, txMint: txMint, txHarvest: txHarvest, txDecrease: txDecrease, txClose: txClose, txIncrease: txIncrease, allowance: allowance, balances: balances, approveData: approveData, _calls: calls, _multicall: multicall };
+  G.kzEvmPos = { ready: true, version: "2.4.0", curveInfo: curveInfo, curveQuoteIn: curveQuoteIn, txCurveAdd: txCurveAdd, curveQuoteOut: curveQuoteOut, txCurveRemove: txCurveRemove, txGaugeOut: txGaugeOut, curveUser: curveUser, EEE: EEE, liqLine: liqLine, needTxs: needTxs, v4Track: v4Track, v4Positions: v4Positions, V4: V4, keccak: keccakHex, CH: CH, DEX: DEX, NETK: NETK, positions: positions, poolInfo: poolInfo, ticks: ticks, split: split, ratio: ratio, txMint: txMint, txHarvest: txHarvest, txDecrease: txDecrease, txClose: txClose, txIncrease: txIncrease, allowance: allowance, balances: balances, approveData: approveData, _calls: calls, _multicall: multicall };
 })(typeof window !== "undefined" ? window : globalThis);
