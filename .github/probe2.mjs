@@ -1,14 +1,21 @@
 import fs from "fs";import { chromium, devices } from "playwright";
 const log=(...a)=>console.log(...a);
 fs.copyFileSync("index.html","_t.html");
-const br=await chromium.launch();const ctx=await br.newContext({...devices["Pixel 7"]});const pg=await ctx.newPage();pg.on("pageerror",e=>log("PAGEERR",e.message));
-const shot=async t=>{const b=(await pg.screenshot()).toString("base64");for(let i=0;i*60000<b.length;i++)log("IMG",t,i,b.slice(i*60000,(i+1)*60000))};
-await pg.goto("http://127.0.0.1:8080/_t.html#pools");await pg.waitForTimeout(30000);
-const L=await pg.evaluate(()=>({crv:Object.values(S.pools).filter(p=>p.pr==="Curve"&&p.net).slice(0,3).map(p=>[p.k,p.A.s+"/"+p.B.s]),v4:Object.values(S.pools).filter(p=>p.net&&p.pr==="Uniswap"&&String(p.id).length===66).slice(0,3).map(p=>[p.k,p.A.s+"/"+p.B.s]),bal:Object.values(S.pools).filter(p=>p.pr==="Balancer").length}));
-log("LIST",JSON.stringify(L));
-for(const [k,n] of L.crv.slice(0,2)){await pg.evaluate(k=>{S.sel=k;rPs()},k);await pg.waitForTimeout(12000);
- await pg.evaluate(()=>{const i=document.getElementById("lmamt");if(i){i.value="100";i.dispatchEvent(new Event("input",{bubbles:true}))}});await pg.waitForTimeout(5000);
- log("CRV",n,(await pg.evaluate(()=>$("ps").innerText)).replace(/\n+/g," ¦ ").slice(0,700));await shot("crv");await pg.evaluate(()=>{S.sel="";rPs()})}
-for(const [k,n] of L.v4.slice(0,3)){await pg.evaluate(k=>{S.sel=k;rPs()},k);await pg.waitForTimeout(20000);
- log("V4",n,(await pg.evaluate(()=>$("ps").innerText)).replace(/\n+/g," ¦ ").slice(0,600),await pg.evaluate(()=>document.querySelectorAll("#ecsvg rect").length));await pg.evaluate(()=>{S.sel="";rPs()})}
+const br=await chromium.launch();const ctx=await br.newContext({...devices["Pixel 7"]});const pg=await ctx.newPage();
+const V=new Set();pg.on("pageerror",e=>log("PAGEERR",e.message));pg.on("console",m=>{const t=m.text();if(/Content Security Policy|Refused|integrity/i.test(t)){V.add(t.slice(0,250))}});
+await pg.addInitScript(()=>{document.addEventListener("securitypolicyviolation",e=>console.log("Refused CSPV "+e.violatedDirective+" "+e.blockedURI))});
+await pg.goto("http://127.0.0.1:8080/_t.html#pools");await pg.waitForTimeout(20000);
+log("POOLS",await pg.evaluate(()=>Object.keys(S.pools).length), await pg.evaluate(()=>typeof solanaWeb3));
+// open orca, raydium, meteora, evm, curve
+for(const pr of ["Orca","Raydium","Meteora"]){const k=await pg.evaluate(pr=>{const L=Object.values(S.pools).filter(p=>p.pr===pr&&!p.net).sort((a,b)=>b.tvl-a.tvl);return L[0]&&L[0].k},pr);if(!k)continue;await pg.evaluate(k=>{S.sel=k;rPs()},k);await pg.waitForTimeout(9000);await pg.evaluate(()=>{S.sel="";rPs()})}
+for(const pr of ["Uniswap","Curve"]){const k=await pg.evaluate(pr=>{const L=Object.values(S.pools).filter(p=>p.pr===pr&&p.net);return L[0]&&L[0].k},pr);if(!k)continue;await pg.evaluate(k=>{S.sel=k;rPs()},k);await pg.waitForTimeout(9000);await pg.evaluate(()=>{S.sel="";rPs()})}
+await pg.goto("http://127.0.0.1:8080/_t.html#portfolio");await pg.waitForTimeout(6000);
+const w=await pg.$("#wadr");if(w){await pg.fill("#wadr","6nvzvcSRsQg6NaxwXGErdwmTLTL1jk5T7TssVNDxzqzj");await pg.evaluate(()=>document.querySelector("[data-wgo]").click())}
+await pg.waitForTimeout(20000);
+await pg.goto("http://127.0.0.1:8080/_t.html#lottery");await pg.waitForTimeout(10000);
+await pg.goto("http://127.0.0.1:8080/_t.html#borrow");await pg.waitForTimeout(10000);
+await pg.goto("http://127.0.0.1:8080/_t.html#swap");await pg.waitForTimeout(8000);
+log("XJ",await pg.evaluate(async()=>{try{await xjLoad();return typeof ExcelJS}catch(e){return "ERR "+e.message}}));
+log("SDK",await pg.evaluate(()=>[!!window.kzSdk,!!window.kzEvmPos,!!(window.kzMet&&kzMet.ready),!!(window.kzRay&&kzRay.ready)].join(",")));
+log("VIOL",JSON.stringify([...V]));
 await br.close();

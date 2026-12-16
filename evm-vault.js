@@ -92,9 +92,11 @@
       var u = await mo("/v1/vaults-v2/" + v.chain + ":" + v.under + "/apy-averages?lookback=seven_days").catch(function () { return {}; });
       if (u.data && u.data.apy != null) ap = { apy: u.data.apy * (1 - (v.kfee || 0) / 100) };
     }
-    if (v.under && !ta) { try { ta = Number(U((await calls(v.chain, [[v.vault, "0x01e1d114"]]))[0])) / Math.pow(10, v.dec); } catch (e) {} }
+    if (v.under) { try { ta = Number(U((await calls(v.chain, [[v.vault, "0x01e1d114"]]))[0])) / Math.pow(10, v.dec); } catch (e) {} }
     return Object.assign({}, v, { pr: v.kfee != null ? "Kosmara" : "Morpho", apy: ap.apy != null ? ap.apy * 100 : null, tvl: ta * (R[2] || 0), px: R[2] || 0 });
   }
+  /* TVL leído directamente de la red (totalAssets), para actualizarlo justo después de un depósito o retirada */
+  async function tvlOf(v) { var ta = Number(U((await calls(v.chain, [[v.vault, "0x01e1d114"]]))[0])) / Math.pow(10, v.dec), px = v.px || await price(v.chain, v.asset); return ta * (px || 0); }
   async function morphoVaults() { return (await Promise.all(MV.concat(KZ).map(function (v) { return vaultStat(v).catch(function () { return null; }); }))).filter(function (x) { return x && x.apy != null && x.apy > 0; }); }
 
   /* ---------- Posiciones del usuario ---------- */
@@ -155,6 +157,8 @@
       R.forEach(function (j, i) { (j.data || []).forEach(function (p) { if (p.chain_id !== 56 && BigInt(p.shares || 0) > 0n) L.push({ ver: i + 1, chain: p.chain_id, vault: p.vault_address, shares: p.shares, assets: p.assets }); }); });
       await Promise.all(L.map(async function (p) {
         var v = find(p.chain, p.vault);
+        /* Las vaults Kosmara se leen de la red más abajo; aquí se saltan para no salir dos veces */
+        if (v && v.kfee != null) return;
         if (!v) { var k = p.chain + ":" + p.vault; if (!VD[k]) { var d = (await mo((p.ver === 1 ? "/v0/vaults-v1/" : "/v0/vaults-v2/") + k)).data || {}; VD[k] = { chain: p.chain, ver: p.ver, vault: p.vault, name: d.name || "Vault", sym: (d.asset || {}).symbol || "", dec: (d.asset || {}).decimals || 18, asset: (d.asset || {}).address }; } v = VD[k]; }
         var px = await price(p.chain, v.asset), amt = Number(p.assets) / Math.pow(10, v.dec);
         out.push(Object.assign({}, v, { pr: "Morpho", shares: p.shares, amt: amt, usd: amt * px, ro: !KEY[p.chain] }));
@@ -213,6 +217,6 @@
   }
   function wrapTx(chain, raw) { return { to: WETH[chain], data: SEL.wrap, value: hx(raw) }; }
 
-  G.kzVault = { ready: true, version: "1.0.0", KEY: KEY, NET: NET, WETH: WETH, MV: MV, KZ: KZ, aaveMarkets: aaveMarkets, morphoVaults: morphoVaults, positions: positions,
+  G.kzVault = { ready: true, version: "1.0.0", KEY: KEY, NET: NET, WETH: WETH, MV: MV, KZ: KZ, aaveMarkets: aaveMarkets, morphoVaults: morphoVaults, tvlOf: tvlOf, positions: positions,
     depositTx: depositTx, withdrawTxs: withdrawTxs, wrapTx: wrapTx, approveData: approveData, allowance: allowance, balance: balance, dstr: dstr, price: price, aave: function () { return AM; } };
 })(typeof window !== "undefined" ? window : globalThis);
