@@ -3177,7 +3177,7 @@ async function rlBuild(it0){var W=solanaWeb3,D=it0.data||{},ixs=(D.instructions|
  var bh=await rc("getLatestBlockhash",[{commitment:"confirmed"}]);return new W.VersionedTransaction(new W.TransactionMessage({payerKey:new W.PublicKey(S.pk),recentBlockhash:(bh.value||bh).blockhash,instructions:ixs}).compileToV0Message(alts))}
 /* Dirección EVM que recibe la posición: la wallet EVM conectada o la que escribes en el campo */
 function vtRcvOk(a){a=String(a||"").trim();if(!/^0x[0-9a-fA-F]{40}$/.test(a))return false;var b=a.slice(2);if(b===b.toLowerCase()||b===b.toUpperCase())return true;
- try{var hx="";for(var i=0;i<40;i++)hx+=b.toLowerCase().charCodeAt(i).toString(16);var hs=kzEvmPos.keccak(hx);for(i=0;i<40;i++){var n=parseInt(hs[i],16),ch=b[i];if(/[a-f]/i.test(ch)&&((n>7)!==(ch===ch.toUpperCase())))return false}return true}catch(e){return true}}
+ try{var hx="";for(var i=0;i<40;i++)hx+=b.toLowerCase().charCodeAt(i).toString(16);var hs=String(kzEvmPos.keccak(hx)).replace(/^0x/,"");for(i=0;i<40;i++){var n=parseInt(hs[i],16),ch=b[i];if(/[a-f]/i.test(ch)&&((n>7)!==(ch===ch.toUpperCase())))return false}return true}catch(e){return true}}
 function vtRcv(){if(S.eaddr)return S.eaddr;var a=String(VT.rcv||"").trim();if(!a)throw new Error("Pon la dirección de "+VC[VT.p.vt.chain]+" (0x…) donde recibirás la posición.");if(!vtRcvOk(a))throw new Error("Esa dirección no es válida. Revísala: debe empezar por 0x y tener 42 caracteres.");
  if(!VT.rok)throw new Error("Marca la casilla para confirmar que la dirección es tuya.");return a.toLowerCase()}
 async function vtRelay(it,pay,raw,res,to){var c=it.chain,C0=kzEvmPos.CH[kzVault.KEY[c]];

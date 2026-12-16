@@ -5,7 +5,7 @@ const br=await chromium.launch();const ctx=await br.newContext({...devices["Pixe
 pg.on("request",r=>{const u=r.url();if(/relay\.link/.test(u))log("NET",r.method(),u.replace(/\?.*/,""),(r.postData()||"").slice(0,160))});
 await pg.goto("http://127.0.0.1:8080/_t.html#lottery");await pg.waitForTimeout(15000);
 const r=await pg.evaluate(async()=>{const M=[],T=window.__t,sl=ms=>new Promise(z=>setTimeout(z,ms)),txt=()=>($("vtres")||{}).textContent||"";
- M.push("checksum ok:"+T.vtRcvOk("0xFB6db00f8Dc3909C11aE836e7D8d249869d4a154")+" bad:"+T.vtRcvOk("0xFB6db00f8Dc3909C11aE836e7D8d249869d4a155".replace("Fb","fB"))+" lower:"+T.vtRcvOk("0xfb6db00f8dc3909c11ae836e7d8d249869d4a154"));
+ M.push("checksum ok:"+T.vtRcvOk("0xFB6db00f8Dc3909C11aE836e7D8d249869d4a154")+" bad:"+T.vtRcvOk("0xfB6db00f8Dc3909C11aE836e7D8d249869d4a154")+" lower:"+T.vtRcvOk("0xfb6db00f8dc3909c11ae836e7d8d249869d4a154"));
  S.eaddr="";S.rpc="https://api.mainnet-beta.solana.com";S.pk="9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM";S.bal[SOLM]=1000;
  S.sw={signTransaction:async(t)=>{throw new Error("STOP-SIGN size="+t.serialize().length+" ix="+t.message.compiledInstructions.length)}};
  for(let i=0;i<20&&!Object.values(S.pools).some(p=>p.vt&&p.vt.pr==="Kosmara");i++)await sl(1000);
@@ -13,7 +13,7 @@ const r=await pg.evaluate(async()=>{const M=[],T=window.__t,sl=ms=>new Promise(z
  T.vOpen(p,$("ps"));const V=T.VT();V.pay="sol:"+SOLM;V.amt="0.2";V.rcv="";V.rok=false;T.rVt();await sl(500);
  M.push("box:"+!!$("vtrcv")+" chk:"+!!$("vtrok")+" sum:"+($("vtsum").textContent));
  M.push("bal:"+[...document.querySelectorAll("#ps .dim")].map(x=>x.textContent).filter(x=>/Saldo|Conecta/.test(x)).join("|"));
- const dep=async()=>{document.querySelector("[data-act=vtdep]").click();for(let i=0;i<60;i++){await sl(1000);if(/STOP|falló|válida|casilla|Pon la|ruta|movido|Error|insufficient|saldo/i.test(txt()))break}return txt()};
+ const dep=async()=>{document.querySelector("[data-act=vtdep]").click();for(let i=0;i<40;i++){await sl(1000);if(/STOP|falló|válida|casilla|Pon la|ruta|movido|Error|insufficient|saldo/i.test(txt()))break}return txt()};
  M.push("empty: "+await dep());
  const inp=$("vtrcv");inp.value="0x123";inp.dispatchEvent(new Event("input",{bubbles:true}));M.push("bad: "+await dep());
  inp.value="0xFB6db00f8Dc3909C11aE836e7D8d249869d4a154";inp.dispatchEvent(new Event("input",{bubbles:true}));M.push("nochk: "+await dep());
