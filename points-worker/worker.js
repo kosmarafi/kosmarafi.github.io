@@ -472,22 +472,6 @@ async function api(req, env) {
     const r = await alertsApi(req, env, u);
     if (r) return r;
   }
-  /* Onramper: firma V2 (Ed25519) de la URL del widget cuando lleva la dirección del usuario. Secreto ONRAMPER_SIGN_KEY = clave privada Ed25519 en PEM (PKCS8). */
-  if (u.pathname === "/onramp/sign" && req.method === "POST") {
-    if (!env.ONRAMPER_SIGN_KEY) return json({ error: "Firma de Onramper no configurada" }, 404);
-    const b = await req.json().catch(() => ({})), P = b && b.params;
-    if (!P || typeof P !== "object" || !P.apiKey) return json({ error: "Faltan parámetros" }, 400);
-    if (env.ONRAMPER_API_KEY && P.apiKey !== env.ONRAMPER_API_KEY) return json({ error: "Clave no permitida" }, 403);
-    const ok = ["apiKey", "wallets", "networkWallets", "walletAddressTags", "defaultAmount", "defaultFiat", "defaultCrypto", "defaultPaymentMethod", "onlyOnramps", "mode", "partnerContext"];
-    const q = new URLSearchParams(); Object.keys(P).filter((k) => ok.includes(k) && P[k] != null && P[k] !== "").forEach((k) => q.append(k, String(P[k]))); q.sort();
-    const ts = new Date().toISOString(), nonce = crypto.randomUUID(), exp = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-    const canon = ["ONRAMPER-SIG-V2", ts, nonce, "GET", "/", q.toString(), "", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"].join("\n");
-    const pem = env.ONRAMPER_SIGN_KEY.replace(/-----[^-]+-----/g, "").replace(/\s+/g, ""), der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
-    const key = await crypto.subtle.importKey("pkcs8", der, { name: "Ed25519" }, false, ["sign"]);
-    const sig = new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, key, new TextEncoder().encode(canon)));
-    let bin = ""; sig.forEach((x) => (bin += String.fromCharCode(x)));
-    return json({ sigV2: "v2:" + btoa(bin), sigV2Timestamp: ts, sigV2Nonce: nonce, sigV2Expiry: exp, sigV2Fields: Array.from(q.keys()).join(",") });
-  }
   if (u.pathname === "/admin/tgsetup") {
     if (!env.ADMIN_KEY || (u.searchParams.get("key") || req.headers.get("x-admin-key")) !== env.ADMIN_KEY) return json({ error: "No autorizado" }, 401);
     if (!env.TG_SECRET) return json({ error: "Falta TG_SECRET" }, 400);

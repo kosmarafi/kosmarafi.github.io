@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net chrome-extension: moz-extension: safari-web-extension:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https: wss: data: blob:; frame-src https://buy.onramper.com; worker-src 'self' blob:; child-src 'self' blob: https://buy.onramper.com; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; media-src 'self' data: blob:; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net chrome-extension: moz-extension: safari-web-extension:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https: wss: data: blob:; frame-src 'none'; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; media-src 'self' data: blob:; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kosmara</title>
@@ -3411,24 +3411,6 @@ document.addEventListener("click",function(e){var t=e.target.closest&&e.target.c
  if(t.hasAttribute("data-lpc")){var g=(BR.pos&&BR.pos.jl||[])[+t.getAttribute("data-lpc")];if(g)lpClose(g,$("jlr_"+t.getAttribute("data-lpc")));return}
  if(!LPM)return;if(t.hasAttribute("data-lpl")){LPM.L=+t.getAttribute("data-lpl");rLp()}else if(t.hasAttribute("data-lpp")){LPM.pay=LPM.pay==="col"?"debt":"col";LPM.amt="";rLp()}else if(t.hasAttribute("data-lpm")){var pm=LPM.pay==="debt"?LPM.v.bm:LPM.v.cm,b=(S.bal&&S.bal[pm])||0;if(pm===SOLM)b=Math.max(0,b-.02);LPM.amt=String(Math.floor(b*1e6)/1e6);rLp()}else if(t.hasAttribute("data-lpgo"))lpGo()});
 document.addEventListener("input",function(e){if(e.target.id!=="lpa"||!LPM)return;LPM.amt=e.target.value;var pos=e.target.selectionStart;rLp();var n=$("lpa");if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(z){}}});
-/* ---------- Comprar cripto: con tarjeta o banco (Onramper, que reúne MoonPay, Transak, Banxa…) ---------- */
-/* ONR_KEY: clave pública del proveedor. Oculto hasta tener la empresa y el alta como partner: no hay ningún botón [data-buy] en la interfaz. */
-var ONR_KEY="";
-async function onrUrl(){var p={apiKey:ONR_KEY,themeName:"dark",defaultFiat:(KZC.c||"usd").toUpperCase(),partnerContext:"kosmara"},e=hEvm(),s=hSol();
- p.defaultCrypto=s&&!e?"sol":"eth";
- var nw=[];if(s)nw.push("solana:"+s);if(e)["ethereum","base","arbitrum","bsc","polygon","optimism"].forEach(function(n){nw.push(n+":"+e)});
- if(nw.length){try{var r=await fetch(AL_API+"/onramp/sign",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({params:Object.assign({},p,{networkWallets:nw.join(",")})})});if(r.ok){var j=await r.json();if(j.sigV2){p.networkWallets=nw.join(",");Object.assign(p,j)}}}catch(z){}}
- var q=new URLSearchParams();Object.keys(p).forEach(function(k){q.append(k,p[k])});return "https://buy.onramper.com/?"+q.toString()}
-async function buyOpen(){var el=$("ps");if(!el)return;
- var me=hSol()||hEvm(),h='<div class="mb"><button class="x" data-act="closeps" aria-label="Cerrar">×</button><b style="font-size:20px">Comprar cripto</b><div class="dim" style="margin-top:4px">Con tarjeta, Apple Pay, Google Pay o transferencia. Llega directo a tu wallet.</div>';
- if(!ONR_KEY)h+='<div class="box" style="margin-top:12px"><b>Muy pronto</b><div class="dim" style="margin-top:6px">Estamos activando la compra con tarjeta y banco dentro de Kosmara.</div></div>';
- else h+='<div id="buyW" style="margin-top:12px"><div class="dim">Cargando…</div></div>';
- if(me)h+='<div class="dim" style="margin-top:10px;font-size:12px"><span>Tu dirección</span>: <span class="num">'+esc(me.slice(0,6)+"…"+me.slice(-4))+'</span> · <a href="#" class="lk" data-buycp="'+esc(me)+'">Copiar</a></div>';
- h+='<div class="dim" style="margin-top:12px;font-size:12px;line-height:1.5">La compra la hace cada proveedor, que es quien verifica tu identidad si hace falta. Kosmara no recibe tus datos ni tus fondos.</div></div>';
- el.style.setProperty("--tc","20,241,149");el.innerHTML=h;el.hidden=false;
- if(ONR_KEY){var u=await onrUrl(),w=$("buyW");if(w)w.innerHTML='<iframe src="'+esc(u)+'" title="Onramper" style="width:100%;height:600px;border:0;border-radius:16px;background:#0b1a17" allow="accelerometer; autoplay; camera; gyroscope; payment; microphone"></iframe><a class="lk" href="'+esc(safeU(u))+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px">Abrir en una pestaña nueva ↗</a>'}}
-document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-buy],[data-buycp]");if(!t)return;e.preventDefault();
- if(t.hasAttribute("data-buycp")){try{navigator.clipboard.writeText(t.getAttribute("data-buycp"));toast(tt("Dirección copiada."))}catch(z){}return}buyOpen()});
 /* Fase 3: pedir, devolver, añadir o retirar garantía en Aave v3 */
 function bmRes(){var m=BM.m;return m?m.R:[]}
 function bmOpts(kind){var R=bmRes(),o=[];if(kind==="col"){R.filter(function(r){return r.canCol}).sort(function(a,b){return (bFam(b.sym)===BR.col)-(bFam(a.sym)===BR.col)||b.liq-a.liq}).forEach(function(r){o.push({k:r.asset,r:r,s:sy(r.sym)})})}
