@@ -27,7 +27,7 @@ const tx=E.txMint(I,OW,t.tl,t.tu,a,b,50);const nd=await E.needTxs("BASE",OW,tx,I
 for(const x of nd)log("APPROVE",JSON.stringify(await send(x)));
 const m=await send(tx);log("MINT",JSON.stringify(m));
 await E.v4Track("BASE",OW,m.h);log("MEM",localStorage.getItem("kz_v4_BASE_"+OW));
-const getP=async()=>{const L=await (async()=>{const save=E.CH;return await E.positions(OW)})();return L.filter(p=>p.v4)};
+const getP=async()=>{try{return await E.v4Positions("BASE",OW,{})}catch(e){log("V4ERR",e.stack.slice(0,600));return []}};
 let P=(await getP())[0];log("POS",P&&JSON.stringify({id:P.tokenId,pair:P.pair,usd:P.usd,liq:P.liq,amtA:P.amtA,amtB:P.amtB,lo:P.lo,hi:P.hi,fee:P.fee}));
 if(!P)process.exit(0);
 // swap volume to generate fees? skip; test harvest (0 fees ok)

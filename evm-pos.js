@@ -619,5 +619,5 @@ function keccakHex(hex){hex=String(hex).replace(/^0x/,"");var b=[],i;for(i=0;i<h
     return { L: Number(L), pts: out };
   }
 
-  G.kzEvmPos = { ready: true, version: "2.3.0", liqLine: liqLine, needTxs: needTxs, v4Track: v4Track, V4: V4, keccak: keccakHex, CH: CH, DEX: DEX, NETK: NETK, positions: positions, poolInfo: poolInfo, ticks: ticks, split: split, ratio: ratio, txMint: txMint, txHarvest: txHarvest, txDecrease: txDecrease, txClose: txClose, txIncrease: txIncrease, allowance: allowance, balances: balances, approveData: approveData, _calls: calls, _multicall: multicall };
+  G.kzEvmPos = { ready: true, version: "2.3.0", liqLine: liqLine, needTxs: needTxs, v4Track: v4Track, v4Positions: v4Positions, V4: V4, keccak: keccakHex, CH: CH, DEX: DEX, NETK: NETK, positions: positions, poolInfo: poolInfo, ticks: ticks, split: split, ratio: ratio, txMint: txMint, txHarvest: txHarvest, txDecrease: txDecrease, txClose: txClose, txIncrease: txIncrease, allowance: allowance, balances: balances, approveData: approveData, _calls: calls, _multicall: multicall };
 })(typeof window !== "undefined" ? window : globalThis);
