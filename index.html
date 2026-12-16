@@ -1556,6 +1556,8 @@ function ynRow(sel,v){return '<span class="yl">Rendimiento estimado '+sel+'</spa
 function rPs(){
  var p=S.pools[S.sel],el=$("ps");if(!p){el.hidden=true;return}
  if(p.net&&!p.kind&&/^(Uniswap|PancakeSwap|Sushi|Aerodrome|Velodrome)$/.test(p.pr)&&window.kzEvmPos)return ecOpen(p,el);
+ if(p.net&&!p.kind&&p.pr==="Curve"&&window.kzEvmPos&&kzEvmPos.curveInfo)return lpOpenM({k:"crv",chain:kzEvmPos.NETK[p.net],pool:p.id,p:p},el);
+ if(p.net&&!p.kind&&p.pr==="Balancer"&&window.kzEvmPos&&kzEvmPos.balInfo)return lpOpenM({k:"bal",chain:kzEvmPos.NETK[p.net],pool:p.id,p:p},el);
  if(p.vt&&window.kzVault)return vOpen(p,el);
  if(p.kind&&p.pr==="Jupiter"&&!p.net)return jeOpen(p,el);
  if(p.pr==="Meteora"&&!p.dok){metDec(p).then(function(){if(S.sel===p.k)rPs()}).catch(function(){})}
@@ -2475,7 +2477,7 @@ function posCard(p){
  try{if(!p.evm&&!p.lp)solEnr(p);else if(p.evm&&!p.lp&&typeof evmEnr==="function")evmEnr(p)}catch(e){}
  if(p.lp)return '<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:17px">'+esc(p.pair)+'</b><span class="tag o">'+esc(p.dex)+' · token LP</span></div>'+
   '<div class="row" style="margin-top:8px"><span class="dim" style="font-size:13px">Saldo</span><span class="v"><b>'+usd(p.usd)+"</b></span></div>"+(p.stakedUsd>0.01?'<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">En staking (gauge)</span><span class="v"><b>'+usd(p.stakedUsd)+"</b></span></div>":"")+
-  '<div class="dim" style="font-size:13px;margin-top:8px">Las pools de '+esc(p.dex)+' no tienen rango: tu parte crece con las comisiones. De momento se gestionan en su web.</div><a class="btn" style="margin-top:8px;display:block;text-align:center" href="'+esc(p.url)+'" target="_blank" rel="noopener">Gestionar en '+esc(p.dex)+" ↗</a></div>";
+  '<div class="dim" style="font-size:13px;margin-top:8px">Las pools de '+esc(p.dex)+' no tienen rango: tu parte crece con las comisiones.</div>'+(p.crvPool||p.balPool?'<div class="srow" style="gap:8px;margin-top:8px"><button class="btn p" style="flex:1" data-lpm="'+esc(p.mint)+'" data-lpk="dep">Depositar</button><button class="btn" style="flex:1" data-lpm="'+esc(p.mint)+'" data-lpk="wd">Retirar</button></div>':'<a class="btn" style="margin-top:8px;display:block;text-align:center" href="'+esc(p.url)+'" target="_blank" rel="noopener">Gestionar en '+esc(p.dex)+" ↗</a>")+"</div>";
  var own=p.evm?!!(!S.wch.e&&S.eaddr&&p.owner===String(S.eaddr).toLowerCase()):!!(p.mint&&S.pk&&hSol()===S.pk);
  var r=function(a,b){return '<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">'+a+'</span><span class="v"><b>'+b+"</b></span></div>"};
  return '<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:17px">'+esc(p.pair)+'</b><span class="srow" style="gap:8px"><span class="tag o">'+(p.dex?esc(p.dex)+" · ":"")+esc(p.fee)+'%</span>'+(p.auto?'<span class="tag" style="background:rgba(34,214,138,.14);color:#3fd69a" title="Auto-composición activada">&#8635; Auto</span>':"")+(own?'<button class="pmb" data-pmenu="'+esc(p.mint)+'" aria-label="Opciones de la posición" aria-expanded="'+(S.pmenu===p.mint)+'">•••</button>':"")+'</span></div>'+(own&&S.pmenu===p.mint?pMenu(p):"")+
@@ -2653,7 +2655,7 @@ document.addEventListener("input",function(e){var id=e.target.id;if(id==="lotN")
 
 
 /* ---------- Ethereum y BNB (GeckoTerminal) ---------- */
-var NET={eth:{n:"Ethereum",el:"poolsEth",dx:["Uniswap","PancakeSwap","Curve"],x:"ethereum",ds:["uniswap_v3","curve"]},base:{n:"Base",el:"poolsBase",dx:["Uniswap","PancakeSwap"],x:"base",ds:[]},arbitrum:{n:"Arbitrum",el:"poolsArb",dx:["Uniswap","PancakeSwap"],x:"arbitrum",ds:[]},optimism:{n:"Optimism",el:"poolsOp",dx:["Uniswap"],x:"optimism",ds:[]},bsc:{n:"BNB Chain",el:"poolsBnb",dx:["PancakeSwap","Uniswap"],x:"bnb",ds:["pancakeswap-v3-bsc"]}},NS={eth:{q:"",f:"all",lim:L0(),st:"",chip:""},bsc:{q:"",f:"all",lim:L0(),st:"",chip:""},base:{q:"",f:"all",lim:L0(),st:"",chip:""},arbitrum:{q:"",f:"all",lim:L0(),st:"",chip:""},optimism:{q:"",f:"all",lim:L0(),st:"",chip:""}},GT="https://api.geckoterminal.com/api/v2/",nT=null;
+var NET={eth:{n:"Ethereum",el:"poolsEth",dx:["Uniswap","PancakeSwap","Curve","Balancer"],x:"ethereum",ds:["uniswap_v3","curve"]},base:{n:"Base",el:"poolsBase",dx:["Uniswap","PancakeSwap","Balancer"],x:"base",ds:[]},arbitrum:{n:"Arbitrum",el:"poolsArb",dx:["Uniswap","PancakeSwap","Balancer"],x:"arbitrum",ds:[]},optimism:{n:"Optimism",el:"poolsOp",dx:["Uniswap","Balancer"],x:"optimism",ds:[]},bsc:{n:"BNB Chain",el:"poolsBnb",dx:["PancakeSwap","Uniswap"],x:"bnb",ds:["pancakeswap-v3-bsc"]}},NS={eth:{q:"",f:"all",lim:L0(),st:"",chip:""},bsc:{q:"",f:"all",lim:L0(),st:"",chip:""},base:{q:"",f:"all",lim:L0(),st:"",chip:""},arbitrum:{q:"",f:"all",lim:L0(),st:"",chip:""},optimism:{q:"",f:"all",lim:L0(),st:"",chip:""}},GT="https://api.geckoterminal.com/api/v2/",nT=null;
 function dxn(id,net){var d=/pancake/i.test(id)?"PancakeSwap":/uniswap/i.test(id)?"Uniswap":/curve/i.test(id)?"Curve":/thena/i.test(id)?"THENA":/aerodrome/i.test(id)?"Aerodrome":/velodrome/i.test(id)?"Velodrome":/sushi/i.test(id)?"Sushi":/camelot/i.test(id)?"Camelot":"";return NET[net].dx.indexOf(d)<0?"":d}
 function dxu(pr,net,a){return pr==="Uniswap"?"https://app.uniswap.org/explore/pools/"+NET[net].x+"/"+a:pr==="PancakeSwap"?"https://pancakeswap.finance/liquidity/pools":pr==="Curve"?"https://www.curve.finance/dex/ethereum/pools":pr==="Aerodrome"?"https://aerodrome.finance/liquidity":pr==="Velodrome"?"https://velodrome.finance/liquidity":pr==="Sushi"?"https://www.sushi.com/pool":pr==="Camelot"?"https://app.camelot.exchange/liquidity":"https://thena.fi/liquidity"}
 /* Caché local de las pools EVM: al abrir Kosmara se pintan al instante y luego se refrescan en segundo plano. */
@@ -2666,9 +2668,18 @@ async function loadNet(net,q,part){
    (j.included||[]).forEach(function(x){T[x.id]=x.attributes||{}});
    (j.data||[]).forEach(function(d){var a=d.attributes||{},rl=d.relationships||{},id=function(k){return (rl[k]&&rl[k].data&&rl[k].data.id)||""},pr=dxn(id("dex"),net),A=T[id("base_token")],B=T[id("quote_token")];if(!pr||!A||!B||!a.address)return;
     var fee=(/([\d.]+)%/.exec(a.name||"")||[])[1]||(/_v2$/.test(id("dex"))?(pr==="Uniswap"?.3:.25):0),tvl=+a.reserve_in_usd||0;if(tvl<50000)return;var vol=+(a.volume_usd&&a.volume_usd.h24)||0,o=mk(pr,a.address,tk(A),tk(B),a.base_token_price_quote_token,tvl,vol,fee&&tvl?vol*fee*365/tvl:null,fee?+fee:null,dxu(pr,net,a.address));o.k=net+":"+a.address;o.net=net;S.pools[o.k]=o;c++})}
-  st.err=0;st.st=q?c+" resultados para “"+q+"”":"Top por volumen 24 h · datos de GeckoTerminal";if(!q)gtSave(net)}catch(e){if(!Object.keys(S.pools).some(function(k){return S.pools[k].net===net})){st.st=fe(e);st.err=1}else st.st="Top por volumen 24 h · datos de GeckoTerminal"}
+  st.err=0;st.st=q?c+" resultados para “"+q+"”":"Top por volumen 24 h · datos de GeckoTerminal";if(!q){gtSave(net);loadBalP(net)}}catch(e){if(!Object.keys(S.pools).some(function(k){return S.pools[k].net===net})){st.st=fe(e);st.err=1}else st.st="Top por volumen 24 h · datos de GeckoTerminal"}
  rNet(net);if(S.view==="home")rHome();
 }
+/* Balancer: pools de la API oficial (v2 y v3), con depósito y retiro dentro de Kosmara */
+var BALNET={eth:"MAINNET",base:"BASE",arbitrum:"ARBITRUM",optimism:"OPTIMISM"},BALD={};
+async function loadBalP(net){if(!BALNET[net]||BALD[net])return;BALD[net]=1;try{
+ var q='{poolGetPools(first:40,orderBy:totalLiquidity,orderDirection:desc,where:{chainIn:['+BALNET[net]+'],minTvl:100000,poolTypeIn:[WEIGHTED,STABLE,COMPOSABLE_STABLE,META_STABLE],protocolVersionIn:[2,3]}){id address name protocolVersion poolTokens{address symbol decimals} dynamicData{totalLiquidity volume24h fees24h aprItems{apr}}}}';
+ var j=await (await fetch("https://api-v3.balancer.fi/",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({query:q})})).json();
+ ((j.data&&j.data.poolGetPools)||[]).forEach(function(b){var T=(b.poolTokens||[]).filter(function(t){return String(t.address).toLowerCase()!==String(b.address).toLowerCase()});if(T.length<2)return;var d=b.dynamicData||{},tvl=+d.totalLiquidity||0,apr=(d.aprItems||[]).reduce(function(a,x){return a+(+x.apr||0)},0)*100;
+  var A=tk({address:T[0].address,symbol:T.slice(0,-1).map(function(t){return t.symbol}).join("/"),decimals:T[0].decimals}),B=tk({address:T[T.length-1].address,symbol:T[T.length-1].symbol,decimals:T[T.length-1].decimals});
+  var id=+b.protocolVersion===3?String(b.address).toLowerCase():String(b.id).toLowerCase(),o=mk("Balancer",id,A,B,0,tvl,+d.volume24h||0,apr,null,"");o.k=net+":bal:"+id;o.net=net;o.bal=1;S.pools[o.k]=o});
+ rNet(net)}catch(e){BALD[net]=0}}
 /* Categorías de las pools EVM: la primera es el token principal de cada red */
 var EBTC=/btc/i,ESOL=/^(sol|wsol|usol|solana)$/i,ELST=/^(wsteth|steth|reth|cbeth|weeth|eeth|ezeth|rseth|sweth|meth|oseth|ankreth|frxeth|sfrxeth|wbeth|lseth|slisbnb|bnbx|ankrbnb|stbnb|asbnb|lbtc|solvbtc)$/i,
  EMEME=/^(pepe|shib|floki|mog|spx|brett|degen|toshi|doge|turbo|neiro|apu|ski|keycat|babydoge|four|tst|broccoli|wif|bonk|trump|pengu|fartcoin|bnbcard|mubarak|ponke|aixbt|virtual|cheems)$/i;
@@ -2711,7 +2722,7 @@ function rEc0(){var el=$("ecf");if(!el)return;var p=EC.p;
  var I=EC.info,Pl=ecPlan(),R=Pl.R,inR=R.t.full||(I.price>R.lo&&I.price<R.hi);
  var chips=[1,5,10,20].map(function(x){return '<button class="btn chip'+(EC.r===x&&EC.lo===""?" on":"")+'" data-ecr="'+x+'">±'+x+"%</button>"}).join("")+'<button class="btn chip'+(EC.r==="full"?" on":"")+'" data-ecr="full">Completo</button>';
  el.innerHTML='<div class="dim" style="margin-top:6px">'+esc(I.dex)+" · comisión "+f(I.fee,4)+"% · precio "+fp(I.price)+" "+esc(I.symB)+" por "+esc(I.symA)+"</div>"+
-  '<div class="chips">'+chips+"</div>"+
+  '<div class="chips">'+chips+"</div>"+(I.hooks?'<div class="dim" style="margin-top:6px;font-size:13px">Esta pool de Uniswap v4 usa un hook (un contrato extra que la propia pool añade). Si el hook no permite la operación, tu wallet te avisará antes de firmar.</div>':"")+
   (EC.r==="full"?'<div class="dim" style="margin-top:6px">Rango completo: la posición siempre está dentro de rango, pero gana menos comisiones por dólar.</div>':
   '<div class="srow" style="gap:8px;margin-top:8px"><label class="dim" style="flex:1">Mínimo<input id="eclo" class="num" type="text" inputmode="decimal" value="'+esc(EC.lo!==""?EC.lo:+R.lo.toPrecision(6))+'"></label><label class="dim" style="flex:1">Máximo<input id="echi" class="num" type="text" inputmode="decimal" value="'+esc(EC.hi!==""?EC.hi:+R.hi.toPrecision(6))+'"></label></div>')+
   '<svg id="ecsvg" class="ecsvg" viewBox="0 0 340 140" role="img" aria-label="Liquidez del pool por precio y tu rango"></svg><div class="yest" id="ecyest"></div>'+
@@ -2723,6 +2734,61 @@ function ecSum(Pl,inR){var I=EC.info;if(!(Pl.a>0||Pl.b>0))return '<div class="di
  return (Pl.auto&&Pl.sw>0?'<div class="row" style="margin-top:0"><span class="dim">Swap</span><span class="v">'+f(Pl.sw,6)+" "+esc(EC.pay==="A"?I.symA:I.symB)+" → ≈"+f(Pl.out,6)+" "+esc(EC.pay==="A"?I.symB:I.symA)+"</span></div>":"")+
   '<div class="row"><span class="dim">Posición</span><span class="v">≈'+f(Pl.a,6)+" "+esc(I.symA)+" + "+f(Pl.b,6)+" "+esc(I.symB)+"</span></div>"+'<div class="row"><span class="dim">Valor</span><span class="v">≈'+usd(Pl.usd)+"</span></div>"+(inR?"":'<div class="dim" style="margin-top:6px">El precio actual está fuera de este rango: solo se deposita uno de los dos tokens.</div>')}
 function ecUpd(){var s=$("ecsum");if(!s||!EC.info)return;var Pl=ecPlan(),R=Pl.R;s.innerHTML=ecSum(Pl,R.t.full||(EC.info.price>R.lo&&EC.info.price<R.hi));ecDraw()}
+/* ---------- Curve (y Balancer): depositar y retirar tokens LP sin salir de Kosmara ----------
+   Depositar con cualquiera de las monedas de la pool o, con autoswap, con ETH u otra moneda (0,2 % de Kosmara en el cambio). Retirar en la moneda que elijas. */
+var LM={};
+function lpOpenM(o,el){LM={k:o.k,chain:o.chain,pool:o.pool,p:o.p||null,tab:o.tab||"dep",info:null,pay:"",amt:"",pct:100,out:0,u:null,bal:null,q:null,err:""};el=el||$("ps");el.style.setProperty("--tc","20,241,149");el.hidden=false;rLm(el);
+ var get=o.k==="crv"?kzEvmPos.curveInfo(o.chain,o.pool):kzEvmPos.balInfo(o.chain,o.pool);
+ get.then(function(I){if(LM.pool!==o.pool)return;if(!I){LM.err="Esta pool todavía no se puede usar desde Kosmara.";return rLm()}LM.info=I;LM.pay=I.coins[0].a;rLm();lmBal()}).catch(function(e){LM.err=fe(e);rLm()})}
+function lmName(){return LM.k==="crv"?"Curve":"Balancer"}
+async function lmBal(){var I=LM.info,ow=S.eaddr&&String(S.eaddr).toLowerCase();if(!I||!ow)return;try{var ts=I.coins.map(function(c){return c.a}).filter(function(a){return a!==kzEvmPos.EEE});
+  var B=await kzEvmPos.balances(I.chain,ow,ts),o={};o[kzEvmPos.EEE]=Number(B.native)/1e18;I.coins.forEach(function(c){if(c.a!==kzEvmPos.EEE)o[c.a]=Number(B[c.a]||0n)/Math.pow(10,c.dec)});LM.bal=o;LM.u=await (LM.k==="crv"?kzEvmPos.curveUser(I,ow):kzEvmPos.balUser(I,ow));rLm();lmQuote()}catch(e){}}
+function lmPays(){var I=LM.info,L=I.coins.map(function(c){return{a:c.a,s:c.sym,d:c.dec}});if(!I.coins.some(function(c){return c.a===kzEvmPos.EEE}))L.push({a:kzEvmPos.EEE,s:kzEvmPos.CH[I.chain].native,d:18,sw:1});return L}
+function rLm(el){el=el||$("ps");if(!el)return;var I=LM.info,h='<div class="mb"><button class="x" data-act="closeps" aria-label="Cerrar">×</button><b style="font-size:20px">'+(LM.tab==="wd"?"Retirar de ":"Depositar en ")+lmName()+"</b>";
+ if(LM.err){el.innerHTML=h+'<div class="stat dn">'+esc(LM.err)+"</div></div>";return}
+ if(!I){el.innerHTML=h+'<div class="dim" style="margin-top:8px">Leyendo la pool…</div></div>';return}
+ var C=kzEvmPos.CH[I.chain],u=LM.u,has=u&&(u.lp+u.staked)>0n,pays=lmPays(),pay=pays.filter(function(x){return x.a===LM.pay})[0]||pays[0],bal=LM.bal?LM.bal[pay.a]:null;
+ h+='<div class="dim">'+esc(I.coins.map(function(c){return c.sym}).join("/"))+" · "+esc(C.name)+(I.usdTotal?" · TVL "+usd(I.usdTotal):"")+"</div>";
+ h+='<div class="chips" style="margin-top:10px"><button class="btn chip'+(LM.tab==="dep"?" on":"")+'" data-lmt="dep">Depositar</button><button class="btn chip'+(LM.tab==="wd"?" on":"")+'" data-lmt="wd"'+(has?"":" disabled")+">Retirar</button></div>";
+ if(has)h+='<div class="row"><span class="dim">Tienes</span><span class="v"><b>'+usd(u.usd)+"</b>"+(u.staked>0n?' <small class="dim">(parte en staking)</small>':"")+"</span></div>";
+ if(LM.tab==="dep"){
+  h+='<label for="lmamt" style="margin-top:12px;display:block">Pagas con</label><div class="box"><div class="srow"><select id="lmpay">'+pays.map(function(x){return '<option value="'+x.a+'"'+(x.a===pay.a?" selected":"")+">"+esc(x.s)+"</option>"}).join("")+'</select><input id="lmamt" class="num" type="text" inputmode="decimal" value="'+esc(LM.amt)+'" placeholder="0.0"></div>'+
+   '<div class="dim" style="margin-top:6px">'+(!S.eaddr?"Conecta tu wallet EVM para ver tu saldo.":bal==null?"Leyendo saldo…":"Saldo: "+f(bal,6)+" "+esc(pay.s)+' · <a href="#" class="lk" data-act="lmmax">Máx</a>')+"</div></div>"+
+   '<div class="sum" id="lmsum">'+lmSum()+'</div><button class="btn p" data-act="lmgo">Depositar</button><div class="stat" id="lmres"></div>'+
+   '<div class="dim" style="margin-top:10px;font-size:13px">Recibes el token LP de la pool en tu wallet. '+(pay.sw?"Con "+esc(pay.s)+" se hace antes un autoswap a "+esc(I.coins[0].sym)+" (comisión de Kosmara del 0,2 %). ":"")+"Firmas en tu wallet: el permiso del token si hace falta y el depósito.</div>"}
+ else{h+='<label style="margin-top:12px;display:block">Cuánto retirar</label><div class="chips">'+[25,50,100].map(function(v){return '<button class="btn chip'+(LM.pct===v?" on":"")+'" data-lmp="'+v+'">'+v+"%</button>"}).join("")+"</div>"+
+  '<label for="lmout" style="margin-top:10px;display:block">Recibir en</label><select id="lmout">'+I.coins.map(function(c,i){return '<option value="'+i+'"'+(i===LM.out?" selected":"")+">"+esc(c.a===kzEvmPos.EEE?C.native:c.sym)+"</option>"}).join("")+"</select>"+
+  '<div class="sum" id="lmsum">'+lmSum()+'</div><button class="btn p" data-act="lmgo">Retirar</button><div class="stat" id="lmres"></div><div class="dim" style="margin-top:10px;font-size:13px">Retirar es gratis en Kosmara; solo pagas la comisión de red.'+(u&&u.staked>0n?" Primero se saca del staking (gauge) lo necesario.":"")+"</div>"}
+ el.innerHTML=h+"</div>"}
+function lmSum(){var q=LM.q,I=LM.info;if(!q)return '<div class="dim">'+(LM.tab==="dep"&&!(parseFloat(String(LM.amt).replace(",","."))>0)?"Introduce una cantidad.":"Calculando…")+"</div>";if(q.err)return '<div class="stat dn">'+esc(q.err)+"</div>";
+ return LM.tab==="dep"?'<div class="row" style="margin-top:0"><span class="dim">Recibes</span><span class="v">≈'+usd(q.usd)+" en token LP</span></div>"+(q.sw?'<div class="row"><span class="dim">Autoswap</span><span class="v">→ ≈'+f(q.swOut,6)+" "+esc(I.coins[0].sym)+"</span></div>":""):'<div class="row" style="margin-top:0"><span class="dim">Recibes</span><span class="v">≈'+f(q.out,6)+" "+esc(q.sym)+"</span></div>"}
+var lmT=null;function lmQuote(){clearTimeout(lmT);lmT=setTimeout(lmQuote0,350)}
+async function lmQuote0(){var I=LM.info;if(!I)return;LM.q=null;var se=$("lmsum");if(se)se.innerHTML=lmSum();try{
+ if(LM.tab==="dep"){var a=parseFloat(String(LM.amt).replace(",","."))||0;if(!(a>0))return;var pays=lmPays(),pay=pays.filter(function(x){return x.a===LM.pay})[0],idx=I.coins.findIndex(function(c){return c.a===pay.a}),amts,q={};
+   if(idx<0){var c0=I.coins[0],K=await kyRoute(kzEvmPos.CH[I.chain].id,KSE,c0.a,BigInt(Math.floor(a*1e18)),Math.round(ST.slip*100));q.sw=1;q.K=K;q.swOut=Number(K.min)/Math.pow(10,c0.dec);idx=0;amts=I.coins.map(function(c,i){return i===0?K.min:0n})}
+   else amts=I.coins.map(function(c,i){return i===idx?BigInt(Math.floor(a*Math.pow(10,c.dec))):0n});
+   var lp=LM.k==="crv"?await kzEvmPos.curveQuoteIn(I,amts):await kzEvmPos.balQuoteIn(I,amts);q.lp=lp;q.amts=amts;q.usd=Number(lp)/Number(I.supply||1n)*I.usdTotal;LM.q=q}
+ else{var u=LM.u;if(!u)return;var tot=u.lp+u.staked,burn=LM.pct>=100?tot:tot*BigInt(LM.pct)/100n,c=I.coins[LM.out],o=LM.k==="crv"?await kzEvmPos.curveQuoteOut(I,burn,LM.out):await kzEvmPos.balQuoteOut(I,burn,LM.out);
+   LM.q={burn:burn,raw:o,out:Number(o)/Math.pow(10,c.dec),sym:c.a===kzEvmPos.EEE?kzEvmPos.CH[I.chain].native:c.sym}}}
+ catch(e){LM.q={err:fe(e)}}se=$("lmsum");if(se)se.innerHTML=lmSum()}
+async function lmGo(){var I=LM.info,res=function(h){var e=$("lmres");if(e)e.innerHTML=h};try{if(!(await needEvm()))return;var ow=String(S.eaddr).toLowerCase(),C=kzEvmPos.CH[I.chain],sl=Math.round(ST.slip*100);
+ res("Cambiando tu wallet a "+esc(C.name)+"…");await evSwitch(C.id);await lmQuote0();var q=LM.q;if(!q||q.err)throw new Error(q&&q.err||"Introduce una cantidad.");var BL=[];
+ if(LM.tab==="dep"){if(q.sw){var K=await kyRoute(C.id,KSE,I.coins[0].a,BigInt(Math.floor((parseFloat(String(LM.amt).replace(",","."))||0)*1e18)),sl);BL.push(K.tx);q.amts=I.coins.map(function(c,i){return i===0?K.min:0n})}
+  var minLp=q.lp*BigInt(10000-sl)/10000n,tx=LM.k==="crv"?kzEvmPos.txCurveAdd(I,q.amts,minLp):kzEvmPos.txBalAdd(I,ow,q.amts,minLp);
+  (await kzEvmPos.needTxs(I.chain,ow,tx,tx.spender||I.pool,function(t){var c=I.coins.filter(function(x){return x.a===t})[0];return c?c.sym:""})).forEach(function(x){x.lbl=tt(x.lbl);BL.push(x)});
+  BL.push({to:tx.to,data:tx.data,value:tx.value,lbl:tt("Depositar")})}
+ else{var u=LM.u;if(q.burn>u.lp){var need=q.burn-u.lp;BL.push(Object.assign(LM.k==="crv"?kzEvmPos.txGaugeOut(I,need):kzEvmPos.txBalUnstake(I,need),{lbl:tt("Sacar del staking")}))}
+  var mn=q.raw*BigInt(10000-sl)/10000n,tr=LM.k==="crv"?kzEvmPos.txCurveRemove(I,q.burn,LM.out,mn):kzEvmPos.txBalRemove(I,ow,q.burn,LM.out,mn);
+  (await kzEvmPos.needTxs(I.chain,ow,tr,tr.spender||I.pool,function(){return "LP"})).forEach(function(x){x.lbl=tt(x.lbl);BL.push(x)});BL.push({to:tr.to,data:tr.data,value:tr.value,lbl:tt("Retirar")})}
+ var h=await evRun(C.id,BL,res);res('Hecho. <a class="lk" href="'+C.tx+esc(h)+'" target="_blank" rel="noopener">Ver transacción ↗</a>');kzCelebrate(1);LM.amt="";setTimeout(function(){lmBal();loadEvmPos(true);try{loadHold(true)}catch(z){}},3000)}
+ catch(e){res('<span class="dn">'+esc(fe(e))+"</span>")}}
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-lmt],[data-lmp],[data-act='lmmax'],[data-act='lmgo'],[data-lpm]");if(!t)return;
+ if(t.hasAttribute("data-lpm")){var m=t.getAttribute("data-lpm"),P=(S.positions||[]).filter(function(x){return x.mint===m})[0];if(!P)return;lpOpenM({k:P.crvPool?"crv":"bal",chain:P.chain,pool:P.crvPool||P.balPool,tab:t.getAttribute("data-lpk")});return}
+ if(!LM.info)return;if(t.hasAttribute("data-lmt")){LM.tab=t.getAttribute("data-lmt");LM.q=null;rLm();lmQuote()}else if(t.hasAttribute("data-lmp")){LM.pct=+t.getAttribute("data-lmp");rLm();lmQuote()}
+ else if(t.getAttribute("data-act")==="lmmax"){e.preventDefault();var b=LM.bal&&LM.bal[LM.pay];if(b!=null){var nat=LM.pay===kzEvmPos.EEE;LM.amt=String(Math.max(0,+(nat?b-kzEvmPos.CH[LM.info.chain].gas:b).toFixed(8)));var i=$("lmamt");if(i)i.value=LM.amt;lmQuote()}}
+ else lmGo()});
+document.addEventListener("input",function(e){if(e.target.id==="lmamt"){LM.amt=e.target.value;lmQuote()}});
+document.addEventListener("change",function(e){if(e.target.id==="lmpay"){LM.pay=e.target.value;LM.amt="";rLm();lmQuote()}else if(e.target.id==="lmout"){LM.out=+e.target.value;lmQuote()}});
 /* EVM: barras de liquidez por precio (ticks leídos en la cadena) y rendimiento estimado con selector de periodo */
 var ECL={};
 async function ecLiq(){var I=EC.info;if(!I||!kzEvmPos.liqLine)return;var id=I.chain+I.pool;
@@ -2731,7 +2797,9 @@ async function ecLiq(){var I=EC.info;if(!I||!kzEvmPos.liqLine)return;var id=I.ch
   if(EC.info===I)ecDraw()}
  if(!ECL["v"+id]){ECL["v"+id]={ld:1};try{var net=EGT[I.chain],j=await (await fetch("https://api.geckoterminal.com/api/v2/networks/"+net+"/pools/"+I.pool)).json(),V=(j.data&&j.data.attributes&&j.data.attributes.volume_usd)||{},o={};
    [["5m","m5"],["15m","m15"],["30m","m30"],["1h","h1"],["24h","h24"]].forEach(function(z){if(V[z[1]]!=null)o[z[0]]=+V[z[1]]});if(V.h6!=null){o["4h"]=V.h6*4/6;o["8h"]=V.h6*8/6}
-   if(o["24h"]!=null){o["7d"]=o["24h"]*7;o["30d"]=o["24h"]*30}ECL["v"+id]={ok:1,vw:o}}catch(e){ECL["v"+id]={err:1}}if(EC.info===I)ecDraw()}}
+   if(o["24h"]==null&&EC.p&&EC.p.vol>0)o["24h"]=+EC.p.vol;
+   if(o["24h"]!=null){o["7d"]=o["24h"]*7;o["30d"]=o["24h"]*30;Object.keys(o).forEach(function(k){if(YHRS[k]<24&&!(o[k]>=o["24h"]*YHRS[k]/24*.2))o[k]=o["24h"]*YHRS[k]/24})}ECL["v"+id]={ok:1,vw:o}}
+  catch(e){ECL["v"+id]=EC.p&&EC.p.vol>0?{ok:1,vw:(function(v){var o={};Object.keys(YHRS).forEach(function(k){o[k]=v*YHRS[k]/24});return o})(+EC.p.vol)}:{err:1}}if(EC.info===I)ecDraw()}}
 function ecDraw(){var el=$("ecsvg"),I=EC.info;if(!el||!I)return;var id=I.chain+I.pool,q=ECL[id],Pl=ecPlan(),R=Pl.R,pr=I.price,full=R.t.full;
  var lo=full?pr*.7:R.lo,hi=full?pr*1.3:R.hi,sp=Math.max(hi-lo,pr*.04),w0=Math.max(pr*.7,Math.min(lo,pr)-sp*.5),w1=Math.min(pr*1.3,Math.max(hi,pr)+sp*.5),W=340,B=110,N=56,X=function(x){return (x-w0)/(w1-w0)*W},bars=[],mx=0,i;
  if(q&&q.ok){for(i=0;i<N;i++){var x0=w0+(w1-w0)*i/N,x1=w0+(w1-w0)*(i+1)/N,l=liqPx(q,(x0+x1)/2);bars.push([x0,x1,l]);if(l>mx)mx=l}}
@@ -2781,9 +2849,8 @@ async function ecMake(){var I=EC.info,res=function(h){var e=$("ecres");if(e)e.in
      gotH=hum(got,ok)*(tOut===I.wnative?0.999:1)}if(pk==="A"){a=Pl.keep;b=gotH}else{b=Pl.keep;a=gotH}}}
   else{if(raw(a,"A")>avail("A")||raw(b,"B")>avail("B"))throw new Error("No tienes saldo suficiente de los dos tokens. Activa el autoswap para depositar con uno solo.")}
   var tx=kzEvmPos.txMint(I,ow,R.t.tl,R.t.tu,a,b,sl);
-  for(var i=0;i<tx.need.length;i++){var nd=tx.need[i],sym=nd.t===I.mA?I.symA:I.symB,al2=await kzEvmPos.allowance(I.chain,nd.t,ow,I.npm);
-   if(al2<nd.amt){if(al2>0n)BL.push({to:nd.t,data:kzEvmPos.approveData(I.npm,0n),lbl:tt("Reiniciar permiso")});BL.push({to:nd.t,data:kzEvmPos.approveData(I.npm,nd.amt),lbl:tt("Permiso de "+sym)})}}
-  BL.push({to:tx.to,data:tx.data,value:tx.value,lbl:tt("Crear posición")});var h=await evRun(C.id,BL,res);
+  (await kzEvmPos.needTxs(I.chain,ow,tx,I.npm,function(t){return t===I.mA?I.symA:I.symB})).forEach(function(x){x.lbl=tt(x.lbl);BL.push(x)});
+  BL.push({to:tx.to,data:tx.data,value:tx.value,lbl:tt("Crear posición")});var h=await evRun(C.id,BL,res);if(I.v4&&kzEvmPos.v4Track)await kzEvmPos.v4Track(I.chain,ow,h);
   res('Posición creada. <a class="lk" href="'+C.tx+esc(h)+'" target="_blank" rel="noopener">Ver transacción ↗</a> La verás en Portafolio → Posiciones.');kzCelebrate(1);setTimeout(function(){loadEvmPos(true);try{loadHold(true)}catch(z){}},3000)}
  catch(e){res('<span class="dn">'+esc(fe(e))+"</span>")}}
 
@@ -3609,7 +3676,7 @@ async function incEvmOne(p,kAB,form,r){var SP=incSplit(p,kAB,form.a||0,form.b||0
  r("Preparando el cambio y el depósito…");var K=await kyRoute(C.id,tin,tout,raw,sl),mo=Number(K.min)/Math.pow(10,othD),keep=((dA?form.a:form.b)-SP.s)*.999,got=((dA?form.b:form.a)||0)+mo*.995,A=dA?keep:got,B=dA?got:keep;
  if(tin!==KSE){var al=await kzEvmPos.allowance(p.chain,payM,p.owner,K.router);if(al<raw){if(al>0n)L.push({to:payM,data:kzEvmPos.approveData(K.router,0n),lbl:"Reiniciar permiso"});L.push({to:payM,data:kzEvmPos.approveData(K.router,raw),lbl:"Permiso del cambio"})}}
  L.push(K.tx);var tx=kzEvmPos.txIncrease(p,A,B,sl);
- for(var i=0;i<tx.need.length;i++){var nd=tx.need[i],a2=await kzEvmPos.allowance(p.chain,nd.t,p.owner,p.npm),pend=a2;if(pend<nd.amt){if(a2>0n)L.push({to:nd.t,data:kzEvmPos.approveData(p.npm,0n),lbl:"Reiniciar permiso"});L.push({to:nd.t,data:kzEvmPos.approveData(p.npm,nd.amt),lbl:"Permiso del depósito"})}}
+ (await kzEvmPos.needTxs(p.chain,p.owner,tx,p.npm,function(t){return t===p.mA?p.symA:p.symB})).forEach(function(x){L.push(x)});
  L.push({to:tx.to,data:tx.data,value:tx.value,lbl:"Depositar"});var h=await evRun(C.id,L,r);return{hash:h,C:C}}
 /* Ventana de éxito tras cobrar, depositar, retirar o cerrar una posición */
 function posDone(kind,p,ok,url){var el=$("ps");if(!el)return;var T={close:"Posición cerrada con éxito",harv:"Rendimiento cobrado con éxito",inc:"Liquidez depositada con éxito",dec:"Liquidez retirada con éxito",auto:"Auto-composición activada",autoff:"Auto-composición desactivada"}[kind]||"Hecho";
@@ -3688,8 +3755,7 @@ async function evmAct(kind,p,form,MSG,r){
  var C=kzEvmPos.CH[p.chain],sl=Math.round(ST.slip*100),ow=p.owner;
  try{r("Cambiando tu wallet a "+esc(C.name)+"…");await evSwitch(C.id);r(MSG[0]);
   var tx=kind==="harv"?kzEvmPos.txHarvest(p,ow):kind==="dec"?kzEvmPos.txDecrease(p,ow,form.pct,sl):kind==="close"?kzEvmPos.txClose(p,ow,sl):kzEvmPos.txIncrease(p,form.a,form.b,sl);
-  var AP=[];if(kind==="inc")for(var i=0;i<tx.need.length;i++){var nd=tx.need[i],sym=nd.t===p.mA?p.symA:p.symB,al=await kzEvmPos.allowance(p.chain,nd.t,ow,p.npm);
-   if(al<nd.amt){if(al>0n)AP.push({to:nd.t,data:kzEvmPos.approveData(p.npm,0n),lbl:tt("Reiniciar permiso")});AP.push({to:nd.t,data:kzEvmPos.approveData(p.npm,nd.amt),lbl:tt("Permiso de "+sym)})}}
+  var AP=[];if(kind==="inc")(await kzEvmPos.needTxs(p.chain,ow,tx,p.npm,function(t){return t===p.mA?p.symA:p.symB})).forEach(function(x){x.lbl=tt(x.lbl);AP.push(x)});
   var h;if(AP.length)h=await evRun(C.id,AP.concat([{to:tx.to,data:tx.data,value:tx.value,lbl:tt("Depositar")}]),r);else{r("Firma en tu wallet…");h=await esend({to:tx.to,data:tx.data,value:tx.value})}
   r('Enviada, esperando confirmación… <a class="lk" href="'+C.tx+esc(h)+'" target="_blank" rel="noopener">Ver transacción ↗</a>');await waitRc(h);
   r(MSG[1]+' <a class="lk" href="'+C.tx+esc(h)+'" target="_blank" rel="noopener">Ver transacción ↗</a>');posDone(kind,p,true,C.tx+h);kzCelebrate(1);setTimeout(function(){loadEvmPos(true);try{loadHold(true)}catch(z){}},2500)}
@@ -3710,7 +3776,7 @@ async function loadPos(){var ow=hSol();if(!ow||!(window.kzSdk&&kzSdk.ready))retu
 })();
 window.addEventListener("kzsdk",function(){loadPos();if(S.sel&&!$("ps").hidden)rPs()});
 try{var kzM=document.createElement("script");kzM.type="module";kzM.src="./sdk/kz-sdk.js?v=16";document.head.appendChild(kzM)}catch(e){}
-try{var kzE=document.createElement("script");kzE.src="./evm-pos.js?v=5";kzE.onload=function(){loadEvmPos(true);loadAave()};document.head.appendChild(kzE)}catch(e){}
+try{var kzE=document.createElement("script");kzE.src="./evm-pos.js?v=6";kzE.onload=function(){loadEvmPos(true);loadAave()};document.head.appendChild(kzE)}catch(e){}
 
 window.kzP=400;
 rRoad();rHome();rPf();rWallet();rLot();rPer();["eth","bsc","base","arbitrum"].forEach(function(n){gtLoad(n);rNet(n)});
