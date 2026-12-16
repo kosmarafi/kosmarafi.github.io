@@ -10,7 +10,8 @@ await rpc("anvil_setBalance",[MORPHO,"0x56BC75E2D63100000"]);
 log("FUNDUSDC",JSON.stringify(await send({to:USDC,data:"0xa9059cbb"+OW.slice(2).padStart(64,"0")+(5000n*10n**6n).toString(16).padStart(64,"0")},MORPHO)));
 log("WRAP",JSON.stringify(await send({to:WETH,data:"0xd0e30db0",value:"0x"+(3n*10n**18n).toString(16)})));
 const q='{poolGetPools(first:40,orderBy:totalLiquidity,orderDirection:desc,where:{chainIn:[MAINNET],protocolVersionIn:[3],minTvl:200000}){id address name type protocolVersion poolTokens{address symbol}}}';
-let v3=[];try{const bn=parseInt(await rpc("eth_blockNumber",[]),16);const lg=await rpc("eth_getLogs",[{address:"0xba1333333333a1ba1108e8412f11850a5c319ba9",fromBlock:"0x"+(bn-1500).toString(16),toBlock:"0x"+bn.toString(16)}]);
+let v3=[];try{const M=async(m,p)=>{for(const u of ["https://ethereum-rpc.publicnode.com","https://eth.drpc.org","https://cloudflare-eth.com"]){try{const r=await fetch(u,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:m,params:p})});const j=await r.json();if(j.result)return j.result;log("RPCERR",u,JSON.stringify(j.error||j).slice(0,150))}catch(e){log("RPCX",u,e.message)}}return []};
+ const bn=parseInt(await rpc("eth_blockNumber",[]),16);const lg=await M("eth_getLogs",[{address:"0xba1333333333a1ba1108e8412f11850a5c319ba9",fromBlock:"0x"+(bn-400).toString(16),toBlock:"0x"+bn.toString(16)}]);log("NLOGS",lg.length);
  const seen={};lg.forEach(l=>{if(l.topics[1]){const a="0x"+l.topics[1].slice(26);seen[a]=(seen[a]||0)+1}});v3=Object.entries(seen).sort((a,b)=>b[1]-a[1]).slice(0,20).map(x=>["v3pool "+x[1],x[0]])}catch(e){log("LOGERR",e.message)}
 log("V3LIST",JSON.stringify(v3.slice(0,20)));
 const pools=v3;const WST="0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",USDT="0xdac17f958d2ee523a2875f2db20b1a0e7f02c4b8";
