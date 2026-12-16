@@ -1322,10 +1322,14 @@ async function loadPools(q){
  await Promise.all(Object.keys(SRC).map(async function(n){
   var s=SRC[n],u=s.u(q);if(!u)return;if(s.need&&!s.need()){S.stat[n]=s.msg;return}
   try{var r=null,er="";for(var ui=0,us=[].concat(u);ui<us.length;ui++){try{r=await fetch(us[ui],s.h?{headers:s.h()}:undefined);if(r.ok)break;er="HTTP "+r.status}catch(e2){er=e2.message}r=null}if(!r||!r.ok)throw new Error(er||"sin respuesta");var L=s.r(await r.json()),c=0;
-   L.forEach(function(p){try{var o=s.n(p);if(o.id&&o.A.m&&o.B.m){S.pools[o.k]=o;c++}}catch(e){}});S.stat[n]=c+" pools"}
-  catch(e){S.stat[n]="sin conexión"}}));
- rPools();if(S.view==="home")rHome();
+   L.forEach(function(p){try{var o=s.n(p);if(o.id&&o.A.m&&o.B.m){S.pools[o.k]=o;c++}}catch(e){}});S.stat[n]=c+" pools";spDraw()}
+  catch(e){S.stat[n]=S.stat[n]&&/pools/.test(S.stat[n])?S.stat[n]:"sin conexión"}}));
+ rPools();if(S.view==="home")rHome();if(!q)spSave();
 }
+/* Pools de Solana al instante: se pintan en cuanto llega cada protocolo y se guardan en el navegador para que la próxima vez salgan sin esperar */
+var SP_T=null;function spDraw(){if(SP_T)return;SP_T=setTimeout(function(){SP_T=null;rPools();if(S.view==="home")rHome()},120)}
+function spSave(){try{var L=Object.keys(S.pools).map(function(k){return S.pools[k]}).filter(function(p){return !p.net&&p.tvl>0}).sort(function(a,b){return b.tvl-a.tvl}).slice(0,500);if(L.length>20)localStorage.setItem("kz_solp",JSON.stringify({t:Date.now(),L:L}))}catch(e){}}
+function spLoad(){try{var o=JSON.parse(localStorage.getItem("kz_solp")||"null");if(!o||!o.L||Date.now()-o.t>864e5)return false;o.L.forEach(function(p){if(p&&p.k&&!S.pools[p.k])S.pools[p.k]=p});Object.keys(SRC).forEach(function(n){if(!S.stat[n]||/cargando/i.test(S.stat[n]))S.stat[n]="actualizando…"});return true}catch(e){return false}}
 window.kzP=115;
 /* Refresco general: pools cada 5 min y "arrastrar hacia abajo" para actualizar todo */
 var RF_ON=false,RF_AT=Date.now();
@@ -1914,7 +1918,7 @@ window.kzP=304;
 $("addr").addEventListener("keydown",function(e){if(e.key==="Enter")loadHist()});
 
 window.kzP=306;
-rSwap();rCfg();rPools();loadPools();
+rSwap();rCfg();spLoad();rPools();loadPools();
 
 /* ---------- logos originales de las wallets ---------- */
 window.kzP=309;
