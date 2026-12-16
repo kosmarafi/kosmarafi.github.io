@@ -10,8 +10,8 @@ await rpc("anvil_setBalance",[MORPHO,"0x56BC75E2D63100000"]);
 log("FUNDUSDC",JSON.stringify(await send({to:USDC,data:"0xa9059cbb"+OW.slice(2).padStart(64,"0")+(5000n*10n**6n).toString(16).padStart(64,"0")},MORPHO)));
 log("WRAP",JSON.stringify(await send({to:WETH,data:"0xd0e30db0",value:"0x"+(3n*10n**18n).toString(16)})));
 const q='{poolGetPools(first:40,orderBy:totalLiquidity,orderDirection:desc,where:{chainIn:[MAINNET],protocolVersionIn:[3],minTvl:200000}){id address name type protocolVersion poolTokens{address symbol}}}';
-const j=await (await fetch("https://api-v3.balancer.fi/",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({query:q})})).json();
-const v3=(j.data&&j.data.poolGetPools||[]).filter(p=>p.poolTokens.some(t=>[WETH,USDC].includes(t.address.toLowerCase()))).slice(0,4).map(p=>[p.name+" "+p.type,p.id]);
+let v3=[];for(const dx of ["balancer-v3-ethereum","balancer_v3_ethereum","balancer-v3"]){try{const r=await fetch("https://api.geckoterminal.com/api/v2/networks/eth/dexes/"+dx+"/pools?sort=h24_volume_usd_desc");log("GT",dx,r.status);if(!r.ok)continue;const g=await r.json();v3=(g.data||[]).filter(d=>/WETH|USDC|ETH/.test(d.attributes.name)).slice(0,4).map(d=>[d.attributes.name,d.attributes.address]);if(v3.length)break}catch(e){}}
+try{const r=await fetch("https://api.geckoterminal.com/api/v2/networks/eth/dexes?page=1");const g=await r.json();log("DEXES",JSON.stringify((g.data||[]).map(d=>d.id).filter(x=>/bal/.test(x))))}catch(e){}
 log("V3LIST",JSON.stringify(v3));
 const pools=[["80BAL20WETH","0x5c6ee304399dbdb9c8ef030ab642b10820db8f56000200000000000000000014"],["wstETH-WETH","0x93d199263632a4ef4bb438f1feb99e57b4b5f0bd0000000000000000000005c2"]].concat(v3);
 for(const [nm,id] of pools){try{

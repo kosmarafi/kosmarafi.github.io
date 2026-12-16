@@ -516,8 +516,9 @@ function keccakHex(hex){hex=String(hex).replace(/^0x/,"");var b=[],i;for(i=0;i<h
     if (!BALN[chain]) return null;
     id = String(id).toLowerCase();
     var q = '{poolGetPool(id:"' + id + '",chain:' + BALN[chain] + '){id address name type protocolVersion poolTokens{address symbol decimals} dynamicData{totalLiquidity totalShares} staking{gauge{gaugeAddress}}}}';
-    var j = await (await fetch("https://api-v3.balancer.fi/", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: q }) })).json(), m = j.data && j.data.poolGetPool;
-    if (!m) return null;
+    var m = null;
+    try { var j = await (await fetch("https://api-v3.balancer.fi/", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: q }) })).json(); m = j.data && j.data.poolGetPool; } catch (e) {}
+    if (!m) m = { id: id, address: id.length === 66 ? id.slice(0, 42) : id, protocolVersion: id.length === 66 ? 2 : 3, poolTokens: [], type: "" };
     var v = +m.protocolVersion, addr = String(m.address).toLowerCase(), pid = String(m.id).toLowerCase(), meta = {};
     (m.poolTokens || []).forEach(function (t) { meta[String(t.address).toLowerCase()] = { sym: t.symbol, dec: +t.decimals }; });
     var r = await calls(chain, [v === 3 ? [BV3, "0xca4f2803" + w(addr)] : [BV2, "0xf94d4668" + pid.slice(2)], [addr, "0x18160ddd"]]), ws = words(r[0]);
