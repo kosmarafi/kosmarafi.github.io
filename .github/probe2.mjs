@@ -2,9 +2,9 @@ import fs from "fs";import { chromium, devices } from "playwright";
 const log=(...a)=>console.log(...a);
 fs.copyFileSync("index.html","_t.html");
 const br=await chromium.launch();const ctx=await br.newContext({...devices["Pixel 7"]});const pg=await ctx.newPage();pg.on("pageerror",e=>log("PAGEERR",e.message));
-const shot=async (t,sel)=>{const e=sel&&await pg.$(sel);const b=(e?await e.screenshot():await pg.screenshot()).toString("base64");for(let i=0;i*60000<b.length;i++)log("IMG",t,i,b.slice(i*60000,(i+1)*60000))};
+const shot=async (t,sel)=>{const b=(await pg.screenshot()).toString("base64");for(let i=0;i*60000<b.length;i++)log("IMG",t,i,b.slice(i*60000,(i+1)*60000))};
 await pg.goto("http://127.0.0.1:8080/_t.html#pools");await pg.waitForTimeout(20000);
-const ev=await pg.evaluate(()=>Object.values(S.pools).filter(p=>p.net&&!p.kind&&/^(Uniswap|PancakeSwap|Aerodrome)$/.test(p.pr)).sort((a,b)=>(b.tvl||0)-(a.tvl||0)).slice(0,3).map(p=>[p.k,p.pr,p.net,p.A.s+"/"+p.B.s]));
+const ev=await pg.evaluate(()=>Object.values(S.pools).filter(p=>p.net&&!p.kind&&/^(Uniswap|PancakeSwap|Aerodrome)$/.test(p.pr)&&String(p.id).length===42).sort((a,b)=>(b.tvl||0)-(a.tvl||0)).slice(0,3).map(p=>[p.k,p.pr,p.net,p.A.s+"/"+p.B.s]));
 log("EVP",JSON.stringify(ev));
 for(const e of ev.slice(0,2)){
   await pg.evaluate(k=>{S.sel=k;rPs()},e[0]);await pg.waitForTimeout(25000);
