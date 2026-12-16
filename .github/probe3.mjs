@@ -7,21 +7,21 @@ const rpc=async(m,p)=>{const r=await fetch(FORK,{method:"POST",headers:{"content
 const OW="0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",USDC="0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",MORPHO="0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb";
 async function send(tx,from=OW){const h=await rpc("eth_sendTransaction",[{from,to:tx.to,data:tx.data,value:tx.value||"0x0",gas:"0x1c9c380"}]);const rc=await rpc("eth_getTransactionReceipt",[h]);return {h,ok:rc&&rc.status==="0x1",gas:rc&&parseInt(rc.gasUsed,16)}}
 // 1) blockscout check against mainnet owner of latest token
-try{const nx=await (await fetch(MAIN[0],{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:E.V4.BASE.pm,data:"0x75794a3c"},"latest"]})})).json();const id=BigInt(nx.result)-50n;
- const ow=await (await fetch(MAIN[0],{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:E.V4.BASE.pm,data:"0x6352211e"+id.toString(16).padStart(64,"0")},"latest"]})})).json();
+try{const MR="https://mainnet.base.org";const nx=await (await fetch(MR,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:E.V4.BASE.pm,data:"0x75794a3c"},"latest"]})})).json();const id=BigInt(nx.result)-50n;
+ const ow=await (await fetch(MR,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:E.V4.BASE.pm,data:"0x6352211e"+id.toString(16).padStart(64,"0")},"latest"]})})).json();
  const o="0x"+ow.result.slice(26);log("BSOWNER",id.toString(),o);try{const bj=await (await fetch("https://base.blockscout.com/api/v2/addresses/"+o+"/nft?type=ERC-721")).json();log("BSRAW",JSON.stringify(bj).slice(0,700))}catch(e){log("BSRAWERR",e.message)}const pos=await E.positions(o);log("BSPOS",JSON.stringify(pos.filter(p=>p.v4).map(p=>({id:p.tokenId,pair:p.pair,usd:p.usd,pend:p.pend,fee:p.fee,lo:p.lo,hi:p.hi,price:p.price}))).slice(0,900))}catch(e){log("BSERR",e.message)}
 E.CH.BASE.rpc=[FORK];
 // pool
 let gt={};for(let t=0;t<4;t++){const r=await fetch("https://api.geckoterminal.com/api/v2/networks/base/dexes/uniswap-v4-base/pools?sort=h24_volume_usd_desc");if(r.ok){gt=await r.json();break}log("GT",r.status);await new Promise(z=>setTimeout(z,5000))}
 log("GTN",JSON.stringify((gt.data||[]).slice(0,8).map(d=>d.attributes.name)));
-const cands=(gt.data||[]).filter(d=>/\bETH\b/.test(d.attributes.name)&&/USDC/.test(d.attributes.name)).map(d=>[d.attributes.address,d.attributes.name,d.attributes.reserve_in_usd]);
+const cands=(gt.data||[]).filter(d=>/\b(ETH|USDC|cbBTC)\b/.test(d.attributes.name)).map(d=>[d.attributes.address,d.attributes.name,d.attributes.reserve_in_usd]);
 log("CANDS",JSON.stringify(cands.slice(0,6)));
 let I=null;for(const c of cands){try{const x=await E.poolInfo("BASE",c[0]);log("INFO",c[1],x&&JSON.stringify({fee:x.fee,ts:x.ts,hooks:x.key.hooks,symA:x.symA,symB:x.symB,price:x.price,pxA:x.pxA}));if(x&&!x.hooks){I=x;break}}catch(e){log("INFOERR",e.message)}}
 if(!I){log("NOPOOL");process.exit(0)}
 const LL=await E.liqLine(I,30);log("LIQ",LL.pts.length,LL.L);
 // fund USDC
 await rpc("anvil_setBalance",[MORPHO,"0x56BC75E2D63100000"]);
-log("FUND",JSON.stringify(await send({to:USDC,data:"0xa9059cbb"+OW.slice(2).padStart(64,"0")+(1000n*10n**6n).toString(16).padStart(64,"0")},MORPHO)));
+for(const tk of [I.t0,I.t1].filter(x=>x!=="0x0000000000000000000000000000000000000000")){const dec=tk===I.t0?I.dec0:I.dec1;const px=tk===I.mA?I.pxA:I.pxB;const amt=BigInt(Math.floor(500/px*10**dec));log("FUND",tk,JSON.stringify(await send({to:tk,data:"0xa9059cbb"+OW.slice(2).padStart(64,"0")+amt.toString(16).padStart(64,"0")},MORPHO)))}
 const t=E.ticks(I,I.price*0.95,I.price*1.05),sp=E.split(I,t.tl,t.tu),usd=100,a=usd*sp.a/I.pxA,b=usd*sp.b/I.pxB;log("AMTS",a,b,JSON.stringify(t));
 const tx=E.txMint(I,OW,t.tl,t.tu,a,b,50);const nd=await E.needTxs("BASE",OW,tx,I.npm,x=>x);log("NEED",nd.map(x=>x.lbl).join(" | "));
 for(const x of nd)log("APPROVE",JSON.stringify(await send(x)));
