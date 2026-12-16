@@ -24,3 +24,4 @@ const r=await pg.evaluate(async()=>{const M=[],T=window.__t,sl=ms=>new Promise(z
 log("RES",JSON.stringify(r,null,1));
 await br.close();
 // 5
+// 6

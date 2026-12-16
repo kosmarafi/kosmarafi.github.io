@@ -3169,7 +3169,7 @@ var LIFI_SOL="1151111081099710",LIFI_SOLN="11111111111111111111111111111111";
    Sin firma en la red de destino ni gas allí. Si Relay no tiene ruta, se usa el camino anterior (LI.FI/THORChain), que necesita la wallet EVM. */
 var RLY="https://api.relay.link",RLY_SOL=792703809;
 function vtRelayOk(it){return !it.v4}
-async function rlQ(b){var r=await fetch(RLY+"/quote",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}),j=await r.json().catch(function(){return{}});if(!r.ok||!j.steps){var e=new Error(j.message||"Relay no tiene ruta para este importe.");e.nr=1;throw e}return j}
+async function rlQ(b){var r=await fetch(RLY+"/quote/v2",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}),j=await r.json().catch(function(){return{}});if(!r.ok||!j.steps){var e=new Error(j.message||"Relay no tiene ruta para este importe.");e.nr=1;throw e}return j}
 function rlHex(d){d=String(d||"");if(/^[0-9a-f]*$/i.test(d)&&d.length%2===0){var u=new Uint8Array(d.length/2);for(var i=0;i<u.length;i++)u[i]=parseInt(d.substr(i*2,2),16);return u}return b64u(d)}
 async function rlBuild(it0){var W=solanaWeb3,D=it0.data||{},ixs=(D.instructions||[]).map(function(i){return new W.TransactionInstruction({programId:new W.PublicKey(i.programId),keys:(i.keys||[]).map(function(k){return{pubkey:new W.PublicKey(k.pubkey),isSigner:k.isSigner,isWritable:k.isWritable}}),data:rlHex(i.data)})});
  if(!ixs.length)throw new Error("Relay no devolvió la transacción.");var alts=[];
@@ -3183,7 +3183,7 @@ function vtRcv(){if(S.eaddr)return S.eaddr;var a=String(VT.rcv||"").trim();if(!a
 async function vtRelay(it,pay,raw,res,to){var c=it.chain,C0=kzEvmPos.CH[kzVault.KEY[c]];
  if(!(await needSol()))return;if(!window.solanaWeb3)throw new Error("No se cargó la librería de Solana.");
  if(pay.m===SOLM&&raw+5000000n>BigInt(Math.floor((S.bal[SOLM]||0)*1e9)))throw new Error("No tienes saldo suficiente de SOL (se reservan 0,005 SOL para las comisiones de red).");
- res("Buscando la mejor ruta desde Solana…");var org=pay.m===SOLM?LIFI_SOLN:pay.m,base={user:S.pk,originChainId:RLY_SOL,destinationChainId:c,originCurrency:org,destinationCurrency:it.asset,recipient:to,referrer:"kosmara"};
+ res("Buscando la mejor ruta desde Solana…");var org=pay.m===SOLM?LIFI_SOLN:pay.m,base={user:S.pk,originChainId:RLY_SOL,destinationChainId:c,originCurrency:org,destinationCurrency:it.asset,recipient:to};
  var q1=await rlQ(Object.assign({},base,{amount:raw.toString(),tradeType:"EXACT_INPUT"})),out1=BigInt(((q1.details||{}).currencyOut||{}).amount||"0");if(!(out1>0n)){var e0=new Error("Relay no tiene ruta para este importe.");e0.nr=1;throw e0}
  var q=null,dep=0n,F=[995n,985n,970n];
  for(var k=0;k<F.length;k++){dep=out1*F[k]/1000n;var fee=vFee(it,dep),d2=dep-fee,t=await kzVault.depositTx(it,to,d2,false),sp=t.spender||t.to,txs=[{to:it.asset,value:"0",data:"0x095ea7b3"+h32(sp)+h32(d2)}];
