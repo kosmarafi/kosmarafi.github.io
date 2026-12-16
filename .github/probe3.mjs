@@ -1,46 +1,37 @@
-import fs from "fs";
-globalThis.window=globalThis;
-eval(fs.readFileSync("borrow.js","utf8"));
-const B=globalThis.kzBorrow,log=(...a)=>console.log(...a);
-// 1) Datos reales
-let t0=Date.now(),M=await B.markets(true);const k={};M.forEach(m=>{const x=m.pf||(m.v4?"V4":"Aave");k[x]=(k[x]||0)+1});
-log("MK",JSON.stringify(k),"ms",Date.now()-t0,"ERR",JSON.stringify(B.forkErr()));
-for(const pf of ["Spark","Compound","Morpho"]){for(const m of M.filter(m=>m.pf===pf).slice(0,pf==="Compound"?9:3))log("M",pf,m.cn,m.name,JSON.stringify(m.R.slice(0,5).map(r=>[r.sym,r.dec,+r.px.toFixed(3),r.bApy!=null?+r.bApy.toFixed(2):null,+r.ltv.toFixed(3),+r.lt.toFixed(3),r.canCol,r.canBor,Math.round(r.liq),Math.round(r.tvl||0)])))}
-// 2) Fork
-const ACC="0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
-B.CHX[1].rpc=["http://127.0.0.1:8545"];B.CHX[8453].rpc=["http://127.0.0.1:8546"];
-M=await B.markets(true);
-async function rpc(c,m,p){return B.rpc(c,m,p)}
-async function send(c,t,lbl){const h=await rpc(c,"eth_sendTransaction",[{from:ACC,to:t.to,data:t.data,value:t.value||"0x0",gas:"0x1E8480"}]);let r=null;for(let i=0;i<40&&!r;i++){r=await rpc(c,"eth_getTransactionReceipt",[h]);if(!r)await new Promise(z=>setTimeout(z,250))}log("TX",c,lbl||t.lbl,r&&r.status);if(!r||r.status!=="0x1")throw new Error("fallo "+(lbl||t.lbl));}
-async function run(c,L,lbl){for(const t of L)await send(c,t,lbl)}
-const W={1:"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",8453:"0x4200000000000000000000000000000000000006"};
-async function prep(c){await rpc(c,"anvil_setBalance",[ACC,"0x"+(100n*10n**18n).toString(16)]);await send(c,B.wrapTx(W[c],10n*10n**18n),"wrap")}
-const pos=async(lbl)=>{const L=await B.userPositions(ACC);log("POS",lbl,JSON.stringify(L.map(g=>[g.kind||"aave",g.name,g.debt.map(d=>[d.sym,+d.amt.toFixed(4)]),g.col.map(x=>[x.sym,+x.amt.toFixed(4)]),g.acc&&[+(g.acc.hf).toFixed(3),Math.round(g.acc.col),Math.round(g.acc.debt),+g.acc.lt.toFixed(3)]])))};
-async function flow(m,cSym,bSym,camt,bamt){
- const c=m.chain,cr=m.R.find(r=>r.canCol&&r.sym===cSym),br=m.R.find(r=>r.canBor&&r.sym===bSym);if(!cr||!br){log("SKIP",m.name,cSym,bSym);return}
- const sp=B.spender(m),ca=B.raw(camt,cr.dec),ba=B.raw(bamt,br.dec);
- await send(c,B.approveTx(cr.asset,sp,ca));await run(c,await B.opSupply(m,cr,ca,ACC));await run(c,await B.opBorrow(m,br,ba,ACC));
- log("ACCT",m.name,JSON.stringify(await B.acct(m,ACC)));
- return {m,cr,br,sp,c}}
-const ER=[];
-async function tryit(n,f){try{await f()}catch(e){ER.push(n+": "+e.message);log("ERRF",n,e.message)}}
-// Base: Comet USDC, Morpho WETH/USDC, Aave v3 base (extra USDC)
-await prep(8453);
-let F1,F2;
-await tryit("comet",async()=>{F1=await flow(M.find(m=>m.pf==="Compound"&&m.chain===8453&&m.R[0].sym==="USDC"),"WETH","USDC","1","100")});
-await tryit("morpho",async()=>{F2=await flow(M.filter(m=>m.pf==="Morpho"&&m.chain===8453&&m.R[0].sym==="USDC"&&m.R[1].sym==="WETH").sort((a,b)=>b.R[0].liq-a.R[0].liq)[0],"WETH","USDC","1","100")});
-await tryit("aave-extra",async()=>{const a=M.find(m=>!m.kind&&!m.v4&&m.chain===8453&&!m.sub);await flow(a,"WETH","USDC","1","60")});
-await pos("base-open");
-const USDC="0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
-await tryit("comet-repay",async()=>{const {m,br,sp,c}=F1;await send(c,B.approveTx(USDC,sp,B.MAXU));await run(c,await B.opRepay(m,br,"max",ACC));await run(c,await B.opWithdraw(m,F1.cr,"max",ACC))});
-await tryit("morpho-repay",async()=>{const {m,br,sp,c}=F2;await send(c,B.approveTx(USDC,sp,B.MAXU));await run(c,await B.opRepay(m,br,"max",ACC));await run(c,await B.opWithdraw(m,F2.cr,"max",ACC))});
-await pos("base-closed");
-// Ethereum: Spark WETH -> DAI (+ Aave DAI extra)
-await prep(1);
-let F3;
-await tryit("spark",async()=>{F3=await flow(M.find(m=>m.pf==="Spark"),"WETH","DAI","1","100")});
-await tryit("aave-dai",async()=>{const a=M.find(m=>!m.kind&&!m.v4&&m.chain===1&&!m.sub);await flow(a,"WETH","DAI","1","20")});
-await pos("eth-open");
-await tryit("spark-repay",async()=>{const {m,br,sp,c}=F3;await send(c,B.approveTx(br.asset,sp,B.MAXU));await run(c,await B.opRepay(m,br,"max",ACC));await run(c,await B.opWithdraw(m,F3.cr,"max",ACC))});
-await pos("eth-closed");
-log("DONE",JSON.stringify(ER));
+import fs from "fs";import vm from "vm";
+const log=(...a)=>console.log(...a);
+globalThis.localStorage={_:{},getItem(k){return this._[k]||null},setItem(k,v){this._[k]=String(v)}};
+vm.runInThisContext(fs.readFileSync("evm-pos.js","utf8"));
+const E=globalThis.kzEvmPos;const FORK="http://127.0.0.1:8546";const MAIN=E.CH.BASE.rpc.slice();
+const rpc=async(m,p)=>{const r=await fetch(FORK,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:m,params:p})});const j=await r.json();if(j.error)throw new Error(m+": "+JSON.stringify(j.error).slice(0,300));return j.result};
+const OW="0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",USDC="0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",MORPHO="0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb";
+async function send(tx,from=OW){const h=await rpc("eth_sendTransaction",[{from,to:tx.to,data:tx.data,value:tx.value||"0x0",gas:"0x1c9c380"}]);const rc=await rpc("eth_getTransactionReceipt",[h]);return {h,ok:rc&&rc.status==="0x1",gas:rc&&parseInt(rc.gasUsed,16)}}
+// 1) blockscout check against mainnet owner of latest token
+try{const nx=await (await fetch(MAIN[0],{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:E.V4.BASE.pm,data:"0x75794a3c"},"latest"]})})).json();const id=BigInt(nx.result)-50n;
+ const ow=await (await fetch(MAIN[0],{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:E.V4.BASE.pm,data:"0x6352211e"+id.toString(16).padStart(64,"0")},"latest"]})})).json();
+ const o="0x"+ow.result.slice(26);log("BSOWNER",id.toString(),o);const pos=await E.positions(o);log("BSPOS",JSON.stringify(pos.filter(p=>p.v4).map(p=>({id:p.tokenId,pair:p.pair,usd:p.usd,pend:p.pend,fee:p.fee,lo:p.lo,hi:p.hi,price:p.price}))).slice(0,900))}catch(e){log("BSERR",e.message)}
+E.CH.BASE.rpc=[FORK];
+// pool
+const gt=await (await fetch("https://api.geckoterminal.com/api/v2/networks/base/dexes/uniswap-v4-base/pools?sort=h24_volume_usd_desc")).json();
+const cands=(gt.data||[]).filter(d=>/^(ETH|WETH) \/ USDC/.test(d.attributes.name)||/^USDC \/ (ETH|WETH)/.test(d.attributes.name)).map(d=>[d.attributes.address,d.attributes.name,d.attributes.reserve_in_usd]);
+log("CANDS",JSON.stringify(cands.slice(0,6)));
+let I=null;for(const c of cands){try{const x=await E.poolInfo("BASE",c[0]);log("INFO",c[1],x&&JSON.stringify({fee:x.fee,ts:x.ts,hooks:x.key.hooks,symA:x.symA,symB:x.symB,price:x.price,pxA:x.pxA}));if(x&&!x.hooks){I=x;break}}catch(e){log("INFOERR",e.message)}}
+if(!I){log("NOPOOL");process.exit(0)}
+const LL=await E.liqLine(I,30);log("LIQ",LL.pts.length,LL.L);
+// fund USDC
+await rpc("anvil_setBalance",[MORPHO,"0x56BC75E2D63100000"]);
+log("FUND",JSON.stringify(await send({to:USDC,data:"0xa9059cbb"+OW.slice(2).padStart(64,"0")+(1000n*10n**6n).toString(16).padStart(64,"0")},MORPHO)));
+const t=E.ticks(I,I.price*0.95,I.price*1.05),sp=E.split(I,t.tl,t.tu),usd=100,a=usd*sp.a/I.pxA,b=usd*sp.b/I.pxB;log("AMTS",a,b,JSON.stringify(t));
+const tx=E.txMint(I,OW,t.tl,t.tu,a,b,50);const nd=await E.needTxs("BASE",OW,tx,I.npm,x=>x);log("NEED",nd.map(x=>x.lbl).join(" | "));
+for(const x of nd)log("APPROVE",JSON.stringify(await send(x)));
+const m=await send(tx);log("MINT",JSON.stringify(m));
+await E.v4Track("BASE",OW,m.h);log("MEM",localStorage.getItem("kz_v4_BASE_"+OW));
+const getP=async()=>{const L=await (async()=>{const save=E.CH;return await E.positions(OW)})();return L.filter(p=>p.v4)};
+let P=(await getP())[0];log("POS",P&&JSON.stringify({id:P.tokenId,pair:P.pair,usd:P.usd,liq:P.liq,amtA:P.amtA,amtB:P.amtB,lo:P.lo,hi:P.hi,fee:P.fee}));
+if(!P)process.exit(0);
+// swap volume to generate fees? skip; test harvest (0 fees ok)
+log("HARV",JSON.stringify(await send(E.txHarvest(P,OW))));
+const ti=E.txIncrease(P,a/2,b/2,50);for(const x of await E.needTxs("BASE",OW,ti,P.npm,x=>x))log("APPROVE2",JSON.stringify(await send(x)));
+log("INC",JSON.stringify(await send(ti)));P=(await getP())[0];log("POS2",P.liq,P.usd);
+log("DEC",JSON.stringify(await send(E.txDecrease(P,OW,50,50))));P=(await getP())[0];log("POS3",P.liq,P.usd);
+log("CLOSE",JSON.stringify(await send(E.txClose(P,OW,50))));const Pa=(await getP());log("POS4",Pa.length);
