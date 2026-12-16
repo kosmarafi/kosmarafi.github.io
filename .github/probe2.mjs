@@ -3,6 +3,8 @@ const log=(...a)=>console.log(...a);
 let h=fs.readFileSync("index.html","utf8");h=h.replace("async function vtRelay(","window.__t={vtRelay:function(){return vtRelay.apply(null,arguments)},vOpen:function(a,b){return vOpen(a,b)},vtRcvOk:function(a){return vtRcvOk(a)},VT:function(){return VT},rVt:function(){return rVt()}};\nasync function vtRelay(");fs.writeFileSync("_t.html",h);
 const br=await chromium.launch();const ctx=await br.newContext({...devices["Pixel 7"]});const pg=await ctx.newPage();pg.on("pageerror",e=>log("PAGEERR",e.message));
 pg.on("request",r=>{const u=r.url();if(/relay\.link/.test(u))log("NET",r.method(),u.replace(/\?.*/,""),(r.postData()||"").slice(0,160))});
+pg.on("response",async r=>{if(/relay\.link/.test(r.url())){let b="";try{b=await r.text()}catch(e){b="(no body "+e.message+")"}log("RESP",r.status(),JSON.stringify(r.headers()["access-control-allow-origin"]||""),b.slice(0,300))}});
+pg.on("requestfailed",r=>{if(/relay/.test(r.url()))log("FAIL",r.failure()&&r.failure().errorText)});
 await pg.goto("http://127.0.0.1:8080/_t.html#lottery");await pg.waitForTimeout(15000);
 const r=await pg.evaluate(async()=>{const M=[],T=window.__t,sl=ms=>new Promise(z=>setTimeout(z,ms)),txt=()=>($("vtres")||{}).textContent||"";
  M.push("checksum ok:"+T.vtRcvOk("0xFB6db00f8Dc3909C11aE836e7D8d249869d4a154")+" bad:"+T.vtRcvOk("0xfB6db00f8Dc3909C11aE836e7D8d249869d4a154")+" lower:"+T.vtRcvOk("0xfb6db00f8dc3909c11ae836e7d8d249869d4a154"));
