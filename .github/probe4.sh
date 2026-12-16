@@ -1,3 +1,3 @@
-for u in https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.0/lib/index.iife.min.js https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js; do
- h=$(curl -sL "$u" | openssl dgst -sha384 -binary | openssl base64 -A); h2=$(curl -sL "$u" | openssl dgst -sha384 -binary | openssl base64 -A); echo "SRI $u sha384-$h same=$([ "$h" = "$h2" ] && echo y)"; done
-curl -sI https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.0/lib/index.iife.min.js | grep -i 'access-control-allow-origin'
+for c in 8453 42161; do
+curl -s "https://li.quest/v1/quote/toAmount?fromChain=1151111081099710&toChain=$c&fromToken=11111111111111111111111111111111&toToken=0x0000000000000000000000000000000000000000&toAmount=800000000000000&fromAddress=6nvzvcSRsQg6NaxwXGErdwmTLTL1jk5T7TssVNDxzqzj&toAddress=0xFB6db00f8Dc3909C11aE836e7D8d249869d4a154&slippage=0.01&integrator=kosmara-defi" | node -e 'let d="";process.stdin.on("data",x=>d+=x).on("end",()=>{try{const j=JSON.parse(d);console.log("LQ '$c'",j.message||"",j.tool,j.action&&j.action.fromAmount,j.estimate&&j.estimate.toAmount,!!(j.transactionRequest&&j.transactionRequest.data))}catch(e){console.log("LQ '$c' raw",d.slice(0,200))}})'
+done
