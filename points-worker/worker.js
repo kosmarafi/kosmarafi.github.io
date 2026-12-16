@@ -17,6 +17,7 @@
  *  ALLOWED_ORIGIN  https://kosmarafi.github.io
  *  ADMIN_KEY       (secreto) clave larga para /admin/flag
  *  SEASON_START    fecha de inicio de la temporada, p. ej. 2026-12-09
+ *  RELAY_API_KEY   (secreto) clave de Relay para POST /relay/quote (depósitos desde Solana en una firma)
  * Enlace a la base de datos D1 con el nombre DB (ver schema.sql y LEEME.md).
  */
 
@@ -55,6 +56,8 @@ const isEvm = (a) => typeof a === "string" && /^0x[0-9a-fA-F]{40}$/.test(a);
 const isAddr = (a) => isSol(a) || isEvm(a);
 const normW = (a) => (isEvm(a) ? a.toLowerCase() : a);
 
+/* Comisión de Kosmara en Relay: 20 bps (0,2 %) del importe de entrada; se acumula en USDC de Base y se reclama desde esta wallet. */
+const RELAY_FEE_TO = "0xFB6db00f8Dc3909C11aE836e7D8d249869d4a154", RELAY_FEE_BPS = 20;
 function cors(env, res) {
   const h = new Headers(res.headers);
   h.set("Access-Control-Allow-Origin", env.ALLOWED_ORIGIN || "*");
@@ -471,6 +474,20 @@ async function api(req, env) {
   if (u.pathname.startsWith("/alerts/") || u.pathname.startsWith("/tg/")) {
     const r = await alertsApi(req, env, u);
     if (r) return r;
+  }
+  /* Cotizaciones de Relay con la clave de Kosmara (secreto RELAY_API_KEY) y la comisión de Kosmara (0,2 %).
+     Solo se aceptan los campos que usa la web; la comisión y la clave las pone el worker, nunca la web. */
+  if (u.pathname === "/relay/quote" && req.method === "POST") {
+    if (!env.RELAY_API_KEY) return json({ message: "Falta RELAY_API_KEY" }, 503);
+    let b = {};
+    try { b = await req.json(); } catch (e) {}
+    const K = ["user", "originChainId", "destinationChainId", "originCurrency", "destinationCurrency", "amount", "tradeType", "recipient", "txs", "slippageTolerance", "refundTo"], q = {};
+    K.forEach((k) => { if (b[k] != null) q[k] = b[k]; });
+    if (!q.user || !q.originChainId || !q.destinationChainId || !/^\d+$/.test(String(q.amount || "")) || !/^(EXACT_INPUT|EXACT_OUTPUT)$/.test(String(q.tradeType || ""))) return json({ message: "Petición no válida" }, 400);
+    if (q.txs && (!Array.isArray(q.txs) || q.txs.length > 6)) return json({ message: "Petición no válida" }, 400);
+    q.appFees = [{ recipient: RELAY_FEE_TO, fee: String(RELAY_FEE_BPS) }];
+    const r = await fetch("https://api.relay.link/quote/v2", { method: "POST", headers: { "content-type": "application/json", "x-api-key": env.RELAY_API_KEY }, body: JSON.stringify(q) });
+    return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
   }
   if (u.pathname === "/admin/tgsetup") {
     if (!env.ADMIN_KEY || (u.searchParams.get("key") || req.headers.get("x-admin-key")) !== env.ADMIN_KEY) return json({ error: "No autorizado" }, 401);
