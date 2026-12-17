@@ -13,4 +13,8 @@ for(const f of ["dlPdf","dlXlsx","dlCsv"])await pg.evaluate(f=>window.__h[f](),f
 // 3) dentro de una wallet sin Compartir: aviso
 pg=await (await br.newContext({...devices["Pixel 7"],locale:"es-ES"})).newPage();await pg.addInitScript(()=>{window.phantom={};navigator.canShare=undefined;navigator.share=undefined});await setup(pg);
 await pg.evaluate(()=>window.__h.dlPdf());log("wallet sin share:",await pg.evaluate(()=>{const e=document.getElementById("savehelp");return e&&!e.hidden?e.textContent.replace(/\s+/g," ").slice(0,160):"(sin aviso)"}));
+// 4) Compartir rechazado por tardar (NotAllowedError) → botón Compartir
+pg=await (await br.newContext({...devices["Pixel 7"],locale:"es-ES"})).newPage();await pg.addInitScript(()=>{window.phantom={};window.__n=0;window.__ok=[];navigator.canShare=()=>true;navigator.share=async o=>{if(window.__n++===0){const e=new Error("x");e.name="NotAllowedError";throw e}window.__ok.push(o.files[0].name)}});await setup(pg);
+await pg.evaluate(()=>window.__h.dlPdf());log("tarde:",await pg.evaluate(()=>{const e=document.getElementById("savehelp");return e&&!e.hidden?e.textContent.replace(/\s+/g," ").slice(0,90):"(nada)"}));
+await pg.click('[data-act="saveshare"]');await pg.waitForTimeout(500);log("tras botón:",JSON.stringify(await pg.evaluate(()=>[window.__ok,document.getElementById("savehelp").hidden])));
 await br.close();
