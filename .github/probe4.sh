@@ -12,3 +12,4 @@ node -e 'const j=require("./q.json");console.log("keys",Object.keys(j).join(",")
 echo "== rafaga misma wallet x15"
 for i in $(seq 1 15); do curl -s -o /tmp/o -w "%{http_code} " -X POST $W -H 'content-type: application/json' -d "$(q 9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM)"; grep -o '"message":"[^"]\{0,120\}' /tmp/o | head -c 150; done; echo
 echo "== status v3"; RID=$(node -e 'console.log(require("./q.json").requestId||"")'); curl -s "https://api.relay.link/intents/status/v3?requestId=$RID" | head -c 300; echo
+# 1797483965
