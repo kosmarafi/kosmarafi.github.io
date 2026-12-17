@@ -12,7 +12,7 @@ const run=async(fresh)=>{await pg.goto("http://127.0.0.1:8080/_t.html#portfolio"
   CP.n=cpNGet();CP.L=L;CP.done=true;CP.busy=false;CP.err="";CP.key=cpKey(w);S.hOpen=true;rPf();await sl(300);
   const st=()=>{const b=$("cpbody");const t=b.querySelector("b").textContent;const rows=[...b.querySelectorAll(".row")].map(r=>r.textContent);return t+" | cards="+b.querySelectorAll(".pos .srow b").length+" | "+(rows.find(x=>/PNL total/.test(x))||"")+" | first="+(b.querySelectorAll(".pos")[GL2()]||{textContent:""}).textContent.slice(0,40)};
   const GL2=()=>{const b=$("cpbody");return [...b.querySelectorAll(".pos")].findIndex(p=>/Cerrada/.test(p.textContent))};
-  const inp=$("cpn");M.push("campo: value="+inp.value+" type="+inp.type+" inputmode="+inp.inputMode+" tot="+$("cptot").textContent+" label="+inp.closest(".srow").textContent.replace(/\s+/g," "));
+  const inp=$("cpn");M.push("campo: value="+inp.value+" type="+inp.type+" inputmode="+inp.inputMode+" tot="+$("cptot").textContent+" label="+inp.closest("div").textContent.replace(/\s+/g," "));
   M.push("20: "+st());
   inp.focus();inp.value="5";inp.dispatchEvent(new Event("input",{bubbles:true}));M.push("5: "+st()+" | focus kept="+(document.activeElement===inp));
   rPf();M.push("rPf mientras escribe no borra el campo: "+(document.activeElement===$("cpn")));
@@ -36,4 +36,3 @@ await pg.setViewportSize({width:412,height:900});
 await pg.evaluate(async()=>{S.pk="9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM";const now=Math.floor(Date.now()/1e3);const L=[];for(let i=1;i<=37;i++)L.push({whirlpool_address:i%2?"PoolA":"PoolB",realized_pnl:{usd_value:i},total_deposits_usd:100,total_fees_collected:{usd_value:0.5},timestamp:now-i*3600,entry_timestamp:now-i*3600-1800,position_address:"pos"+i,transaction_signature:"sig"+i});CPP.PoolA={s:"SOL / USDC",fee:.04};CPP.PoolB={s:"JUP / SOL",fee:.3};CP.L=L;CP.done=true;CP.key=cpKey(hSol());S.hOpen=true;rPf();$("pfHist").scrollIntoView()});
 await pg.waitForTimeout(800);await (await pg.$("#pfHist")).screenshot({path:"shot.png"});const b=fs.readFileSync("shot.png").toString("base64");for(let i=0;i<b.length;i+=8000)log("SHOT"+String(i/8000).padStart(4,"0")+" "+b.slice(i,i+8000));
 await br.close();
-// r
