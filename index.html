@@ -3205,9 +3205,13 @@ async function rlGo(o){var sol=o.org==="sol",res=o.res||function(){},dst=o.dst;
  var base={user:sol?S.pk:S.eaddr,originChainId:sol?RLY_SOL:o.org,destinationChainId:dst,originCurrency:sol?(o.tok===SOLM?LIFI_SOLN:o.tok):(o.tok===NAT0?NAT0:o.tok),destinationCurrency:o.asset,recipient:o.to};
  if(o.topup){base.topupGas=true;base.topupGasAmount=dst===1?"2000000":"500000"}
  var q1=await rlQ(Object.assign({},base,{amount:o.raw.toString(),tradeType:"EXACT_INPUT"})),out1=BigInt(((q1.details||{}).currencyOut||{}).amount||"0");if(!(out1>0n))throw rlErr("Relay no tiene ruta para este importe.");
- var q=null,F=[995n,985n,970n];
- for(var k=0;k<F.length;k++){var dep=out1*F[k]/1000n,txs=await o.mk(dep);q=await rlQ(Object.assign({},base,{amount:dep.toString(),tradeType:"EXACT_OUTPUT",txs:txs}));if(BigInt(((q.details||{}).currencyIn||{}).amount||"0")<=o.raw)break;q=null}
- if(!q)throw rlErr("El precio se ha movido; prueba otra vez.");
+ /* Ajuste del importe exacto: la ejecución en destino tiene un coste casi fijo (gas que paga Relay), así que con dos cotizaciones
+    se estima coste por unidad y coste fijo, y la tercera ya cabe en lo que pagas */
+ var q=null,P=[],dep=out1*995n/1000n,inOf=function(x){return BigInt(((x.details||{}).currencyIn||{}).amount||"0")};
+ for(var k=0;k<4;k++){if(!(dep>0n))break;q=await rlQ(Object.assign({},base,{amount:dep.toString(),tradeType:"EXACT_OUTPUT",txs:await o.mk(dep)}));var iv=inOf(q);if(iv>0n&&iv<=o.raw)break;P.push([dep,iv]);q=null;
+  if(P.length<2)dep=dep*o.raw/iv*98n/100n;
+  else{var A=P[P.length-2],Bq=P[P.length-1],sl=Number(A[1]-Bq[1])/Number(A[0]-Bq[0]);if(!(sl>0))break;var fx=Number(Bq[1])-sl*Number(Bq[0]);dep=BigInt(Math.floor((Number(o.raw)-fx)/sl*0.995))}}
+ if(!q)throw rlErr(P.length&&dep<=0n?"El importe es demasiado pequeño para cubrir el coste de la red de destino; prueba con más.":"El precio se ha movido; prueba otra vez.");
  var St=(q.steps||[]).filter(function(x){return (x.items||[]).length});if(!St.length||St.some(function(x){return x.kind!=="transaction"}))throw rlErr("Relay pide un paso que Kosmara no admite para esta ruta.");
  var rid=q.requestId||St[St.length-1].requestId,sig="",lk="";
  if(sol){if(St.length!==1)throw rlErr("Relay pide más de un paso para esta ruta.");

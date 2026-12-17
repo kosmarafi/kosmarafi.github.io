@@ -1,8 +1,8 @@
 import fs from "fs";import { chromium, devices } from "playwright";
 const log=(...a)=>console.log(...a);
 let h=fs.readFileSync("index.html","utf8");
-h=h.replace("async function rlGo(","window.__t={vOpen:function(a,b){return vOpen(a,b)},VT:function(){return VT},rVt:function(){return rVt()},BM:function(){return BM},rBm:function(){return rBm()},bmPays:function(){return bmPays()},brOpen:function(a,b){return brOpen(a,b)},bmGo:function(){return bmGo()},vtPays:function(i){return vtPays(i)}};\nasync function rlGo(");fs.writeFileSync("_t.html",h);
-const br=await chromium.launch();const ctx=await br.newContext({...devices["Pixel 7"]});const pg=await ctx.newPage();pg.on("pageerror",e=>log("PAGEERR",e.message));
+h=h.replace("async function rlGo(","window.__t={vOpen:function(a,b){return vOpen(a,b)},VT:function(){return VT},rVt:function(){return rVt()},BM:function(){return BM},rBm:function(){return rBm()},bmPays:function(){return bmPays()},brOpen:function(a,b){return brOpen(a,b)},bmGo:function(){return bmGo()},vtPays:function(i){return vtPays(i)}};\nasync function rlGo(");h=h.replace("function fe(e){","function fe(e){try{console.log('FE',String(e&&e.message).slice(0,300),String(e&&e.stack||'').split('\\n').slice(0,4).join(' | '))}catch(z){}");fs.writeFileSync("_t.html",h);
+const br=await chromium.launch();const ctx=await br.newContext({...devices["Pixel 7"]});const pg=await ctx.newPage();pg.on("pageerror",e=>log("PAGEERR",e.message));pg.on("console",m=>{const t=m.text();if(/^FE/.test(t))log(t.slice(0,600))});
 pg.on("request",r=>{const u=r.url();if(/relay\.link|kosmara-points/.test(u))log("NET",r.method(),u.replace(/\?.*/,""))});
 await pg.goto("http://127.0.0.1:8080/_t.html#lottery");await pg.waitForTimeout(15000);
 const r=await pg.evaluate(async()=>{const M=[],T=window.__t,sl=ms=>new Promise(z=>setTimeout(z,ms));const SENT=[];
