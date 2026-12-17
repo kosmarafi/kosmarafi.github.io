@@ -1783,10 +1783,11 @@ function solRows(s,tx,a){
  ks.forEach(function(k,n){if((k.pubkey||k)===a)i=n});
  var fee=i===0?m.fee/1e9:0,dl=i>=0?(m.postBalances[i]-m.preBalances[i])/1e9+fee:0;
  (m.preTokenBalances||[]).forEach(function(x){if(x.owner===a)T[x.mint]=(T[x.mint]||0)-(x.uiTokenAmount.uiAmount||0)});
+ var DCx={};(m.postTokenBalances||[]).concat(m.preTokenBalances||[]).forEach(function(x){if(x.owner===a)DCx[x.mint]=x.uiTokenAmount.decimals});
  (m.postTokenBalances||[]).forEach(function(x){if(x.owner===a)T[x.mint]=(T[x.mint]||0)+(x.uiTokenAmount.uiAmount||0)});
  var tk2=Object.keys(T).filter(function(k){return Math.abs(T[k])>1e-12});
- if(Math.abs(dl)>1e-12||fee||!tk2.length){b.imp=dl;b.dir=dl>0?"entrada":dl<0?"salida":"otro";b.fee=fee||"";R.push(b)}
- tk2.forEach(function(k){var c=Object.assign({},b);c.ty="token";c.imp=T[k];c.dir=T[k]>0?"entrada":"salida";c.act=MINT[k]||k.slice(0,4)+"…"+k.slice(-4);c.fee="";R.push(c)});
+ if(Math.abs(dl)>1e-12||fee||!tk2.length){b.imp=dl;b.dir=dl>0?"entrada":dl<0?"salida":"otro";b.fee=fee||"";b.key="SOL";R.push(b)}
+ tk2.forEach(function(k){var c=Object.assign({},b);c.ty="token";c.imp=T[k];c.dir=T[k]>0?"entrada":"salida";c.act=MINT[k]||k.slice(0,4)+"…"+k.slice(-4);c.fee="";c.key=k==="So11111111111111111111111111111111111111112"?"SOL":k;c.mint=k;c.nft=DCx[k]===0&&Math.abs(T[k])===1;R.push(c)});
  return R}
 /* Historial de Solana con la API de transacciones de Helius: 100 movimientos ya interpretados por petición (mucho más rápido que leer uno a uno) */
 async function histSolH(a,rg){
@@ -1800,10 +1801,12 @@ async function histSolH(a,rg){
   L.forEach(function(t){if(t.timestamp&&t.timestamp<rg.f){old=true;return}if(t.timestamp>rg.t||n>=HMAX)return;n++;
    var b={d:iso(t.timestamp),red:"Solana",ty:t.type&&t.type!=="UNKNOWN"?String(t.type).toLowerCase():"tx",h:t.signature,est:t.transactionError?"error":"ok",dir:"",imp:"",act:"SOL",fee:"",cp:""};
    var ad=(t.accountData||[]).filter(function(x){return x.account===a})[0],fee=t.feePayer===a?(+t.fee||0)/1e9:0,dl=ad?(+ad.nativeBalanceChange||0)/1e9+fee:0,T={};
-   (t.accountData||[]).forEach(function(x){(x.tokenBalanceChanges||[]).forEach(function(c){if(c.userAccount!==a)return;var ra=c.rawTokenAmount||{};T[c.mint]=(T[c.mint]||0)+Number(ra.tokenAmount||0)/Math.pow(10,+ra.decimals||0)})});
+   var DC={};(t.accountData||[]).forEach(function(x){(x.tokenBalanceChanges||[]).forEach(function(c){if(c.userAccount!==a)return;var ra=c.rawTokenAmount||{};DC[c.mint]=+ra.decimals||0;T[c.mint]=(T[c.mint]||0)+Number(ra.tokenAmount||0)/Math.pow(10,+ra.decimals||0)})});
+   /* contraparte (para saber si es un traspaso entre tus direcciones) */
+   var cpOf=function(m,inn){var L2=m?(t.tokenTransfers||[]).filter(function(x){return x.mint===m}):(t.nativeTransfers||[]);for(var z=0;z<L2.length;z++){var x=L2[z];if(inn&&x.toUserAccount===a&&x.fromUserAccount)return x.fromUserAccount;if(!inn&&x.fromUserAccount===a&&x.toUserAccount)return x.toUserAccount}return ""};
    var tk2=Object.keys(T).filter(function(k){return Math.abs(T[k])>1e-12});
-   if(Math.abs(dl)>1e-12||fee||!tk2.length){b.imp=dl;b.dir=dl>0?"entrada":dl<0?"salida":"otro";b.fee=fee||"";R.push(b)}
-   tk2.forEach(function(k){var c=Object.assign({},b);c.ty="token";c.imp=T[k];c.dir=T[k]>0?"entrada":"salida";c.act=MINT[k]||k.slice(0,4)+"…"+k.slice(-4);c.fee="";R.push(c)})});
+   if(Math.abs(dl)>1e-12||fee||!tk2.length){b.imp=dl;b.dir=dl>0?"entrada":dl<0?"salida":"otro";b.fee=fee||"";b.key="SOL";b.cp=dl?cpOf("",dl>0):"";R.push(b)}
+   tk2.forEach(function(k){var c=Object.assign({},b);c.ty="token";c.imp=T[k];c.dir=T[k]>0?"entrada":"salida";c.act=MINT[k]||k.slice(0,4)+"…"+k.slice(-4);c.fee="";c.key=k==="So11111111111111111111111111111111111111112"?"SOL":k;c.mint=k;c.nft=DC[k]===0&&Math.abs(T[k])===1;c.cp=cpOf(k,T[k]>0);R.push(c)})});
   stt("Leyendo movimientos de Solana… "+n);
   if(n>=HMAX){S.hcap=true;break}if(old||L.length<100)break;before=L[L.length-1].signature;await new Promise(function(z){setTimeout(z,250)})}
  return R}
@@ -1834,41 +1837,154 @@ async function bsAll(u,rg){var out=[],np=null;
  return out}
 async function histEth(a,rg){
  stt("Leyendo movimientos de Ethereum…");
- var tx={items:await bsAll(BS+a+"/transactions",rg)},tt={items:await bsAll(BS+a+"/token-transfers",rg).catch(function(){return[]})},R=[],al=a.toLowerCase();
+ var tx={items:await bsAll(BS+a+"/transactions",rg)},tt={items:await bsAll(BS+a+"/token-transfers",rg).catch(function(){return[]})},it={items:await bsAll(BS+a+"/internal-transactions",rg).catch(function(){return[]})},R=[],al=a.toLowerCase(),WE="0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2";
  (tx.items||[]).forEach(function(t){var fr=((t.from&&t.from.hash)||"").toLowerCase(),to=(t.to&&t.to.hash)||"",v=Number(t.value||0)/1e18,out=fr===al;
-  R.push({d:(t.timestamp||"").slice(0,19).replace("T"," "),red:"Ethereum",ty:t.method||"tx",h:t.hash,est:t.status==="ok"?"ok":"error",dir:v===0?"otro":out?"salida":"entrada",imp:out?-v:v,act:"ETH",fee:out&&t.fee?Number(t.fee.value)/1e18:"",cp:out?to:((t.from&&t.from.hash)||"")})});
+  R.push({d:(t.timestamp||"").slice(0,19).replace("T"," "),red:"Ethereum",ty:t.method||"tx",h:t.hash,est:t.status==="ok"?"ok":"error",dir:v===0?"otro":out?"salida":"entrada",imp:out?-v:v,act:"ETH",key:"ETH",fee:out&&t.fee?Number(t.fee.value)/1e18:"",cp:out?to:((t.from&&t.from.hash)||"")})});
+ (it.items||[]).forEach(function(t){var fr=((t.from&&t.from.hash)||"").toLowerCase(),to=((t.to&&t.to.hash)||"").toLowerCase(),v=Number(t.value||0)/1e18;if(!(v>0)||(fr!==al&&to!==al)||t.success===false)return;var out=fr===al;
+  R.push({d:(t.timestamp||"").slice(0,19).replace("T"," "),red:"Ethereum",ty:"interna",h:t.transaction_hash||"",est:"ok",dir:out?"salida":"entrada",imp:out?-v:v,act:"ETH",key:"ETH",fee:"",cp:out?to:fr})});
  (tt.items||[]).forEach(function(t){var tok=t.token||{},dec=+((t.total&&t.total.decimals)||tok.decimals||0),v=Number((t.total&&t.total.value)||0)/Math.pow(10,dec),out=((t.from&&t.from.hash)||"").toLowerCase()===al;
-  R.push({d:(t.timestamp||"").slice(0,19).replace("T"," "),red:"Ethereum",ty:"token",h:t.transaction_hash||t.tx_hash||"",est:"ok",dir:out?"salida":"entrada",imp:out?-v:v,act:tok.symbol||"?",fee:"",cp:out?((t.to&&t.to.hash)||""):((t.from&&t.from.hash)||"")})});
+  var ta=String(tok.address_hash||tok.address||"").toLowerCase(),nf=/721|1155/.test(String(tok.type||""));if(nf)v=1;
+  R.push({d:(t.timestamp||"").slice(0,19).replace("T"," "),red:"Ethereum",ty:"token",h:t.transaction_hash||t.tx_hash||"",est:"ok",dir:out?"salida":"entrada",imp:out?-v:v,act:tok.symbol||"?",key:ta===WE?"ETH":ta||tok.symbol,mint:ta,nft:nf,fee:"",cp:out?((t.to&&t.to.hash)||""):((t.from&&t.from.hash)||"")})});
  R.sort(function(x,y){return x.d<y.d?1:-1});return R}
+/* ---------- FIFO (ganancias y pérdidas para Hacienda) ----------
+   Criterio de la Ley del IRPF: se venden primero las unidades compradas primero (FIFO), por activo.
+   Permuta (cripto por cripto, también stablecoins y pools/bóvedas): valor de transmisión = el mayor entre el valor de mercado
+   de lo entregado y el de lo recibido (art. 37.1.h); lo recibido entra con ese mismo valor como coste.
+   La comisión de red de la operación se resta del valor de transmisión (si hay venta/permuta) o se suma al coste (si solo hay entrada).
+   Traspasos entre tus direcciones: no tributan. Entradas sin pago en la misma operación: coste = valor de mercado al llegar (para revisar).
+   Salidas sin contrapartida (envío a un exchange, pago…): no se calcula ganancia (para revisar).
+   R: filas {ts,h,est,imp,act,key,nft,fee,cp,ty}; o: {px(key,ts)→€/unidad o null, own{dir:1}, sel{hash:1}|null, nat:"SOL"|"ETH"} */
+var FSTB=/^(USDC|USDT|USD₮0?|USDT0|DAI|USDS|USDE|SUSDE|PYUSD|FDUSD|USDG|USDC\.E|USDBC|USD1|RLUSD|TUSD|LUSD|GHO|CRVUSD|FRAX|EURC|EURE|EURCV)$/i;
+function fifoRun(R,o){var Q={},D=[],A=[],V=[],G=[],E=1e-12,X={},ord=[];
+ R.forEach(function(r,i){var h=r.h||("#"+i);if(!X[h]){X[h]={h:h,ts:r.ts,R:[],i:i};ord.push(X[h])}X[h].R.push(r);if(r.ts<X[h].ts)X[h].ts=r.ts});
+ ord.sort(function(a,b){return a.ts-b.ts||b.i-a.i});
+ var take=function(k,q){var L=Q[k]||[],c=0,rem=q,u=[];while(rem>E*Math.max(1,q)&&L.length){var l=L[0],n=Math.min(rem,l.q),cc=l.q>0?l.c*n/l.q:0;c+=cc;l.c-=cc;l.q-=n;rem-=n;u.push(l.ts);if(l.q<=E*Math.max(1,n))L.shift()}
+   return{c:c,miss:rem>E*Math.max(1,q)?rem:0,u:u}},
+  add=function(k,q,c,ts,act){(Q[k]||(Q[k]=[])).push({q:q,c:c,ts:ts,act:act})},
+  dist=function(L,V0){var kn=L.filter(function(x){return x.val!=null}),uk=L.filter(function(x){return x.val==null}),Vk=kn.reduce(function(s,x){return s+x.val},0);
+   if(!uk.length){var f=Vk>0?V0/Vk:0;L.forEach(function(x){x.v=x.val*f})}else{kn.forEach(function(x){x.v=x.val});var rest=Math.max(0,V0-Vk);uk.forEach(function(x){x.v=rest/uk.length})}};
+ ord.forEach(function(T){var rep=!o.sel||!!o.sel[T.h],legs={},fee=0,cp="",ty="";
+  T.R.forEach(function(r){if(+r.fee>0)fee+=+r.fee;if(r.cp&&!cp)cp=String(r.cp);if(r.ty&&r.ty!=="tx"&&r.ty!=="token")ty=r.ty;
+   if(r.est==="error"||r.imp===""||r.imp==null||!isFinite(+r.imp)||+r.imp===0)return;var k=r.key||r.act,g=legs[k]||(legs[k]={k:k,act:r.act,nft:!!r.nft,q:0,cp:""});g.q+=+r.imp;if(r.cp&&!g.cp)g.cp=String(r.cp)});
+  var L=Object.keys(legs).map(function(k){return legs[k]}).filter(function(g){return Math.abs(g.q)>E});
+  L.forEach(function(g){var p=g.nft?null:o.px(g.k,T.ts);g.val=p==null?null:Math.abs(g.q)*p});
+  var outs=L.filter(function(g){return g.q<0}),ins=L.filter(function(g){return g.q>0}),fp=fee>0?o.px(o.nat,T.ts):null,fe=fee>0&&fp!=null?fee*fp:0,own=function(a){return !!a&&!!o.own[String(a).toLowerCase()]};
+  if(fee>0&&fp==null&&rep)V.push({ts:T.ts,h:T.h,tipo:"comisión",act:o.nat,q:fee,nota:"Sin precio para la comisión de red: no se ha restado."});
+  if(outs.length&&ins.length){
+   var Vo=outs.reduce(function(s,x){return s+(x.val||0)},0),Vi=ins.reduce(function(s,x){return s+(x.val||0)},0),aO=outs.every(function(x){return x.val!=null}),aI=ins.every(function(x){return x.val!=null}),V0=aO&&aI?Math.max(Vo,Vi):aI?Vi:aO?Vo:Math.max(Vo,Vi);
+   if(!aO&&!aI&&rep)V.push({ts:T.ts,h:T.h,tipo:"permuta",act:outs.concat(ins).map(function(x){return x.act}).join(" / "),q:"",nota:V0>0?"Falta el precio de parte de la operación: el valor puede estar incompleto.":"Sin precio de mercado para esta operación: valorada en 0 €."});
+   dist(outs,V0);dist(ins,V0);
+   var stO=outs.every(function(x){return FSTB.test(x.act)}),stI=ins.every(function(x){return FSTB.test(x.act)}),pool=outs.concat(ins).some(function(x){return x.nft})||/liquid|position|deposit|withdraw|stake|vault|lend/i.test(ty),
+    tipo=pool?"permuta (pool/bóveda)":stO&&!stI?"compra":stI&&!stO?"venta":"permuta",recv=ins.map(function(x){return x.act}).join(" + "),gave=outs.map(function(x){return x.act}).join(" + ");
+   outs.forEach(function(x){var q=-x.q,t=take(x.k,q),gs=V0>0?fe*x.v/V0:fe/outs.length,vt=x.v-gs;
+    if(rep){D.push({ts:T.ts,h:T.h,tipo:tipo,act:x.act,q:q,vt:vt,va:t.c,g:vt-t.c,gas:gs,lot:t.u,por:recv});
+     if(t.miss>0)V.push({ts:T.ts,h:T.h,tipo:tipo,act:x.act,q:t.miss,nota:"Faltan compras anteriores: "+t.miss+" "+x.act+" sin coste conocido (comprados antes del periodo o en otra wallet). Coste puesto a 0 €."})}});
+   ins.forEach(function(x){add(x.k,x.q,x.v,T.ts,x.act);if(rep)A.push({ts:T.ts,h:T.h,tipo:tipo,act:x.act,q:x.q,c:x.v,por:gave})});
+  }else if(ins.length){
+   ins.forEach(function(x,i){var c=(x.val||0)+(i===0?fe:0),mine=own(x.cp||cp),tp=mine?"traspaso recibido":"entrada";add(x.k,x.q,c,T.ts,x.act);
+    if(rep){A.push({ts:T.ts,h:T.h,tipo:tp,act:x.act,q:x.q,c:c,por:x.cp||cp||""});
+     V.push({ts:T.ts,h:T.h,tipo:tp,act:x.act,q:x.q,nota:(mine?"Viene de tu dirección "+(x.cp||cp)+": no tributa. Coste estimado al valor de mercado al llegar (el coste real está en esa wallet).":"Entrada sin pago en la misma operación (exchange, otra persona, airdrop o recompensa). Coste = valor de mercado al llegar.")+(x.val==null?" Sin precio de mercado: coste 0 €.":"")})}});
+  }else if(outs.length){
+   outs.forEach(function(x){var q=-x.q,t=take(x.k,q),mine=own(x.cp||cp),tp=mine?"traspaso enviado":"salida";
+    if(rep){A.push({ts:T.ts,h:T.h,tipo:tp,act:x.act,q:-q,c:-t.c,por:x.cp||cp||""});
+     V.push({ts:T.ts,h:T.h,tipo:tp,act:x.act,q:q,nota:mine?"Enviado a tu dirección "+(x.cp||cp)+": no tributa (el coste viaja con las unidades).":"Salida sin nada a cambio en la misma operación (envío a un exchange, pago, regalo…): no se calcula ganancia. Si fue un pago o venta, díselo a tu gestor."})}});
+   if(fe>0&&rep)G.push({ts:T.ts,h:T.h,c:fe})
+  }else if(fe>0&&rep)G.push({ts:T.ts,h:T.h,c:fe});
+  /* la comisión se paga con el nativo: sale de sus compras sin ganancia */
+  if(fee>0)take(o.nat,fee);
+ });
+ var S0={};Object.keys(Q).forEach(function(k){var q=0,c=0,act="";Q[k].forEach(function(l){q+=l.q;c+=l.c;act=l.act||act});if(q>E)S0[k]={act:act,q:q,c:c}});
+ return{D:D,A:A,V:V,G:G,S:S0}}
+/* Precios históricos en € de cada fila: precio en USD a la hora de la operación (DefiLlama) × cambio oficial del BCE de ese día (Frankfurter) */
+function hTs(r){return r.ts||(r.ts=Math.floor(Date.parse(String(r.d).replace(" ","T")+"Z")/1e3))}
+function hCoin(r,k){if(k==="SOL")return "coingecko:solana";if(k==="ETH")return "coingecko:ethereum";if(r.red==="Solana")return "solana:"+k;if(/^0x[0-9a-f]{40}$/i.test(k))return "ethereum:"+k.toLowerCase();return null}
+async function hPrices(rows,nat,st){var need={},ks={};rows.forEach(function(r){if(r.est==="error")return;var t=hTs(r);var add=function(k){var c=hCoin(r,k);if(!c)return;ks[k]=c;(need[c]||(need[c]={}))[t]=1};
+  if(!r.nft&&r.imp!==""&&+r.imp)add(r.key||r.act);if(+r.fee>0)add(nat)});
+ var U={},C=Object.keys(need),bat=[],cur={},n=0;C.forEach(function(c){Object.keys(need[c]).forEach(function(t){(cur[c]||(cur[c]=[])).push(+t);if(++n>=60){bat.push(cur);cur={};n=0}})});if(n)bat.push(cur);
+ for(var i=0;i<bat.length;i++){st("Buscando precios en euros… "+Math.round(i/bat.length*100)+" %");
+  for(var at=0;at<4;at++){try{var r=await fetch("https://coins.llama.fi/batchHistorical?coins="+encodeURIComponent(JSON.stringify(bat[i]))+"&searchWidth=3600");if(r.status===429)throw new Error("429");var j=await r.json();
+    Object.keys(j.coins||{}).forEach(function(c){var P=(j.coins[c].prices||[]);bat[i][c].forEach(function(t){var b=null,bd=1e18;P.forEach(function(p){var d=Math.abs(p.timestamp-t);if(d<bd){bd=d;b=p}});if(b&&bd<=3600)U[c+"@"+t]=b.price})});break}
+   catch(e){await new Promise(function(z){setTimeout(z,1500*(at+1))})}}}
+ var ts=rows.map(hTs).filter(function(x){return x>0}),t0=Math.min.apply(null,ts),t1=Math.max.apply(null,ts),FX={};
+ try{var dd=function(t){return new Date(t*1e3).toISOString().slice(0,10)},j2=await (await fetch("https://api.frankfurter.dev/v1/"+dd(t0-10*86400)+".."+dd(t1)+"?base=USD&symbols=EUR")).json();Object.keys(j2.rates||{}).forEach(function(d){FX[d]=j2.rates[d].EUR})}catch(e){}
+ var days=Object.keys(FX).sort(),fx=function(t){var d=new Date(t*1e3).toISOString().slice(0,10),v=null;for(var k=days.length-1;k>=0;k--)if(days[k]<=d){v=FX[days[k]];break}return v};
+ if(!days.length)throw new Error("No se pudo leer el cambio euro/dólar del BCE. Vuelve a intentarlo en un rato.");
+ return function(k,t){var c=ks[k];if(!c)return null;var u=U[c+"@"+t],e=fx(t);return u==null||e==null?null:u*e}}
+/* Ejecuta el FIFO con todo el periodo cargado e informa solo de los movimientos elegidos */
+var HF=null;
+async function hFifo(){var ck=S.hq+"|"+S.hn+"|"+(S.rows||[]).length;if(HF&&HF.ck===ck)return HF.r;var sel={};hSel().forEach(function(r){sel[r.h||""]=1});
+ var nat=S.net==="sol"?"SOL":"ETH",rows=(S.rows||[]).filter(function(r){return r.imp!==""||+r.fee>0}),own={};
+ (S.wl||[]).forEach(function(x){if(x&&x.a)own[String(x.a).toLowerCase()]=1});[S.pk,S.eaddr].forEach(function(a){if(a)own[String(a).toLowerCase()]=1});delete own[String(S.addr).toLowerCase()];
+ var px=await hPrices(rows,nat,function(t){toast(t)}),r=fifoRun(rows.map(function(x){return{ts:hTs(x),h:x.h,est:x.est,imp:x.imp,act:x.act,key:x.key||x.act,nft:!!x.nft,fee:x.fee,cp:x.cp,ty:x.ty}}),{px:px,own:own,sel:sel,nat:nat});
+ HF={ck:ck,r:r};return r}
+function hFOn(){var e=$("hfifo");return !!(e&&e.checked)}
+function hFSum(r){var g=0,p=0,vt=0,va=0,gs=0,by={};r.D.forEach(function(d){if(d.g>=0)g+=d.g;else p+=d.g;vt+=d.vt;va+=d.va;gs+=d.gas||0;var b=by[d.act]||(by[d.act]={act:d.act,n:0,q:0,vt:0,va:0,g:0});b.n++;b.q+=d.q;b.vt+=d.vt;b.va+=d.va;b.g+=d.g});
+ var g2=r.G.reduce(function(s,x){return s+x.c},0);return{g:g,p:p,n:g+p,vt:vt,va:va,gs:gs,g2:g2,by:Object.keys(by).map(function(k){return by[k]}).sort(function(a,b){return Math.abs(b.g)-Math.abs(a.g)})}}
+function hFd(t){return iso(t)}
+function hFTabs(r){var m=hFSum(r),e2=function(v){return v==null||!isFinite(v)?"":Math.round(v*100)/100};
+ return{m:m,
+  D:{h:["Fecha (UTC)","Tipo","Activo entregado","Cantidad","Recibido a cambio","Valor de transmisión (€)","Valor de adquisición FIFO (€)","Ganancia / pérdida (€)","Comisión restada (€)","Compras usadas (FIFO)","Transacción"],
+   r:r.D.map(function(d){return [hFd(d.ts),d.tipo,d.act,d.q,d.por,e2(d.vt),e2(d.va),e2(d.g),e2(d.gas),d.lot.map(function(t){return iso(t).slice(0,10)}).filter(function(x,i,a){return a.indexOf(x)===i}).join(", "),d.h]})},
+  A:{h:["Fecha (UTC)","Tipo","Activo","Cantidad","Coste (€)","A cambio de / contraparte","Transacción"],r:r.A.map(function(x){return [hFd(x.ts),x.tipo,x.act,x.q,e2(x.c),x.por,x.h]})},
+  V:{h:["Fecha (UTC)","Tipo","Activo","Cantidad","Qué revisar","Transacción"],r:r.V.map(function(x){return [hFd(x.ts),x.tipo,x.act,x.q,x.nota,x.h]})},
+  R:{h:["Concepto","Importe (€)"],r:[["Ganancias",e2(m.g)],["Pérdidas",e2(m.p)],["Resultado neto",e2(m.n)],["Total valor de transmisión",e2(m.vt)],["Total valor de adquisición",e2(m.va)],["Comisiones de red restadas",e2(m.gs)],["Comisiones de red sin venta ni permuta",e2(m.g2)],["Ventas y permutas",r.D.length],["Puntos para revisar",r.V.length]]},
+  B:{h:["Activo","Operaciones","Cantidad","Transmisión (€)","Adquisición (€)","Ganancia / pérdida (€)"],r:m.by.map(function(b){return [b.act,b.n,b.q,e2(b.vt),e2(b.va),e2(b.g)]})},
+  S:{h:["Activo","Cantidad que queda","Coste FIFO que queda (€)"],r:Object.keys(r.S).map(function(k){var x=r.S[k];return [x.act,x.q,e2(x.c)]})}}}
+var HFNOTA="Método FIFO por activo (Ley del IRPF). Permutas entre criptomonedas (también stablecoins, pools y bóvedas): valor = el mayor entre lo entregado y lo recibido, a precio de mercado del momento. Precios: DefiLlama (USD a la hora de cada operación) convertidos a € con el cambio oficial del BCE de ese día. Traspasos entre tus direcciones guardadas en Kosmara: no tributan. Solo incluye esta dirección y este periodo: lo comprado antes o en otras wallets aparece en «Revisar». Revisa el resultado con tu gestor antes de presentarlo.";
 /* CSV legible en Excel: en Europa (coma decimal) separa con ";" y usa coma en los importes */
 var CSVEU=(function(){try{return (1.5).toLocaleString().indexOf(",")>=0}catch(e){return true}})(),CSVS=CSVEU?";":",";
 function qv(v){v=v==null?"":String(v);return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 function num(x){if(x===""||x==null)return "";var t=String(+Number(x).toFixed(9));return CSVEU?t.replace(".",","):t}
 function tyN(t){return t==="tx"?"Transacción":t==="token"?"Token":t}
-function makeCsv(){var L=[["Fecha (UTC)","Red","Tipo","Dirección","Importe","Activo","Comisión de red","Contraparte","Hash","Estado"].join(CSVS)];S.rows.forEach(function(r){L.push([r.d,r.red,r.ty==="tx"?"Transacción":r.ty==="token"?"Token":r.ty,r.dir,num(r.imp),r.act,num(r.fee),r.cp,r.h,r.est].map(qv).join(CSVS))});return L.join("\r\n")}
+function makeCsv(){var L=[["Fecha (UTC)","Red","Tipo","Dirección","Importe","Activo","Comisión de red","Contraparte","Hash","Estado"].join(CSVS)];hSel().forEach(function(r){L.push([r.d,r.red,r.ty==="tx"?"Transacción":r.ty==="token"?"Token":r.ty,r.dir,num(r.imp),r.act,num(r.fee),r.cp,r.h,r.est].map(qv).join(CSVS))});return L.join("\r\n")}
 /* Excel con formato (cabecera de color, columnas a medida, entradas en verde y salidas en rojo, enlaces a cada transacción) */
 var XJ=null;function xjLoad(){return XJ||(XJ=new Promise(function(ok,ko){var t=document.createElement("script");t.src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";t.integrity="sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz";t.crossOrigin="anonymous";t.onload=function(){ok(window.ExcelJS)};t.onerror=function(){XJ=null;ko(new Error("No se pudo cargar el generador de Excel."))};document.head.appendChild(t)}))}
-async function dlXlsx(){if(!S.rows.length)return;try{toast("Preparando el Excel…");var EJ=await xjLoad(),wb=new EJ.Workbook(),rg=hRange(),lk=S.net==="sol"?"https://solscan.io/tx/":"https://etherscan.io/tx/",ws=wb.addWorksheet("Movimientos",{views:[{state:"frozen",ySplit:4}]});
+async function dlXlsx(){if(!S.rows.length)return;try{toast("Preparando el Excel…");var SR=hSel(),EJ=await xjLoad(),wb=new EJ.Workbook(),rg=hRange(),lk=S.net==="sol"?"https://solscan.io/tx/":"https://etherscan.io/tx/",ws=wb.addWorksheet("Movimientos",{views:[{state:"frozen",ySplit:4}]});
  wb.creator="Kosmara";ws.columns=[{key:"d",width:21},{key:"red",width:12},{key:"ty",width:13},{key:"dir",width:11},{key:"imp",width:18},{key:"act",width:10},{key:"fee",width:16},{key:"cp",width:46},{key:"h",width:22},{key:"est",width:9}];
  ws.mergeCells("A1:J1");ws.getCell("A1").value="Kosmara · movimientos de "+S.addr;ws.getCell("A1").font={bold:true,size:14,color:{argb:"FF0E5E57"}};
- ws.mergeCells("A2:J2");ws.getCell("A2").value="Periodo: "+iso(rg.f).slice(0,10)+" → "+iso(rg.t).slice(0,10)+" (UTC) · "+S.rows.length+" movimientos";ws.getCell("A2").font={color:{argb:"FF666666"},size:10};
+ ws.mergeCells("A2:J2");ws.getCell("A2").value="Periodo: "+iso(rg.f).slice(0,10)+" → "+iso(rg.t).slice(0,10)+" (UTC) · "+Math.min(S.hn,hTxs().length)+" movimientos ("+SR.length+" filas)";ws.getCell("A2").font={color:{argb:"FF666666"},size:10};
  var H=ws.getRow(4);H.values=["Fecha (UTC)","Red","Tipo","Dirección","Importe","Activo","Comisión de red","Contraparte","Transacción","Estado"];H.height=22;
  H.eachCell(function(c){c.font={bold:true,color:{argb:"FFFFFFFF"}};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF0E5E57"}};c.alignment={vertical:"middle",horizontal:"center"};c.border={bottom:{style:"thin",color:{argb:"FF0A3D39"}}}});
- S.rows.forEach(function(r,i){var w=ws.addRow({d:r.d,red:r.red,ty:r.ty==="tx"?"Transacción":r.ty==="token"?"Token":r.ty,dir:r.dir,imp:r.imp===""?null:+r.imp,act:r.act,fee:r.fee===""||r.fee==null?null:+r.fee,cp:r.cp,h:r.h?{text:sh(r.h),hyperlink:lk+r.h}:"",est:r.est});
+ SR.forEach(function(r,i){var w=ws.addRow({d:r.d,red:r.red,ty:r.ty==="tx"?"Transacción":r.ty==="token"?"Token":r.ty,dir:r.dir,imp:r.imp===""?null:+r.imp,act:r.act,fee:r.fee===""||r.fee==null?null:+r.fee,cp:r.cp,h:r.h?{text:sh(r.h),hyperlink:lk+r.h}:"",est:r.est});
   w.getCell("imp").numFmt="#,##0.000000;-#,##0.000000";w.getCell("fee").numFmt="0.00000000";w.getCell("imp").font={bold:true,color:{argb:r.dir==="entrada"?"FF0B8A4A":r.dir==="salida"?"FFC0392B":"FF333333"}};
   w.getCell("dir").font={color:{argb:r.dir==="entrada"?"FF0B8A4A":r.dir==="salida"?"FFC0392B":"FF333333"}};w.getCell("h").font={color:{argb:"FF1A73E8"},underline:true};
   if(i%2)w.eachCell({includeEmpty:true},function(c){c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFF1F7F6"}}})});
- ws.pageSetup={orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0};ws.autoFilter={from:"A4",to:"J"+(4+S.rows.length)};
+ ws.pageSetup={orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0};ws.autoFilter={from:"A4",to:"J"+(4+SR.length)};
+ if(hFOn()){var FT=hFTabs(await hFifo()),hdr=function(w,row){var H2=w.getRow(row);H2.eachCell(function(c){c.font={bold:true,color:{argb:"FFFFFFFF"}};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF0E5E57"}};c.alignment={vertical:"middle",wrapText:true}});H2.height=30},
+   sheet=function(name,T,widths,title,eurCols,gCol){var w=wb.addWorksheet(name,{views:[{state:"frozen",ySplit:3}]});w.getCell("A1").value=title;w.getCell("A1").font={bold:true,size:13,color:{argb:"FF0E5E57"}};
+    w.getRow(3).values=T.h;hdr(w,3);T.r.forEach(function(v){var rw=w.addRow(v);(eurCols||[]).forEach(function(ci){rw.getCell(ci).numFmt="#,##0.00 €;-#,##0.00 €"});if(gCol){var gv=rw.getCell(gCol).value;rw.getCell(gCol).font={bold:true,color:{argb:gv<0?"FFC0392B":"FF0B8A4A"}}}});
+    w.columns.forEach(function(c,i){c.width=widths[i]||14});return w};
+  var wr=wb.addWorksheet("Resumen FIFO");wr.getCell("A1").value="Ganancias y pérdidas (FIFO) · "+S.addr;wr.getCell("A1").font={bold:true,size:14,color:{argb:"FF0E5E57"}};
+  wr.getCell("A2").value="Periodo: "+iso(rg.f).slice(0,10)+" → "+iso(rg.t).slice(0,10)+" (UTC) · últimos "+Math.min(S.hn,hTxs().length)+" movimientos";wr.getCell("A2").font={color:{argb:"FF666666"},size:10};
+  var y=4,blk=function(T,eur){wr.getRow(y).values=T.h;hdr(wr,y);y++;T.r.forEach(function(v){var rw=wr.getRow(y++);rw.values=v;(eur||[]).forEach(function(ci){rw.getCell(ci).numFmt="#,##0.00 €;-#,##0.00 €"})});y++};
+  blk(FT.R,[2]);wr.getRow(y).values=["Por activo"];wr.getRow(y).font={bold:true};y++;blk(FT.B,[4,5,6]);wr.getRow(y).values=["Lo que queda al final (para el siguiente periodo)"];wr.getRow(y).font={bold:true};y++;blk(FT.S,[3]);
+  wr.getCell("A"+y).value=HFNOTA;wr.mergeCells("A"+y+":F"+(y+3));wr.getCell("A"+y).alignment={wrapText:true,vertical:"top"};wr.getCell("A"+y).font={size:9,color:{argb:"FF555555"}};
+  wr.columns=[{width:38},{width:16},{width:16},{width:16},{width:16},{width:18}];
+  sheet("Ventas y permutas",FT.D,[20,20,14,16,20,18,18,18,14,24,22],"Ventas y permutas (FIFO) · cada fila es una transmisión",[6,7,8,9],8);
+  sheet("Entradas y traspasos",FT.A,[20,20,14,16,14,46,22],"Lo que entra (con su coste) y los traspasos",[5]);
+  sheet("Revisar",FT.V,[20,20,14,14,90,22],"Puntos para revisar con tu gestor",[]).getColumn(5).alignment={wrapText:true}}
  var buf=await wb.xlsx.writeBuffer(),b=new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),u=URL.createObjectURL(b),l=document.createElement("a");l.href=u;l.download="movimientos-"+S.addr.slice(0,6)+"-"+iso(rg.f).slice(0,10)+"_"+iso(rg.t).slice(0,10)+".xlsx";document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)}
  catch(e){toast(fe(e))}}
 function sh(h){return h&&h.length>14?h.slice(0,6)+"…"+h.slice(-4):h}
+/* Últimos N movimientos (cada transacción con todas sus filas, de la más reciente a la más antigua); lo mismo se ve y se exporta */
+function hNGet(){var v=0;try{v=parseInt(localStorage.getItem("kz_hn"),10)}catch(e){}return v>=1?v:20}
+function hNSet(v){try{localStorage.setItem("kz_hn",String(v))}catch(e){}}
+S.hn=hNGet();
+function hTxs(){var R=(S.rows||[]).map(function(r,i){return[r,i]}).sort(function(a,b){return a[0].d<b[0].d?1:a[0].d>b[0].d?-1:a[1]-b[1]}),o=[],ix={};R.forEach(function(p){var k=p[0].h||("#"+p[1]);if(ix[k]==null){ix[k]=o.length;o.push([])}o[ix[k]].push(p[0])});return o}
+function hSel(){var T=hTxs(),out=[];T.slice(0,Math.max(1,S.hn)).forEach(function(g){g.forEach(function(r){out.push(r)})});return out}
+function hTab(){var R=hSel(),lk=S.net==="sol"?"https://solscan.io/tx/":"https://etherscan.io/tx/";
+ return '<div class="scroll"><table><tr><th>Fecha (UTC)</th><th>Tipo</th><th>Dirección</th><th>Importe</th><th>Hash</th></tr>'+R.map(function(r){return "<tr><td>"+esc(r.d)+"</td><td>"+esc(tyN(r.ty))+'</td><td class="'+(r.dir==="entrada"?"up":r.dir==="salida"?"dn":"")+'">'+r.dir+'</td><td class="num">'+(r.imp===""?"":f(r.imp,6))+" "+esc(r.act)+'</td><td><a class="lk" href="'+lk+esc(r.h)+'" target="_blank" rel="noopener">'+esc(sh(r.h))+"</a></td></tr>"}).join("")+"</table></div>"}
 function showHist(){
- CSV=makeCsv();var R=S.rows,lk=S.net==="sol"?"https://solscan.io/tx/":"https://etherscan.io/tx/";
+ CSV=makeCsv();var R=S.rows;
  if(!R.length){$("hres").innerHTML='<div class="dim" style="margin-top:12px">Esta dirección no tiene movimientos en este periodo.</div>';return}
- var rows=R.slice(0,30).map(function(r){return "<tr><td>"+esc(r.d)+"</td><td>"+esc(tyN(r.ty))+'</td><td class="'+(r.dir==="entrada"?"up":r.dir==="salida"?"dn":"")+'">'+r.dir+'</td><td class="num">'+(r.imp===""?"":f(r.imp,6))+" "+esc(r.act)+'</td><td><a class="lk" href="'+lk+esc(r.h)+'" target="_blank" rel="noopener">'+esc(sh(r.h))+"</a></td></tr>"}).join("");
- $("hres").innerHTML='<div class="scroll"><table><tr><th>Fecha (UTC)</th><th>Tipo</th><th>Dirección</th><th>Importe</th><th>Hash</th></tr>'+rows+"</table></div>"+(R.length>30?'<div class="dim" style="margin-top:8px">Mostrando 30 de '+R.length+" filas. El CSV las incluye todas.</div>":"")+
- '<div class="two" style="grid-template-columns:repeat(3,1fr)"><button class="btn" data-act="xlsx">Excel</button><button class="btn" data-act="dl">CSV</button><button class="btn" data-act="pdf">PDF</button></div>';
+ $("hres").innerHTML='<div style="display:flex;align-items:center;column-gap:10px;row-gap:4px;margin-top:12px;flex-wrap:wrap"><label for="hn" style="margin:0;display:flex;align-items:center;gap:8px;font-size:14px"><span>Mostrar últimos</span><input id="hn" type="number" inputmode="numeric" pattern="[0-9]*" min="1" step="1" value="'+S.hn+'" style="width:72px;flex:none;font-size:16px;text-align:center;padding:8px 6px"><span>movimientos</span></label><small class="dim" style="font-size:12px"><span>de</span> <span id="htot">'+hTxs().length+'</span> <span>en total</span></small></div>'+
+  '<div id="htab">'+hTab()+'</div><div class="dim" style="font-size:12px;margin-top:8px">Excel, CSV y PDF incluyen exactamente estos movimientos.</div>'+
+  '<label for="hfifo" style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;cursor:pointer"><input type="checkbox" id="hfifo"'+(LS("kz_hfifo")==="1"?" checked":"")+' style="width:20px;height:20px;flex:none;margin:1px 0 0;padding:0;accent-color:#22d68a"><span><span>Calcular ganancias y pérdidas (método FIFO) en la exportación</span><small class="dim" style="display:block;font-size:12px;margin-top:2px">Compras, ventas y permutas en €, con el precio de cada momento. Solo esta dirección y este periodo.</small></span></label>'+
+  '<div class="two" style="grid-template-columns:repeat(3,1fr)"><button class="btn" data-act="xlsx">Excel</button><button class="btn" data-act="dl">CSV</button><button class="btn" data-act="pdf">PDF</button></div>';
 }
+document.addEventListener("change",function(e){if(e.target.id==="hfifo")LS("kz_hfifo",e.target.checked?"1":"0")});
+document.addEventListener("input",function(e){if(e.target.id!=="hn")return;var v=parseInt(e.target.value,10);if(!(v>=1))return;S.hn=v;hNSet(v);CSV=makeCsv();var t=$("htab");if(t)t.innerHTML=hTab()});
+document.addEventListener("change",function(e){if(e.target.id!=="hn")return;var v=parseInt(e.target.value,10);if(!(v>=1)){S.hn=1;hNSet(1);CSV=makeCsv();var t=$("htab");if(t)t.innerHTML=hTab()}e.target.value=S.hn});
 async function loadHist(){
  var a=$("addr").value.trim(),net=/^0x[0-9a-fA-F]{40}$/.test(a)?"eth":/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a)?"sol":"";
  if(!net)return stt("La dirección no parece válida. Pega una clave pública de Solana o de Ethereum (empieza por 0x).");
@@ -1880,7 +1996,9 @@ async function loadHist(){
   stt(S.rows.length+" filas de "+(net==="sol"?"Solana":"Ethereum")+" entre "+hLbl()+" (UTC)."+(S.hcap?" Hay muchos movimientos: se muestran los más recientes del periodo; acorta las fechas para ver el resto.":"")+(blank?" El nodo no devolvió los importes; vuelve a intentarlo en un rato.":miss?" "+miss+" movimientos sin importe porque el nodo iba saturado; vuelve a cargar para completarlos.":""))}
  catch(e){if(rg.id===S.hq)stt(tt("No se pudo leer el historial.")+" "+tt(fe(e)))}
 }
-function dlCsv(){if(!CSV)return;var b=new Blob(["\ufeff"+CSV],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(b),l=document.createElement("a");l.href=u;var rg=hRange();l.download="movimientos-"+S.addr.slice(0,6)+"-"+iso(rg.f).slice(0,10)+"_"+iso(rg.t).slice(0,10)+".csv";document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);toast("Descarga iniciada. Si no aparece, usa Copiar CSV.")}
+async function dlCsv(){if(!CSV)return;var body=CSV;if(hFOn()){try{var FT=hFTabs(await hFifo()),blk=function(t,T){return ["",qv(t)].concat([T.h.map(qv).join(CSVS)]).concat(T.r.map(function(v){return v.map(function(x){return typeof x==="number"?num(x):qv(x)}).join(CSVS)})).join("\r\n")};
+  body=CSV+"\r\n"+blk("RESUMEN FIFO (€)",FT.R)+"\r\n"+blk("POR ACTIVO",FT.B)+"\r\n"+blk("VENTAS Y PERMUTAS (FIFO)",FT.D)+"\r\n"+blk("ENTRADAS Y TRASPASOS",FT.A)+"\r\n"+blk("REVISAR",FT.V)+"\r\n"+blk("LO QUE QUEDA AL FINAL",FT.S)+"\r\n\r\n"+qv(HFNOTA)}catch(e){return toast(fe(e))}}
+ var b=new Blob(["\ufeff"+body],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(b),l=document.createElement("a");l.href=u;var rg=hRange();l.download="movimientos-"+S.addr.slice(0,6)+"-"+iso(rg.f).slice(0,10)+"_"+iso(rg.t).slice(0,10)+".csv";document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);toast("Descarga iniciada. Si no aparece, usa Copiar CSV.")}
 function copyCsv(){var ta=$("csv"),ok=false;try{navigator.clipboard.writeText(CSV);ok=true}catch(e){}if(!ok){try{ta.select();ok=document.execCommand("copy")}catch(e){}}toast(ok?"CSV copiado.":"No se pudo copiar solo: mantén pulsado el texto y copia.")}
 
 /* ---------- eventos ---------- */
@@ -2667,11 +2785,13 @@ function rLot(){var vf=document.activeElement&&document.activeElement.id==="vq";
   '<div class="row"><div><b style="font-size:14px">Código de Morpho auditado</b><small>Usa el envoltorio oficial de Morpho sobre una vault sin comisión propia. Kosmara no escribe el contrato ni puede mover tus fondos. Kosmara ha renunciado a bloquear depósitos o retiradas.</small></div></div>';
  lotCalc();
 }
-function dlPdf(){
+async function dlPdf(){
  if(!S.rows.length)return toast("Carga primero los movimientos.");
- var w=window.open("","_blank");if(!w)return toast("El navegador bloqueó la ventana. Usa el CSV.");
- var rows=S.rows.map(function(r){return "<tr><td>"+esc(r.d)+"</td><td>"+esc(r.red)+"</td><td>"+esc(tyN(r.ty))+"</td><td>"+esc(r.dir)+"</td><td>"+esc(num(r.imp))+" "+esc(r.act)+"</td><td>"+esc(num(r.fee))+"</td><td>"+esc(r.h)+"</td></tr>"}).join("");
- w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Movimientos '+esc(S.addr)+'</title><style>body{font:11px sans-serif;margin:16px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:3px 5px;text-align:left;word-break:break-all}</style></head><body><h3>Movimientos de '+esc(S.addr)+"</h3><p>Periodo: "+esc(hLbl())+" (UTC)</p><table><tr><th>Fecha (UTC)</th><th>Red</th><th>Tipo</th><th>Dirección</th><th>Importe</th><th>Comisión</th><th>Hash</th></tr>"+rows+"</table></body></html>");
+ var w=window.open("","_blank");if(!w)return toast("El navegador bloqueó la ventana. Usa el CSV.");var fx="";
+ if(hFOn()){try{w.document.write("<p style=\"font:14px sans-serif\">Calculando FIFO…</p>");var FT=hFTabs(await hFifo()),tb=function(t,T){return "<h3>"+esc(t)+"</h3><table><tr>"+T.h.map(function(x){return "<th>"+esc(x)+"</th>"}).join("")+"</tr>"+T.r.map(function(v){return "<tr>"+v.map(function(x){return "<td>"+esc(typeof x==="number"?num(x):x)+"</td>"}).join("")+"</tr>"}).join("")+"</table>"};
+  fx=tb("Resumen FIFO (€)",FT.R)+tb("Por activo",FT.B)+tb("Ventas y permutas (FIFO)",FT.D)+tb("Entradas y traspasos",FT.A)+tb("Revisar",FT.V)+tb("Lo que queda al final",FT.S)+"<p style=\"font-size:10px;color:#555\">"+esc(HFNOTA)+"</p>";w.document.open()}catch(e){w.close();return toast(fe(e))}}
+ var rows=hSel().map(function(r){return "<tr><td>"+esc(r.d)+"</td><td>"+esc(r.red)+"</td><td>"+esc(tyN(r.ty))+"</td><td>"+esc(r.dir)+"</td><td>"+esc(num(r.imp))+" "+esc(r.act)+"</td><td>"+esc(num(r.fee))+"</td><td>"+esc(r.h)+"</td></tr>"}).join("");
+ w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Movimientos '+esc(S.addr)+'</title><style>body{font:11px sans-serif;margin:16px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:3px 5px;text-align:left;word-break:break-all}</style></head><body><h3>Movimientos de '+esc(S.addr)+"</h3><p>Periodo: "+esc(hLbl())+" (UTC) · últimos "+Math.min(S.hn,hTxs().length)+" movimientos</p><table><tr><th>Fecha (UTC)</th><th>Red</th><th>Tipo</th><th>Dirección</th><th>Importe</th><th>Comisión</th><th>Hash</th></tr>"+rows+"</table>"+fx+"</body></html>");
  w.document.close();setTimeout(function(){try{w.focus();w.print()}catch(e){}},400);
  toast("En el cuadro de impresión elige Guardar como PDF.");
 }
