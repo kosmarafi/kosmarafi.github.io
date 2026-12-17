@@ -51,3 +51,7 @@ Pendiente: otras bóvedas, préstamos, Raydium/Meteora.
 1. D1 → *Console*: pega el bloque `-- Bóveda Kosmara` del final de `schema.sql` y *Execute*.
 2. Worker → *Edit code*: pega el `worker.js` nuevo y *Deploy*.
 3. Para añadir una Bóveda Kosmara en otra red, basta con añadirla a `kz-vaults.json` (en la raíz de la web). El Worker la lee de ahí; no hace falta volver a pegarlo.
+
+
+## Archivos de Movimientos por Telegram
+Dentro de la app de una wallet (Phantom…), que no deja descargar, Excel/CSV/PDF de «Movimientos» se envían al chat de Telegram vinculado a la wallet (menú Alertas) con `POST /alerts/doc` (firma de la wallet, máx. 8 MB y 20 envíos por hora). Necesita el bot activo (TG_BOT_TOKEN). La tabla `tgdoc` se crea sola. Si el bot no está o la wallet no está vinculada, la web abre el navegador del móvil, que descarga el archivo solo.

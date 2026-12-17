@@ -424,6 +424,28 @@ async function alertsApi(req, env, u) {
     await env.DB.prepare("INSERT INTO alerts (w, code, created) VALUES (?1, ?2, ?3) ON CONFLICT(w) DO UPDATE SET code=?2").bind(b.w, c, now()).run();
     return json({ url: "https://t.me/" + env.TG_BOT_NAME + "?start=" + c });
   }
+  /* Enviar un archivo (PDF/Excel/CSV de Movimientos) al chat de Telegram vinculado a la wallet: para la app de la wallet, que no deja descargar.
+     Límite: 8 MB y 20 envíos por hora por wallet. */
+  if (u.pathname === "/alerts/doc") {
+    if (!env.TG_BOT_TOKEN) return json({ error: "El bot de Telegram aún no está activo." }, 503);
+    const r = await env.DB.prepare("SELECT tg_chat FROM alerts WHERE w=?1").bind(b.w).first();
+    if (!r || !r.tg_chat) return json({ error: "Vincula Telegram en Alertas para recibir archivos.", code: "nolink" }, 409);
+    const name = String(b.name || "kosmara").replace(/[^\w.\-]/g, "_").slice(0, 80), type = /^(application\/pdf|text\/csv|application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet)/.test(String(b.type || "")) ? String(b.type).split(";")[0] : "application/octet-stream";
+    let bytes;
+    try { bytes = Uint8Array.from(atob(String(b.data || "")), (c) => c.charCodeAt(0)); } catch (e) { return json({ error: "Archivo no válido" }, 400); }
+    if (!bytes.length || bytes.length > 8 * 1024 * 1024) return json({ error: "El archivo es demasiado grande para enviarlo." }, 413);
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS tgdoc (w TEXT, t INTEGER)").run();
+    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM tgdoc WHERE w=?1 AND t>?2").bind(b.w, now() - 3600).first();
+    if (n && n.n >= 20) return json({ error: "Has enviado muchos archivos en la última hora. Espera un poco." }, 429);
+    const fd = new FormData();
+    fd.append("chat_id", String(r.tg_chat));
+    fd.append("caption", "Kosmara · " + name);
+    fd.append("document", new Blob([bytes], { type }), name);
+    const tr = await fetch("https://api.telegram.org/bot" + env.TG_BOT_TOKEN + "/sendDocument", { method: "POST", body: fd }), tj = await tr.json().catch(() => ({}));
+    if (!tj.ok) return json({ error: "Telegram no aceptó el envío. ¿Has bloqueado el bot?" }, 502);
+    await env.DB.prepare("INSERT INTO tgdoc (w, t) VALUES (?1, ?2)").bind(b.w, now()).run();
+    return json({ ok: true });
+  }
   if (u.pathname === "/alerts/prefs") {
     const P = {};
     AL_KEYS.forEach((k) => { P[k] = !!(b.prefs && b.prefs[k]); });
