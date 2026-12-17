@@ -1822,7 +1822,7 @@ async function histSolRpc(a,rg){
  var R=[];
  for(var i=0;i<sg.length;i+=10){var ch=sg.slice(i,i+10),txs=[];stt("Leyendo movimientos "+Math.min(i+10,sg.length)+" de "+sg.length+"…");
   /* Si el nodo limita las peticiones (429), espera y reintenta para no perder importes */
-  for(var at=0;at<5;at++){try{var rr=await fetch(rpcUrl(),{method:"POST",headers:H,body:JSON.stringify(ch.map(function(s,k){return{jsonrpc:"2.0",id:k,method:"getTransaction",params:[s.signature,{encoding:"jsonParsed",maxSupportedTransactionVersion:0}]}}))});
+  for(var at=0;at<5;at++){try{var rr=await fetch(rpcUrl(),{method:"POST",headers:H,body:JSON.stringify(ch.map(function(s,k){return{jsonrpc:"2.0",id:k,method:"getTransaction",params:[s.signature,{encoding:"jsonParsed",maxSupportedTransactionVersion:1}]}}))});
    if(rr.status===429)throw new Error("429");var jx=await rr.json();if(Array.isArray(jx)){jx.forEach(function(o){if(o.result)txs[o.id]=o.result});if(ch.every(function(z,k){return txs[k]}))break}}catch(e){}
    await new Promise(function(z){setTimeout(z,800*Math.pow(2,at))})}
   ch.forEach(function(s,k){solRows(s,txs[k],a).forEach(function(x){R.push(x)})});
@@ -2598,7 +2598,7 @@ async function solHist(p){var addr=p.mint;
  if(p.dex==="Raydium"){var ta=await solRc("getTokenAccountsByOwner",[hSol(),{mint:p.mint},{encoding:"jsonParsed"}]);addr=ta&&ta.value&&ta.value[0]&&ta.value[0].pubkey;if(!addr)return null}
  var sg=await solRc("getSignaturesForAddress",[addr,{limit:300}])||[],opened=sg.length?sg[sg.length-1].blockTime:null,ok=sg.filter(function(x){return !x.err});if(ok.length>80)ok=ok.slice(0,50).concat(ok.slice(-30));
  var ev=[],run=async function(x){var ck="kz_tx1_"+x.signature,e=null;try{e=JSON.parse(localStorage.getItem(ck)||"null")}catch(z){}
-  if(!e){var t=await solRc("getTransaction",[x.signature,{encoding:"jsonParsed",maxSupportedTransactionVersion:0,commitment:"confirmed"}]);if(!t||!t.meta)return;
+  if(!e){var t=await solRc("getTransaction",[x.signature,{encoding:"jsonParsed",maxSupportedTransactionVersion:1,commitment:"confirmed"}]);if(!t||!t.meta)return;
    var d={},bal=function(L,sg0){(L||[]).forEach(function(b){if(b.owner===p.pool&&(b.mint===p.mA||b.mint===p.mB)){var k=b.mint===p.mA?"a":"b";d[k]=(d[k]||0)+sg0*(+b.uiTokenAmount.uiAmountString||0)}})};
    bal(t.meta.preTokenBalances,-1);bal(t.meta.postTokenBalances,1);var lg=(t.meta.logMessages||[]).join(" "),a=d.a||0,b=d.b||0,k=null;
    if(a>=0&&b>=0&&a+b>0)k="inc";else if(a<=0&&b<=0&&a+b<0)k=/ClaimFee|CollectFee|ClaimReward|CollectReward/i.test(lg)&&!/RemoveLiquidity|DecreaseLiquidity|ClosePosition|RemoveAll/i.test(lg)?"fee":"dec";
