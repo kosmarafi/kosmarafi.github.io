@@ -1,13 +1,13 @@
 import fs from "fs";import { chromium, devices } from "playwright";import { execSync } from "child_process";
 const log=(...a)=>console.log(...a);
-fs.writeFileSync("_t.html",fs.readFileSync("index.html","utf8"));
+fs.writeFileSync("_t.html",fs.readFileSync("index.html","utf8").replace("async function loadHist(){","window.__h={loadHist:function(){return loadHist()},showHist:function(){return showHist()},hFifo:function(){return hFifo()},hFTabs:function(r){return hFTabs(r)},hTxs:function(){return hTxs()},dlXlsx:function(){return dlXlsx()},dlCsv:function(){return dlCsv()},iso:function(t){return iso(t)}};\nasync function loadHist(){"));
 // wallet de Ethereum activa: alguien que acaba de usar el router de Uniswap (datos públicos de Blockscout)
-const ur=await (await fetch("https://eth.blockscout.com/api/v2/addresses/0x66a9893cc07d91d95644aedd05d03f95e1dba8af/transactions?filter=to")).json();
-const cands=[...new Set((ur.items||[]).map(t=>t.from&&t.from.hash).filter(Boolean))];log("eth candidates",cands.slice(0,5).join(","));
+let cands=[];for(const R of ["0x3fc91a3afd70395cd496c647d5a6cc9d4b2b7fad","0x66a9893cc07d91d95644aedd05d03f95e1dba8af"]){try{const ur=await (await fetch("https://eth.blockscout.com/api/v2/addresses/"+R+"/transactions")).json();cands=cands.concat((ur.items||[]).filter(t=>t.to&&t.to.hash&&t.to.hash.toLowerCase()===R&&t.status==="ok").map(t=>t.from.hash))}catch(e){log("bs err",e.message)}}
+cands=[...new Set(cands)];log("eth candidates",cands.slice(0,5).join(","));
 const br=await chromium.launch();const ctx=await br.newContext({...devices["Pixel 7"],locale:"es-ES",acceptDownloads:true});const pg=await ctx.newPage();pg.on("pageerror",e=>log("PAGEERR",e.message));
 pg.on("requestfailed",r=>{if(/llama|frankfurter|blockscout/.test(r.url()))log("REQFAIL",r.url().slice(0,100),r.failure()&&r.failure().errorText)});
 await pg.goto("http://127.0.0.1:8080/_t.html#portfolio");await pg.waitForTimeout(6000);
-const test=async(addr,label)=>{const out=await pg.evaluate(async([addr,label])=>{const M=[];
+const test=async(addr,label)=>{const out=await pg.evaluate(async([addr,label])=>{const M=[],H=window.__h,loadHist=H.loadHist,showHist=H.showHist,hFifo=H.hFifo,hFTabs=H.hFTabs,hTxs=H.hTxs,iso=H.iso;
   S.hp="30d";$("addr").value=addr;await loadHist();M.push(label+" status: "+$("hst").textContent);if(!S.rows||!S.rows.length)return M;
   S.hn=40;showHist();$("hfifo").checked=true;
   try{const t0=Date.now();const r=await hFifo();const FT=hFTabs(r);M.push("fifo ms="+(Date.now()-t0)+" rows="+S.rows.length+" txs="+hTxs().length+" D="+r.D.length+" A="+r.A.length+" V="+r.V.length);
@@ -20,7 +20,7 @@ const test=async(addr,label)=>{const out=await pg.evaluate(async([addr,label])=>
   }catch(e){M.push("ERR "+e.message)}
   return M},[addr,label]);out.forEach(x=>log(x))};
 await test(cands[0],"ETH "+cands[0]);
-try{const [dl]=await Promise.all([pg.waitForEvent("download",{timeout:90000}),pg.evaluate(()=>dlXlsx())]);await dl.saveAs("/tmp/fifo.xlsx");log("xlsx saved");
+try{const [dl]=await Promise.all([pg.waitForEvent("download",{timeout:90000}),pg.evaluate(()=>window.__h.dlXlsx())]);await dl.saveAs("/tmp/fifo.xlsx");log("xlsx saved");
  try{execSync("pip3 install -q openpyxl 2>/dev/null || pip3 install -q --break-system-packages openpyxl")}catch(e){}
  log(execSync(`python3 -c "
 import openpyxl;wb=openpyxl.load_workbook('/tmp/fifo.xlsx');print('sheets',wb.sheetnames)
@@ -28,5 +28,5 @@ for n in wb.sheetnames:
   ws=wb[n];print('==',n,ws.max_row,'x',ws.max_column)
   for row in ws.iter_rows(min_row=1,max_row=7,values_only=True):print('  ',[str(c)[:22] if c is not None else '' for c in row][:11])
 "`).toString())}catch(e){log("XLSX ERR",e.message)}
-try{const [dl]=await Promise.all([pg.waitForEvent("download",{timeout:60000}),pg.evaluate(()=>dlCsv())]);await dl.saveAs("/tmp/fifo.csv");const c=fs.readFileSync("/tmp/fifo.csv","utf8");log("csv lines",c.split("\n").length,"secciones",["RESUMEN FIFO","VENTAS Y PERMUTAS","REVISAR"].map(s=>c.includes(s)).join(","))}catch(e){log("CSV ERR",e.message)}
+try{const [dl]=await Promise.all([pg.waitForEvent("download",{timeout:60000}),pg.evaluate(()=>window.__h.dlCsv())]);await dl.saveAs("/tmp/fifo.csv");const c=fs.readFileSync("/tmp/fifo.csv","utf8");log("csv lines",c.split("\n").length,"secciones",["RESUMEN FIFO","VENTAS Y PERMUTAS","REVISAR"].map(s=>c.includes(s)).join(","))}catch(e){log("CSV ERR",e.message)}
 await br.close();
