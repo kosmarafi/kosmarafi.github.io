@@ -477,23 +477,16 @@ async function api(req, env) {
   }
   /* Cotizaciones de Relay con la clave de Kosmara (secreto RELAY_API_KEY) y la comisión de Kosmara (0,2 %).
      Solo se aceptan los campos que usa la web; la comisión y la clave las pone el worker, nunca la web. */
-  /* Diagnóstico de la clave de Relay: no muestra la clave, solo su forma y si Relay la acepta */
-  if (u.pathname === "/relay/check") {
-    const raw = String(env.RELAY_API_KEY || ""), k = raw.trim();
-    const body = JSON.stringify({ user: "0x000000000000000000000000000000000000dEaD", originChainId: 8453, destinationChainId: 42161, originCurrency: "0x0000000000000000000000000000000000000000", destinationCurrency: "0x0000000000000000000000000000000000000000", amount: "10000000000000000", tradeType: "EXACT_INPUT" });
-    const tb = JSON.stringify({ user: "0x000000000000000000000000000000000000dEaD", originChainId: 84532, destinationChainId: 11155111, originCurrency: "0x0000000000000000000000000000000000000000", destinationCurrency: "0x0000000000000000000000000000000000000000", amount: "1000000000000000", tradeType: "EXACT_INPUT" });
-    const t = async (h, url, bd) => { try { const r = await fetch(url || "https://api.relay.link/quote/v3", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, h), body: bd || body }); const j = await r.json().catch(() => ({})); return r.status + " " + (j.errorCode || (j.steps ? "OK" : "") + " " + String(j.message || "").slice(0, 80)); } catch (e) { return "error"; } };
-    const g = async (url) => { try { const r = await fetch(url, { headers: { "x-api-key": k } }); const x = await r.text(); return r.status + " " + x.slice(0, 160); } catch (e) { return "error"; } };
-    return json({ hay: !!raw, longitud: k.length, espaciosAlrededor: raw !== k, espaciosDentro: /\s/.test(k), comillas: /["'`]/.test(k), puntosOAsteriscos: /[•*.]/.test(k), dosPuntos: /:/.test(k), caracteres: /^[A-Za-z0-9_-]+$/.test(k) ? "letras/números/guiones" : "otros", xApiKey: await t({ "x-api-key": k }), bearer: await t({ authorization: "Bearer " + k }), testnet: await t({ "x-api-key": k }, "https://api.testnets.relay.link/quote/v3", tb), requestsV3: await g("https://api.relay.link/requests/v3?limit=1"), appFees: await g("https://api.relay.link/app-fees/" + RELAY_FEE_TO + "/balances") });
-  }
   if (u.pathname === "/relay/quote" && req.method === "POST") {
     if (!env.RELAY_API_KEY) return json({ message: "Falta RELAY_API_KEY" }, 503);
     let b = {};
     try { b = await req.json(); } catch (e) {}
-    const K = ["user", "originChainId", "destinationChainId", "originCurrency", "destinationCurrency", "amount", "tradeType", "recipient", "txs", "slippageTolerance", "refundTo"], q = {};
+    const K = ["user", "originChainId", "destinationChainId", "originCurrency", "destinationCurrency", "amount", "tradeType", "recipient", "txs", "slippageTolerance", "refundTo", "topupGas", "topupGasAmount"], q = {};
     K.forEach((k) => { if (b[k] != null) q[k] = b[k]; });
     if (!q.user || !q.originChainId || !q.destinationChainId || !/^\d+$/.test(String(q.amount || "")) || !/^(EXACT_INPUT|EXACT_OUTPUT)$/.test(String(q.tradeType || ""))) return json({ message: "Petición no válida" }, 400);
     if (q.txs && (!Array.isArray(q.txs) || q.txs.length > 6)) return json({ message: "Petición no válida" }, 400);
+    if (q.topupGas != null) q.topupGas = q.topupGas === true;
+    if (q.topupGasAmount != null && !(/^\d+$/.test(String(q.topupGasAmount)) && +q.topupGasAmount <= 3000000)) return json({ message: "Petición no válida" }, 400);
     q.appFees = [{ recipient: RELAY_FEE_TO, fee: String(RELAY_FEE_BPS) }];
     const r = await fetch("https://api.relay.link/quote/v3", { method: "POST", headers: { "content-type": "application/json", "x-api-key": String(env.RELAY_API_KEY).trim() }, body: JSON.stringify(q) });
     return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
