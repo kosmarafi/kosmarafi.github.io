@@ -3170,7 +3170,7 @@ var LIFI_SOL="1151111081099710",LIFI_SOLN="11111111111111111111111111111111";
 var RLY="https://api.relay.link",RLY_SOL=792703809;
 function vtRelayOk(it){return !it.v4}
 /* Cotización vía el worker de Kosmara (clave de Relay + comisión 0,2 %); si el worker no responde, directa a Relay sin clave */
-async function rlQ(b){var j=null,r=null,bd=JSON.stringify(b);try{r=await fetch("https://kosmara-points.kosmarafi.workers.dev/relay/quote",{method:"POST",headers:{"Content-Type":"application/json"},body:bd});j=await r.json().catch(function(){return null});if(!j||(!j.steps&&(j.service||r.status===503||r.status>=500)))j=null}catch(e){j=null}
+async function rlQ(b){var j=null,r=null,bd=JSON.stringify(b);try{r=await fetch("https://kosmara-points.kosmarafi.workers.dev/relay/quote",{method:"POST",headers:{"Content-Type":"application/json"},body:bd});j=await r.json().catch(function(){return null});if(!j||(!j.steps&&(j.service||r.status===401||r.status===403||r.status===429||r.status===503||r.status>=500)))j=null}catch(e){j=null}
  if(!j){r=await fetch(RLY+"/quote/v2",{method:"POST",headers:{"Content-Type":"application/json"},body:bd});j=await r.json().catch(function(){return{}})}
  if(!r.ok||!j.steps){var e=new Error(j.message||"Relay no tiene ruta para este importe.");e.nr=1;throw e}
  /* v3 (con clave): pasos planos y requestId arriba → se pasa al formato de v2 que usa el resto del código */

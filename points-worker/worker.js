@@ -486,7 +486,7 @@ async function api(req, env) {
     if (!q.user || !q.originChainId || !q.destinationChainId || !/^\d+$/.test(String(q.amount || "")) || !/^(EXACT_INPUT|EXACT_OUTPUT)$/.test(String(q.tradeType || ""))) return json({ message: "Petición no válida" }, 400);
     if (q.txs && (!Array.isArray(q.txs) || q.txs.length > 6)) return json({ message: "Petición no válida" }, 400);
     q.appFees = [{ recipient: RELAY_FEE_TO, fee: String(RELAY_FEE_BPS) }];
-    const r = await fetch("https://api.relay.link/quote/v3", { method: "POST", headers: { "content-type": "application/json", "x-api-key": env.RELAY_API_KEY }, body: JSON.stringify(q) });
+    const r = await fetch("https://api.relay.link/quote/v3", { method: "POST", headers: { "content-type": "application/json", "x-api-key": String(env.RELAY_API_KEY).trim() }, body: JSON.stringify(q) });
     return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
   }
   if (u.pathname === "/admin/tgsetup") {
