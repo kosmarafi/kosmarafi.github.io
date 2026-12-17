@@ -552,11 +552,17 @@ async function alEvm(env, r, P, M, G, use) {
   const MK = G.mk || [];
   if ((P.hf || P.apy || P.better) && MK.length) {
     use();
-    const q = "query{" + MK.map((m, i) => "m" + i + ':userMarketState(request:{market:"' + m.address + '",chainId:' + m.chain.chainId + ',user:"' + w + '"}){healthFactor totalDebtBase}').join(" ") +
-      ' s:userSupplies(request:{markets:[' + MK.map((m) => '{address:"' + m.address + '",chainId:' + m.chain.chainId + "}").join(",") + '],user:"' + w + '"}){market{address name chain{chainId}} currency{symbol address} balance{usd} apy{value}}}';
-    const D = await gql(AAVE3, q);
+    const mkl = "[" + MK.map((m) => '{address:"' + m.address + '",chainId:' + m.chain.chainId + "}").join(",") + "]";
+    const D0 = await gql(AAVE3, 'query{s:userSupplies(request:{markets:' + mkl + ',user:"' + w + '"}){market{address name chain{chainId}} currency{symbol address} balance{usd} apy{value}} b:userBorrows(request:{markets:' + mkl + ',user:"' + w + '"}){market{address chain{chainId}} debt{usd}}}');
+    /* salud solo de los mercados donde tienes deuda (la API admite 10 consultas a la vez) */
+    const dk = {};(D0.b || []).forEach((x) => { if (+((x.debt || {}).usd || 0) > 0) dk[x.market.chain.chainId + ":" + x.market.address.toLowerCase()] = 1; });
+    const MD = MK.filter((m) => dk[m.chain.chainId + ":" + m.address.toLowerCase()]).slice(0, 10);
+    let D = { s: D0.s };
+    if (P.hf && MD.length) { use(); D = Object.assign(await gql(AAVE3, "query{" + MD.map((m, i) => "m" + i + ':userMarketState(request:{market:"' + m.address + '",chainId:' + m.chain.chainId + ',user:"' + w + '"}){healthFactor totalDebtBase}').join(" ") + "}"), D); }
+    const MKq = MD;
     if (P.hf) { const H = st.hf || (st.hf = {});
-      MK.forEach((m, i) => { const s = D["m" + i] || {}, debt = +s.totalDebtBase || 0, hf = s.healthFactor == null ? null : +s.healthFactor, k = m.chain.chainId + ":" + m.address.toLowerCase(), cn = AL_CN[m.chain.chainId] || "";
+      Object.keys(H).forEach((k) => { if (!/^v4:/.test(k) && !dk[k]) delete H[k]; });
+      MKq.forEach((m, i) => { const s = D["m" + i] || {}, debt = +s.totalDebtBase || 0, hf = s.healthFactor == null ? null : +s.healthFactor, k = m.chain.chainId + ":" + m.address.toLowerCase(), cn = AL_CN[m.chain.chainId] || "";
         if (!(debt > 0) || hf == null) { delete H[k]; return; }
         const lvl = hf < 1.2 ? 2 : hf < 1.5 ? 1 : 0, prev = H[k] || { l: 0, t: 0 };
         if (lvl > prev.l || (lvl === 2 && t - prev.t > 12 * 3600)) { M.push((lvl === 2 ? "🚨" : "⚠️") + " La salud de tu préstamo en Aave (" + cn + ") es " + hf.toFixed(2).replace(".", ",") + (lvl === 2 ? ": hay riesgo de liquidación. Añade garantía o devuelve parte de la deuda en Kosmara → Préstamos." : ". Por debajo de 1 te liquidan: vigílalo en Kosmara → Préstamos.")); H[k] = { l: lvl, t: t }; }
