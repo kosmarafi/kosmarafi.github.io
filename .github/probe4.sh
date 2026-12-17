@@ -1,10 +1,5 @@
-W=https://kosmara-points.kosmarafi.workers.dev
-WETH=0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2; POOL=87870bca3f3fd6335c3f4ce8392d69350b4fa4e2; U=1111111111111111111111111111111111111111
-DEP=$(printf '%064x' 5000000000000000)
-TX='[{"to":"'$WETH'","value":"0","data":"0x095ea7b3000000000000000000000000'$POOL$DEP'"},{"to":"0x'$POOL'","value":"0","data":"0x617ba037000000000000000000000000'${WETH:2}$DEP'000000000000000000000000'$U'0000000000000000000000000000000000000000000000000000000000000000"}]'
-echo "== SOL -> Aave ETH con gas en destino"
-curl -s -X POST $W/relay/quote -H 'content-type: application/json' -d '{"user":"9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM","originChainId":792703809,"destinationChainId":1,"originCurrency":"11111111111111111111111111111111","destinationCurrency":"'$WETH'","amount":"5000000000000000","tradeType":"EXACT_OUTPUT","recipient":"0x'$U'","topupGas":true,"topupGasAmount":"2000000","txs":'"$TX"'}' | node -e 'let d="";process.stdin.on("data",x=>d+=x).on("end",()=>{const j=JSON.parse(d);if(j.message)console.log("MSG",j.message,j.errorCode);const D=j.details||{};console.log("steps",(j.steps||[]).length,"in",D.currencyIn&&D.currencyIn.amount,"app$",j.fees&&j.fees.app&&j.fees.app.usd);console.log("topup",JSON.stringify(D.currencyGasTopup||Object.fromEntries(Object.entries(D).filter(([k])=>/topup|gas/i.test(k)))).slice(0,300))})'
-echo "== tope topup (debe rechazar)"; curl -s -o /dev/null -w "%{http_code}\n" -X POST $W/relay/quote -H 'content-type: application/json' -d '{"user":"x","originChainId":1,"destinationChainId":8453,"amount":"1","tradeType":"EXACT_INPUT","topupGas":true,"topupGasAmount":"99000000"}'
-echo "== check quitado"; curl -s $W/relay/check
-echo; echo "== rafaga x10"; for i in $(seq 1 10); do curl -s -o /dev/null -w "%{http_code} " -X POST $W/relay/quote -H 'content-type: application/json' -d '{"user":"9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM","originChainId":792703809,"destinationChainId":8453,"originCurrency":"11111111111111111111111111111111","destinationCurrency":"0x833589fcd6edb6e08f4c7c32d4f71b54bda02913","amount":"20000000","tradeType":"EXACT_INPUT","recipient":"0x'$U'"}'; done; echo
-echo "== web publicada"; curl -s https://kosmarafi.github.io/ | grep -o 'function rlGo\|function bmRelayOk\|quote/v2",{method' | sort | uniq -c
+T1=1765000000; T2=1755000000
+C=$(node -e 'console.log(encodeURIComponent(JSON.stringify({"coingecko:solana":['$T1','$T2'],"solana:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v":['$T1'],"ethereum:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48":['$T1'],"coingecko:ethereum":['$T1'],"solana:JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN":['$T1']})))')
+echo "== llama batch"; curl -s -D /tmp/h1 "https://coins.llama.fi/batchHistorical?coins=$C&searchWidth=600" | head -c 900; echo; grep -i "access-control-allow-origin" /tmp/h1
+echo "== frankfurter"; curl -s -D /tmp/h2 "https://api.frankfurter.app/2025-08-10..2025-08-14?from=USD&to=EUR" | head -c 400; echo; grep -i "access-control-allow-origin" /tmp/h2
+echo "== frankfurter dev"; curl -s "https://api.frankfurter.dev/v1/2025-08-10..2025-08-14?base=USD&symbols=EUR" | head -c 300; echo
