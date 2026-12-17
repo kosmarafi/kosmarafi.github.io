@@ -1931,6 +1931,21 @@ function hFTabs(r){var m=hFSum(r),e2=function(v){return v==null||!isFinite(v)?""
   B:{h:["Activo","Operaciones","Cantidad","Transmisión (€)","Adquisición (€)","Ganancia / pérdida (€)"],r:m.by.map(function(b){return [b.act,b.n,b.q,e2(b.vt),e2(b.va),e2(b.g)]})},
   S:{h:["Activo","Cantidad que queda","Coste FIFO que queda (€)"],r:Object.keys(r.S).map(function(k){var x=r.S[k];return [x.act,x.q,e2(x.c)]})}}}
 var HFNOTA="Método FIFO por activo (Ley del IRPF). Permutas entre criptomonedas (también stablecoins, pools y bóvedas): valor = el mayor entre lo entregado y lo recibido, a precio de mercado del momento. Precios: DefiLlama (USD a la hora de cada operación) convertidos a € con el cambio oficial del BCE de ese día. Traspasos entre tus direcciones guardadas en Kosmara: no tributan. Solo incluye esta dirección y este periodo: lo comprado antes o en otras wallets aparece en «Revisar». Revisa el resultado con tu gestor antes de presentarlo.";
+/* Guardar un archivo: descarga normal; dentro de las apps de wallet (Phantom, MetaMask…), que no permiten descargas, se abre «Compartir» del móvil con el archivo */
+function inWalletApp(){var m=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"");return m&&!!(window.phantom||window.solana||window.ethereum||window.okxwallet||window.trustwallet||window.solflare)}
+async function saveBlob(b,name){
+ if(inWalletApp()){var fl=null;try{fl=new File([b],name,{type:b.type})}catch(e){}
+  if(fl&&navigator.canShare&&navigator.canShare({files:[fl]})){try{await navigator.share({files:[fl],title:name});return true}catch(e){if(e&&e.name==="AbortError")return false;
+    /* si el cálculo tardó, el móvil ya no deja abrir Compartir solo: se ofrece un botón para hacerlo con un toque */
+    window.kzShareF=fl;saveHelp(name,true);return false}}
+  saveHelp(name);return false}
+ var u=URL.createObjectURL(b),l=document.createElement("a");l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);return true}
+function saveHelp(name,ready){var el=$("savehelp");if(!el){el=document.createElement("div");el.id="savehelp";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.style.cssText="position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55)";document.body.appendChild(el)}
+ el.innerHTML=ready?'<div class="box" style="max-width:480px;width:100%;margin:0 12px 16px;padding:18px;background:#123a36"><b style="font-size:16px">Tu archivo está listo</b><div class="dim" style="margin-top:8px;line-height:1.5">«'+esc(name)+'». Pulsa Compartir para guardarlo en Archivos o Drive, o enviarlo.</div><div class="two" style="grid-template-columns:1fr 1fr;margin-top:14px"><button class="btn p" data-act="saveshare">Compartir</button><button class="btn" data-act="saveclose">Cerrar</button></div></div>':
+  '<div class="box" style="max-width:480px;width:100%;margin:0 12px 16px;padding:18px;background:#123a36"><b style="font-size:16px">Tu wallet no permite descargar archivos</b><div class="dim" style="margin-top:8px;line-height:1.5">El navegador de dentro de la app de tu wallet bloquea las descargas. Abre Kosmara en Chrome o Safari, carga la misma dirección y vuelve a descargar «'+esc(name)+'».</div><div class="two" style="grid-template-columns:1fr 1fr;margin-top:14px"><button class="btn p" data-act="savecopy">Copiar enlace</button><button class="btn" data-act="saveclose">Cerrar</button></div></div>';el.hidden=false}
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest('[data-act="savecopy"],[data-act="saveclose"],[data-act="saveshare"]');if(!t)return;var el=$("savehelp");
+ if(t.getAttribute("data-act")==="saveshare"&&window.kzShareF){var f0=window.kzShareF;navigator.share({files:[f0],title:f0.name}).then(function(){if(el)el.hidden=true}).catch(function(z){if(z&&z.name!=="AbortError")saveHelp(f0.name)});return}
+ if(t.getAttribute("data-act")==="savecopy"){var u=location.origin+location.pathname+"#portfolio";try{navigator.clipboard.writeText(u);toast("Enlace copiado. Pégalo en Chrome o Safari.")}catch(z){toast(u)}}if(el)el.hidden=true});
 /* CSV legible en Excel: en Europa (coma decimal) separa con ";" y usa coma en los importes */
 var CSVEU=(function(){try{return (1.5).toLocaleString().indexOf(",")>=0}catch(e){return true}})(),CSVS=CSVEU?";":",";
 function qv(v){v=v==null?"":String(v);return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
@@ -1963,7 +1978,7 @@ async function dlXlsx(){if(!S.rows.length)return;try{toast("Preparando el Excel�
   sheet("Ventas y permutas",FT.D,[20,20,14,16,20,18,18,18,14,24,22],"Ventas y permutas (FIFO) · cada fila es una transmisión",[6,7,8,9],8);
   sheet("Entradas y traspasos",FT.A,[20,20,14,16,14,46,22],"Lo que entra (con su coste) y los traspasos",[5]);
   sheet("Revisar",FT.V,[20,20,14,14,90,22],"Puntos para revisar con tu gestor",[]).getColumn(5).alignment={wrapText:true}}
- var buf=await wb.xlsx.writeBuffer(),b=new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),u=URL.createObjectURL(b),l=document.createElement("a");l.href=u;l.download="movimientos-"+S.addr.slice(0,6)+"-"+iso(rg.f).slice(0,10)+"_"+iso(rg.t).slice(0,10)+".xlsx";document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)}
+ var buf=await wb.xlsx.writeBuffer();await saveBlob(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),"movimientos-"+S.addr.slice(0,6)+"-"+iso(rg.f).slice(0,10)+"_"+iso(rg.t).slice(0,10)+(hFOn()?"-fifo":"")+".xlsx")}
  catch(e){toast(fe(e))}}
 function sh(h){return h&&h.length>14?h.slice(0,6)+"…"+h.slice(-4):h}
 /* Últimos N movimientos (cada transacción con todas sus filas, de la más reciente a la más antigua); lo mismo se ve y se exporta */
@@ -1998,7 +2013,7 @@ async function loadHist(){
 }
 async function dlCsv(){if(!CSV)return;var body=CSV;if(hFOn()){try{var FT=hFTabs(await hFifo()),blk=function(t,T){return ["",qv(t)].concat([T.h.map(qv).join(CSVS)]).concat(T.r.map(function(v){return v.map(function(x){return typeof x==="number"?num(x):qv(x)}).join(CSVS)})).join("\r\n")};
   body=CSV+"\r\n"+blk("RESUMEN FIFO (€)",FT.R)+"\r\n"+blk("POR ACTIVO",FT.B)+"\r\n"+blk("VENTAS Y PERMUTAS (FIFO)",FT.D)+"\r\n"+blk("ENTRADAS Y TRASPASOS",FT.A)+"\r\n"+blk("REVISAR",FT.V)+"\r\n"+blk("LO QUE QUEDA AL FINAL",FT.S)+"\r\n\r\n"+qv(HFNOTA)}catch(e){return toast(fe(e))}}
- var b=new Blob(["\ufeff"+body],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(b),l=document.createElement("a");l.href=u;var rg=hRange();l.download="movimientos-"+S.addr.slice(0,6)+"-"+iso(rg.f).slice(0,10)+"_"+iso(rg.t).slice(0,10)+".csv";document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);toast("Descarga iniciada. Si no aparece, usa Copiar CSV.")}
+ var rg=hRange();if(!(await saveBlob(new Blob(["\ufeff"+body],{type:"text/csv;charset=utf-8"}),"movimientos-"+S.addr.slice(0,6)+"-"+iso(rg.f).slice(0,10)+"_"+iso(rg.t).slice(0,10)+(hFOn()?"-fifo":"")+".csv")))return;if(!inWalletApp())toast("Descarga iniciada. Si no aparece, usa Copiar CSV.")}
 function copyCsv(){var ta=$("csv"),ok=false;try{navigator.clipboard.writeText(CSV);ok=true}catch(e){}if(!ok){try{ta.select();ok=document.execCommand("copy")}catch(e){}}toast(ok?"CSV copiado.":"No se pudo copiar solo: mantén pulsado el texto y copia.")}
 
 /* ---------- eventos ---------- */
@@ -2801,7 +2816,7 @@ async function dlPdf(){
   tab("Movimientos",{h:["Fecha (UTC)","Red","Tipo","Dirección","Importe","Activo","Comisión","Hash"],r:hSel().map(function(r){return [r.d,r.red,tyN(r.ty),r.dir,r.imp===""?"":num(r.imp),r.act,r.fee===""||r.fee==null?"":num(r.fee),r.h]})});
   if(FT){tab("Resumen FIFO (€)",FT.R);tab("Por activo",FT.B);tab("Ventas y permutas (FIFO)",FT.D);tab("Entradas y traspasos",FT.A);tab("Revisar",FT.V);tab("Lo que queda al final",FT.S);
    if(y>500){doc.addPage();y=40}doc.setFontSize(8);doc.setTextColor(90);doc.text(doc.splitTextToSize(cl(HFNOTA),760),40,y)}
-  doc.save("movimientos-"+S.addr.slice(0,6)+"-"+iso(rg.f).slice(0,10)+"_"+iso(rg.t).slice(0,10)+(FT?"-fifo":"")+".pdf");say(st0);toast("PDF descargado.")}
+  say(st0);if(await saveBlob(doc.output("blob"),"movimientos-"+S.addr.slice(0,6)+"-"+iso(rg.f).slice(0,10)+"_"+iso(rg.t).slice(0,10)+(FT?"-fifo":"")+".pdf")&&!inWalletApp())toast("PDF descargado.")}
  catch(e){say(st0);toast(fe(e))}
 }
 document.addEventListener("click",function(e){var t=e.target.closest('[data-act="refbal"]');if(t){loadHold(true);if(S.pk)loadBal().then(function(){rWallet();rSwap()})}});
