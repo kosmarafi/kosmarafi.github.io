@@ -12,14 +12,14 @@ const test=async(addr,label)=>{const out=await pg.evaluate(async([addr,label])=>
   S.hn=40;showHist();$("hfifo").checked=true;
   try{const t0=Date.now();const r=await hFifo();const FT=hFTabs(r);M.push("fifo ms="+(Date.now()-t0)+" rows="+S.rows.length+" txs="+hTxs().length+" D="+r.D.length+" A="+r.A.length+" V="+r.V.length);
    M.push("resumen: "+FT.R.r.map(x=>x.join("=")).join(" | "));M.push("por activo: "+FT.B.r.slice(0,6).map(x=>x.join("/")).join(" | "));
-   r.D.slice(0,6).forEach(d=>M.push(" D "+iso(d.ts)+" "+d.tipo+" "+d.q.toFixed(6)+" "+d.act+" por "+d.por+" vt="+d.vt.toFixed(2)+" va="+d.va.toFixed(2)+" g="+d.g.toFixed(2)+" h="+d.h.slice(0,10)));
-   const d0=r.D[0];if(d0){const L=S.rows.filter(x=>x.h===d0.h);M.push(" filas tx: "+L.map(x=>(+x.imp).toFixed(6)+" "+x.act+"["+x.ty+"]"+(x.nft?"(nft)":"")).join(", "))}
+   r.D.slice(0,10).forEach(d=>M.push(" D "+iso(d.ts)+" "+d.tipo+" "+d.q.toFixed(6)+" "+d.act+" por "+d.por+" vt="+d.vt.toFixed(2)+" va="+d.va.toFixed(2)+" g="+d.g.toFixed(2)+" h="+d.h.slice(0,10)));
+   r.D.slice(0,3).forEach(d0=>{const L=S.rows.filter(x=>x.h===d0.h);M.push(" filas "+d0.h.slice(0,10)+": "+L.map(x=>(+x.imp).toFixed(6)+" "+x.act+"["+x.ty+"]"+(x.nft?"(nft)":"")).join(", "))});
    r.V.slice(0,4).forEach(v=>M.push(" V "+v.tipo+" "+v.act+" "+String(v.nota).slice(0,90)));
    const chk=r.D.reduce((s,d)=>s+d.g,0)-(r.D.reduce((s,d)=>s+d.vt,0)-r.D.reduce((s,d)=>s+d.va,0));M.push("cuadre g=vt-va: "+chk.toFixed(9));
    M.push("disposiciones sin valor: "+r.D.filter(d=>!(d.vt>0)).length+" · internas ETH: "+S.rows.filter(x=>x.ty==="interna").length);
   }catch(e){M.push("ERR "+e.message)}
   return M},[addr,label]);out.forEach(x=>log(x))};
-await test(cands[0],"ETH "+cands[0]);
+for(const c of cands.slice(0,8)){const n=await pg.evaluate(async a=>{const H=window.__h;S.hp="30d";$("addr").value=a;await H.loadHist();return (S.rows||[]).length},c);log("cand",c,"rows",n);if(n>=8&&n<1500){await test(c,"ETH "+c);const d=await pg.evaluate(async()=>{const r=await window.__h.hFifo();return r.D.length});if(d>=3)break}}
 try{const [dl]=await Promise.all([pg.waitForEvent("download",{timeout:90000}),pg.evaluate(()=>window.__h.dlXlsx())]);await dl.saveAs("/tmp/fifo.xlsx");log("xlsx saved");
  try{execSync("pip3 install -q openpyxl 2>/dev/null || pip3 install -q --break-system-packages openpyxl")}catch(e){}
  log(execSync(`python3 -c "
