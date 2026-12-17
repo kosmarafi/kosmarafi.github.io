@@ -477,6 +477,13 @@ async function api(req, env) {
   }
   /* Cotizaciones de Relay con la clave de Kosmara (secreto RELAY_API_KEY) y la comisión de Kosmara (0,2 %).
      Solo se aceptan los campos que usa la web; la comisión y la clave las pone el worker, nunca la web. */
+  /* Diagnóstico de la clave de Relay: no muestra la clave, solo su forma y si Relay la acepta */
+  if (u.pathname === "/relay/check") {
+    const raw = String(env.RELAY_API_KEY || ""), k = raw.trim();
+    const body = JSON.stringify({ user: "0x000000000000000000000000000000000000dEaD", originChainId: 8453, destinationChainId: 42161, originCurrency: "0x0000000000000000000000000000000000000000", destinationCurrency: "0x0000000000000000000000000000000000000000", amount: "10000000000000000", tradeType: "EXACT_INPUT" });
+    const t = async (h) => { try { const r = await fetch("https://api.relay.link/quote/v3", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, h), body }); const j = await r.json().catch(() => ({})); return r.status + " " + (j.errorCode || (j.steps ? "OK" : "")); } catch (e) { return "error"; } };
+    return json({ hay: !!raw, longitud: k.length, espaciosAlrededor: raw !== k, espaciosDentro: /\s/.test(k), comillas: /["'`]/.test(k), puntosOAsteriscos: /[•*.]/.test(k), dosPuntos: /:/.test(k), caracteres: /^[A-Za-z0-9_-]+$/.test(k) ? "letras/números/guiones" : "otros", xApiKey: await t({ "x-api-key": k }), bearer: await t({ authorization: "Bearer " + k }) });
+  }
   if (u.pathname === "/relay/quote" && req.method === "POST") {
     if (!env.RELAY_API_KEY) return json({ message: "Falta RELAY_API_KEY" }, 503);
     let b = {};
