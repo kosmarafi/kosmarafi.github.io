@@ -1938,14 +1938,29 @@ async function saveBlob(b,name){
   if(fl&&navigator.canShare&&navigator.canShare({files:[fl]})){try{await navigator.share({files:[fl],title:name});return true}catch(e){if(e&&e.name==="AbortError")return false;
     /* si el cálculo tardó, el móvil ya no deja abrir Compartir solo: se ofrece un botón para hacerlo con un toque */
     window.kzShareF=fl;saveHelp(name,true);return false}}
-  saveHelp(name);return false}
+  openExternal(mvType(name));return false}
  var u=URL.createObjectURL(b),l=document.createElement("a");l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);return true}
-function saveHelp(name,ready){var el=$("savehelp");if(!el){el=document.createElement("div");el.id="savehelp";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.style.cssText="position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55)";document.body.appendChild(el)}
+/* Enlace que abre Kosmara con la dirección, el periodo, los N movimientos y el FIFO ya puestos, y descarga el archivo solo */
+function mvLink(x){var q=new URLSearchParams();q.set("mv",S.addr||"");q.set("mp",S.hp||"30d");if(S.hp==="c"){q.set("mpf",S.hf||"");q.set("mpt",S.ht||"")}q.set("mn",String(S.hn||20));q.set("mfi",hFOn()?"1":"0");q.set("mx",x);return location.origin+location.pathname+"?"+q.toString()}
+function mvType(name){return /\.pdf$/.test(name)?"pdf":/\.xlsx$/.test(name)?"xlsx":"dl"}
+function canShareFiles(){try{return !!(navigator.canShare&&navigator.canShare({files:[new File(["x"],"x.txt",{type:"text/plain"})]}))}catch(e){return false}}
+/* Desde la app de la wallet (que no deja descargar) se abre el navegador del móvil, que descarga el archivo solo */
+function openExternal(x){var u=mvLink(x),ua=navigator.userAgent||"";S.mvx=x;
+ if(/iPhone|iPad|iPod/i.test(ua))location.href="x-safari-"+u;else location.href="intent://"+u.replace(/^https?:\/\//,"")+"#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url="+encodeURIComponent(u)+";end";
+ setTimeout(function(){if(document.visibilityState==="visible")saveHelp("",false,x)},1800)}
+function saveHelp(name,ready,x){var el=$("savehelp");if(!el){el=document.createElement("div");el.id="savehelp";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.style.cssText="position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55)";document.body.appendChild(el)}
  el.innerHTML=ready?'<div class="box" style="max-width:480px;width:100%;margin:0 12px 16px;padding:18px;background:#123a36"><b style="font-size:16px">Tu archivo está listo</b><div class="dim" style="margin-top:8px;line-height:1.5">«'+esc(name)+'». Pulsa Compartir para guardarlo en Archivos o Drive, o enviarlo.</div><div class="two" style="grid-template-columns:1fr 1fr;margin-top:14px"><button class="btn p" data-act="saveshare">Compartir</button><button class="btn" data-act="saveclose">Cerrar</button></div></div>':
-  '<div class="box" style="max-width:480px;width:100%;margin:0 12px 16px;padding:18px;background:#123a36"><b style="font-size:16px">Tu wallet no permite descargar archivos</b><div class="dim" style="margin-top:8px;line-height:1.5">El navegador de dentro de la app de tu wallet bloquea las descargas. Abre Kosmara en Chrome o Safari, carga la misma dirección y vuelve a descargar «'+esc(name)+'».</div><div class="two" style="grid-template-columns:1fr 1fr;margin-top:14px"><button class="btn p" data-act="savecopy">Copiar enlace</button><button class="btn" data-act="saveclose">Cerrar</button></div></div>';el.hidden=false}
+  '<div class="box" style="max-width:480px;width:100%;margin:0 12px 16px;padding:18px;background:#123a36"><b style="font-size:16px">Tu wallet no permite descargar archivos</b><div class="dim" style="margin-top:8px;line-height:1.5">No se ha podido abrir el navegador automáticamente. Copia el enlace y pégalo en Chrome o Safari: se abrirá con todo puesto y el archivo se descargará solo.</div><div class="two" style="grid-template-columns:1fr 1fr;margin-top:14px"><button class="btn p" data-act="savecopy">Copiar enlace</button><button class="btn" data-act="saveclose">Cerrar</button></div></div>';el.hidden=false}
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest('[data-act="savecopy"],[data-act="saveclose"],[data-act="saveshare"]');if(!t)return;var el=$("savehelp");
  if(t.getAttribute("data-act")==="saveshare"&&window.kzShareF){var f0=window.kzShareF;navigator.share({files:[f0],title:f0.name}).then(function(){if(el)el.hidden=true}).catch(function(z){if(z&&z.name!=="AbortError")saveHelp(f0.name)});return}
- if(t.getAttribute("data-act")==="savecopy"){var u=location.origin+location.pathname+"#portfolio";try{navigator.clipboard.writeText(u);toast("Enlace copiado. Pégalo en Chrome o Safari.")}catch(z){toast(u)}}if(el)el.hidden=true});
+ if(t.getAttribute("data-act")==="savecopy"){var u=mvLink(S.mvx||"pdf");try{navigator.clipboard.writeText(u);toast("Enlace copiado. Pégalo en Chrome o Safari.")}catch(z){toast(u)}}if(el)el.hidden=true});
+/* Enlace de descarga directa (?mv=…&mx=pdf): pone la dirección, el periodo, los N y el FIFO, carga y descarga */
+(function(){var q;try{q=new URLSearchParams(location.search)}catch(e){return}var a=q.get("mv");if(!a)return;var P={mp:q.get("mp")||"30d",mpf:q.get("mpf")||"",mpt:q.get("mpt")||"",mn:parseInt(q.get("mn"),10),mfi:q.get("mfi"),mx:q.get("mx")};
+ window.kzMV=function(){try{kzShow("portfolio",false)}catch(e){}if(/^(1d|7d|30d|365d|c)$/.test(P.mp)){S.hp=P.mp;if(P.mp==="c"){S.hf=P.mpf;S.ht=P.mpt}}if(P.mn>=1){S.hn=P.mn;hNSet(P.mn)}LS("kz_hfifo",P.mfi==="1"?"1":"0");
+  var e=$("addr");if(e)e.value=a;try{rPer()}catch(z){}var sec=$("movimientos");if(sec)sec.scrollIntoView({block:"start"});
+  ["mv","mp","mpf","mpt","mn","mfi","mx"].forEach(function(k){q.delete(k)});try{history.replaceState(null,"",location.pathname+(q.toString()?"?"+q:"")+"#portfolio")}catch(z){}
+  loadHist().then(function(){if(!S.rows||!S.rows.length)return;showHist();var f=P.mx==="pdf"?dlPdf:P.mx==="xlsx"?dlXlsx:P.mx==="dl"?dlCsv:null;if(f)setTimeout(f,300)})};
+ setTimeout(function(){try{window.kzMV()}catch(e){}},800)})();
 /* CSV legible en Excel: en Europa (coma decimal) separa con ";" y usa coma en los importes */
 var CSVEU=(function(){try{return (1.5).toLocaleString().indexOf(",")>=0}catch(e){return true}})(),CSVS=CSVEU?";":",";
 function qv(v){v=v==null?"":String(v);return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
@@ -2032,7 +2047,7 @@ document.addEventListener("click",function(e){
   if(m==="open")openSheet();
   else if(m==="close"){S.sheetOpen=false;$("sheet").hidden=true}else if(m==="wout")wOut();else if(m==="closeps"){S.sel="";rPs()}
   else if(m==="quote")quoteAll();else if(m==="doswap")doSwap();else if(m==="vmore"){S.vall=true;S.vlim=9999;rLot();var q=$("vq");if(q)q.focus()}else if(m==="autoswap")autoswap();else if(m==="mkpos")mkPos();
-  else if(m==="more"){S.lim+=10;rPools()}else if(m==="load")loadHist();else if(m==="dl")dlCsv();else if(m==="xlsx")dlXlsx();else if(m==="pdf")dlPdf();else if(m==="copy")copyCsv();
+  else if(m==="more"){S.lim+=10;rPools()}else if(m==="load")loadHist();else if((m==="dl"||m==="xlsx"||m==="pdf")&&S.rows&&S.rows.length&&inWalletApp()&&!canShareFiles())openExternal(m);else if(m==="dl")dlCsv();else if(m==="xlsx")dlXlsx();else if(m==="pdf")dlPdf();else if(m==="copy")copyCsv();
   else if(m==="flip"){var z=SW.from;SW.from=SW.to;SW.to=z;SW.amt="";SW.res=[];rSwap()}}
 });
 window.kzP=290;
