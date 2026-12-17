@@ -2,15 +2,12 @@ import fs from "fs";import { chromium, devices } from "playwright";
 const log=(...a)=>console.log(...a);
 fs.writeFileSync("_t.html",fs.readFileSync("index.html","utf8").replace('location.href="intent://"','window.__ext="intent://"').replace("async function loadHist(){","window.__h={loadHist:function(){return loadHist()},showHist:function(){return showHist()}};\nasync function loadHist(){"));
 const br=await chromium.launch();
-// A) enlace directo: carga y descarga solo, sin tocar nada
-let ctx=await br.newContext({...devices["Pixel 7"],locale:"es-ES",acceptDownloads:true}),pg=await ctx.newPage();pg.on("pageerror",e=>log("PAGEERR",e.message));
-const t0=Date.now();const dlP=pg.waitForEvent("download",{timeout:120000});
-await pg.goto("http://127.0.0.1:8080/_t.html?mv=0x2762B1DE89fA70705Fb9911De6121c7B261894F0&mp=30d&mn=10&mfi=1&mx=pdf");
-try{const dl=await dlP;log("A descarga automática:",dl.suggestedFilename(),(Date.now()-t0)+"ms","url ahora:",pg.url().replace(/^.*?_t\.html/,""),"fifo casilla:",await pg.evaluate(()=>$("hfifo")&&$("hfifo").checked),"N:",await pg.evaluate(()=>S.hn))}catch(e){log("A ERR",e.message)}
-// B) dentro de la wallet sin Compartir: al pulsar PDF abre el navegador externo con el enlace
-ctx=await br.newContext({...devices["Pixel 7"],locale:"es-ES"});pg=await ctx.newPage();pg.on("pageerror",e=>log("PAGEERR",e.message));await pg.addInitScript(()=>{window.phantom={};navigator.canShare=undefined;navigator.share=undefined});
-await pg.goto("http://127.0.0.1:8080/_t.html#portfolio");await pg.waitForTimeout(6000);
-await pg.evaluate(async()=>{const H=window.__h;S.hp="30d";$("addr").value="0x2762B1DE89fA70705Fb9911De6121c7B261894F0";await H.loadHist();S.hn=15;H.showHist();$("hfifo").checked=true});
-const t1=Date.now();await pg.click('[data-act="pdf"]');log("B tiempo hasta abrir:",(Date.now()-t1)+"ms","ext:",await pg.evaluate(()=>window.__ext));
-await pg.waitForTimeout(2200);log("B aviso si no se abrió:",await pg.evaluate(()=>{const e=$("savehelp");return e&&!e.hidden?e.textContent.replace(/\s+/g," ").slice(0,120):"(nada)"}));
-await br.close();
+const run=async(linked)=>{const ctx=await br.newContext({...devices["Pixel 7"],locale:"es-ES"});const pg=await ctx.newPage();pg.on("pageerror",e=>log("PAGEERR",e.message));
+ await pg.addInitScript(()=>{window.phantom={};navigator.canShare=undefined;navigator.share=undefined});
+ const docs=[];await pg.route("**/kosmara-points.kosmarafi.workers.dev/alerts/**",async r=>{const u=r.request().url();if(/alerts\/me/.test(u))return r.fulfill({json:{ready:true,tg:linked}});if(/alerts\/doc/.test(u)){const b=JSON.parse(r.request().postData());docs.push(b.name+" "+b.type+" "+b.data.length+"b64 firma:"+(b.sig?"sí":"no")+" msg:"+b.msg.split("\n")[2]);return r.fulfill({json:{ok:true}})}return r.continue()});
+ await pg.goto("http://127.0.0.1:8080/_t.html#portfolio");await pg.waitForTimeout(6000);
+ await pg.evaluate(async()=>{S.pk="9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM";S.sw={p:{signMessage:async m=>({signature:new Uint8Array(64).fill(7)})}};const H=window.__h;S.hp="30d";$("addr").value="0x2762B1DE89fA70705Fb9911De6121c7B261894F0";await H.loadHist();S.hn=10;H.showHist();$("hfifo").checked=true});
+ await pg.waitForTimeout(1500);log(linked?"VINCULADO":"SIN VINCULAR","tgMe:",JSON.stringify(await pg.evaluate(()=>S.tgMe)));
+ for(const b of ["pdf","xlsx","dl"]){await pg.click(`[data-act="${b}"]`);await pg.waitForTimeout(linked?9000:800)}
+ log(" envíos a Telegram:",JSON.stringify(docs));log(" navegador externo:",(await pg.evaluate(()=>window.__ext||"(no)")).slice(0,60));await ctx.close()};
+await run(true);await run(false);await br.close();
