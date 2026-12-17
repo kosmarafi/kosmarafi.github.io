@@ -3172,7 +3172,9 @@ function vtRelayOk(it){return !it.v4}
 /* Cotización vía el worker de Kosmara (clave de Relay + comisión 0,2 %); si el worker no responde, directa a Relay sin clave */
 async function rlQ(b){var j=null,r=null,bd=JSON.stringify(b);try{r=await fetch("https://kosmara-points.kosmarafi.workers.dev/relay/quote",{method:"POST",headers:{"Content-Type":"application/json"},body:bd});j=await r.json().catch(function(){return null});if(!j||(!j.steps&&(j.service||r.status===503||r.status>=500)))j=null}catch(e){j=null}
  if(!j){r=await fetch(RLY+"/quote/v2",{method:"POST",headers:{"Content-Type":"application/json"},body:bd});j=await r.json().catch(function(){return{}})}
- if(!r.ok||!j.steps){var e=new Error(j.message||"Relay no tiene ruta para este importe.");e.nr=1;throw e}return j}
+ if(!r.ok||!j.steps){var e=new Error(j.message||"Relay no tiene ruta para este importe.");e.nr=1;throw e}
+ /* v3 (con clave): pasos planos y requestId arriba → se pasa al formato de v2 que usa el resto del código */
+ j.steps.forEach(function(s){if(!s.items&&s.data)s.items=[{data:s.data,check:s.check,status:s.status}];if(!s.requestId)s.requestId=j.requestId});return j}
 function rlHex(d){d=String(d||"");if(/^[0-9a-f]*$/i.test(d)&&d.length%2===0){var u=new Uint8Array(d.length/2);for(var i=0;i<u.length;i++)u[i]=parseInt(d.substr(i*2,2),16);return u}return b64u(d)}
 async function rlBuild(it0){var W=solanaWeb3,D=it0.data||{},ixs=(D.instructions||[]).map(function(i){return new W.TransactionInstruction({programId:new W.PublicKey(i.programId),keys:(i.keys||[]).map(function(k){return{pubkey:new W.PublicKey(k.pubkey),isSigner:k.isSigner,isWritable:k.isWritable}}),data:rlHex(i.data)})});
  if(!ixs.length)throw new Error("Relay no devolvió la transacción.");var alts=[];
