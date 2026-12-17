@@ -2785,17 +2785,24 @@ function rLot(){var vf=document.activeElement&&document.activeElement.id==="vq";
   '<div class="row"><div><b style="font-size:14px">Código de Morpho auditado</b><small>Usa el envoltorio oficial de Morpho sobre una vault sin comisión propia. Kosmara no escribe el contrato ni puede mover tus fondos. Kosmara ha renunciado a bloquear depósitos o retiradas.</small></div></div>';
  lotCalc();
 }
-/* PDF: se prepara en la misma pestaña (en el móvil, una pestaña nueva deja esta congelada y el FIFO no terminaba) y se abre el cuadro de imprimir → Guardar como PDF */
+/* PDF generado en Kosmara (jsPDF) y descargado directamente, como el Excel: primero se calcula el FIFO y luego se descarga */
+var JP=null;function jpLoad(){var ld=function(src,sri){return new Promise(function(ok,ko){var t=document.createElement("script");t.src=src;t.integrity=sri;t.crossOrigin="anonymous";t.onload=ok;t.onerror=function(){ko(new Error("No se pudo cargar el generador de PDF."))};document.head.appendChild(t)})};
+ return JP||(JP=ld("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js","sha384-en/ztfPSRkGfME4KIm05joYXynqzUgbsG5nMrj/xEFAHXkeZfO3yMK8QQ+mP7p1/").then(function(){return ld("https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js","sha384-Xl/CUCfJbzsngMp0CFxkmF0VW/8C160IsGujqeQlIhaGxKz2+JsIGORFqtCPeldF")}).then(function(){return window.jspdf}).catch(function(e){JP=null;throw e}))}
 async function dlPdf(){
- if(!S.rows.length)return toast("Carga primero los movimientos.");var fx="",st=$("hst"),st0=st?st.textContent:"";
- if(hFOn()){try{if(st)st.textContent="Calculando FIFO…";var FT=hFTabs(await hFifo()),tb=function(t,T){return "<h3>"+esc(t)+"</h3><table><tr>"+T.h.map(function(x){return "<th>"+esc(x)+"</th>"}).join("")+"</tr>"+T.r.map(function(v){return "<tr>"+v.map(function(x){return "<td>"+esc(typeof x==="number"?num(x):x)+"</td>"}).join("")+"</tr>"}).join("")+"</table>"};
-  fx=tb("Resumen FIFO (€)",FT.R)+tb("Por activo",FT.B)+tb("Ventas y permutas (FIFO)",FT.D)+tb("Entradas y traspasos",FT.A)+tb("Revisar",FT.V)+tb("Lo que queda al final",FT.S)+'<p style="font-size:10px;color:#555">'+esc(HFNOTA)+"</p>"}catch(e){if(st)st.textContent=st0;return toast(fe(e))}finally{if(st&&st.textContent==="Calculando FIFO…")st.textContent=st0}}
- var rows=hSel().map(function(r){return "<tr><td>"+esc(r.d)+"</td><td>"+esc(r.red)+"</td><td>"+esc(tyN(r.ty))+"</td><td>"+esc(r.dir)+"</td><td>"+esc(num(r.imp))+" "+esc(r.act)+"</td><td>"+esc(num(r.fee))+"</td><td>"+esc(r.h)+"</td></tr>"}).join("");
- var v=$("kzprint");if(!v){v=document.createElement("div");v.id="kzprint";document.body.appendChild(v);var cs=document.createElement("style");cs.textContent="#kzprint{display:none}@media print{body.kzpr>*:not(#kzprint){display:none!important}body.kzpr{background:#fff!important}body.kzpr #kzprint{display:block!important;color:#000;background:#fff;font:10px sans-serif;margin:0;padding:8px}#kzprint h2{font-size:14px;margin:0 0 4px}#kzprint h3{font-size:12px;margin:14px 0 4px}#kzprint table{border-collapse:collapse;width:100%;page-break-inside:auto}#kzprint tr{page-break-inside:avoid}#kzprint th,#kzprint td{border:1px solid #999;padding:2px 4px;text-align:left;word-break:break-all;color:#000}#kzprint th{background:#e8f1ef}}";document.head.appendChild(cs)}
- v.innerHTML="<h2>Movimientos de "+esc(S.addr)+"</h2><p>Periodo: "+esc(hLbl())+" (UTC) · últimos "+Math.min(S.hn,hTxs().length)+" movimientos</p><table><tr><th>Fecha (UTC)</th><th>Red</th><th>Tipo</th><th>Dirección</th><th>Importe</th><th>Comisión</th><th>Hash</th></tr>"+rows+"</table>"+fx;
- /* la clase solo afecta a la impresión (no cambia nada en pantalla); se quita a los 5 min */
- document.body.classList.add("kzpr");clearTimeout(window.kzPrT);window.kzPrT=setTimeout(function(){document.body.classList.remove("kzpr")},300000);
- toast("En el cuadro de impresión elige Guardar como PDF.");setTimeout(function(){try{window.print()}catch(e){toast("Tu navegador no permite imprimir desde aquí. Usa el Excel o el CSV.")}},200)
+ if(!S.rows.length)return toast("Carga primero los movimientos.");var st=$("hst"),st0=st?st.textContent:"",say=function(t){if(st)st.textContent=t};
+ try{var FT=null;if(hFOn()){say("Calculando FIFO…");FT=hFTabs(await hFifo())}say("Preparando el PDF…");
+  var J=await jpLoad(),doc=new J.jsPDF({orientation:"landscape",unit:"pt",format:"a4"}),rg=hRange(),
+   /* las fuentes estándar del PDF solo tienen alfabeto latino: lo demás (p. ej. nombres de tokens en chino) se sustituye por «?» */
+   cl=function(x){return String(x==null?"":typeof x==="number"?num(x):x).replace(/[^\u0000-\u00ff€–—…‘’“”•]/g,"?")},
+   head={fillColor:[14,94,87],textColor:255,fontStyle:"bold"},y=40,tab=function(t,T){if(y>480){doc.addPage();y=40}doc.setFontSize(12);doc.setTextColor(14,94,87);doc.text(cl(t),40,y);
+    doc.autoTable({startY:y+8,head:[T.h.map(cl)],body:T.r.map(function(v){return v.map(cl)}),styles:{fontSize:7,cellPadding:3,overflow:"linebreak"},headStyles:head,alternateRowStyles:{fillColor:[241,247,246]},margin:{left:40,right:40}});y=doc.lastAutoTable.finalY+24};
+  doc.setFontSize(15);doc.setTextColor(14,94,87);doc.text(cl("Kosmara · movimientos de "+S.addr),40,y);y+=16;doc.setFontSize(9);doc.setTextColor(100);
+  doc.text(cl("Periodo: "+iso(rg.f).slice(0,10)+" → "+iso(rg.t).slice(0,10)+" (UTC) · últimos "+Math.min(S.hn,hTxs().length)+" movimientos"),40,y);y+=14;
+  tab("Movimientos",{h:["Fecha (UTC)","Red","Tipo","Dirección","Importe","Activo","Comisión","Hash"],r:hSel().map(function(r){return [r.d,r.red,tyN(r.ty),r.dir,r.imp===""?"":num(r.imp),r.act,r.fee===""||r.fee==null?"":num(r.fee),r.h]})});
+  if(FT){tab("Resumen FIFO (€)",FT.R);tab("Por activo",FT.B);tab("Ventas y permutas (FIFO)",FT.D);tab("Entradas y traspasos",FT.A);tab("Revisar",FT.V);tab("Lo que queda al final",FT.S);
+   if(y>500){doc.addPage();y=40}doc.setFontSize(8);doc.setTextColor(90);doc.text(doc.splitTextToSize(cl(HFNOTA),760),40,y)}
+  doc.save("movimientos-"+S.addr.slice(0,6)+"-"+iso(rg.f).slice(0,10)+"_"+iso(rg.t).slice(0,10)+(FT?"-fifo":"")+".pdf");say(st0);toast("PDF descargado.")}
+ catch(e){say(st0);toast(fe(e))}
 }
 document.addEventListener("click",function(e){var t=e.target.closest('[data-act="refbal"]');if(t){loadHold(true);if(S.pk)loadBal().then(function(){rWallet();rSwap()})}});
 document.addEventListener("input",function(e){var id=e.target.id;if(id==="lotN"){S.lotN=e.target.value;lotCalc()}});
