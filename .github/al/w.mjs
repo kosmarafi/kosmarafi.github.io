@@ -544,7 +544,7 @@ async function alSol(env, r, P, M, use) {
   });
   Object.keys(st).forEach((k) => { if (!seen[k]) delete st[k]; });
 }
-async function gql(url, query) { const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query }) }); const j = await r.json(); if (!j.data) throw new Error("gql"); return j.data; }
+async function gql(url, query) { const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query }) }); const j = await r.json(); if (!j.data) throw new Error("gql " + r.status + " " + JSON.stringify(j.errors || j).slice(0, 160)); return j.data; }
 async function alEvm(env, r, P, M, G, use) {
   const w = r.w, t = now(), st = r.st;
   /* Mercados de Aave v3 (direcciones y APY de cada reserva): una vez por ejecución */
@@ -632,7 +632,7 @@ async function alertsCron(env) {
   for (const r of L) {
     if (left < 2) break;
     const M = [];
-    try { if (isEvm(r.w)) await alEvm(env, r, r.P, M, G, use); else await alSol(env, r, r.P, M, use); } catch (e) { if (String(e && e.message) === "budget") break; }
+    try { if (isEvm(r.w)) await alEvm(env, r, r.P, M, G, use); else await alSol(env, r, r.P, M, use); } catch (e) { if (String(e && e.message) === "budget") break; (out.err || (out.err = [])).push(shortW(r.w) + ": " + String((e && e.message) || e).slice(0, 120)); }
     if (r.P.depeg && DP) { const S = r.st.dp || (r.st.dp = {});
       Object.keys(DP).forEach((s) => { const p = DP[s], off = Math.abs(p - 1);
         if (off >= 0.015 && !S[s]) { M.push("⚠️ " + s + " cotiza a " + p.toFixed(3).replace(".", ",") + " $ (" + (p < 1 ? "−" : "+") + (off * 100).toFixed(1).replace(".", ",") + " %). Si tienes " + s + " en pools, bóvedas o préstamos, revísalo en Kosmara."); S[s] = 1; }
