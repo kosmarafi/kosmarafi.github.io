@@ -36,3 +36,4 @@ await pg.setViewportSize({width:412,height:900});
 await pg.evaluate(async()=>{S.pk="9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM";const now=Math.floor(Date.now()/1e3);const L=[];for(let i=1;i<=37;i++)L.push({whirlpool_address:i%2?"PoolA":"PoolB",realized_pnl:{usd_value:i},total_deposits_usd:100,total_fees_collected:{usd_value:0.5},timestamp:now-i*3600,entry_timestamp:now-i*3600-1800,position_address:"pos"+i,transaction_signature:"sig"+i});CPP.PoolA={s:"SOL / USDC",fee:.04};CPP.PoolB={s:"JUP / SOL",fee:.3};CP.L=L;CP.done=true;CP.key=cpKey(hSol());S.hOpen=true;rPf();$("pfHist").scrollIntoView()});
 await pg.waitForTimeout(800);await (await pg.$("#pfHist")).screenshot({path:"shot.png"});const b=fs.readFileSync("shot.png").toString("base64");for(let i=0;i<b.length;i+=8000)log("SHOT"+String(i/8000).padStart(4,"0")+" "+b.slice(i,i+8000));
 await br.close();
+// r
