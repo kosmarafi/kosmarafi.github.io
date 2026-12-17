@@ -1,5 +1,5 @@
-curl -s "https://kosmara-points.kosmarafi.workers.dev/alerts/me?w=9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM"; echo
-# 1797498688
-# 1797498752
-# 1797499268
-# 1797499674
+A=https://api.v3.aave.com/graphql
+q(){ curl -s -X POST $A -H 'content-type: application/json' -d "$1" | head -c 1500; echo; }
+echo "== supplies"; q '{"query":"query($r:UserSuppliesRequest!){userSupplies(request:$r){market{address chain{chainId}} currency{symbol address} balance{amount{value} usd} apy{value}}}","variables":{"r":{"markets":[{"address":"0xA238Dd80C259a72e81d7e4664a9801593F98d1c5","chainId":8453},{"address":"0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2","chainId":1}],"user":"0x3940E6A962e2712890554d6222996C94Ffa505b7"}}}'
+echo "== state"; q '{"query":"query{a:userMarketState(request:{market:\"0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2\",chainId:1,user:\"0x3940E6A962e2712890554d6222996C94Ffa505b7\"}){healthFactor totalDebtBase netWorth}}"}'
+echo "== markets base"; curl -s -X POST $A -H 'content-type: application/json' -d '{"query":"query{markets(request:{chainIds:[8453]}){address name reserves{underlyingToken{symbol address} supplyInfo{apy{value} total{value}} size{usd}}}}"}' | node -e 'let d="";process.stdin.on("data",x=>d+=x).on("end",()=>{console.log("bytes",d.length);try{const j=JSON.parse(d);if(j.errors)console.log(JSON.stringify(j.errors).slice(0,400));(j.data.markets||[]).forEach(m=>console.log(m.name,m.address,m.reserves.length,JSON.stringify(m.reserves.slice(0,2))))}catch(e){console.log(d.slice(0,500))}})'
