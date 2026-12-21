@@ -2313,7 +2313,10 @@ var AL_API="https://kosmara-points.kosmarafi.workers.dev",ALS={me:null,busy:fals
  ALN={apy:"El APY de tus vaults baja",better:"Hay una vault mejor para tu token",liq:"Poca liquidez para retirar",depeg:"Un stablecoin pierde su valor",hf:"Tu préstamo tiene la salud baja",range:"Tu pool sale de rango"};
 function alW(){return (typeof hSol==="function"&&hSol())||(typeof hEvm==="function"&&hEvm())||""}
 function alPrefs(){try{var o=JSON.parse(LS("kz_alp")||"null");if(o)return o}catch(e){}var d={};ALK.forEach(function(k){d[k]=true});return d}
-async function alLoad(){var w=alW();if(!w){ALS.me={ready:false};return}ALS.busy=true;try{var r=await fetch(AL_API+"/alerts/me?w="+encodeURIComponent(w));ALS.me=r.ok?await r.json():{ready:false}}catch(e){ALS.me={ready:false}}ALS.busy=false;if(MN.open&&MN.v==="alerts")rMenu()}
+/* La otra wallet conectada (si tienes Solana y EVM a la vez), para recibir también sus avisos en el mismo Telegram */
+function alW2(){var w=alW();if(S.pk&&S.eaddr&&S.ev){return w===S.pk?S.eaddr:S.pk}return ""}
+async function alLoad(){var w=alW();if(!w){ALS.me={ready:false};return}ALS.busy=true;try{var r=await fetch(AL_API+"/alerts/me?w="+encodeURIComponent(w));ALS.me=r.ok?await r.json():{ready:false}}catch(e){ALS.me={ready:false}}
+ var w2=alW2();ALS.me2=null;if(w2){try{var r2=await fetch(AL_API+"/alerts/me?w="+encodeURIComponent(w2));ALS.me2=r2.ok?await r2.json():null;if(ALS.me2)ALS.me2.w=w2}catch(e){}}ALS.busy=false;if(MN.open&&MN.v==="alerts")rMenu()}
 /* Cambiar los avisos exige firmar un mensaje gratis con la wallet (sin transacción): así nadie puede tocar los avisos de otra dirección. La firma vale 9 minutos. */
 var ALSIG=null;
 async function alSig(w){if(ALSIG&&ALSIG.w===w&&Date.now()-ALSIG.t<540000)return ALSIG;var t=Date.now(),msg="Kosmara · avisos\nWallet: "+w+"\nAcción: alertas\nFecha: "+t,sig;
@@ -2326,6 +2329,7 @@ async function alPost(path,b){var w=alW(),sg=await alSig(w);var r=await fetch(AL
 document.addEventListener("click",async function(e){var t=e.target.closest&&e.target.closest("[data-al]");if(!t)return;e.preventDefault();var a=t.getAttribute("data-al");
  try{if(a==="tg"){var j=await alPost("/alerts/start");window.open(j.url,"_blank","noopener");toast("Pulsa «Iniciar» en Telegram.");for(var i=0;i<30;i++){await new Promise(function(z){setTimeout(z,3000)});await alLoad();if(ALS.me&&ALS.me.tg){toast("Telegram conectado.");break}}}
   else if(a==="off"){await alPost("/alerts/off");await alLoad()}
+  else if(a==="link2"&&ALS.me2){var w1=alW(),s1=await alSig(w1),s1c={msg:s1.msg,sig:s1.sig},s2=await alSig(ALS.me2.w);var rr=await fetch(AL_API+"/alerts/link2",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({w:w1,msg:s1c.msg,sig:s1c.sig,w2:ALS.me2.w,msg2:s2.msg,sig2:s2.sig})}),jj=await rr.json().catch(function(){return {}});ALSIG=null;if(!rr.ok)throw new Error(jj.error||"No disponible ahora");toast("Listo: también recibirás sus avisos.");await alLoad()}
   else if(a==="em"){var v=($("alem")||{}).value||"";LS("kz_alem",v);await alPost("/alerts/email",{email:v});toast("Correo guardado.")}}
  catch(x){toast(fe(x))}});
 document.addEventListener("change",function(e){var k=e.target.getAttribute&&e.target.getAttribute("data-alp");if(!k)return;var P=alPrefs();P[k]=e.target.checked;LS("kz_alp",JSON.stringify(P));alPost("/alerts/prefs",{prefs:P}).catch(function(){})});
@@ -2352,7 +2356,7 @@ function rMenu(){
  }else if(v==="alerts"){
   if(!ALS.me&&!ALS.busy)alLoad();var me=ALS.me,P=alPrefs();
   h=mHead("Alertas",1)+'<p class="mtx">Te avisamos cuando algo de tus vaults, préstamos o pools necesite tu atención.</p>'+
-   '<div class="mgrp"><small>Telegram</small><div class="albox">'+(!me?'<span class="dim">Comprobando…</span>':me.tg?'<span class="up">✅ Telegram conectado</span><button class="btn" data-al="off">Desconectar</button>':me.ready?'<button class="btn p" data-al="tg">Conectar Telegram</button><small class="dim">Se abrirá Telegram: pulsa «Iniciar» en el bot de Kosmara.</small>':'<span class="dim">Muy pronto podrás recibir los avisos en Telegram.</span>')+"</div></div>"+
+   '<div class="mgrp"><small>Telegram</small><div class="albox">'+(!me?'<span class="dim">Comprobando…</span>':me.tg?'<span class="up">✅ Telegram conectado</span><button class="btn" data-al="off">Desconectar</button>'+(ALS.me2?(ALS.me2.tg?'<small class="up">✅ También recibes los avisos de '+esc(short(ALS.me2.w))+'</small>':'<button class="btn p" data-al="link2">Recibir también los avisos de '+esc(short(ALS.me2.w))+'</button><small class="dim">Tienes otra wallet conectada: firma con ella y sus avisos (préstamos, bóvedas…) llegarán al mismo Telegram.</small>'):""):me.ready?'<button class="btn p" data-al="tg">Conectar Telegram</button><small class="dim">Se abrirá Telegram: pulsa «Iniciar» en el bot de Kosmara.</small>':'<span class="dim">Muy pronto podrás recibir los avisos en Telegram.</span>')+"</div></div>"+
    '<div class="mgrp"><small>Correo</small><div class="albox"><div class="srow" style="gap:8px"><input id="alem" type="email" inputmode="email" placeholder="tu@correo.com" autocomplete="email" value="'+esc((me&&me.email)||LS("kz_alem")||"")+'"><button class="btn" data-al="em">Guardar</button></div><small class="dim">Los avisos por correo llegarán más adelante.</small></div></div>'+
    '<div class="mgrp"><small>Qué quieres que te avisemos</small>'+ALK.map(function(k){return '<label class="altg"><span>'+ALN[k]+'</span><input type="checkbox" data-alp="'+k+'"'+(P[k]?" checked":"")+"></label>"}).join("")+"</div>";
  }else if(v==="lang"){

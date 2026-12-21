@@ -450,6 +450,8 @@ async function alertsApi(req, env, u) {
     const P = {};
     AL_KEYS.forEach((k) => { P[k] = !!(b.prefs && b.prefs[k]); });
     await env.DB.prepare("INSERT INTO alerts (w, prefs, created) VALUES (?1, ?2, ?3) ON CONFLICT(w) DO UPDATE SET prefs=?2").bind(b.w, JSON.stringify(P), now()).run();
+    /* las demás wallets vinculadas al mismo chat usan las mismas preferencias */
+    await env.DB.prepare("UPDATE alerts SET prefs=?1 WHERE tg_chat IS NOT NULL AND tg_chat=(SELECT tg_chat FROM alerts WHERE w=?2)").bind(JSON.stringify(P), b.w).run();
     return json({ ok: true });
   }
   if (u.pathname === "/alerts/email") {
@@ -458,9 +460,20 @@ async function alertsApi(req, env, u) {
     await env.DB.prepare("INSERT INTO alerts (w, email, created) VALUES (?1, ?2, ?3) ON CONFLICT(w) DO UPDATE SET email=?2").bind(b.w, e || null, now()).run();
     return json({ ok: true });
   }
+  /* Añadir otra wallet tuya (Solana o EVM) al mismo chat de Telegram: firman las dos */
+  if (u.pathname === "/alerts/link2") {
+    const w2 = String(b.w2 || "");
+    if (!isW(w2) || w2 === b.w) return json({ error: "Dirección no válida" }, 400);
+    if (!(await walletSigned({ w: w2, msg: b.msg2, sig: b.sig2 }, u.pathname))) return json({ error: "Firma de la segunda wallet no válida o caducada. Vuelve a intentarlo." }, 401);
+    const r = await env.DB.prepare("SELECT tg_chat, prefs FROM alerts WHERE w=?1").bind(b.w).first();
+    if (!r || !r.tg_chat) return json({ error: "Conecta antes Telegram con tu primera wallet." }, 409);
+    await env.DB.prepare("INSERT INTO alerts (w, tg_chat, prefs, created) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(w) DO UPDATE SET tg_chat=?2, prefs=?3, code=NULL").bind(w2, r.tg_chat, r.prefs, now()).run();
+    try { await tg(env, "sendMessage", { chat_id: r.tg_chat, text: "✅ También recibirás aquí los avisos de " + shortW(w2) + "." }); } catch (e) {}
+    return json({ ok: true });
+  }
   if (u.pathname === "/alerts/off") {
     const r = await env.DB.prepare("SELECT tg_chat FROM alerts WHERE w=?1").bind(b.w).first();
-    await env.DB.prepare("UPDATE alerts SET tg_chat=NULL, code=NULL WHERE w=?1").bind(b.w).run();
+    await env.DB.prepare("UPDATE alerts SET tg_chat=NULL, code=NULL WHERE w=?1 OR (tg_chat IS NOT NULL AND tg_chat=?2)").bind(b.w, r && r.tg_chat ? r.tg_chat : "-").run();
     if (r && r.tg_chat) try { await tg(env, "sendMessage", { chat_id: r.tg_chat, text: "Has desactivado los avisos de Kosmara para " + shortW(b.w) + "." }); } catch (e) {}
     return json({ ok: true });
   }
