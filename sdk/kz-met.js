@@ -1,5 +1,5 @@
 var Rt = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof globalThis < "u" ? globalThis : typeof self < "u" ? self : {};
-function wo(r) {
+function bo(r) {
   return r && r.__esModule && Object.prototype.hasOwnProperty.call(r, "default") ? r.default : r;
 }
 function Ra(r) {
@@ -26,8 +26,8 @@ Ba.byteLength = tg;
 Ba.toByteArray = rg;
 Ba.fromByteArray = sg;
 var sr = [], Xn = [], Jy = typeof Uint8Array < "u" ? Uint8Array : Array, xc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-for (var Fi = 0, eg = xc.length; Fi < eg; ++Fi)
-  sr[Fi] = xc[Fi], Xn[xc.charCodeAt(Fi)] = Fi;
+for (var Xi = 0, eg = xc.length; Xi < eg; ++Xi)
+  sr[Xi] = xc[Xi], Xn[xc.charCodeAt(Xi)] = Xi;
 Xn[45] = 62;
 Xn[95] = 63;
 function Kh(r) {
@@ -72,10 +72,10 @@ function sg(r) {
 var sl = {};
 /*! ieee754. BSD-3-Clause License. Feross Aboukhadijeh <https://feross.org/opensource> */
 sl.read = function(r, e, t, n, i) {
-  var o, s, a = i * 8 - n - 1, c = (1 << a) - 1, u = c >> 1, d = -7, f = t ? i - 1 : 0, p = t ? -1 : 1, m = r[e + f];
-  for (f += p, o = m & (1 << -d) - 1, m >>= -d, d += a; d > 0; o = o * 256 + r[e + f], f += p, d -= 8)
+  var o, s, a = i * 8 - n - 1, c = (1 << a) - 1, u = c >> 1, d = -7, f = t ? i - 1 : 0, h = t ? -1 : 1, m = r[e + f];
+  for (f += h, o = m & (1 << -d) - 1, m >>= -d, d += a; d > 0; o = o * 256 + r[e + f], f += h, d -= 8)
     ;
-  for (s = o & (1 << -d) - 1, o >>= -d, d += n; d > 0; s = s * 256 + r[e + f], f += p, d -= 8)
+  for (s = o & (1 << -d) - 1, o >>= -d, d += n; d > 0; s = s * 256 + r[e + f], f += h, d -= 8)
     ;
   if (o === 0)
     o = 1 - u;
@@ -87,8 +87,8 @@ sl.read = function(r, e, t, n, i) {
   return (m ? -1 : 1) * s * Math.pow(2, o - n);
 };
 sl.write = function(r, e, t, n, i, o) {
-  var s, a, c, u = o * 8 - i - 1, d = (1 << u) - 1, f = d >> 1, p = i === 23 ? Math.pow(2, -24) - Math.pow(2, -77) : 0, m = n ? 0 : o - 1, w = n ? 1 : -1, I = e < 0 || e === 0 && 1 / e < 0 ? 1 : 0;
-  for (e = Math.abs(e), isNaN(e) || e === 1 / 0 ? (a = isNaN(e) ? 1 : 0, s = d) : (s = Math.floor(Math.log(e) / Math.LN2), e * (c = Math.pow(2, -s)) < 1 && (s--, c *= 2), s + f >= 1 ? e += p / c : e += p * Math.pow(2, 1 - f), e * c >= 2 && (s++, c /= 2), s + f >= d ? (a = 0, s = d) : s + f >= 1 ? (a = (e * c - 1) * Math.pow(2, i), s = s + f) : (a = e * Math.pow(2, f - 1) * Math.pow(2, i), s = 0)); i >= 8; r[t + m] = a & 255, m += w, a /= 256, i -= 8)
+  var s, a, c, u = o * 8 - i - 1, d = (1 << u) - 1, f = d >> 1, h = i === 23 ? Math.pow(2, -24) - Math.pow(2, -77) : 0, m = n ? 0 : o - 1, w = n ? 1 : -1, I = e < 0 || e === 0 && 1 / e < 0 ? 1 : 0;
+  for (e = Math.abs(e), isNaN(e) || e === 1 / 0 ? (a = isNaN(e) ? 1 : 0, s = d) : (s = Math.floor(Math.log(e) / Math.LN2), e * (c = Math.pow(2, -s)) < 1 && (s--, c *= 2), s + f >= 1 ? e += h / c : e += h * Math.pow(2, 1 - f), e * c >= 2 && (s++, c /= 2), s + f >= d ? (a = 0, s = d) : s + f >= 1 ? (a = (e * c - 1) * Math.pow(2, i), s = s + f) : (a = e * Math.pow(2, f - 1) * Math.pow(2, i), s = 0)); i >= 8; r[t + m] = a & 255, m += w, a /= 256, i -= 8)
     ;
   for (s = s << i | a, u += i; u > 0; r[t + m] = s & 255, m += w, s /= 256, u -= 8)
     ;
@@ -149,7 +149,7 @@ sl.write = function(r, e, t, n, i, o) {
   a.poolSize = 8192;
   function c(P, b, A) {
     if (typeof P == "string")
-      return p(P, b);
+      return h(P, b);
     if (ArrayBuffer.isView(P))
       return w(P);
     if (P == null)
@@ -196,7 +196,7 @@ sl.write = function(r, e, t, n, i, o) {
   }, a.allocUnsafeSlow = function(P) {
     return f(P);
   };
-  function p(P, b) {
+  function h(P, b) {
     if ((typeof b != "string" || b === "") && (b = "utf8"), !a.isEncoding(b))
       throw new TypeError("Unknown encoding: " + b);
     const A = x(P, b) | 0;
@@ -577,16 +577,16 @@ sl.write = function(r, e, t, n, i, o) {
     }
     return _(M);
   }
-  const h = 4096;
+  const p = 4096;
   function _(P) {
     const b = P.length;
-    if (b <= h)
+    if (b <= p)
       return String.fromCharCode.apply(String, P);
     let A = "", M = 0;
     for (; M < b; )
       A += String.fromCharCode.apply(
         String,
-        P.slice(M, M += h)
+        P.slice(M, M += p)
       );
     return A;
   }
@@ -1040,17 +1040,17 @@ sl.write = function(r, e, t, n, i, o) {
 })(he);
 (!globalThis.Buffer || !globalThis.Buffer.concat || !globalThis.Buffer.alloc) && (globalThis.Buffer = he.Buffer);
 globalThis.process || (globalThis.process = { env: {} });
-const Xi = typeof globalThis == "object" && "crypto" in globalThis ? globalThis.crypto : void 0;
+const qi = typeof globalThis == "object" && "crypto" in globalThis ? globalThis.crypto : void 0;
 /*! noble-hashes - MIT License (c) 2022 Paul Miller (paulmillr.com) */
-function Jo(r) {
+function es(r) {
   return r instanceof Uint8Array || ArrayBuffer.isView(r) && r.constructor.name === "Uint8Array";
 }
 function Au(r) {
   if (!Number.isSafeInteger(r) || r < 0)
     throw new Error("positive integer expected, got " + r);
 }
-function Pi(r, ...e) {
-  if (!Jo(r))
+function Ti(r, ...e) {
+  if (!es(r))
     throw new Error("Uint8Array expected");
   if (e.length > 0 && !e.includes(r.length))
     throw new Error("Uint8Array expected of length " + e + ", got length=" + r.length);
@@ -1067,12 +1067,12 @@ function Zs(r, e = !0) {
     throw new Error("Hash#digest() has already been called");
 }
 function ag(r, e) {
-  Pi(r);
+  Ti(r);
   const t = e.outputLen;
   if (r.length < t)
     throw new Error("digestInto() expects output buffer of length at least " + t);
 }
-function ao(...r) {
+function co(...r) {
   for (let e = 0; e < r.length; e++)
     r[e].fill(0);
 }
@@ -1084,7 +1084,7 @@ function tr(r, e) {
 }
 const Yh = /* @ts-ignore */ typeof Uint8Array.from([]).toHex == "function" && typeof Uint8Array.fromHex == "function", cg = /* @__PURE__ */ Array.from({ length: 256 }, (r, e) => e.toString(16).padStart(2, "0"));
 function ki(r) {
-  if (Pi(r), Yh)
+  if (Ti(r), Yh)
     return r.toHex();
   let e = "";
   for (let t = 0; t < r.length; t++)
@@ -1125,13 +1125,13 @@ function ug(r) {
   return new Uint8Array(new TextEncoder().encode(r));
 }
 function al(r) {
-  return typeof r == "string" && (r = ug(r)), Pi(r), r;
+  return typeof r == "string" && (r = ug(r)), Ti(r), r;
 }
 function ar(...r) {
   let e = 0;
   for (let n = 0; n < r.length; n++) {
     const i = r[n];
-    Pi(i), e += i.length;
+    Ti(i), e += i.length;
   }
   const t = new Uint8Array(e);
   for (let n = 0, i = 0; n < r.length; n++) {
@@ -1147,10 +1147,10 @@ function $h(r) {
   return e.outputLen = t.outputLen, e.blockLen = t.blockLen, e.create = () => r(), e;
 }
 function cl(r = 32) {
-  if (Xi && typeof Xi.getRandomValues == "function")
-    return Xi.getRandomValues(new Uint8Array(r));
-  if (Xi && typeof Xi.randomBytes == "function")
-    return Uint8Array.from(Xi.randomBytes(r));
+  if (qi && typeof qi.getRandomValues == "function")
+    return qi.getRandomValues(new Uint8Array(r));
+  if (qi && typeof qi.randomBytes == "function")
+    return Uint8Array.from(qi.randomBytes(r));
   throw new Error("crypto.getRandomValues must be defined");
 }
 function lg(r, e, t, n) {
@@ -1170,7 +1170,7 @@ let Vh = class extends Wh {
     super(), this.finished = !1, this.length = 0, this.pos = 0, this.destroyed = !1, this.blockLen = e, this.outputLen = t, this.padOffset = n, this.isLE = i, this.buffer = new Uint8Array(e), this.view = Pc(this.buffer);
   }
   update(e) {
-    Zs(this), e = al(e), Pi(e);
+    Zs(this), e = al(e), Ti(e);
     const { view: t, buffer: n, blockLen: i } = this, o = e.length;
     for (let s = 0; s < o; ) {
       const a = Math.min(i - this.pos, o - s);
@@ -1188,7 +1188,7 @@ let Vh = class extends Wh {
     Zs(this), ag(e, this), this.finished = !0;
     const { buffer: t, view: n, blockLen: i, isLE: o } = this;
     let { pos: s } = this;
-    t[s++] = 128, ao(this.buffer.subarray(s)), this.padOffset > i - s && (this.process(n, 0), s = 0);
+    t[s++] = 128, co(this.buffer.subarray(s)), this.padOffset > i - s && (this.process(n, 0), s = 0);
     for (let f = s; f < i; f++)
       t[f] = 0;
     lg(n, i - 8, BigInt(this.length * 8), o), this.process(n, 0);
@@ -1255,7 +1255,7 @@ function pg(r, e = !1) {
   }
   return [n, i];
 }
-const gd = (r, e, t) => r >>> t, wd = (r, e, t) => r << 32 - t | e >>> t, qi = (r, e, t) => r >>> t | e << 32 - t, Hi = (r, e, t) => r << 32 - t | e >>> t, ys = (r, e, t) => r << 64 - t | e >>> t - 32, gs = (r, e, t) => r >>> t - 32 | e << 64 - t;
+const gd = (r, e, t) => r >>> t, wd = (r, e, t) => r << 32 - t | e >>> t, Hi = (r, e, t) => r >>> t | e << 32 - t, Ki = (r, e, t) => r << 32 - t | e >>> t, ys = (r, e, t) => r << 64 - t | e >>> t - 32, gs = (r, e, t) => r >>> t - 32 | e << 64 - t;
 function vr(r, e, t, n) {
   const i = (e >>> 0) + (n >>> 0);
   return { h: r + t + (i / 2 ** 32 | 0) | 0, l: i | 0 };
@@ -1342,21 +1342,21 @@ let vg = class extends Vh {
     for (let f = 0; f < 16; f++, t += 4)
       Ur[f] = e.getUint32(t, !1);
     for (let f = 16; f < 64; f++) {
-      const p = Ur[f - 15], m = Ur[f - 2], w = tr(p, 7) ^ tr(p, 18) ^ p >>> 3, I = tr(m, 17) ^ tr(m, 19) ^ m >>> 10;
+      const h = Ur[f - 15], m = Ur[f - 2], w = tr(h, 7) ^ tr(h, 18) ^ h >>> 3, I = tr(m, 17) ^ tr(m, 19) ^ m >>> 10;
       Ur[f] = I + Ur[f - 7] + w + Ur[f - 16] | 0;
     }
     let { A: n, B: i, C: o, D: s, E: a, F: c, G: u, H: d } = this;
     for (let f = 0; f < 64; f++) {
-      const p = tr(a, 6) ^ tr(a, 11) ^ tr(a, 25), m = d + p + dg(a, c, u) + Ag[f] + Ur[f] | 0, I = (tr(n, 2) ^ tr(n, 13) ^ tr(n, 22)) + fg(n, i, o) | 0;
+      const h = tr(a, 6) ^ tr(a, 11) ^ tr(a, 25), m = d + h + dg(a, c, u) + Ag[f] + Ur[f] | 0, I = (tr(n, 2) ^ tr(n, 13) ^ tr(n, 22)) + fg(n, i, o) | 0;
       d = u, u = c, c = a, a = s + m | 0, s = o, o = i, i = n, n = m + I | 0;
     }
     n = n + this.A | 0, i = i + this.B | 0, o = o + this.C | 0, s = s + this.D | 0, a = a + this.E | 0, c = c + this.F | 0, u = u + this.G | 0, d = d + this.H | 0, this.set(n, i, o, s, a, c, u, d);
   }
   roundClean() {
-    ao(Ur);
+    co(Ur);
   }
   destroy() {
-    this.set(0, 0, 0, 0, 0, 0, 0, 0), ao(this.buffer);
+    this.set(0, 0, 0, 0, 0, 0, 0, 0), co(this.buffer);
   }
 };
 const Gh = pg([
@@ -1447,34 +1447,34 @@ class Eg extends Vh {
   }
   // prettier-ignore
   get() {
-    const { Ah: e, Al: t, Bh: n, Bl: i, Ch: o, Cl: s, Dh: a, Dl: c, Eh: u, El: d, Fh: f, Fl: p, Gh: m, Gl: w, Hh: I, Hl: k } = this;
-    return [e, t, n, i, o, s, a, c, u, d, f, p, m, w, I, k];
+    const { Ah: e, Al: t, Bh: n, Bl: i, Ch: o, Cl: s, Dh: a, Dl: c, Eh: u, El: d, Fh: f, Fl: h, Gh: m, Gl: w, Hh: I, Hl: k } = this;
+    return [e, t, n, i, o, s, a, c, u, d, f, h, m, w, I, k];
   }
   // prettier-ignore
-  set(e, t, n, i, o, s, a, c, u, d, f, p, m, w, I, k) {
-    this.Ah = e | 0, this.Al = t | 0, this.Bh = n | 0, this.Bl = i | 0, this.Ch = o | 0, this.Cl = s | 0, this.Dh = a | 0, this.Dl = c | 0, this.Eh = u | 0, this.El = d | 0, this.Fh = f | 0, this.Fl = p | 0, this.Gh = m | 0, this.Gl = w | 0, this.Hh = I | 0, this.Hl = k | 0;
+  set(e, t, n, i, o, s, a, c, u, d, f, h, m, w, I, k) {
+    this.Ah = e | 0, this.Al = t | 0, this.Bh = n | 0, this.Bl = i | 0, this.Ch = o | 0, this.Cl = s | 0, this.Dh = a | 0, this.Dl = c | 0, this.Eh = u | 0, this.El = d | 0, this.Fh = f | 0, this.Fl = h | 0, this.Gh = m | 0, this.Gl = w | 0, this.Hh = I | 0, this.Hl = k | 0;
   }
   process(e, t) {
     for (let x = 0; x < 16; x++, t += 4)
       Dr[x] = e.getUint32(t), Fr[x] = e.getUint32(t += 4);
     for (let x = 16; x < 80; x++) {
-      const L = Dr[x - 15] | 0, H = Fr[x - 15] | 0, K = qi(L, H, 1) ^ qi(L, H, 8) ^ gd(L, H, 7), D = Hi(L, H, 1) ^ Hi(L, H, 8) ^ wd(L, H, 7), z = Dr[x - 2] | 0, F = Fr[x - 2] | 0, q = qi(z, F, 19) ^ ys(z, F, 61) ^ gd(z, F, 6), U = Hi(z, F, 19) ^ gs(z, F, 61) ^ wd(z, F, 6), X = gg(D, U, Fr[x - 7], Fr[x - 16]), v = wg(X, K, q, Dr[x - 7], Dr[x - 16]);
+      const L = Dr[x - 15] | 0, H = Fr[x - 15] | 0, K = Hi(L, H, 1) ^ Hi(L, H, 8) ^ gd(L, H, 7), D = Ki(L, H, 1) ^ Ki(L, H, 8) ^ wd(L, H, 7), z = Dr[x - 2] | 0, F = Fr[x - 2] | 0, q = Hi(z, F, 19) ^ ys(z, F, 61) ^ gd(z, F, 6), U = Ki(z, F, 19) ^ gs(z, F, 61) ^ wd(z, F, 6), X = gg(D, U, Fr[x - 7], Fr[x - 16]), v = wg(X, K, q, Dr[x - 7], Dr[x - 16]);
       Dr[x] = v | 0, Fr[x] = X | 0;
     }
-    let { Ah: n, Al: i, Bh: o, Bl: s, Ch: a, Cl: c, Dh: u, Dl: d, Eh: f, El: p, Fh: m, Fl: w, Gh: I, Gl: k, Hh: E, Hl: O } = this;
+    let { Ah: n, Al: i, Bh: o, Bl: s, Ch: a, Cl: c, Dh: u, Dl: d, Eh: f, El: h, Fh: m, Fl: w, Gh: I, Gl: k, Hh: E, Hl: O } = this;
     for (let x = 0; x < 80; x++) {
-      const L = qi(f, p, 14) ^ qi(f, p, 18) ^ ys(f, p, 41), H = Hi(f, p, 14) ^ Hi(f, p, 18) ^ gs(f, p, 41), K = f & m ^ ~f & I, D = p & w ^ ~p & k, z = bg(O, H, D, Ig[x], Fr[x]), F = _g(z, E, L, K, kg[x], Dr[x]), q = z | 0, U = qi(n, i, 28) ^ ys(n, i, 34) ^ ys(n, i, 39), X = Hi(n, i, 28) ^ gs(n, i, 34) ^ gs(n, i, 39), v = n & o ^ n & a ^ o & a, l = i & s ^ i & c ^ s & c;
-      E = I | 0, O = k | 0, I = m | 0, k = w | 0, m = f | 0, w = p | 0, { h: f, l: p } = vr(u | 0, d | 0, F | 0, q | 0), u = a | 0, d = c | 0, a = o | 0, c = s | 0, o = n | 0, s = i | 0;
-      const h = mg(q, X, l);
-      n = yg(h, F, U, v), i = h | 0;
+      const L = Hi(f, h, 14) ^ Hi(f, h, 18) ^ ys(f, h, 41), H = Ki(f, h, 14) ^ Ki(f, h, 18) ^ gs(f, h, 41), K = f & m ^ ~f & I, D = h & w ^ ~h & k, z = bg(O, H, D, Ig[x], Fr[x]), F = _g(z, E, L, K, kg[x], Dr[x]), q = z | 0, U = Hi(n, i, 28) ^ ys(n, i, 34) ^ ys(n, i, 39), X = Ki(n, i, 28) ^ gs(n, i, 34) ^ gs(n, i, 39), v = n & o ^ n & a ^ o & a, l = i & s ^ i & c ^ s & c;
+      E = I | 0, O = k | 0, I = m | 0, k = w | 0, m = f | 0, w = h | 0, { h: f, l: h } = vr(u | 0, d | 0, F | 0, q | 0), u = a | 0, d = c | 0, a = o | 0, c = s | 0, o = n | 0, s = i | 0;
+      const p = mg(q, X, l);
+      n = yg(p, F, U, v), i = p | 0;
     }
-    ({ h: n, l: i } = vr(this.Ah | 0, this.Al | 0, n | 0, i | 0)), { h: o, l: s } = vr(this.Bh | 0, this.Bl | 0, o | 0, s | 0), { h: a, l: c } = vr(this.Ch | 0, this.Cl | 0, a | 0, c | 0), { h: u, l: d } = vr(this.Dh | 0, this.Dl | 0, u | 0, d | 0), { h: f, l: p } = vr(this.Eh | 0, this.El | 0, f | 0, p | 0), { h: m, l: w } = vr(this.Fh | 0, this.Fl | 0, m | 0, w | 0), { h: I, l: k } = vr(this.Gh | 0, this.Gl | 0, I | 0, k | 0), { h: E, l: O } = vr(this.Hh | 0, this.Hl | 0, E | 0, O | 0), this.set(n, i, o, s, a, c, u, d, f, p, m, w, I, k, E, O);
+    ({ h: n, l: i } = vr(this.Ah | 0, this.Al | 0, n | 0, i | 0)), { h: o, l: s } = vr(this.Bh | 0, this.Bl | 0, o | 0, s | 0), { h: a, l: c } = vr(this.Ch | 0, this.Cl | 0, a | 0, c | 0), { h: u, l: d } = vr(this.Dh | 0, this.Dl | 0, u | 0, d | 0), { h: f, l: h } = vr(this.Eh | 0, this.El | 0, f | 0, h | 0), { h: m, l: w } = vr(this.Fh | 0, this.Fl | 0, m | 0, w | 0), { h: I, l: k } = vr(this.Gh | 0, this.Gl | 0, I | 0, k | 0), { h: E, l: O } = vr(this.Hh | 0, this.Hl | 0, E | 0, O | 0), this.set(n, i, o, s, a, c, u, d, f, h, m, w, I, k, E, O);
   }
   roundClean() {
-    ao(Dr, Fr);
+    co(Dr, Fr);
   }
   destroy() {
-    ao(this.buffer), this.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    co(this.buffer), this.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
   }
 }
 const Sg = /* @__PURE__ */ $h(() => new vg()), Rg = /* @__PURE__ */ $h(() => new Eg());
@@ -1488,7 +1488,7 @@ function Ei(r, e = "") {
   return r;
 }
 function Wn(r, e, t = "") {
-  const n = Jo(r), i = r?.length, o = e !== void 0;
+  const n = es(r), i = r?.length, o = e !== void 0;
   if (!n || o && i !== e) {
     const s = t && `"${t}" `, a = o ? ` of length ${e}` : "", c = n ? `length=${i}` : `type=${typeof r}`;
     throw new Error(s + "expected Uint8Array" + a + ", got " + c);
@@ -1507,8 +1507,8 @@ function Zh(r) {
 function xa(r) {
   return Zh(ki(r));
 }
-function Ho(r) {
-  return Pi(r), Zh(ki(Uint8Array.from(r).reverse()));
+function Ko(r) {
+  return Ti(r), Zh(ki(Uint8Array.from(r).reverse()));
 }
 function ll(r, e) {
   return js(r.toString(16).padStart(e * 2, "0"));
@@ -1524,7 +1524,7 @@ function vt(r, e, t) {
     } catch (o) {
       throw new Error(r + " must be hex string or Uint8Array, cause: " + o);
     }
-  else if (Jo(e))
+  else if (es(e))
     n = Uint8Array.from(e);
   else
     throw new Error(r + " must be hex string or Uint8Array");
@@ -1550,7 +1550,7 @@ function Qh(r) {
     ;
   return e;
 }
-const es = (r) => (vu << BigInt(r)) - vu;
+const ts = (r) => (vu << BigInt(r)) - vu;
 function xg(r, e, t) {
   if (typeof r != "number" || r < 2)
     throw new Error("hashLen must be a number");
@@ -1584,7 +1584,7 @@ function xg(r, e, t) {
     return c(), I;
   };
 }
-function ts(r, e, t = {}) {
+function ns(r, e, t = {}) {
   if (!r || typeof r != "object")
     throw new Error("expected valid options object");
   function n(i, o, s) {
@@ -1646,11 +1646,11 @@ function Og(r, e) {
   return dl(r, a, e), a;
 }
 function Ng(r) {
-  const e = Ti(r), t = op(r), n = t(e, e.neg(e.ONE)), i = t(e, n), o = t(e, e.neg(n)), s = (r + Pg) / rp;
+  const e = Oi(r), t = op(r), n = t(e, e.neg(e.ONE)), i = t(e, n), o = t(e, e.neg(n)), s = (r + Pg) / rp;
   return (a, c) => {
     let u = a.pow(c, s), d = a.mul(u, n);
-    const f = a.mul(u, i), p = a.mul(u, o), m = a.eql(a.sqr(d), c), w = a.eql(a.sqr(f), c);
-    u = a.cmov(u, d, m), d = a.cmov(p, f, w);
+    const f = a.mul(u, i), h = a.mul(u, o), m = a.eql(a.sqr(d), c), w = a.eql(a.sqr(f), c);
+    u = a.cmov(u, d, m), d = a.cmov(h, f, w);
     const I = a.eql(a.sqr(d), c), k = a.cmov(u, d, I);
     return dl(a, k, c), k;
   };
@@ -1662,7 +1662,7 @@ function op(r) {
   for (; e % yi === Rn; )
     e /= yi, t++;
   let n = yi;
-  const i = Ti(r);
+  const i = Oi(r);
   for (; Ad(i, n) === 1; )
     if (n++ > 1e3)
       throw new Error("Cannot find square root: probably non-prime P");
@@ -1675,16 +1675,16 @@ function op(r) {
       return u;
     if (Ad(c, u) !== 1)
       throw new Error("Cannot find square root");
-    let d = t, f = c.mul(c.ONE, o), p = c.pow(u, e), m = c.pow(u, s);
-    for (; !c.eql(p, c.ONE); ) {
-      if (c.is0(p))
+    let d = t, f = c.mul(c.ONE, o), h = c.pow(u, e), m = c.pow(u, s);
+    for (; !c.eql(h, c.ONE); ) {
+      if (c.is0(h))
         return c.ZERO;
-      let w = 1, I = c.sqr(p);
+      let w = 1, I = c.sqr(h);
       for (; !c.eql(I, c.ONE); )
         if (w++, I = c.sqr(I), w === d)
           throw new Error("Cannot find square root");
       const k = dn << BigInt(d - w - 1), E = c.pow(f, k);
-      d = w, f = c.sqr(E), p = c.mul(p, f), m = c.mul(m, E);
+      d = w, f = c.sqr(E), h = c.mul(h, f), m = c.mul(m, E);
     }
     return m;
   };
@@ -1718,7 +1718,7 @@ function Ug(r) {
     BYTES: "number",
     BITS: "number"
   }, t = Lg.reduce((n, i) => (n[i] = "function", n), e);
-  return ts(r, t), r;
+  return ns(r, t), r;
 }
 function Dg(r, e, t) {
   if (t < Rn)
@@ -1747,15 +1747,15 @@ function ap(r, e) {
   const t = e !== void 0 ? e : r.toString(2).length, n = Math.ceil(t / 8);
   return { nBitLength: t, nByteLength: n };
 }
-function Ti(r, e, t = !1, n = {}) {
+function Oi(r, e, t = !1, n = {}) {
   if (r <= Rn)
     throw new Error("invalid field: expected ORDER > 0, got " + r);
   let i, o, s = !1, a;
   if (typeof e == "object" && e != null) {
     if (n.sqrt || t)
       throw new Error("cannot specify opts in two arguments");
-    const p = e;
-    p.BITS && (i = p.BITS), p.sqrt && (o = p.sqrt), typeof p.isLE == "boolean" && (t = p.isLE), typeof p.modFromBytes == "boolean" && (s = p.modFromBytes), a = p.allowedLengths;
+    const h = e;
+    h.BITS && (i = h.BITS), h.sqrt && (o = h.sqrt), typeof h.isLE == "boolean" && (t = h.isLE), typeof h.modFromBytes == "boolean" && (s = h.modFromBytes), a = h.allowedLengths;
   } else
     typeof e == "number" && (i = e), n.sqrt && (o = n.sqrt);
   const { nBitLength: c, nByteLength: u } = ap(r, i);
@@ -1767,55 +1767,55 @@ function Ti(r, e, t = !1, n = {}) {
     isLE: t,
     BITS: c,
     BYTES: u,
-    MASK: es(c),
+    MASK: ts(c),
     ZERO: Rn,
     ONE: dn,
     allowedLengths: a,
-    create: (p) => $t(p, r),
-    isValid: (p) => {
-      if (typeof p != "bigint")
-        throw new Error("invalid field element: expected bigint, got " + typeof p);
-      return Rn <= p && p < r;
+    create: (h) => $t(h, r),
+    isValid: (h) => {
+      if (typeof h != "bigint")
+        throw new Error("invalid field element: expected bigint, got " + typeof h);
+      return Rn <= h && h < r;
     },
-    is0: (p) => p === Rn,
+    is0: (h) => h === Rn,
     // is valid and invertible
-    isValidNot0: (p) => !f.is0(p) && f.isValid(p),
-    isOdd: (p) => (p & dn) === dn,
-    neg: (p) => $t(-p, r),
-    eql: (p, m) => p === m,
-    sqr: (p) => $t(p * p, r),
-    add: (p, m) => $t(p + m, r),
-    sub: (p, m) => $t(p - m, r),
-    mul: (p, m) => $t(p * m, r),
-    pow: (p, m) => Dg(f, p, m),
-    div: (p, m) => $t(p * _d(m, r), r),
+    isValidNot0: (h) => !f.is0(h) && f.isValid(h),
+    isOdd: (h) => (h & dn) === dn,
+    neg: (h) => $t(-h, r),
+    eql: (h, m) => h === m,
+    sqr: (h) => $t(h * h, r),
+    add: (h, m) => $t(h + m, r),
+    sub: (h, m) => $t(h - m, r),
+    mul: (h, m) => $t(h * m, r),
+    pow: (h, m) => Dg(f, h, m),
+    div: (h, m) => $t(h * _d(m, r), r),
     // Same as above, but doesn't normalize
-    sqrN: (p) => p * p,
-    addN: (p, m) => p + m,
-    subN: (p, m) => p - m,
-    mulN: (p, m) => p * m,
-    inv: (p) => _d(p, r),
-    sqrt: o || ((p) => (d || (d = Cg(r)), d(f, p))),
-    toBytes: (p) => t ? jh(p, u) : ll(p, u),
-    fromBytes: (p, m = !0) => {
+    sqrN: (h) => h * h,
+    addN: (h, m) => h + m,
+    subN: (h, m) => h - m,
+    mulN: (h, m) => h * m,
+    inv: (h) => _d(h, r),
+    sqrt: o || ((h) => (d || (d = Cg(r)), d(f, h))),
+    toBytes: (h) => t ? jh(h, u) : ll(h, u),
+    fromBytes: (h, m = !0) => {
       if (a) {
-        if (!a.includes(p.length) || p.length > u)
-          throw new Error("Field.fromBytes: expected " + a + " bytes, got " + p.length);
+        if (!a.includes(h.length) || h.length > u)
+          throw new Error("Field.fromBytes: expected " + a + " bytes, got " + h.length);
         const I = new Uint8Array(u);
-        I.set(p, t ? 0 : I.length - p.length), p = I;
+        I.set(h, t ? 0 : I.length - h.length), h = I;
       }
-      if (p.length !== u)
-        throw new Error("Field.fromBytes: expected " + u + " bytes, got " + p.length);
-      let w = t ? Ho(p) : xa(p);
+      if (h.length !== u)
+        throw new Error("Field.fromBytes: expected " + u + " bytes, got " + h.length);
+      let w = t ? Ko(h) : xa(h);
       if (s && (w = $t(w, r)), !m && !f.isValid(w))
         throw new Error("invalid field element: outside of range 0..ORDER");
       return w;
     },
     // TODO: we don't need it here, move out to separate fn
-    invertBatch: (p) => sp(f, p),
+    invertBatch: (h) => sp(f, h),
     // We can't move this out because Fp6, Fp12 implement it
     // and it's unclear what to return in there.
-    cmov: (p, m, w) => w ? m : p
+    cmov: (h, m, w) => w ? m : h
   });
   return Object.freeze(f);
 }
@@ -1833,11 +1833,11 @@ function Fg(r, e, t = !1) {
   const n = r.length, i = cp(e), o = up(e);
   if (n < 16 || n < o || n > 1024)
     throw new Error("expected " + o + "-1024 bytes of input, got " + n);
-  const s = t ? Ho(r) : xa(r), a = $t(s, e - dn) + dn;
+  const s = t ? Ko(r) : xa(r), a = $t(s, e - dn) + dn;
   return t ? jh(a, i) : ll(a, i);
 }
 /*! noble-curves - MIT License (c) 2022 Paul Miller (paulmillr.com) */
-const co = BigInt(0), gi = BigInt(1);
+const uo = BigInt(0), gi = BigInt(1);
 function Js(r, e) {
   const t = e.negate();
   return r ? t : e;
@@ -1852,15 +1852,15 @@ function lp(r, e) {
 }
 function Oc(r, e) {
   lp(r, e);
-  const t = Math.ceil(e / r) + 1, n = 2 ** (r - 1), i = 2 ** r, o = es(r), s = BigInt(r);
+  const t = Math.ceil(e / r) + 1, n = 2 ** (r - 1), i = 2 ** r, o = ts(r), s = BigInt(r);
   return { windows: t, windowSize: n, mask: o, maxNumber: i, shiftBy: s };
 }
 function vd(r, e, t) {
   const { windowSize: n, mask: i, maxNumber: o, shiftBy: s } = t;
   let a = Number(r & i), c = r >> s;
   a > n && (a -= o, c += gi);
-  const u = e * n, d = u + Math.abs(a) - 1, f = a === 0, p = a < 0, m = e % 2 !== 0;
-  return { nextN: c, offset: d, isZero: f, isNeg: p, isNegF: m, offsetF: u };
+  const u = e * n, d = u + Math.abs(a) - 1, f = a === 0, h = a < 0, m = e % 2 !== 0;
+  return { nextN: c, offset: d, isZero: f, isNeg: h, isNegF: m, offsetF: u };
 }
 function Xg(r, e) {
   if (!Array.isArray(r))
@@ -1883,7 +1883,7 @@ function Cc(r) {
   return dp.get(r) || 1;
 }
 function kd(r) {
-  if (r !== co)
+  if (r !== uo)
     throw new Error("invalid wNAF");
 }
 class fp {
@@ -1894,7 +1894,7 @@ class fp {
   // non-const time multiplication ladder
   _unsafeLadder(e, t, n = this.ZERO) {
     let i = e;
-    for (; t > co; )
+    for (; t > uo; )
       t & gi && (n = n.add(i)), i = i.double(), t >>= gi;
     return n;
   }
@@ -1933,8 +1933,8 @@ class fp {
     let i = this.ZERO, o = this.BASE;
     const s = Oc(e, this.bits);
     for (let a = 0; a < s.windows; a++) {
-      const { nextN: c, offset: u, isZero: d, isNeg: f, isNegF: p, offsetF: m } = vd(n, a, s);
-      n = c, d ? o = o.add(Js(p, t[m])) : i = i.add(Js(f, t[u]));
+      const { nextN: c, offset: u, isZero: d, isNeg: f, isNegF: h, offsetF: m } = vd(n, a, s);
+      n = c, d ? o = o.add(Js(h, t[m])) : i = i.add(Js(f, t[u]));
     }
     return kd(n), { p: i, f: o };
   }
@@ -1945,7 +1945,7 @@ class fp {
    */
   wNAFUnsafe(e, t, n, i = this.ZERO) {
     const o = Oc(e, this.bits);
-    for (let s = 0; s < o.windows && n !== co; s++) {
+    for (let s = 0; s < o.windows && n !== uo; s++) {
       const { nextN: a, offset: c, isZero: u, isNeg: d } = vd(n, s, o);
       if (n = a, !u) {
         const f = t[c];
@@ -1978,7 +1978,7 @@ class fp {
 }
 function Hg(r, e, t, n) {
   let i = e, o = r.ZERO, s = r.ZERO;
-  for (; t > co || n > co; )
+  for (; t > uo || n > uo; )
     t & gi && (o = o.add(i)), n & gi && (s = s.add(i)), i = i.double(), t >>= gi, n >>= gi;
   return { p1: o, p2: s };
 }
@@ -1990,8 +1990,8 @@ function hp(r, e, t, n) {
   const s = r.ZERO, a = Qh(BigInt(i));
   let c = 1;
   a > 12 ? c = a - 3 : a > 4 ? c = a - 2 : a > 0 && (c = 2);
-  const u = es(c), d = new Array(Number(u) + 1).fill(s), f = Math.floor((e.BITS - 1) / c) * c;
-  let p = s;
+  const u = ts(c), d = new Array(Number(u) + 1).fill(s), f = Math.floor((e.BITS - 1) / c) * c;
+  let h = s;
   for (let m = f; m >= 0; m -= c) {
     d.fill(s);
     for (let I = 0; I < o; I++) {
@@ -2001,11 +2001,11 @@ function hp(r, e, t, n) {
     let w = s;
     for (let I = d.length - 1, k = s; I > 0; I--)
       k = k.add(d[I]), w = w.add(k);
-    if (p = p.add(w), m !== 0)
+    if (h = h.add(w), m !== 0)
       for (let I = 0; I < c; I++)
-        p = p.double();
+        h = h.double();
   }
-  return p;
+  return h;
 }
 function Id(r, e, t) {
   if (e) {
@@ -2013,14 +2013,14 @@ function Id(r, e, t) {
       throw new Error("Field.ORDER must match order: Fp == p, Fn == n");
     return Ug(e), e;
   } else
-    return Ti(r, { isLE: t });
+    return Oi(r, { isLE: t });
 }
 function pp(r, e, t = {}, n) {
   if (n === void 0 && (n = r === "edwards"), !e || typeof e != "object")
     throw new Error(`expected valid ${r} CURVE object`);
   for (const c of ["p", "n", "h"]) {
     const u = e[c];
-    if (!(typeof u == "bigint" && u > co))
+    if (!(typeof u == "bigint" && u > uo))
       throw new Error(`CURVE.${c} must be positive bigint`);
   }
   const i = Id(e.p, t.Fp, n), o = Id(e.n, t.Fn, n), a = ["Gx", "Gy", "a", r === "weierstrass" ? "b" : "d"];
@@ -2039,7 +2039,7 @@ function Yg(r, e = {}) {
   const t = pp("edwards", r, e, e.FpFnLE), { Fp: n, Fn: i } = t;
   let o = t.CURVE;
   const { h: s } = o;
-  ts(e, {}, { uvRatio: "function" });
+  ns(e, {}, { uvRatio: "function" });
   const a = Mc << BigInt(i.BYTES * 8) - nn, c = (k) => n.create(k), u = e.uvRatio || ((k, E) => {
     try {
       return { isValid: !0, value: n.sqrt(n.div(k, E)) };
@@ -2057,7 +2057,7 @@ function Yg(r, e = {}) {
     if (!(k instanceof w))
       throw new Error("ExtendedPoint expected");
   }
-  const p = Qs((k, E) => {
+  const h = Qs((k, E) => {
     const { X: O, Y: x, Z: L } = k, H = k.is0();
     E == null && (E = H ? Kg : n.inv(L));
     const K = c(O * E), D = c(x * E), z = n.mul(L, E);
@@ -2073,8 +2073,8 @@ function Yg(r, e = {}) {
     const { X: x, Y: L, Z: H, T: K } = k, D = c(x * x), z = c(L * L), F = c(H * H), q = c(F * F), U = c(D * E), X = c(F * c(U + z)), v = c(q + c(O * c(D * z)));
     if (X !== v)
       throw new Error("bad point: equation left != right (1)");
-    const l = c(x * L), h = c(H * K);
-    if (l !== h)
+    const l = c(x * L), p = c(H * K);
+    if (l !== p)
       throw new Error("bad point: equation left != right (2)");
     return !0;
   });
@@ -2097,16 +2097,16 @@ function Yg(r, e = {}) {
       E = bd(Wn(E, x, "point")), Ei(O, "zip215");
       const K = bd(E), D = E[x - 1];
       K[x - 1] = D & -129;
-      const z = Ho(K), F = O ? a : n.ORDER;
+      const z = Ko(K), F = O ? a : n.ORDER;
       ku("point.y", z, Xr, F);
       const q = c(z * z), U = c(q - nn), X = c(H * q - L);
       let { isValid: v, value: l } = u(U, X);
       if (!v)
         throw new Error("bad point: invalid y coordinate");
-      const h = (l & nn) === nn, _ = (D & 128) !== 0;
+      const p = (l & nn) === nn, _ = (D & 128) !== 0;
       if (!O && l === Xr && _)
         throw new Error("bad point: x=0 and x_0=1");
-      return _ !== h && (l = c(-l)), w.fromAffine({ x: l, y: z });
+      return _ !== p && (l = c(-l)), w.fromAffine({ x: l, y: z });
     }
     static fromHex(E, O = !1) {
       return w.fromBytes(vt("point", E), O);
@@ -2140,15 +2140,15 @@ function Yg(r, e = {}) {
     // https://hyperelliptic.org/EFD/g1p/auto-twisted-extended.html#doubling-dbl-2008-hwcd
     // Cost: 4M + 4S + 1*a + 6add + 1*2.
     double() {
-      const { a: E } = o, { X: O, Y: x, Z: L } = this, H = c(O * O), K = c(x * x), D = c(Mc * c(L * L)), z = c(E * H), F = O + x, q = c(c(F * F) - H - K), U = z + K, X = U - D, v = z - K, l = c(q * X), h = c(U * v), _ = c(q * v), S = c(X * U);
-      return new w(l, h, S, _);
+      const { a: E } = o, { X: O, Y: x, Z: L } = this, H = c(O * O), K = c(x * x), D = c(Mc * c(L * L)), z = c(E * H), F = O + x, q = c(c(F * F) - H - K), U = z + K, X = U - D, v = z - K, l = c(q * X), p = c(U * v), _ = c(q * v), S = c(X * U);
+      return new w(l, p, S, _);
     }
     // Fast algo for adding 2 Extended Points.
     // https://hyperelliptic.org/EFD/g1p/auto-twisted-extended.html#addition-add-2008-hwcd
     // Cost: 9M + 1*a + 1*d + 7add.
     add(E) {
       f(E);
-      const { a: O, d: x } = o, { X: L, Y: H, Z: K, T: D } = this, { X: z, Y: F, Z: q, T: U } = E, X = c(L * z), v = c(H * F), l = c(D * x * U), h = c(K * q), _ = c((L + H) * (z + F) - X - v), S = h - l, B = h + l, T = c(v - O * X), C = c(_ * S), R = c(B * T), y = c(_ * T), N = c(S * B);
+      const { a: O, d: x } = o, { X: L, Y: H, Z: K, T: D } = this, { X: z, Y: F, Z: q, T: U } = E, X = c(L * z), v = c(H * F), l = c(D * x * U), p = c(K * q), _ = c((L + H) * (z + F) - X - v), S = p - l, B = p + l, T = c(v - O * X), C = c(_ * S), R = c(B * T), y = c(_ * T), N = c(S * B);
       return new w(C, R, N, y);
     }
     subtract(E) {
@@ -2186,7 +2186,7 @@ function Yg(r, e = {}) {
     // Converts Extended point to default (x, y) coordinates.
     // Can accept precomputed Z^-1 - for example, from invertBatch.
     toAffine(E) {
-      return p(this, E);
+      return h(this, E);
     }
     clearCofactor() {
       return s === nn ? this : this.multiplyUnsafe(s);
@@ -2234,7 +2234,7 @@ function Yg(r, e = {}) {
 function Wg(r, e, t = {}) {
   if (typeof e != "function")
     throw new Error('"hash" function param is required');
-  ts(t, {}, {
+  ns(t, {}, {
     adjustScalarBytes: "function",
     randomBytes: "function",
     domain: "function",
@@ -2247,7 +2247,7 @@ function Wg(r, e, t = {}) {
     return F;
   });
   function d(F) {
-    return s.create(Ho(F));
+    return s.create(Ko(F));
   }
   function f(F) {
     const q = x.secretKey;
@@ -2255,12 +2255,12 @@ function Wg(r, e, t = {}) {
     const U = vt("hashed private key", e(F), 2 * q), X = c(U.slice(0, q)), v = U.slice(q, 2 * q), l = d(X);
     return { head: X, prefix: v, scalar: l };
   }
-  function p(F) {
+  function h(F) {
     const { head: q, prefix: U, scalar: X } = f(F), v = i.multiply(X), l = v.toBytes();
     return { head: q, prefix: U, scalar: X, point: v, pointBytes: l };
   }
   function m(F) {
-    return p(F).pointBytes;
+    return h(F).pointBytes;
   }
   function w(F = Uint8Array.of(), ...q) {
     const U = ar(...q);
@@ -2268,7 +2268,7 @@ function Wg(r, e, t = {}) {
   }
   function I(F, q, U = {}) {
     F = vt("message", F), n && (F = n(F));
-    const { prefix: X, scalar: v, pointBytes: l } = p(q), h = w(U.context, X, F), _ = i.multiply(h).toBytes(), S = w(U.context, _, l, F), B = s.create(h + S * v);
+    const { prefix: X, scalar: v, pointBytes: l } = h(q), p = w(U.context, X, F), _ = i.multiply(p).toBytes(), S = w(U.context, _, l, F), B = s.create(p + S * v);
     if (!s.isValid(B))
       throw new Error("sign failed: invalid s");
     const T = ar(_, s.toBytes(B));
@@ -2276,9 +2276,9 @@ function Wg(r, e, t = {}) {
   }
   const k = { zip215: !0 };
   function E(F, q, U, X = k) {
-    const { context: v, zip215: l } = X, h = x.signature;
-    F = vt("signature", F, h), q = vt("message", q), U = vt("publicKey", U, x.publicKey), l !== void 0 && Ei(l, "zip215"), n && (q = n(q));
-    const _ = h / 2, S = F.subarray(0, _), B = Ho(F.subarray(_, h));
+    const { context: v, zip215: l } = X, p = x.signature;
+    F = vt("signature", F, p), q = vt("message", q), U = vt("publicKey", U, x.publicKey), l !== void 0 && Ei(l, "zip215"), n && (q = n(q));
+    const _ = p / 2, S = F.subarray(0, _), B = Ko(F.subarray(_, p));
     let T, C, R;
     try {
       T = r.fromBytes(U, l), C = r.fromBytes(S, l), R = i.multiplyUnsafe(B);
@@ -2304,7 +2304,7 @@ function Wg(r, e, t = {}) {
     return { secretKey: q, publicKey: m(q) };
   }
   function K(F) {
-    return Jo(F) && F.length === s.BYTES;
+    return es(F) && F.length === s.BYTES;
   }
   function D(F, q) {
     try {
@@ -2314,7 +2314,7 @@ function Wg(r, e, t = {}) {
     }
   }
   const z = {
-    getExtendedPublicKey: p,
+    getExtendedPublicKey: h,
     randomSecretKey: L,
     isValidSecretKey: K,
     isValidPublicKey: D,
@@ -2366,7 +2366,7 @@ function $g(r) {
     h: r.h,
     Gx: r.Gx,
     Gy: r.Gy
-  }, t = r.Fp, n = Ti(e.n, r.nBitLength, !0), i = { Fp: t, Fn: n, uvRatio: r.uvRatio }, o = {
+  }, t = r.Fp, n = Oi(e.n, r.nBitLength, !0), i = { Fp: t, Fn: n, uvRatio: r.uvRatio }, o = {
     randomBytes: r.randomBytes,
     adjustScalarBytes: r.adjustScalarBytes,
     domain: r.domain,
@@ -2401,7 +2401,7 @@ const jg = BigInt(5), Qg = BigInt(8), fl = BigInt("0x7ffffffffffffffffffffffffff
   Gy: BigInt("0x6666666666666666666666666666666666666666666666666666666666666658")
 };
 function Jg(r) {
-  const e = BigInt(10), t = BigInt(20), n = BigInt(40), i = BigInt(80), o = fl, a = r * r % o * r % o, c = At(a, Ed, o) * a % o, u = At(c, Zg, o) * r % o, d = At(u, jg, o) * u % o, f = At(d, e, o) * d % o, p = At(f, t, o) * f % o, m = At(p, n, o) * p % o, w = At(m, i, o) * m % o, I = At(w, i, o) * m % o, k = At(I, e, o) * d % o;
+  const e = BigInt(10), t = BigInt(20), n = BigInt(40), i = BigInt(80), o = fl, a = r * r % o * r % o, c = At(a, Ed, o) * a % o, u = At(c, Zg, o) * r % o, d = At(u, jg, o) * u % o, f = At(d, e, o) * d % o, h = At(f, t, o) * f % o, m = At(h, n, o) * h % o, w = At(m, i, o) * m % o, I = At(w, i, o) * m % o, k = At(I, e, o) * d % o;
   return { pow_p_5_8: At(k, Ed, o) * r % o, b2: a };
 }
 function ew(r) {
@@ -2411,10 +2411,10 @@ const Sd = /* @__PURE__ */ BigInt("196811613767075059568070793049885420154460665
 function tw(r, e) {
   const t = fl, n = $t(e * e * e, t), i = $t(n * n * e, t), o = Jg(r * i).pow_p_5_8;
   let s = $t(r * n * o, t);
-  const a = $t(e * s * s, t), c = s, u = $t(s * Sd, t), d = a === r, f = a === $t(-r, t), p = a === $t(-r * Sd, t);
-  return d && (s = c), (f || p) && (s = u), Mg(s, t) && (s = $t(-s, t)), { isValid: d || f, value: s };
+  const a = $t(e * s * s, t), c = s, u = $t(s * Sd, t), d = a === r, f = a === $t(-r, t), h = a === $t(-r * Sd, t);
+  return d && (s = c), (f || h) && (s = u), Mg(s, t) && (s = $t(-s, t)), { isValid: d || f, value: s };
 }
-const nw = Ti(mp.p, { isLE: !0 }), rw = {
+const nw = Oi(mp.p, { isLE: !0 }), rw = {
   ...mp,
   Fp: nw,
   hash: Rg,
@@ -2423,7 +2423,7 @@ const nw = Ti(mp.p, { isLE: !0 }), rw = {
   // Ratio of u to v. Allows us to combine inversion and square root. Uses algo from RFC8032 5.1.3.
   // Constant-time, u/√v
   uvRatio: tw
-}, bo = Gg(rw);
+}, _o = Gg(rw);
 var hl = { exports: {} };
 const iw = {}, ow = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
@@ -2437,14 +2437,14 @@ hl.exports;
     }
     function i(v, l) {
       v.super_ = l;
-      var h = function() {
+      var p = function() {
       };
-      h.prototype = l.prototype, v.prototype = new h(), v.prototype.constructor = v;
+      p.prototype = l.prototype, v.prototype = new p(), v.prototype.constructor = v;
     }
-    function o(v, l, h) {
+    function o(v, l, p) {
       if (o.isBN(v))
         return v;
-      this.negative = 0, this.words = null, this.length = 0, this.red = null, v !== null && ((l === "le" || l === "be") && (h = l, l = 10), this._init(v || 0, l || 10, h || "be"));
+      this.negative = 0, this.words = null, this.length = 0, this.red = null, v !== null && ((l === "le" || l === "be") && (p = l, l = 10), this._init(v || 0, l || 10, p || "be"));
     }
     typeof e == "object" ? e.exports = o : t.BN = o, o.BN = o, o.wordSize = 26;
     var s;
@@ -2454,19 +2454,19 @@ hl.exports;
     }
     o.isBN = function(l) {
       return l instanceof o ? !0 : l !== null && typeof l == "object" && l.constructor.wordSize === o.wordSize && Array.isArray(l.words);
-    }, o.max = function(l, h) {
-      return l.cmp(h) > 0 ? l : h;
-    }, o.min = function(l, h) {
-      return l.cmp(h) < 0 ? l : h;
-    }, o.prototype._init = function(l, h, _) {
+    }, o.max = function(l, p) {
+      return l.cmp(p) > 0 ? l : p;
+    }, o.min = function(l, p) {
+      return l.cmp(p) < 0 ? l : p;
+    }, o.prototype._init = function(l, p, _) {
       if (typeof l == "number")
-        return this._initNumber(l, h, _);
+        return this._initNumber(l, p, _);
       if (typeof l == "object")
-        return this._initArray(l, h, _);
-      h === "hex" && (h = 16), n(h === (h | 0) && h >= 2 && h <= 36), l = l.toString().replace(/\s+/g, "");
+        return this._initArray(l, p, _);
+      p === "hex" && (p = 16), n(p === (p | 0) && p >= 2 && p <= 36), l = l.toString().replace(/\s+/g, "");
       var S = 0;
-      l[0] === "-" && (S++, this.negative = 1), S < l.length && (h === 16 ? this._parseHex(l, S, _) : (this._parseBase(l, h, S), _ === "le" && this._initArray(this.toArray(), h, _)));
-    }, o.prototype._initNumber = function(l, h, _) {
+      l[0] === "-" && (S++, this.negative = 1), S < l.length && (p === 16 ? this._parseHex(l, S, _) : (this._parseBase(l, p, S), _ === "le" && this._initArray(this.toArray(), p, _)));
+    }, o.prototype._initNumber = function(l, p, _) {
       l < 0 && (this.negative = 1, l = -l), l < 67108864 ? (this.words = [l & 67108863], this.length = 1) : l < 4503599627370496 ? (this.words = [
         l & 67108863,
         l / 67108864 & 67108863
@@ -2474,8 +2474,8 @@ hl.exports;
         l & 67108863,
         l / 67108864 & 67108863,
         1
-      ], this.length = 3), _ === "le" && this._initArray(this.toArray(), h, _);
-    }, o.prototype._initArray = function(l, h, _) {
+      ], this.length = 3), _ === "le" && this._initArray(this.toArray(), p, _);
+    }, o.prototype._initArray = function(l, p, _) {
       if (n(typeof l.length == "number"), l.length <= 0)
         return this.words = [0], this.length = 1, this;
       this.length = Math.ceil(l.length / 3), this.words = new Array(this.length);
@@ -2491,59 +2491,59 @@ hl.exports;
       return this._strip();
     };
     function a(v, l) {
-      var h = v.charCodeAt(l);
-      if (h >= 48 && h <= 57)
-        return h - 48;
-      if (h >= 65 && h <= 70)
-        return h - 55;
-      if (h >= 97 && h <= 102)
-        return h - 87;
+      var p = v.charCodeAt(l);
+      if (p >= 48 && p <= 57)
+        return p - 48;
+      if (p >= 65 && p <= 70)
+        return p - 55;
+      if (p >= 97 && p <= 102)
+        return p - 87;
       n(!1, "Invalid character in " + v);
     }
-    function c(v, l, h) {
-      var _ = a(v, h);
-      return h - 1 >= l && (_ |= a(v, h - 1) << 4), _;
+    function c(v, l, p) {
+      var _ = a(v, p);
+      return p - 1 >= l && (_ |= a(v, p - 1) << 4), _;
     }
-    o.prototype._parseHex = function(l, h, _) {
-      this.length = Math.ceil((l.length - h) / 6), this.words = new Array(this.length);
+    o.prototype._parseHex = function(l, p, _) {
+      this.length = Math.ceil((l.length - p) / 6), this.words = new Array(this.length);
       for (var S = 0; S < this.length; S++)
         this.words[S] = 0;
       var B = 0, T = 0, C;
       if (_ === "be")
-        for (S = l.length - 1; S >= h; S -= 2)
-          C = c(l, h, S) << B, this.words[T] |= C & 67108863, B >= 18 ? (B -= 18, T += 1, this.words[T] |= C >>> 26) : B += 8;
+        for (S = l.length - 1; S >= p; S -= 2)
+          C = c(l, p, S) << B, this.words[T] |= C & 67108863, B >= 18 ? (B -= 18, T += 1, this.words[T] |= C >>> 26) : B += 8;
       else {
-        var R = l.length - h;
-        for (S = R % 2 === 0 ? h + 1 : h; S < l.length; S += 2)
-          C = c(l, h, S) << B, this.words[T] |= C & 67108863, B >= 18 ? (B -= 18, T += 1, this.words[T] |= C >>> 26) : B += 8;
+        var R = l.length - p;
+        for (S = R % 2 === 0 ? p + 1 : p; S < l.length; S += 2)
+          C = c(l, p, S) << B, this.words[T] |= C & 67108863, B >= 18 ? (B -= 18, T += 1, this.words[T] |= C >>> 26) : B += 8;
       }
       this._strip();
     };
-    function u(v, l, h, _) {
-      for (var S = 0, B = 0, T = Math.min(v.length, h), C = l; C < T; C++) {
+    function u(v, l, p, _) {
+      for (var S = 0, B = 0, T = Math.min(v.length, p), C = l; C < T; C++) {
         var R = v.charCodeAt(C) - 48;
         S *= _, R >= 49 ? B = R - 49 + 10 : R >= 17 ? B = R - 17 + 10 : B = R, n(R >= 0 && B < _, "Invalid character"), S += B;
       }
       return S;
     }
-    o.prototype._parseBase = function(l, h, _) {
+    o.prototype._parseBase = function(l, p, _) {
       this.words = [0], this.length = 1;
-      for (var S = 0, B = 1; B <= 67108863; B *= h)
+      for (var S = 0, B = 1; B <= 67108863; B *= p)
         S++;
-      S--, B = B / h | 0;
+      S--, B = B / p | 0;
       for (var T = l.length - _, C = T % S, R = Math.min(T, T - C) + _, y = 0, N = _; N < R; N += S)
-        y = u(l, N, N + S, h), this.imuln(B), this.words[0] + y < 67108864 ? this.words[0] += y : this._iaddn(y);
+        y = u(l, N, N + S, p), this.imuln(B), this.words[0] + y < 67108864 ? this.words[0] += y : this._iaddn(y);
       if (C !== 0) {
         var Q = 1;
-        for (y = u(l, N, l.length, h), N = 0; N < C; N++)
-          Q *= h;
+        for (y = u(l, N, l.length, p), N = 0; N < C; N++)
+          Q *= p;
         this.imuln(Q), this.words[0] + y < 67108864 ? this.words[0] += y : this._iaddn(y);
       }
       this._strip();
     }, o.prototype.copy = function(l) {
       l.words = new Array(this.length);
-      for (var h = 0; h < this.length; h++)
-        l.words[h] = this.words[h];
+      for (var p = 0; p < this.length; p++)
+        l.words[p] = this.words[p];
       l.length = this.length, l.negative = this.negative, l.red = this.red;
     };
     function d(v, l) {
@@ -2575,7 +2575,7 @@ hl.exports;
     function f() {
       return (this.red ? "<BN-R: " : "<BN: ") + this.toString(16) + ">";
     }
-    var p = [
+    var h = [
       "",
       "0",
       "00",
@@ -2679,16 +2679,16 @@ hl.exports;
       52521875,
       60466176
     ];
-    o.prototype.toString = function(l, h) {
-      l = l || 10, h = h | 0 || 1;
+    o.prototype.toString = function(l, p) {
+      l = l || 10, p = p | 0 || 1;
       var _;
       if (l === 16 || l === "hex") {
         _ = "";
         for (var S = 0, B = 0, T = 0; T < this.length; T++) {
           var C = this.words[T], R = ((C << S | B) & 16777215).toString(16);
-          B = C >>> 24 - S & 16777215, S += 2, S >= 26 && (S -= 26, T--), B !== 0 || T !== this.length - 1 ? _ = p[6 - R.length] + R + _ : _ = R + _;
+          B = C >>> 24 - S & 16777215, S += 2, S >= 26 && (S -= 26, T--), B !== 0 || T !== this.length - 1 ? _ = h[6 - R.length] + R + _ : _ = R + _;
         }
-        for (B !== 0 && (_ = B.toString(16) + _); _.length % h !== 0; )
+        for (B !== 0 && (_ = B.toString(16) + _); _.length % p !== 0; )
           _ = "0" + _;
         return this.negative !== 0 && (_ = "-" + _), _;
       }
@@ -2698,9 +2698,9 @@ hl.exports;
         var Q = this.clone();
         for (Q.negative = 0; !Q.isZero(); ) {
           var J = Q.modrn(N).toString(l);
-          Q = Q.idivn(N), Q.isZero() ? _ = J + _ : _ = p[y - J.length] + J + _;
+          Q = Q.idivn(N), Q.isZero() ? _ = J + _ : _ = h[y - J.length] + J + _;
         }
-        for (this.isZero() && (_ = "0" + _); _.length % h !== 0; )
+        for (this.isZero() && (_ = "0" + _); _.length % p !== 0; )
           _ = "0" + _;
         return this.negative !== 0 && (_ = "-" + _), _;
       }
@@ -2710,21 +2710,21 @@ hl.exports;
       return this.length === 2 ? l += this.words[1] * 67108864 : this.length === 3 && this.words[2] === 1 ? l += 4503599627370496 + this.words[1] * 67108864 : this.length > 2 && n(!1, "Number can only safely store up to 53 bits"), this.negative !== 0 ? -l : l;
     }, o.prototype.toJSON = function() {
       return this.toString(16, 2);
-    }, s && (o.prototype.toBuffer = function(l, h) {
-      return this.toArrayLike(s, l, h);
-    }), o.prototype.toArray = function(l, h) {
-      return this.toArrayLike(Array, l, h);
+    }, s && (o.prototype.toBuffer = function(l, p) {
+      return this.toArrayLike(s, l, p);
+    }), o.prototype.toArray = function(l, p) {
+      return this.toArrayLike(Array, l, p);
     };
-    var I = function(l, h) {
-      return l.allocUnsafe ? l.allocUnsafe(h) : new l(h);
+    var I = function(l, p) {
+      return l.allocUnsafe ? l.allocUnsafe(p) : new l(p);
     };
-    o.prototype.toArrayLike = function(l, h, _) {
+    o.prototype.toArrayLike = function(l, p, _) {
       this._strip();
       var S = this.byteLength(), B = _ || Math.max(1, S);
       n(S <= B, "byte array longer than desired length"), n(B > 0, "Requested array length <= 0");
-      var T = I(l, B), C = h === "le" ? "LE" : "BE";
+      var T = I(l, B), C = p === "le" ? "LE" : "BE";
       return this["_toArrayLike" + C](T, S), T;
-    }, o.prototype._toArrayLikeLE = function(l, h) {
+    }, o.prototype._toArrayLikeLE = function(l, p) {
       for (var _ = 0, S = 0, B = 0, T = 0; B < this.length; B++) {
         var C = this.words[B] << T | S;
         l[_++] = C & 255, _ < l.length && (l[_++] = C >> 8 & 255), _ < l.length && (l[_++] = C >> 16 & 255), T === 6 ? (_ < l.length && (l[_++] = C >> 24 & 255), S = 0, T = 0) : (S = C >>> 24, T += 2);
@@ -2732,7 +2732,7 @@ hl.exports;
       if (_ < l.length)
         for (l[_++] = S; _ < l.length; )
           l[_++] = 0;
-    }, o.prototype._toArrayLikeBE = function(l, h) {
+    }, o.prototype._toArrayLikeBE = function(l, p) {
       for (var _ = l.length - 1, S = 0, B = 0, T = 0; B < this.length; B++) {
         var C = this.words[B] << T | S;
         l[_--] = C & 255, _ >= 0 && (l[_--] = C >> 8 & 255), _ >= 0 && (l[_--] = C >> 16 & 255), T === 6 ? (_ >= 0 && (l[_--] = C >> 24 & 255), S = 0, T = 0) : (S = C >>> 24, T += 2);
@@ -2743,27 +2743,27 @@ hl.exports;
     }, Math.clz32 ? o.prototype._countBits = function(l) {
       return 32 - Math.clz32(l);
     } : o.prototype._countBits = function(l) {
-      var h = l, _ = 0;
-      return h >= 4096 && (_ += 13, h >>>= 13), h >= 64 && (_ += 7, h >>>= 7), h >= 8 && (_ += 4, h >>>= 4), h >= 2 && (_ += 2, h >>>= 2), _ + h;
+      var p = l, _ = 0;
+      return p >= 4096 && (_ += 13, p >>>= 13), p >= 64 && (_ += 7, p >>>= 7), p >= 8 && (_ += 4, p >>>= 4), p >= 2 && (_ += 2, p >>>= 2), _ + p;
     }, o.prototype._zeroBits = function(l) {
       if (l === 0) return 26;
-      var h = l, _ = 0;
-      return h & 8191 || (_ += 13, h >>>= 13), h & 127 || (_ += 7, h >>>= 7), h & 15 || (_ += 4, h >>>= 4), h & 3 || (_ += 2, h >>>= 2), h & 1 || _++, _;
+      var p = l, _ = 0;
+      return p & 8191 || (_ += 13, p >>>= 13), p & 127 || (_ += 7, p >>>= 7), p & 15 || (_ += 4, p >>>= 4), p & 3 || (_ += 2, p >>>= 2), p & 1 || _++, _;
     }, o.prototype.bitLength = function() {
-      var l = this.words[this.length - 1], h = this._countBits(l);
-      return (this.length - 1) * 26 + h;
+      var l = this.words[this.length - 1], p = this._countBits(l);
+      return (this.length - 1) * 26 + p;
     };
     function k(v) {
-      for (var l = new Array(v.bitLength()), h = 0; h < l.length; h++) {
-        var _ = h / 26 | 0, S = h % 26;
-        l[h] = v.words[_] >>> S & 1;
+      for (var l = new Array(v.bitLength()), p = 0; p < l.length; p++) {
+        var _ = p / 26 | 0, S = p % 26;
+        l[p] = v.words[_] >>> S & 1;
       }
       return l;
     }
     o.prototype.zeroBits = function() {
       if (this.isZero()) return 0;
-      for (var l = 0, h = 0; h < this.length; h++) {
-        var _ = this._zeroBits(this.words[h]);
+      for (var l = 0, p = 0; p < this.length; p++) {
+        var _ = this._zeroBits(this.words[p]);
         if (l += _, _ !== 26) break;
       }
       return l;
@@ -2782,8 +2782,8 @@ hl.exports;
     }, o.prototype.iuor = function(l) {
       for (; this.length < l.length; )
         this.words[this.length++] = 0;
-      for (var h = 0; h < l.length; h++)
-        this.words[h] = this.words[h] | l.words[h];
+      for (var p = 0; p < l.length; p++)
+        this.words[p] = this.words[p] | l.words[p];
       return this._strip();
     }, o.prototype.ior = function(l) {
       return n((this.negative | l.negative) === 0), this.iuor(l);
@@ -2792,11 +2792,11 @@ hl.exports;
     }, o.prototype.uor = function(l) {
       return this.length > l.length ? this.clone().iuor(l) : l.clone().iuor(this);
     }, o.prototype.iuand = function(l) {
-      var h;
-      this.length > l.length ? h = l : h = this;
-      for (var _ = 0; _ < h.length; _++)
+      var p;
+      this.length > l.length ? p = l : p = this;
+      for (var _ = 0; _ < p.length; _++)
         this.words[_] = this.words[_] & l.words[_];
-      return this.length = h.length, this._strip();
+      return this.length = p.length, this._strip();
     }, o.prototype.iand = function(l) {
       return n((this.negative | l.negative) === 0), this.iuand(l);
     }, o.prototype.and = function(l) {
@@ -2804,14 +2804,14 @@ hl.exports;
     }, o.prototype.uand = function(l) {
       return this.length > l.length ? this.clone().iuand(l) : l.clone().iuand(this);
     }, o.prototype.iuxor = function(l) {
-      var h, _;
-      this.length > l.length ? (h = this, _ = l) : (h = l, _ = this);
+      var p, _;
+      this.length > l.length ? (p = this, _ = l) : (p = l, _ = this);
       for (var S = 0; S < _.length; S++)
-        this.words[S] = h.words[S] ^ _.words[S];
-      if (this !== h)
-        for (; S < h.length; S++)
-          this.words[S] = h.words[S];
-      return this.length = h.length, this._strip();
+        this.words[S] = p.words[S] ^ _.words[S];
+      if (this !== p)
+        for (; S < p.length; S++)
+          this.words[S] = p.words[S];
+      return this.length = p.length, this._strip();
     }, o.prototype.ixor = function(l) {
       return n((this.negative | l.negative) === 0), this.iuxor(l);
     }, o.prototype.xor = function(l) {
@@ -2820,31 +2820,31 @@ hl.exports;
       return this.length > l.length ? this.clone().iuxor(l) : l.clone().iuxor(this);
     }, o.prototype.inotn = function(l) {
       n(typeof l == "number" && l >= 0);
-      var h = Math.ceil(l / 26) | 0, _ = l % 26;
-      this._expand(h), _ > 0 && h--;
-      for (var S = 0; S < h; S++)
+      var p = Math.ceil(l / 26) | 0, _ = l % 26;
+      this._expand(p), _ > 0 && p--;
+      for (var S = 0; S < p; S++)
         this.words[S] = ~this.words[S] & 67108863;
       for (_ > 0 && (this.words[S] = ~this.words[S] & 67108863 >> 26 - _, S++); S < this.length; S++)
         this.words[S] = 0;
       return this._strip();
     }, o.prototype.notn = function(l) {
       return this.clone().inotn(l);
-    }, o.prototype.setn = function(l, h) {
+    }, o.prototype.setn = function(l, p) {
       n(typeof l == "number" && l >= 0);
       var _ = l / 26 | 0, S = l % 26;
-      return this._expand(_ + 1), h ? this.words[_] = this.words[_] | 1 << S : this.words[_] = this.words[_] & ~(1 << S), this._strip();
+      return this._expand(_ + 1), p ? this.words[_] = this.words[_] | 1 << S : this.words[_] = this.words[_] & ~(1 << S), this._strip();
     }, o.prototype.iadd = function(l) {
-      var h;
+      var p;
       if (this.negative !== 0 && l.negative === 0)
-        return this.negative = 0, h = this.isub(l), this.negative ^= 1, this._normSign();
+        return this.negative = 0, p = this.isub(l), this.negative ^= 1, this._normSign();
       if (this.negative === 0 && l.negative !== 0)
-        return l.negative = 0, h = this.isub(l), l.negative = 1, h._normSign();
+        return l.negative = 0, p = this.isub(l), l.negative = 1, p._normSign();
       var _, S;
       this.length > l.length ? (_ = this, S = l) : (_ = l, S = this);
       for (var B = 0, T = 0; T < S.length; T++)
-        h = (_.words[T] | 0) + (S.words[T] | 0) + B, this.words[T] = h & 67108863, B = h >>> 26;
+        p = (_.words[T] | 0) + (S.words[T] | 0) + B, this.words[T] = p & 67108863, B = p >>> 26;
       for (; B !== 0 && T < _.length; T++)
-        h = (_.words[T] | 0) + B, this.words[T] = h & 67108863, B = h >>> 26;
+        p = (_.words[T] | 0) + B, this.words[T] = p & 67108863, B = p >>> 26;
       if (this.length = _.length, B !== 0)
         this.words[this.length] = B, this.length++;
       else if (_ !== this)
@@ -2852,13 +2852,13 @@ hl.exports;
           this.words[T] = _.words[T];
       return this;
     }, o.prototype.add = function(l) {
-      var h;
-      return l.negative !== 0 && this.negative === 0 ? (l.negative = 0, h = this.sub(l), l.negative ^= 1, h) : l.negative === 0 && this.negative !== 0 ? (this.negative = 0, h = l.sub(this), this.negative = 1, h) : this.length > l.length ? this.clone().iadd(l) : l.clone().iadd(this);
+      var p;
+      return l.negative !== 0 && this.negative === 0 ? (l.negative = 0, p = this.sub(l), l.negative ^= 1, p) : l.negative === 0 && this.negative !== 0 ? (this.negative = 0, p = l.sub(this), this.negative = 1, p) : this.length > l.length ? this.clone().iadd(l) : l.clone().iadd(this);
     }, o.prototype.isub = function(l) {
       if (l.negative !== 0) {
         l.negative = 0;
-        var h = this.iadd(l);
-        return l.negative = 1, h._normSign();
+        var p = this.iadd(l);
+        return l.negative = 1, p._normSign();
       } else if (this.negative !== 0)
         return this.negative = 0, this.iadd(l), this.negative = 1, this._normSign();
       var _ = this.cmp(l);
@@ -2867,9 +2867,9 @@ hl.exports;
       var S, B;
       _ > 0 ? (S = this, B = l) : (S = l, B = this);
       for (var T = 0, C = 0; C < B.length; C++)
-        h = (S.words[C] | 0) - (B.words[C] | 0) + T, T = h >> 26, this.words[C] = h & 67108863;
+        p = (S.words[C] | 0) - (B.words[C] | 0) + T, T = p >> 26, this.words[C] = p & 67108863;
       for (; T !== 0 && C < S.length; C++)
-        h = (S.words[C] | 0) + T, T = h >> 26, this.words[C] = h & 67108863;
+        p = (S.words[C] | 0) + T, T = p >> 26, this.words[C] = p & 67108863;
       if (T === 0 && C < S.length && S !== this)
         for (; C < S.length; C++)
           this.words[C] = S.words[C];
@@ -2877,24 +2877,24 @@ hl.exports;
     }, o.prototype.sub = function(l) {
       return this.clone().isub(l);
     };
-    function E(v, l, h) {
-      h.negative = l.negative ^ v.negative;
+    function E(v, l, p) {
+      p.negative = l.negative ^ v.negative;
       var _ = v.length + l.length | 0;
-      h.length = _, _ = _ - 1 | 0;
+      p.length = _, _ = _ - 1 | 0;
       var S = v.words[0] | 0, B = l.words[0] | 0, T = S * B, C = T & 67108863, R = T / 67108864 | 0;
-      h.words[0] = C;
+      p.words[0] = C;
       for (var y = 1; y < _; y++) {
         for (var N = R >>> 26, Q = R & 67108863, J = Math.min(y, l.length - 1), ee = Math.max(0, y - v.length + 1); ee <= J; ee++) {
           var de = y - ee | 0;
           S = v.words[de] | 0, B = l.words[ee] | 0, T = S * B + Q, N += T / 67108864 | 0, Q = T & 67108863;
         }
-        h.words[y] = Q | 0, R = N | 0;
+        p.words[y] = Q | 0, R = N | 0;
       }
-      return R !== 0 ? h.words[y] = R | 0 : h.length--, h._strip();
+      return R !== 0 ? p.words[y] = R | 0 : p.length--, p._strip();
     }
-    var O = function(l, h, _) {
-      var S = l.words, B = h.words, T = _.words, C = 0, R, y, N, Q = S[0] | 0, J = Q & 8191, ee = Q >>> 13, de = S[1] | 0, te = de & 8191, oe = de >>> 13, we = S[2] | 0, Ie = we & 8191, be = we >>> 13, Se = S[3] | 0, ge = Se & 8191, He = Se >>> 13, kn = S[4] | 0, Ze = kn & 8191, De = kn >>> 13, fn = S[5] | 0, Ve = fn & 8191, Xe = fn >>> 13, _n = S[6] | 0, nt = _n & 8191, yt = _n >>> 13, zn = S[7] | 0, gt = zn & 8191, P = zn >>> 13, b = S[8] | 0, A = b & 8191, M = b >>> 13, Y = S[9] | 0, V = Y & 8191, j = Y >>> 13, Ce = B[0] | 0, Ne = Ce & 8191, Te = Ce >>> 13, at = B[1] | 0, Re = at & 8191, Bt = at >>> 13, ad = B[2] | 0, xt = ad & 8191, Pt = ad >>> 13, cd = B[3] | 0, Tt = cd & 8191, Ot = cd >>> 13, ud = B[4] | 0, Nt = ud & 8191, Ct = ud >>> 13, ld = B[5] | 0, Mt = ld & 8191, Lt = ld >>> 13, dd = B[6] | 0, Ut = dd & 8191, Dt = dd >>> 13, fd = B[7] | 0, Ft = fd & 8191, Xt = fd >>> 13, hd = B[8] | 0, qt = hd & 8191, Ht = hd >>> 13, pd = B[9] | 0, Kt = pd & 8191, zt = pd >>> 13;
-      _.negative = l.negative ^ h.negative, _.length = 19, R = Math.imul(J, Ne), y = Math.imul(J, Te), y = y + Math.imul(ee, Ne) | 0, N = Math.imul(ee, Te);
+    var O = function(l, p, _) {
+      var S = l.words, B = p.words, T = _.words, C = 0, R, y, N, Q = S[0] | 0, J = Q & 8191, ee = Q >>> 13, de = S[1] | 0, te = de & 8191, oe = de >>> 13, we = S[2] | 0, Ie = we & 8191, be = we >>> 13, Se = S[3] | 0, ge = Se & 8191, He = Se >>> 13, kn = S[4] | 0, Ze = kn & 8191, De = kn >>> 13, fn = S[5] | 0, Ve = fn & 8191, Xe = fn >>> 13, _n = S[6] | 0, nt = _n & 8191, yt = _n >>> 13, zn = S[7] | 0, gt = zn & 8191, P = zn >>> 13, b = S[8] | 0, A = b & 8191, M = b >>> 13, Y = S[9] | 0, V = Y & 8191, j = Y >>> 13, Ce = B[0] | 0, Ne = Ce & 8191, Te = Ce >>> 13, at = B[1] | 0, Re = at & 8191, Bt = at >>> 13, ad = B[2] | 0, xt = ad & 8191, Pt = ad >>> 13, cd = B[3] | 0, Tt = cd & 8191, Ot = cd >>> 13, ud = B[4] | 0, Nt = ud & 8191, Ct = ud >>> 13, ld = B[5] | 0, Mt = ld & 8191, Lt = ld >>> 13, dd = B[6] | 0, Ut = dd & 8191, Dt = dd >>> 13, fd = B[7] | 0, Ft = fd & 8191, Xt = fd >>> 13, hd = B[8] | 0, qt = hd & 8191, Ht = hd >>> 13, pd = B[9] | 0, Kt = pd & 8191, zt = pd >>> 13;
+      _.negative = l.negative ^ p.negative, _.length = 19, R = Math.imul(J, Ne), y = Math.imul(J, Te), y = y + Math.imul(ee, Ne) | 0, N = Math.imul(ee, Te);
       var lc = (C + R | 0) + ((y & 8191) << 13) | 0;
       C = (N + (y >>> 13) | 0) + (lc >>> 26) | 0, lc &= 67108863, R = Math.imul(te, Ne), y = Math.imul(te, Te), y = y + Math.imul(oe, Ne) | 0, N = Math.imul(oe, Te), R = R + Math.imul(J, Re) | 0, y = y + Math.imul(J, Bt) | 0, y = y + Math.imul(ee, Re) | 0, N = N + Math.imul(ee, Bt) | 0;
       var dc = (C + R | 0) + ((y & 8191) << 13) | 0;
@@ -2935,41 +2935,41 @@ hl.exports;
       return C = (N + (y >>> 13) | 0) + (Bc >>> 26) | 0, Bc &= 67108863, T[0] = lc, T[1] = dc, T[2] = fc, T[3] = hc, T[4] = pc, T[5] = mc, T[6] = yc, T[7] = gc, T[8] = wc, T[9] = bc, T[10] = _c, T[11] = Ac, T[12] = vc, T[13] = kc, T[14] = Ic, T[15] = Ec, T[16] = Sc, T[17] = Rc, T[18] = Bc, C !== 0 && (T[19] = C, _.length++), _;
     };
     Math.imul || (O = E);
-    function x(v, l, h) {
-      h.negative = l.negative ^ v.negative, h.length = v.length + l.length;
-      for (var _ = 0, S = 0, B = 0; B < h.length - 1; B++) {
+    function x(v, l, p) {
+      p.negative = l.negative ^ v.negative, p.length = v.length + l.length;
+      for (var _ = 0, S = 0, B = 0; B < p.length - 1; B++) {
         var T = S;
         S = 0;
         for (var C = _ & 67108863, R = Math.min(B, l.length - 1), y = Math.max(0, B - v.length + 1); y <= R; y++) {
           var N = B - y, Q = v.words[N] | 0, J = l.words[y] | 0, ee = Q * J, de = ee & 67108863;
           T = T + (ee / 67108864 | 0) | 0, de = de + C | 0, C = de & 67108863, T = T + (de >>> 26) | 0, S += T >>> 26, T &= 67108863;
         }
-        h.words[B] = C, _ = T, T = S;
+        p.words[B] = C, _ = T, T = S;
       }
-      return _ !== 0 ? h.words[B] = _ : h.length--, h._strip();
+      return _ !== 0 ? p.words[B] = _ : p.length--, p._strip();
     }
-    function L(v, l, h) {
-      return x(v, l, h);
+    function L(v, l, p) {
+      return x(v, l, p);
     }
-    o.prototype.mulTo = function(l, h) {
+    o.prototype.mulTo = function(l, p) {
       var _, S = this.length + l.length;
-      return this.length === 10 && l.length === 10 ? _ = O(this, l, h) : S < 63 ? _ = E(this, l, h) : S < 1024 ? _ = x(this, l, h) : _ = L(this, l, h), _;
+      return this.length === 10 && l.length === 10 ? _ = O(this, l, p) : S < 63 ? _ = E(this, l, p) : S < 1024 ? _ = x(this, l, p) : _ = L(this, l, p), _;
     }, o.prototype.mul = function(l) {
-      var h = new o(null);
-      return h.words = new Array(this.length + l.length), this.mulTo(l, h);
+      var p = new o(null);
+      return p.words = new Array(this.length + l.length), this.mulTo(l, p);
     }, o.prototype.mulf = function(l) {
-      var h = new o(null);
-      return h.words = new Array(this.length + l.length), L(this, l, h);
+      var p = new o(null);
+      return p.words = new Array(this.length + l.length), L(this, l, p);
     }, o.prototype.imul = function(l) {
       return this.clone().mulTo(l, this);
     }, o.prototype.imuln = function(l) {
-      var h = l < 0;
-      h && (l = -l), n(typeof l == "number"), n(l < 67108864);
+      var p = l < 0;
+      p && (l = -l), n(typeof l == "number"), n(l < 67108864);
       for (var _ = 0, S = 0; S < this.length; S++) {
         var B = (this.words[S] | 0) * l, T = (B & 67108863) + (_ & 67108863);
         _ >>= 26, _ += B / 67108864 | 0, _ += T >>> 26, this.words[S] = T & 67108863;
       }
-      return _ !== 0 && (this.words[S] = _, this.length++), l === 0 && (this.length = 1, this._normSign()), h ? this.ineg() : this;
+      return _ !== 0 && (this.words[S] = _, this.length++), l === 0 && (this.length = 1, this._normSign()), p ? this.ineg() : this;
     }, o.prototype.muln = function(l) {
       return this.clone().imuln(l);
     }, o.prototype.sqr = function() {
@@ -2977,22 +2977,22 @@ hl.exports;
     }, o.prototype.isqr = function() {
       return this.imul(this.clone());
     }, o.prototype.pow = function(l) {
-      var h = k(l);
-      if (h.length === 0) return new o(1);
-      for (var _ = this, S = 0; S < h.length && h[S] === 0; S++, _ = _.sqr())
+      var p = k(l);
+      if (p.length === 0) return new o(1);
+      for (var _ = this, S = 0; S < p.length && p[S] === 0; S++, _ = _.sqr())
         ;
-      if (++S < h.length)
-        for (var B = _.sqr(); S < h.length; S++, B = B.sqr())
-          h[S] !== 0 && (_ = _.mul(B));
+      if (++S < p.length)
+        for (var B = _.sqr(); S < p.length; S++, B = B.sqr())
+          p[S] !== 0 && (_ = _.mul(B));
       return _;
     }, o.prototype.iushln = function(l) {
       n(typeof l == "number" && l >= 0);
-      var h = l % 26, _ = (l - h) / 26, S = 67108863 >>> 26 - h << 26 - h, B;
-      if (h !== 0) {
+      var p = l % 26, _ = (l - p) / 26, S = 67108863 >>> 26 - p << 26 - p, B;
+      if (p !== 0) {
         var T = 0;
         for (B = 0; B < this.length; B++) {
-          var C = this.words[B] & S, R = (this.words[B] | 0) - C << h;
-          this.words[B] = R | T, T = C >>> 26 - h;
+          var C = this.words[B] & S, R = (this.words[B] | 0) - C << p;
+          this.words[B] = R | T, T = C >>> 26 - p;
         }
         T && (this.words[B] = T, this.length++);
       }
@@ -3006,10 +3006,10 @@ hl.exports;
       return this._strip();
     }, o.prototype.ishln = function(l) {
       return n(this.negative === 0), this.iushln(l);
-    }, o.prototype.iushrn = function(l, h, _) {
+    }, o.prototype.iushrn = function(l, p, _) {
       n(typeof l == "number" && l >= 0);
       var S;
-      h ? S = (h - h % 26) / 26 : S = 0;
+      p ? S = (p - p % 26) / 26 : S = 0;
       var B = l % 26, T = Math.min((l - B) / 26, this.length), C = 67108863 ^ 67108863 >>> B << B, R = _;
       if (S -= T, S = Math.max(0, S), R) {
         for (var y = 0; y < T; y++)
@@ -3027,8 +3027,8 @@ hl.exports;
         this.words[y] = N << 26 - B | Q >>> B, N = Q & C;
       }
       return R && N !== 0 && (R.words[R.length++] = N), this.length === 0 && (this.words[0] = 0, this.length = 1), this._strip();
-    }, o.prototype.ishrn = function(l, h, _) {
-      return n(this.negative === 0), this.iushrn(l, h, _);
+    }, o.prototype.ishrn = function(l, p, _) {
+      return n(this.negative === 0), this.iushrn(l, p, _);
     }, o.prototype.shln = function(l) {
       return this.clone().ishln(l);
     }, o.prototype.ushln = function(l) {
@@ -3039,17 +3039,17 @@ hl.exports;
       return this.clone().iushrn(l);
     }, o.prototype.testn = function(l) {
       n(typeof l == "number" && l >= 0);
-      var h = l % 26, _ = (l - h) / 26, S = 1 << h;
+      var p = l % 26, _ = (l - p) / 26, S = 1 << p;
       if (this.length <= _) return !1;
       var B = this.words[_];
       return !!(B & S);
     }, o.prototype.imaskn = function(l) {
       n(typeof l == "number" && l >= 0);
-      var h = l % 26, _ = (l - h) / 26;
+      var p = l % 26, _ = (l - p) / 26;
       if (n(this.negative === 0, "imaskn works only with positive numbers"), this.length <= _)
         return this;
-      if (h !== 0 && _++, this.length = Math.min(_, this.length), h !== 0) {
-        var S = 67108863 ^ 67108863 >>> h << h;
+      if (p !== 0 && _++, this.length = Math.min(_, this.length), p !== 0) {
+        var S = 67108863 ^ 67108863 >>> p << p;
         this.words[this.length - 1] &= S;
       }
       return this.length === 0 && (this.words[0] = 0, this.length = 1), this._strip();
@@ -3059,9 +3059,9 @@ hl.exports;
       return n(typeof l == "number"), n(l < 67108864), l < 0 ? this.isubn(-l) : this.negative !== 0 ? this.length === 1 && (this.words[0] | 0) <= l ? (this.words[0] = l - (this.words[0] | 0), this.negative = 0, this) : (this.negative = 0, this.isubn(l), this.negative = 1, this) : this._iaddn(l);
     }, o.prototype._iaddn = function(l) {
       this.words[0] += l;
-      for (var h = 0; h < this.length && this.words[h] >= 67108864; h++)
-        this.words[h] -= 67108864, h === this.length - 1 ? this.words[h + 1] = 1 : this.words[h + 1]++;
-      return this.length = Math.max(this.length, h + 1), this;
+      for (var p = 0; p < this.length && this.words[p] >= 67108864; p++)
+        this.words[p] -= 67108864, p === this.length - 1 ? this.words[p + 1] = 1 : this.words[p + 1]++;
+      return this.length = Math.max(this.length, p + 1), this;
     }, o.prototype.isubn = function(l) {
       if (n(typeof l == "number"), n(l < 67108864), l < 0) return this.iaddn(-l);
       if (this.negative !== 0)
@@ -3069,8 +3069,8 @@ hl.exports;
       if (this.words[0] -= l, this.length === 1 && this.words[0] < 0)
         this.words[0] = -this.words[0], this.negative = 1;
       else
-        for (var h = 0; h < this.length && this.words[h] < 0; h++)
-          this.words[h] += 67108864, this.words[h + 1] -= 1;
+        for (var p = 0; p < this.length && this.words[p] < 0; p++)
+          this.words[p] += 67108864, this.words[p + 1] -= 1;
       return this._strip();
     }, o.prototype.addn = function(l) {
       return this.clone().iaddn(l);
@@ -3080,13 +3080,13 @@ hl.exports;
       return this.negative = 0, this;
     }, o.prototype.abs = function() {
       return this.clone().iabs();
-    }, o.prototype._ishlnsubmul = function(l, h, _) {
+    }, o.prototype._ishlnsubmul = function(l, p, _) {
       var S = l.length + _, B;
       this._expand(S);
       var T, C = 0;
       for (B = 0; B < l.length; B++) {
         T = (this.words[B + _] | 0) + C;
-        var R = (l.words[B] | 0) * h;
+        var R = (l.words[B] | 0) * p;
         T -= R & 67108863, C = (T >> 26) - (R / 67108864 | 0), this.words[B + _] = T & 67108863;
       }
       for (; B < this.length - _; B++)
@@ -3095,11 +3095,11 @@ hl.exports;
       for (n(C === -1), C = 0, B = 0; B < this.length; B++)
         T = -(this.words[B] | 0) + C, C = T >> 26, this.words[B] = T & 67108863;
       return this.negative = 1, this._strip();
-    }, o.prototype._wordDiv = function(l, h) {
+    }, o.prototype._wordDiv = function(l, p) {
       var _ = this.length - l.length, S = this.clone(), B = l, T = B.words[B.length - 1] | 0, C = this._countBits(T);
       _ = 26 - C, _ !== 0 && (B = B.ushln(_), S.iushln(_), T = B.words[B.length - 1] | 0);
       var R = S.length - B.length, y;
-      if (h !== "mod") {
+      if (p !== "mod") {
         y = new o(null), y.length = R + 1, y.words = new Array(y.length);
         for (var N = 0; N < y.length; N++)
           y.words[N] = 0;
@@ -3112,39 +3112,39 @@ hl.exports;
           ee--, S.negative = 0, S._ishlnsubmul(B, 1, J), S.isZero() || (S.negative ^= 1);
         y && (y.words[J] = ee);
       }
-      return y && y._strip(), S._strip(), h !== "div" && _ !== 0 && S.iushrn(_), {
+      return y && y._strip(), S._strip(), p !== "div" && _ !== 0 && S.iushrn(_), {
         div: y || null,
         mod: S
       };
-    }, o.prototype.divmod = function(l, h, _) {
+    }, o.prototype.divmod = function(l, p, _) {
       if (n(!l.isZero()), this.isZero())
         return {
           div: new o(0),
           mod: new o(0)
         };
       var S, B, T;
-      return this.negative !== 0 && l.negative === 0 ? (T = this.neg().divmod(l, h), h !== "mod" && (S = T.div.neg()), h !== "div" && (B = T.mod.neg(), _ && B.negative !== 0 && B.iadd(l)), {
+      return this.negative !== 0 && l.negative === 0 ? (T = this.neg().divmod(l, p), p !== "mod" && (S = T.div.neg()), p !== "div" && (B = T.mod.neg(), _ && B.negative !== 0 && B.iadd(l)), {
         div: S,
         mod: B
-      }) : this.negative === 0 && l.negative !== 0 ? (T = this.divmod(l.neg(), h), h !== "mod" && (S = T.div.neg()), {
+      }) : this.negative === 0 && l.negative !== 0 ? (T = this.divmod(l.neg(), p), p !== "mod" && (S = T.div.neg()), {
         div: S,
         mod: T.mod
-      }) : this.negative & l.negative ? (T = this.neg().divmod(l.neg(), h), h !== "div" && (B = T.mod.neg(), _ && B.negative !== 0 && B.isub(l)), {
+      }) : this.negative & l.negative ? (T = this.neg().divmod(l.neg(), p), p !== "div" && (B = T.mod.neg(), _ && B.negative !== 0 && B.isub(l)), {
         div: T.div,
         mod: B
       }) : l.length > this.length || this.cmp(l) < 0 ? {
         div: new o(0),
         mod: this
-      } : l.length === 1 ? h === "div" ? {
+      } : l.length === 1 ? p === "div" ? {
         div: this.divn(l.words[0]),
         mod: null
-      } : h === "mod" ? {
+      } : p === "mod" ? {
         div: null,
         mod: new o(this.modrn(l.words[0]))
       } : {
         div: this.divn(l.words[0]),
         mod: new o(this.modrn(l.words[0]))
-      } : this._wordDiv(l, h);
+      } : this._wordDiv(l, p);
     }, o.prototype.div = function(l) {
       return this.divmod(l, "div", !1).div;
     }, o.prototype.mod = function(l) {
@@ -3152,46 +3152,46 @@ hl.exports;
     }, o.prototype.umod = function(l) {
       return this.divmod(l, "mod", !0).mod;
     }, o.prototype.divRound = function(l) {
-      var h = this.divmod(l);
-      if (h.mod.isZero()) return h.div;
-      var _ = h.mod.abs(), S = l.abs().iushrn(1), B = l.words[0] & 1, T = _.cmp(S);
-      if (T < 0 || B === 1 && T === 0) return h.div;
+      var p = this.divmod(l);
+      if (p.mod.isZero()) return p.div;
+      var _ = p.mod.abs(), S = l.abs().iushrn(1), B = l.words[0] & 1, T = _.cmp(S);
+      if (T < 0 || B === 1 && T === 0) return p.div;
       var C = new o(1);
-      return C.negative = this.negative ^ l.negative, h.div.iadd(C);
+      return C.negative = this.negative ^ l.negative, p.div.iadd(C);
     }, o.prototype.modrn = function(l) {
-      var h = l < 0;
-      h && (l = -l), n(l <= 67108863);
+      var p = l < 0;
+      p && (l = -l), n(l <= 67108863);
       for (var _ = (1 << 26) % l, S = 0, B = this.length - 1; B >= 0; B--)
         S = (_ * S + (this.words[B] | 0)) % l;
-      return h ? -S : S;
+      return p ? -S : S;
     }, o.prototype.modn = function(l) {
       return this.modrn(l);
     }, o.prototype.idivn = function(l) {
-      var h = l < 0;
-      h && (l = -l), n(l <= 67108863);
+      var p = l < 0;
+      p && (l = -l), n(l <= 67108863);
       for (var _ = 0, S = this.length - 1; S >= 0; S--) {
         var B = (this.words[S] | 0) + _ * 67108864;
         this.words[S] = B / l | 0, _ = B % l;
       }
-      return this._strip(), h ? this.ineg() : this;
+      return this._strip(), p ? this.ineg() : this;
     }, o.prototype.divn = function(l) {
       return this.clone().idivn(l);
     }, o.prototype.egcd = function(l) {
       n(l.negative === 0), n(!l.isZero());
-      var h = this, _ = l.clone();
-      h.negative !== 0 ? h = h.umod(l) : h = h.clone();
-      for (var S = new o(1), B = new o(0), T = new o(0), C = new o(1), R = 0; h.isEven() && _.isEven(); )
-        h.iushrn(1), _.iushrn(1), ++R;
-      for (var y = _.clone(), N = h.clone(); !h.isZero(); ) {
-        for (var Q = 0, J = 1; !(h.words[0] & J) && Q < 26; ++Q, J <<= 1) ;
+      var p = this, _ = l.clone();
+      p.negative !== 0 ? p = p.umod(l) : p = p.clone();
+      for (var S = new o(1), B = new o(0), T = new o(0), C = new o(1), R = 0; p.isEven() && _.isEven(); )
+        p.iushrn(1), _.iushrn(1), ++R;
+      for (var y = _.clone(), N = p.clone(); !p.isZero(); ) {
+        for (var Q = 0, J = 1; !(p.words[0] & J) && Q < 26; ++Q, J <<= 1) ;
         if (Q > 0)
-          for (h.iushrn(Q); Q-- > 0; )
+          for (p.iushrn(Q); Q-- > 0; )
             (S.isOdd() || B.isOdd()) && (S.iadd(y), B.isub(N)), S.iushrn(1), B.iushrn(1);
         for (var ee = 0, de = 1; !(_.words[0] & de) && ee < 26; ++ee, de <<= 1) ;
         if (ee > 0)
           for (_.iushrn(ee); ee-- > 0; )
             (T.isOdd() || C.isOdd()) && (T.iadd(y), C.isub(N)), T.iushrn(1), C.iushrn(1);
-        h.cmp(_) >= 0 ? (h.isub(_), S.isub(T), B.isub(C)) : (_.isub(h), T.isub(S), C.isub(B));
+        p.cmp(_) >= 0 ? (p.isub(_), S.isub(T), B.isub(C)) : (_.isub(p), T.isub(S), C.isub(B));
       }
       return {
         a: T,
@@ -3200,40 +3200,40 @@ hl.exports;
       };
     }, o.prototype._invmp = function(l) {
       n(l.negative === 0), n(!l.isZero());
-      var h = this, _ = l.clone();
-      h.negative !== 0 ? h = h.umod(l) : h = h.clone();
-      for (var S = new o(1), B = new o(0), T = _.clone(); h.cmpn(1) > 0 && _.cmpn(1) > 0; ) {
-        for (var C = 0, R = 1; !(h.words[0] & R) && C < 26; ++C, R <<= 1) ;
+      var p = this, _ = l.clone();
+      p.negative !== 0 ? p = p.umod(l) : p = p.clone();
+      for (var S = new o(1), B = new o(0), T = _.clone(); p.cmpn(1) > 0 && _.cmpn(1) > 0; ) {
+        for (var C = 0, R = 1; !(p.words[0] & R) && C < 26; ++C, R <<= 1) ;
         if (C > 0)
-          for (h.iushrn(C); C-- > 0; )
+          for (p.iushrn(C); C-- > 0; )
             S.isOdd() && S.iadd(T), S.iushrn(1);
         for (var y = 0, N = 1; !(_.words[0] & N) && y < 26; ++y, N <<= 1) ;
         if (y > 0)
           for (_.iushrn(y); y-- > 0; )
             B.isOdd() && B.iadd(T), B.iushrn(1);
-        h.cmp(_) >= 0 ? (h.isub(_), S.isub(B)) : (_.isub(h), B.isub(S));
+        p.cmp(_) >= 0 ? (p.isub(_), S.isub(B)) : (_.isub(p), B.isub(S));
       }
       var Q;
-      return h.cmpn(1) === 0 ? Q = S : Q = B, Q.cmpn(0) < 0 && Q.iadd(l), Q;
+      return p.cmpn(1) === 0 ? Q = S : Q = B, Q.cmpn(0) < 0 && Q.iadd(l), Q;
     }, o.prototype.gcd = function(l) {
       if (this.isZero()) return l.abs();
       if (l.isZero()) return this.abs();
-      var h = this.clone(), _ = l.clone();
-      h.negative = 0, _.negative = 0;
-      for (var S = 0; h.isEven() && _.isEven(); S++)
-        h.iushrn(1), _.iushrn(1);
+      var p = this.clone(), _ = l.clone();
+      p.negative = 0, _.negative = 0;
+      for (var S = 0; p.isEven() && _.isEven(); S++)
+        p.iushrn(1), _.iushrn(1);
       do {
-        for (; h.isEven(); )
-          h.iushrn(1);
+        for (; p.isEven(); )
+          p.iushrn(1);
         for (; _.isEven(); )
           _.iushrn(1);
-        var B = h.cmp(_);
+        var B = p.cmp(_);
         if (B < 0) {
-          var T = h;
-          h = _, _ = T;
+          var T = p;
+          p = _, _ = T;
         } else if (B === 0 || _.cmpn(1) === 0)
           break;
-        h.isub(_);
+        p.isub(_);
       } while (!0);
       return _.iushln(S);
     }, o.prototype.invm = function(l) {
@@ -3246,7 +3246,7 @@ hl.exports;
       return this.words[0] & l;
     }, o.prototype.bincn = function(l) {
       n(typeof l == "number");
-      var h = l % 26, _ = (l - h) / 26, S = 1 << h;
+      var p = l % 26, _ = (l - p) / 26, S = 1 << p;
       if (this.length <= _)
         return this._expand(_ + 1), this.words[_] |= S, this;
       for (var B = S, T = _; B !== 0 && T < this.length; T++) {
@@ -3257,15 +3257,15 @@ hl.exports;
     }, o.prototype.isZero = function() {
       return this.length === 1 && this.words[0] === 0;
     }, o.prototype.cmpn = function(l) {
-      var h = l < 0;
-      if (this.negative !== 0 && !h) return -1;
-      if (this.negative === 0 && h) return 1;
+      var p = l < 0;
+      if (this.negative !== 0 && !p) return -1;
+      if (this.negative === 0 && p) return 1;
       this._strip();
       var _;
       if (this.length > 1)
         _ = 1;
       else {
-        h && (l = -l), n(l <= 67108863, "Number is too big");
+        p && (l = -l), n(l <= 67108863, "Number is too big");
         var S = this.words[0] | 0;
         _ = S === l ? 0 : S < l ? -1 : 1;
       }
@@ -3273,19 +3273,19 @@ hl.exports;
     }, o.prototype.cmp = function(l) {
       if (this.negative !== 0 && l.negative === 0) return -1;
       if (this.negative === 0 && l.negative !== 0) return 1;
-      var h = this.ucmp(l);
-      return this.negative !== 0 ? -h | 0 : h;
+      var p = this.ucmp(l);
+      return this.negative !== 0 ? -p | 0 : p;
     }, o.prototype.ucmp = function(l) {
       if (this.length > l.length) return 1;
       if (this.length < l.length) return -1;
-      for (var h = 0, _ = this.length - 1; _ >= 0; _--) {
+      for (var p = 0, _ = this.length - 1; _ >= 0; _--) {
         var S = this.words[_] | 0, B = l.words[_] | 0;
         if (S !== B) {
-          S < B ? h = -1 : S > B && (h = 1);
+          S < B ? p = -1 : S > B && (p = 1);
           break;
         }
       }
-      return h;
+      return p;
     }, o.prototype.gtn = function(l) {
       return this.cmpn(l) === 1;
     }, o.prototype.gt = function(l) {
@@ -3356,14 +3356,14 @@ hl.exports;
       var l = new o(null);
       return l.words = new Array(Math.ceil(this.n / 13)), l;
     }, K.prototype.ireduce = function(l) {
-      var h = l, _;
+      var p = l, _;
       do
-        this.split(h, this.tmp), h = this.imulK(h), h = h.iadd(this.tmp), _ = h.bitLength();
+        this.split(p, this.tmp), p = this.imulK(p), p = p.iadd(this.tmp), _ = p.bitLength();
       while (_ > this.n);
-      var S = _ < this.n ? -1 : h.ucmp(this.p);
-      return S === 0 ? (h.words[0] = 0, h.length = 1) : S > 0 ? h.isub(this.p) : h.strip !== void 0 ? h.strip() : h._strip(), h;
-    }, K.prototype.split = function(l, h) {
-      l.iushrn(this.n, 0, h);
+      var S = _ < this.n ? -1 : p.ucmp(this.p);
+      return S === 0 ? (p.words[0] = 0, p.length = 1) : S > 0 ? p.isub(this.p) : p.strip !== void 0 ? p.strip() : p._strip(), p;
+    }, K.prototype.split = function(l, p) {
+      l.iushrn(this.n, 0, p);
     }, K.prototype.imulK = function(l) {
       return l.imul(this.k);
     };
@@ -3374,24 +3374,24 @@ hl.exports;
         "ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff fffffffe fffffc2f"
       );
     }
-    i(D, K), D.prototype.split = function(l, h) {
+    i(D, K), D.prototype.split = function(l, p) {
       for (var _ = 4194303, S = Math.min(l.length, 9), B = 0; B < S; B++)
-        h.words[B] = l.words[B];
-      if (h.length = S, l.length <= 9) {
+        p.words[B] = l.words[B];
+      if (p.length = S, l.length <= 9) {
         l.words[0] = 0, l.length = 1;
         return;
       }
       var T = l.words[9];
-      for (h.words[h.length++] = T & _, B = 10; B < l.length; B++) {
+      for (p.words[p.length++] = T & _, B = 10; B < l.length; B++) {
         var C = l.words[B] | 0;
         l.words[B - 10] = (C & _) << 4 | T >>> 22, T = C;
       }
       T >>>= 22, l.words[B - 10] = T, T === 0 && l.length > 10 ? l.length -= 10 : l.length -= 9;
     }, D.prototype.imulK = function(l) {
       l.words[l.length] = 0, l.words[l.length + 1] = 0, l.length += 2;
-      for (var h = 0, _ = 0; _ < l.length; _++) {
+      for (var p = 0, _ = 0; _ < l.length; _++) {
         var S = l.words[_] | 0;
-        h += S * 977, l.words[_] = h & 67108863, h = S * 64 + (h / 67108864 | 0);
+        p += S * 977, l.words[_] = p & 67108863, p = S * 64 + (p / 67108864 | 0);
       }
       return l.words[l.length - 1] === 0 && (l.length--, l.words[l.length - 1] === 0 && l.length--), l;
     };
@@ -3419,25 +3419,25 @@ hl.exports;
       );
     }
     i(q, K), q.prototype.imulK = function(l) {
-      for (var h = 0, _ = 0; _ < l.length; _++) {
-        var S = (l.words[_] | 0) * 19 + h, B = S & 67108863;
-        S >>>= 26, l.words[_] = B, h = S;
+      for (var p = 0, _ = 0; _ < l.length; _++) {
+        var S = (l.words[_] | 0) * 19 + p, B = S & 67108863;
+        S >>>= 26, l.words[_] = B, p = S;
       }
-      return h !== 0 && (l.words[l.length++] = h), l;
+      return p !== 0 && (l.words[l.length++] = p), l;
     }, o._prime = function(l) {
       if (H[l]) return H[l];
-      var h;
+      var p;
       if (l === "k256")
-        h = new D();
+        p = new D();
       else if (l === "p224")
-        h = new z();
+        p = new z();
       else if (l === "p192")
-        h = new F();
+        p = new F();
       else if (l === "p25519")
-        h = new q();
+        p = new q();
       else
         throw new Error("Unknown prime " + l);
-      return H[l] = h, h;
+      return H[l] = p, p;
     };
     function U(v) {
       if (typeof v == "string") {
@@ -3448,45 +3448,45 @@ hl.exports;
     }
     U.prototype._verify1 = function(l) {
       n(l.negative === 0, "red works only with positives"), n(l.red, "red works only with red numbers");
-    }, U.prototype._verify2 = function(l, h) {
-      n((l.negative | h.negative) === 0, "red works only with positives"), n(
-        l.red && l.red === h.red,
+    }, U.prototype._verify2 = function(l, p) {
+      n((l.negative | p.negative) === 0, "red works only with positives"), n(
+        l.red && l.red === p.red,
         "red works only with red numbers"
       );
     }, U.prototype.imod = function(l) {
       return this.prime ? this.prime.ireduce(l)._forceRed(this) : (d(l, l.umod(this.m)._forceRed(this)), l);
     }, U.prototype.neg = function(l) {
       return l.isZero() ? l.clone() : this.m.sub(l)._forceRed(this);
-    }, U.prototype.add = function(l, h) {
-      this._verify2(l, h);
-      var _ = l.add(h);
+    }, U.prototype.add = function(l, p) {
+      this._verify2(l, p);
+      var _ = l.add(p);
       return _.cmp(this.m) >= 0 && _.isub(this.m), _._forceRed(this);
-    }, U.prototype.iadd = function(l, h) {
-      this._verify2(l, h);
-      var _ = l.iadd(h);
+    }, U.prototype.iadd = function(l, p) {
+      this._verify2(l, p);
+      var _ = l.iadd(p);
       return _.cmp(this.m) >= 0 && _.isub(this.m), _;
-    }, U.prototype.sub = function(l, h) {
-      this._verify2(l, h);
-      var _ = l.sub(h);
+    }, U.prototype.sub = function(l, p) {
+      this._verify2(l, p);
+      var _ = l.sub(p);
       return _.cmpn(0) < 0 && _.iadd(this.m), _._forceRed(this);
-    }, U.prototype.isub = function(l, h) {
-      this._verify2(l, h);
-      var _ = l.isub(h);
+    }, U.prototype.isub = function(l, p) {
+      this._verify2(l, p);
+      var _ = l.isub(p);
       return _.cmpn(0) < 0 && _.iadd(this.m), _;
-    }, U.prototype.shl = function(l, h) {
-      return this._verify1(l), this.imod(l.ushln(h));
-    }, U.prototype.imul = function(l, h) {
-      return this._verify2(l, h), this.imod(l.imul(h));
-    }, U.prototype.mul = function(l, h) {
-      return this._verify2(l, h), this.imod(l.mul(h));
+    }, U.prototype.shl = function(l, p) {
+      return this._verify1(l), this.imod(l.ushln(p));
+    }, U.prototype.imul = function(l, p) {
+      return this._verify2(l, p), this.imod(l.imul(p));
+    }, U.prototype.mul = function(l, p) {
+      return this._verify2(l, p), this.imod(l.mul(p));
     }, U.prototype.isqr = function(l) {
       return this.imul(l, l.clone());
     }, U.prototype.sqr = function(l) {
       return this.mul(l, l);
     }, U.prototype.sqrt = function(l) {
       if (l.isZero()) return l.clone();
-      var h = this.m.andln(3);
-      if (n(h % 2 === 1), h === 3) {
+      var p = this.m.andln(3);
+      if (n(p % 2 === 1), p === 3) {
         var _ = this.m.add(new o(1)).iushrn(2);
         return this.pow(l, _);
       }
@@ -3505,18 +3505,18 @@ hl.exports;
       }
       return Q;
     }, U.prototype.invm = function(l) {
-      var h = l._invmp(this.m);
-      return h.negative !== 0 ? (h.negative = 0, this.imod(h).redNeg()) : this.imod(h);
-    }, U.prototype.pow = function(l, h) {
-      if (h.isZero()) return new o(1).toRed(this);
-      if (h.cmpn(1) === 0) return l.clone();
+      var p = l._invmp(this.m);
+      return p.negative !== 0 ? (p.negative = 0, this.imod(p).redNeg()) : this.imod(p);
+    }, U.prototype.pow = function(l, p) {
+      if (p.isZero()) return new o(1).toRed(this);
+      if (p.cmpn(1) === 0) return l.clone();
       var _ = 4, S = new Array(1 << _);
       S[0] = new o(1).toRed(this), S[1] = l;
       for (var B = 2; B < S.length; B++)
         S[B] = this.mul(S[B - 1], l);
-      var T = S[0], C = 0, R = 0, y = h.bitLength() % 26;
-      for (y === 0 && (y = 26), B = h.length - 1; B >= 0; B--) {
-        for (var N = h.words[B], Q = y - 1; Q >= 0; Q--) {
+      var T = S[0], C = 0, R = 0, y = p.bitLength() % 26;
+      for (y === 0 && (y = 26), B = p.length - 1; B >= 0; B--) {
+        for (var N = p.words[B], Q = y - 1; Q >= 0; Q--) {
           var J = N >> Q & 1;
           if (T !== S[0] && (T = this.sqr(T)), J === 0 && C === 0) {
             R = 0;
@@ -3528,11 +3528,11 @@ hl.exports;
       }
       return T;
     }, U.prototype.convertTo = function(l) {
-      var h = l.umod(this.m);
-      return h === l ? h.clone() : h;
+      var p = l.umod(this.m);
+      return p === l ? p.clone() : p;
     }, U.prototype.convertFrom = function(l) {
-      var h = l.clone();
-      return h.red = null, h;
+      var p = l.clone();
+      return p.red = null, p;
     }, o.mont = function(l) {
       return new X(l);
     };
@@ -3542,25 +3542,25 @@ hl.exports;
     i(X, U), X.prototype.convertTo = function(l) {
       return this.imod(l.ushln(this.shift));
     }, X.prototype.convertFrom = function(l) {
-      var h = this.imod(l.mul(this.rinv));
-      return h.red = null, h;
-    }, X.prototype.imul = function(l, h) {
-      if (l.isZero() || h.isZero())
+      var p = this.imod(l.mul(this.rinv));
+      return p.red = null, p;
+    }, X.prototype.imul = function(l, p) {
+      if (l.isZero() || p.isZero())
         return l.words[0] = 0, l.length = 1, l;
-      var _ = l.imul(h), S = _.maskn(this.shift).mul(this.minv).imaskn(this.shift).mul(this.m), B = _.isub(S).iushrn(this.shift), T = B;
+      var _ = l.imul(p), S = _.maskn(this.shift).mul(this.minv).imaskn(this.shift).mul(this.m), B = _.isub(S).iushrn(this.shift), T = B;
       return B.cmp(this.m) >= 0 ? T = B.isub(this.m) : B.cmpn(0) < 0 && (T = B.iadd(this.m)), T._forceRed(this);
-    }, X.prototype.mul = function(l, h) {
-      if (l.isZero() || h.isZero()) return new o(0)._forceRed(this);
-      var _ = l.mul(h), S = _.maskn(this.shift).mul(this.minv).imaskn(this.shift).mul(this.m), B = _.isub(S).iushrn(this.shift), T = B;
+    }, X.prototype.mul = function(l, p) {
+      if (l.isZero() || p.isZero()) return new o(0)._forceRed(this);
+      var _ = l.mul(p), S = _.maskn(this.shift).mul(this.minv).imaskn(this.shift).mul(this.m), B = _.isub(S).iushrn(this.shift), T = B;
       return B.cmp(this.m) >= 0 ? T = B.isub(this.m) : B.cmpn(0) < 0 && (T = B.iadd(this.m)), T._forceRed(this);
     }, X.prototype.invm = function(l) {
-      var h = this.imod(l._invmp(this.m).mul(this.r2));
-      return h._forceRed(this);
+      var p = this.imod(l._invmp(this.m).mul(this.r2));
+      return p._forceRed(this);
     };
   })(r, Rt);
 })(hl);
 var ml = hl.exports;
-const g = /* @__PURE__ */ wo(ml);
+const g = /* @__PURE__ */ bo(ml);
 var Iu = { exports: {} };
 /*! safe-buffer. MIT License. Feross Aboukhadijeh <https://feross.org/opensource> */
 (function(r, e) {
@@ -3653,7 +3653,7 @@ function aw(r) {
       z[F++] = O[D++];
     return z;
   }
-  function p(m) {
+  function h(m) {
     var w = f(m);
     if (w)
       return w;
@@ -3662,11 +3662,11 @@ function aw(r) {
   return {
     encode: d,
     decodeUnsafe: f,
-    decode: p
+    decode: h
   };
 }
 var cw = aw, uw = cw, lw = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz", yl = uw(lw);
-const kt = /* @__PURE__ */ wo(yl);
+const kt = /* @__PURE__ */ bo(yl);
 /*! noble-hashes - MIT License (c) 2022 Paul Miller (paulmillr.com) */
 function dw(r) {
   return r instanceof Uint8Array || ArrayBuffer.isView(r) && r.constructor.name === "Uint8Array";
@@ -3675,7 +3675,7 @@ function Rd(r) {
   if (!Number.isSafeInteger(r) || r < 0)
     throw new Error("positive integer expected, got " + r);
 }
-function Ko(r, ...e) {
+function zo(r, ...e) {
   if (!dw(r))
     throw new Error("Uint8Array expected");
   if (e.length > 0 && !e.includes(r.length))
@@ -3688,7 +3688,7 @@ function ea(r, e = !0) {
     throw new Error("Hash#digest() has already been called");
 }
 function yp(r, e) {
-  Ko(r);
+  zo(r);
   const t = e.outputLen;
   if (r.length < t)
     throw new Error("digestInto() expects output buffer of length at least " + t);
@@ -3696,7 +3696,7 @@ function yp(r, e) {
 function fw(r) {
   return new Uint32Array(r.buffer, r.byteOffset, Math.floor(r.byteLength / 4));
 }
-function zo(...r) {
+function Yo(...r) {
   for (let e = 0; e < r.length; e++)
     r[e].fill(0);
 }
@@ -3722,7 +3722,7 @@ function yw(r) {
   return new Uint8Array(new TextEncoder().encode(r));
 }
 function gl(r) {
-  return typeof r == "string" && (r = yw(r)), Ko(r), r;
+  return typeof r == "string" && (r = yw(r)), zo(r), r;
 }
 class gp {
 }
@@ -3747,7 +3747,7 @@ class _w extends gp {
     super(), this.finished = !1, this.length = 0, this.pos = 0, this.destroyed = !1, this.blockLen = e, this.outputLen = t, this.padOffset = n, this.isLE = i, this.buffer = new Uint8Array(e), this.view = Lc(this.buffer);
   }
   update(e) {
-    ea(this), e = gl(e), Ko(e);
+    ea(this), e = gl(e), zo(e);
     const { view: t, buffer: n, blockLen: i } = this, o = e.length;
     for (let s = 0; s < o; ) {
       const a = Math.min(i - this.pos, o - s);
@@ -3765,7 +3765,7 @@ class _w extends gp {
     ea(this), yp(e, this), this.finished = !0;
     const { buffer: t, view: n, blockLen: i, isLE: o } = this;
     let { pos: s } = this;
-    t[s++] = 128, zo(this.buffer.subarray(s)), this.padOffset > i - s && (this.process(n, 0), s = 0);
+    t[s++] = 128, Yo(this.buffer.subarray(s)), this.padOffset > i - s && (this.process(n, 0), s = 0);
     for (let f = s; f < i; f++)
       t[f] = 0;
     gw(n, i - 8, BigInt(this.length * 8), o), this.process(n, 0);
@@ -3897,21 +3897,21 @@ class Bw extends _w {
     for (let f = 0; f < 16; f++, t += 4)
       Hr[f] = e.getUint32(t, !1);
     for (let f = 16; f < 64; f++) {
-      const p = Hr[f - 15], m = Hr[f - 2], w = nr(p, 7) ^ nr(p, 18) ^ p >>> 3, I = nr(m, 17) ^ nr(m, 19) ^ m >>> 10;
+      const h = Hr[f - 15], m = Hr[f - 2], w = nr(h, 7) ^ nr(h, 18) ^ h >>> 3, I = nr(m, 17) ^ nr(m, 19) ^ m >>> 10;
       Hr[f] = I + Hr[f - 7] + w + Hr[f - 16] | 0;
     }
     let { A: n, B: i, C: o, D: s, E: a, F: c, G: u, H: d } = this;
     for (let f = 0; f < 64; f++) {
-      const p = nr(a, 6) ^ nr(a, 11) ^ nr(a, 25), m = d + p + ww(a, c, u) + Rw[f] + Hr[f] | 0, I = (nr(n, 2) ^ nr(n, 13) ^ nr(n, 22)) + bw(n, i, o) | 0;
+      const h = nr(a, 6) ^ nr(a, 11) ^ nr(a, 25), m = d + h + ww(a, c, u) + Rw[f] + Hr[f] | 0, I = (nr(n, 2) ^ nr(n, 13) ^ nr(n, 22)) + bw(n, i, o) | 0;
       d = u, u = c, c = a, a = s + m | 0, s = o, o = i, i = n, n = m + I | 0;
     }
     n = n + this.A | 0, i = i + this.B | 0, o = o + this.C | 0, s = s + this.D | 0, a = a + this.E | 0, c = c + this.F | 0, u = u + this.G | 0, d = d + this.H | 0, this.set(n, i, o, s, a, c, u, d);
   }
   roundClean() {
-    zo(Hr);
+    Yo(Hr);
   }
   destroy() {
-    this.set(0, 0, 0, 0, 0, 0, 0, 0), zo(this.buffer);
+    this.set(0, 0, 0, 0, 0, 0, 0, 0), Yo(this.buffer);
   }
 }
 const xw = /* @__PURE__ */ wp(() => new Bw()), Pd = xw;
@@ -4013,7 +4013,7 @@ wl.prototype = {
       this.tokens.push(r);
   }
 };
-var uo = -1;
+var lo = -1;
 function Uc(r, e) {
   if (r)
     throw TypeError("Decoder error");
@@ -4040,7 +4040,7 @@ ra.prototype = {
       e.byteOffset,
       e.byteLength
     ) : n = new Uint8Array(0), t = Pa(t), this._streaming || (this._decoder = new Ow({ fatal: this._fatal }), this._BOMseen = !1), this._streaming = !!t.stream;
-    for (var i = new wl(n), o = [], s; !i.endOfStream() && (s = this._decoder.handler(i, i.read()), s !== uo); )
+    for (var i = new wl(n), o = [], s; !i.endOfStream() && (s = this._decoder.handler(i, i.read()), s !== lo); )
       s !== null && (Array.isArray(s) ? o.push.apply(
         o,
         /**@type {!Array.<number>}*/
@@ -4048,7 +4048,7 @@ ra.prototype = {
       ) : o.push(s));
     if (!this._streaming) {
       do {
-        if (s = this._decoder.handler(i, i.read()), s === uo)
+        if (s = this._decoder.handler(i, i.read()), s === lo)
           break;
         s !== null && (Array.isArray(s) ? o.push.apply(
           o,
@@ -4076,14 +4076,14 @@ ia.prototype = {
    */
   encode: function(e, t) {
     e = e ? String(e) : "", t = Pa(t), this._streaming || (this._encoder = new Nw(this._options)), this._streaming = !!t.stream;
-    for (var n = [], i = new wl(Pw(e)), o; !i.endOfStream() && (o = this._encoder.handler(i, i.read()), o !== uo); )
+    for (var n = [], i = new wl(Pw(e)), o; !i.endOfStream() && (o = this._encoder.handler(i, i.read()), o !== lo); )
       Array.isArray(o) ? n.push.apply(
         n,
         /**@type {!Array.<number>}*/
         o
       ) : n.push(o);
     if (!this._streaming) {
-      for (; o = this._encoder.handler(i, i.read()), o !== uo; )
+      for (; o = this._encoder.handler(i, i.read()), o !== lo; )
         Array.isArray(o) ? n.push.apply(
           n,
           /**@type {!Array.<number>}*/
@@ -4100,7 +4100,7 @@ function Ow(r) {
     if (c === ta && i !== 0)
       return i = 0, Uc(e);
     if (c === ta)
-      return uo;
+      return lo;
     if (i === 0) {
       if (Br(c, 0, 127))
         return c;
@@ -4125,7 +4125,7 @@ function Ow(r) {
 function Nw(r) {
   r.fatal, this.handler = function(e, t) {
     if (t === ta)
-      return uo;
+      return lo;
     if (Br(t, 0, 127))
       return t;
     var n, i;
@@ -4481,13 +4481,13 @@ Object.defineProperty(Z, "__esModule", { value: !0 });
 Z.s16 = Z.s8 = Z.nu64be = Z.u48be = Z.u40be = Z.u32be = Z.u24be = Z.u16be = cn = Z.nu64 = Z.u48 = Z.u40 = me = Z.u32 = Z.u24 = Tn = Z.u16 = xe = Z.u8 = ei = Z.offset = zp = Z.greedy = Z.Constant = Z.UTF8 = Z.CString = Z.Blob = Z.Boolean = Z.BitField = Z.BitStructure = Z.VariantLayout = Z.Union = Z.UnionLayoutDiscriminator = Z.UnionDiscriminator = Z.Structure = Z.Sequence = Z.DoubleBE = Z.Double = Z.FloatBE = Z.Float = Z.NearInt64BE = Z.NearInt64 = Z.NearUInt64BE = Z.NearUInt64 = Z.IntBE = Z.Int = Z.UIntBE = Z.UInt = Z.OffsetLayout = Z.GreedyCount = Z.ExternalLayout = Z.bindConstructorLayout = Z.nameWithProperty = Z.Layout = Z.uint8ArrayToBuffer = Z.checkUint8Array = void 0;
 Z.constant = Z.utf8 = Z.cstr = Je = Z.blob = Z.unionLayoutDiscriminator = Z.union = sn = Z.seq = Z.bits = ue = Z.struct = Z.f64be = Z.f64 = Z.f32be = Z.f32 = Z.ns64be = Z.s48be = Z.s40be = Z.s32be = Z.s24be = Z.s16be = On = Z.ns64 = Z.s48 = Z.s40 = Z.s32 = Z.s24 = void 0;
 const _l = he;
-function _o(r) {
+function Ao(r) {
   if (!(r instanceof Uint8Array))
     throw new TypeError("b must be a Uint8Array");
 }
-Z.checkUint8Array = _o;
+Z.checkUint8Array = Ao;
 function We(r) {
-  return _o(r), _l.Buffer.from(r.buffer, r.byteOffset, r.length);
+  return Ao(r), _l.Buffer.from(r.buffer, r.byteOffset, r.length);
 }
 Z.uint8ArrayToBuffer = We;
 let je = class {
@@ -4634,7 +4634,7 @@ let Rp = class extends En {
   }
   /** @override */
   decode(e, t = 0) {
-    _o(e);
+    Ao(e);
     const n = e.length - t;
     return Math.floor(n / this.elementSpan);
   }
@@ -4696,7 +4696,7 @@ let Vn = class extends je {
   }
 };
 Z.UIntBE = Vn;
-let Oi = class extends je {
+let Ni = class extends je {
   constructor(e, t) {
     if (super(e, t), 6 < this.span)
       throw new RangeError("span must not exceed 6 bytes");
@@ -4710,8 +4710,8 @@ let Oi = class extends je {
     return We(t).writeIntLE(e, n, this.span), this.span;
   }
 };
-Z.Int = Oi;
-let Ao = class extends je {
+Z.Int = Ni;
+let vo = class extends je {
   constructor(e, t) {
     if (super(e, t), 6 < this.span)
       throw new RangeError("span must not exceed 6 bytes");
@@ -4725,7 +4725,7 @@ let Ao = class extends je {
     return We(t).writeIntBE(e, n, this.span), this.span;
   }
 };
-Z.IntBE = Ao;
+Z.IntBE = vo;
 const Eu = Math.pow(2, 32);
 function Ta(r) {
   const e = Math.floor(r / Eu), t = r - e * Eu;
@@ -4933,7 +4933,7 @@ let Up = class extends je {
   }
   /** @override */
   decode(e, t = 0) {
-    _o(e);
+    Ao(e);
     const n = this.makeDestinationObject();
     for (const i of this.fields)
       if (i.property !== void 0 && (n[i.property] = i.decode(e, t)), t += i.getSpan(e, t), this.decodePrefixes && e.length === t)
@@ -5241,7 +5241,7 @@ let Dp = class extends je {
   }
 };
 Z.VariantLayout = Dp;
-function $i(r) {
+function Vi(r) {
   return 0 > r && (r += 4294967296), r;
 }
 let El = class extends je {
@@ -5253,7 +5253,7 @@ let El = class extends je {
     super(e.span, n), this.word = e, this.msb = !!t, this.fields = [];
     let i = 0;
     this._packedSetValue = function(o) {
-      return i = $i(o), this;
+      return i = Vi(o), this;
     }, this._packedGetValue = function() {
       return i;
     };
@@ -5333,13 +5333,13 @@ let Sl = class {
     const i = 8 * e.span, o = e.fields.reduce((s, a) => s + a.bits, 0);
     if (t + o > i)
       throw new Error("bits too long for span remainder (" + (i - o) + " of " + i + " remain)");
-    this.container = e, this.bits = t, this.valueMask = (1 << t) - 1, t === 32 && (this.valueMask = 4294967295), this.start = o, this.container.msb && (this.start = i - o - t), this.wordMask = $i(this.valueMask << this.start), this.property = n;
+    this.container = e, this.bits = t, this.valueMask = (1 << t) - 1, t === 32 && (this.valueMask = 4294967295), this.start = o, this.container.msb && (this.start = i - o - t), this.wordMask = Vi(this.valueMask << this.start), this.property = n;
   }
   /** Store a value into the corresponding subsequence of the containing
    * bit field. */
   decode(e, t) {
     const n = this.container._packedGetValue();
-    return $i(n & this.wordMask) >>> this.start;
+    return Vi(n & this.wordMask) >>> this.start;
   }
   /** Store a value into the corresponding subsequence of the containing
    * bit field.
@@ -5347,10 +5347,10 @@ let Sl = class {
    * **NOTE** This is not a specialization of {@link
    * Layout#encode|Layout.encode} and there is no return value. */
   encode(e) {
-    if (typeof e != "number" || !Number.isInteger(e) || e !== $i(e & this.valueMask))
+    if (typeof e != "number" || !Number.isInteger(e) || e !== Vi(e & this.valueMask))
       throw new TypeError(Al("BitField.encode", this) + " value must be integer not exceeding " + this.valueMask);
-    const t = this.container._packedGetValue(), n = $i(e << this.start);
-    this.container._packedSetValue($i(t & ~this.wordMask) | n);
+    const t = this.container._packedGetValue(), n = Vi(e << this.start);
+    this.container._packedSetValue(Vi(t & ~this.wordMask) | n);
   }
 };
 Z.BitField = Sl;
@@ -5409,7 +5409,7 @@ let qp = class extends je {
   }
   /** @override */
   getSpan(e, t = 0) {
-    _o(e);
+    Ao(e);
     let n = t;
     for (; n < e.length && e[n] !== 0; )
       n += 1;
@@ -5441,7 +5441,7 @@ let Hp = class extends je {
   }
   /** @override */
   getSpan(e, t = 0) {
-    return _o(e), e.length - t;
+    return Ao(e), e.length - t;
   }
   /** @override */
   decode(e, t = 0) {
@@ -5488,18 +5488,18 @@ Z.u32be = (r) => new Vn(4, r);
 Z.u40be = (r) => new Vn(5, r);
 Z.u48be = (r) => new Vn(6, r);
 Z.nu64be = (r) => new xp(r);
-Z.s8 = (r) => new Oi(1, r);
-Z.s16 = (r) => new Oi(2, r);
-Z.s24 = (r) => new Oi(3, r);
-Z.s32 = (r) => new Oi(4, r);
-Z.s40 = (r) => new Oi(5, r);
-Z.s48 = (r) => new Oi(6, r);
+Z.s8 = (r) => new Ni(1, r);
+Z.s16 = (r) => new Ni(2, r);
+Z.s24 = (r) => new Ni(3, r);
+Z.s32 = (r) => new Ni(4, r);
+Z.s40 = (r) => new Ni(5, r);
+Z.s48 = (r) => new Ni(6, r);
 var On = Z.ns64 = (r) => new Pp(r);
-Z.s16be = (r) => new Ao(2, r);
-Z.s24be = (r) => new Ao(3, r);
-Z.s32be = (r) => new Ao(4, r);
-Z.s40be = (r) => new Ao(5, r);
-Z.s48be = (r) => new Ao(6, r);
+Z.s16be = (r) => new vo(2, r);
+Z.s24be = (r) => new vo(3, r);
+Z.s32be = (r) => new vo(4, r);
+Z.s40be = (r) => new vo(5, r);
+Z.s48be = (r) => new vo(6, r);
 Z.ns64be = (r) => new Tp(r);
 Z.f32 = (r) => new Op(r);
 Z.f32be = (r) => new Np(r);
@@ -5543,7 +5543,7 @@ function nb(r, e = {}) {
     return Object.keys(e).length && (t += ` '${tb(e)}'`), `${t}\``;
   }
 }
-var no = class extends Error {
+var ro = class extends Error {
   /**
    * Indicates the root cause of this {@link SolanaError}, if any.
    *
@@ -5588,19 +5588,19 @@ function ob(r) {
     decode: (e, t = 0) => r.read(e, t)[0]
   });
 }
-function Ki(r) {
+function zi(r) {
   return "fixedSize" in r && typeof r.fixedSize == "number";
 }
 function sb(r, e) {
-  if (Ki(r) !== Ki(e))
-    throw new no(Zw);
-  if (Ki(r) && Ki(e) && r.fixedSize !== e.fixedSize)
-    throw new no(jw, {
+  if (zi(r) !== zi(e))
+    throw new ro(Zw);
+  if (zi(r) && zi(e) && r.fixedSize !== e.fixedSize)
+    throw new ro(jw, {
       decoderFixedSize: e.fixedSize,
       encoderFixedSize: r.fixedSize
     });
-  if (!Ki(r) && !Ki(e) && r.maxSize !== e.maxSize)
-    throw new no(Qw, {
+  if (!zi(r) && !zi(e) && r.maxSize !== e.maxSize)
+    throw new ro(Qw, {
       decoderMaxSize: e.maxSize,
       encoderMaxSize: r.maxSize
     });
@@ -5615,14 +5615,14 @@ function sb(r, e) {
 }
 function ab(r, e, t = 0) {
   if (e.length - t <= 0)
-    throw new no(Vw, {
+    throw new ro(Vw, {
       codecDescription: r
     });
 }
 function cb(r, e, t, n = 0) {
   const i = t.length - n;
   if (i < e)
-    throw new no(Gw, {
+    throw new ro(Gw, {
       bytesLength: i,
       codecDescription: r,
       expected: e
@@ -5635,7 +5635,7 @@ function ub(r, e, t) {
 }
 function lb(r, e, t, n) {
   if (n < e || n > t)
-    throw new no(Jw, {
+    throw new ro(Jw, {
       codecDescription: r,
       max: t,
       min: e,
@@ -5685,13 +5685,13 @@ let mb = class extends TypeError {
   }
 };
 function yb(r) {
-  return ns(r) && typeof r[Symbol.iterator] == "function";
+  return rs(r) && typeof r[Symbol.iterator] == "function";
 }
-function ns(r) {
+function rs(r) {
   return typeof r == "object" && r != null;
 }
 function sa(r) {
-  return ns(r) && !Array.isArray(r);
+  return rs(r) && !Array.isArray(r);
 }
 function Qn(r) {
   return typeof r == "symbol" ? r.toString() : typeof r == "string" ? JSON.stringify(r) : `${r}`;
@@ -5730,15 +5730,15 @@ function* Rl(r, e, t = {}) {
   for (const u of e.validator(r, a))
     u.explanation = t.message, c = "not_valid", yield [u, void 0];
   for (let [u, d, f] of e.entries(r, a)) {
-    const p = Rl(d, f, {
+    const h = Rl(d, f, {
       path: u === void 0 ? n : [...n, u],
       branch: u === void 0 ? i : [...i, d],
       coerce: o,
       mask: s,
       message: t.message
     });
-    for (const m of p)
-      m[0] ? (c = m[0].refinement != null ? "not_refined" : "not_valid", yield [m[0], void 0]) : o && (d = m[1], u === void 0 ? r = d : r instanceof Map ? r.set(u, d) : r instanceof Set ? r.add(d) : ns(r) && (d !== void 0 || u in r) && (r[u] = d));
+    for (const m of h)
+      m[0] ? (c = m[0].refinement != null ? "not_refined" : "not_valid", yield [m[0], void 0]) : o && (d = m[1], u === void 0 ? r = d : r instanceof Map ? r.set(u, d) : r instanceof Set ? r.add(d) : rs(r) && (d !== void 0 || u in r) && (r[u] = d));
   }
   if (c !== "not_valid")
     for (const u of e.refiner(r, a))
@@ -5793,41 +5793,41 @@ let wr = class {
    * masking of the unknown `object` props recursively if passed.
    */
   validate(e, t = {}) {
-    return rs(e, this, t);
+    return is(e, this, t);
   }
 };
 function Vp(r, e, t) {
-  const n = rs(r, e, { message: t });
+  const n = is(r, e, { message: t });
   if (n[0])
     throw n[0];
 }
 function ce(r, e, t) {
-  const n = rs(r, e, { coerce: !0, message: t });
+  const n = is(r, e, { coerce: !0, message: t });
   if (n[0])
     throw n[0];
   return n[1];
 }
 function bb(r, e, t) {
-  const n = rs(r, e, { coerce: !0, mask: !0, message: t });
+  const n = is(r, e, { coerce: !0, mask: !0, message: t });
   if (n[0])
     throw n[0];
   return n[1];
 }
 function Gp(r, e) {
-  return !rs(r, e)[0];
+  return !is(r, e)[0];
 }
-function rs(r, e, t = {}) {
+function is(r, e, t = {}) {
   const n = Rl(r, e, t), i = gb(n);
   return i[0] ? [new mb(i[0], function* () {
     for (const s of n)
       s[0] && (yield s[0]);
   }), void 0] : [void 0, i[1]];
 }
-function Ni(r, e) {
+function Ci(r, e) {
   return new wr({ type: r, schema: null, validator: e });
 }
 function _b() {
-  return Ni("any", () => !0);
+  return Ci("any", () => !0);
 }
 function fe(r) {
   return new wr({
@@ -5847,10 +5847,10 @@ function fe(r) {
   });
 }
 function pr() {
-  return Ni("boolean", (r) => typeof r == "boolean");
+  return Ci("boolean", (r) => typeof r == "boolean");
 }
 function Bl(r) {
-  return Ni("instance", (e) => e instanceof r || `Expected a \`${r.name}\` instance, but received: ${Qn(e)}`);
+  return Ci("instance", (e) => e instanceof r || `Expected a \`${r.name}\` instance, but received: ${Qn(e)}`);
 }
 function ft(r) {
   const e = Qn(r), t = typeof r;
@@ -5863,7 +5863,7 @@ function ft(r) {
   });
 }
 function Ab() {
-  return Ni("never", () => !1);
+  return Ci("never", () => !1);
 }
 function ae(r) {
   return new wr({
@@ -5873,7 +5873,7 @@ function ae(r) {
   });
 }
 function $() {
-  return Ni("number", (r) => typeof r == "number" && !isNaN(r) || `Expected a number, but received: ${Qn(r)}`);
+  return Ci("number", (r) => typeof r == "number" && !isNaN(r) || `Expected a number, but received: ${Qn(r)}`);
 }
 function ve(r) {
   return new wr({
@@ -5887,7 +5887,7 @@ function Zp(r, e) {
     type: "record",
     schema: null,
     *entries(t) {
-      if (ns(t))
+      if (rs(t))
         for (const n in t) {
           const i = t[n];
           yield [n, n, r], yield [n, i, e];
@@ -5902,7 +5902,7 @@ function Zp(r, e) {
   });
 }
 function se() {
-  return Ni("string", (r) => typeof r == "string" || `Expected a string, but received: ${Qn(r)}`);
+  return Ci("string", (r) => typeof r == "string" || `Expected a string, but received: ${Qn(r)}`);
 }
 function xl(r) {
   const e = Ab();
@@ -5930,7 +5930,7 @@ function re(r) {
     type: "type",
     schema: r,
     *entries(t) {
-      if (ns(t))
+      if (rs(t))
         for (const n of e)
           yield [n, t[n], r[n]];
     },
@@ -5975,10 +5975,10 @@ function vn(r) {
     }
   });
 }
-function vo() {
-  return Ni("unknown", () => !0);
+function ko() {
+  return Ci("unknown", () => !0);
 }
-function is(r, e, t) {
+function os(r, e, t) {
   return new wr({
     ...r,
     coercer: (n, i) => Gp(n, e) ? r.coercer(t(n, i), i) : r.coercer(n, i)
@@ -6018,8 +6018,8 @@ function Ib(r, e, t) {
   qc = c, Hc = u, Xc = s, c += 122192928e5;
   var f = ((c & 268435455) * 1e4 + u) % 4294967296;
   i[n++] = f >>> 24 & 255, i[n++] = f >>> 16 & 255, i[n++] = f >>> 8 & 255, i[n++] = f & 255;
-  var p = c / 4294967296 * 1e4 & 268435455;
-  i[n++] = p >>> 8 & 255, i[n++] = p & 255, i[n++] = p >>> 24 & 15 | 16, i[n++] = p >>> 16 & 255, i[n++] = s >>> 8 | 128, i[n++] = s & 255;
+  var h = c / 4294967296 * 1e4 & 268435455;
+  i[n++] = h >>> 8 & 255, i[n++] = h & 255, i[n++] = h >>> 24 & 15 | 16, i[n++] = h >>> 16 & 255, i[n++] = s >>> 8 | 128, i[n++] = s & 255;
   for (var m = 0; m < 6; ++m)
     i[n + m] = o[m];
   return e || Ca(i);
@@ -6155,12 +6155,12 @@ function Lb(r) {
   }
   a[s - 1][14] = (r.length - 1) * 8 / Math.pow(2, 32), a[s - 1][14] = Math.floor(a[s - 1][14]), a[s - 1][15] = (r.length - 1) * 8 & 4294967295;
   for (var f = 0; f < s; ++f) {
-    for (var p = new Uint32Array(80), m = 0; m < 16; ++m)
-      p[m] = a[f][m];
+    for (var h = new Uint32Array(80), m = 0; m < 16; ++m)
+      h[m] = a[f][m];
     for (var w = 16; w < 80; ++w)
-      p[w] = Kc(p[w - 3] ^ p[w - 8] ^ p[w - 14] ^ p[w - 16], 1);
+      h[w] = Kc(h[w - 3] ^ h[w - 8] ^ h[w - 14] ^ h[w - 16], 1);
     for (var I = t[0], k = t[1], E = t[2], O = t[3], x = t[4], L = 0; L < 80; ++L) {
-      var H = Math.floor(L / 20), K = Kc(I, 5) + Mb(H, k, E, O) + x + e[H] + p[L] >>> 0;
+      var H = Math.floor(L / 20), K = Kc(I, 5) + Mb(H, k, E, O) + x + e[H] + h[L] >>> 0;
       x = O, O = E, E = Kc(k, 30) >>> 0, k = I, I = K;
     }
     t[0] = t[0] + I >>> 0, t[1] = t[1] + k >>> 0, t[2] = t[2] + E >>> 0, t[3] = t[3] + O >>> 0, t[4] = t[4] + x >>> 0;
@@ -6209,9 +6209,9 @@ const Xb = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   return o;
 };
 var Kb = Hb;
-const zb = tm.v4, Yb = Kb, Yo = function(r, e) {
-  if (!(this instanceof Yo))
-    return new Yo(r, e);
+const zb = tm.v4, Yb = Kb, Wo = function(r, e) {
+  if (!(this instanceof Wo))
+    return new Wo(r, e);
   e || (e = {}), this.options = {
     reviver: typeof e.reviver < "u" ? e.reviver : null,
     replacer: typeof e.replacer < "u" ? e.replacer : null,
@@ -6222,8 +6222,8 @@ const zb = tm.v4, Yb = Kb, Yo = function(r, e) {
     notificationIdNull: typeof e.notificationIdNull == "boolean" ? e.notificationIdNull : !1
   }, this.callServer = r;
 };
-var Wb = Yo;
-Yo.prototype.request = function(r, e, t, n) {
+var Wb = Wo;
+Wo.prototype.request = function(r, e, t, n) {
   const i = this;
   let o = null;
   const s = Array.isArray(r) && typeof e == "function";
@@ -6261,7 +6261,7 @@ Yo.prototype.request = function(r, e, t, n) {
     i._parseResponse(u, d, n);
   }), o;
 };
-Yo.prototype._parseResponse = function(r, e, t) {
+Wo.prototype._parseResponse = function(r, e, t) {
   if (r) {
     t(r);
     return;
@@ -6292,7 +6292,7 @@ Yo.prototype._parseResponse = function(r, e, t) {
     }
   t(null, n);
 };
-const $b = /* @__PURE__ */ wo(Wb);
+const $b = /* @__PURE__ */ bo(Wb);
 var nm = { exports: {} };
 (function(r) {
   var e = Object.prototype.hasOwnProperty, t = "~";
@@ -6302,10 +6302,10 @@ var nm = { exports: {} };
   function i(c, u, d) {
     this.fn = c, this.context = u, this.once = d || !1;
   }
-  function o(c, u, d, f, p) {
+  function o(c, u, d, f, h) {
     if (typeof d != "function")
       throw new TypeError("The listener must be a function");
-    var m = new i(d, f || c, p), w = t ? t + u : u;
+    var m = new i(d, f || c, h), w = t ? t + u : u;
     return c._events[w] ? c._events[w].fn ? c._events[w] = [c._events[w], m] : c._events[w].push(m) : (c._events[w] = m, c._eventsCount++), c;
   }
   function s(c, u) {
@@ -6324,13 +6324,13 @@ var nm = { exports: {} };
     var d = t ? t + u : u, f = this._events[d];
     if (!f) return [];
     if (f.fn) return [f.fn];
-    for (var p = 0, m = f.length, w = new Array(m); p < m; p++)
-      w[p] = f[p].fn;
+    for (var h = 0, m = f.length, w = new Array(m); h < m; h++)
+      w[h] = f[h].fn;
     return w;
   }, a.prototype.listenerCount = function(u) {
     var d = t ? t + u : u, f = this._events[d];
     return f ? f.fn ? 1 : f.length : 0;
-  }, a.prototype.emit = function(u, d, f, p, m, w) {
+  }, a.prototype.emit = function(u, d, f, h, m, w) {
     var I = t ? t + u : u;
     if (!this._events[I]) return !1;
     var k = this._events[I], E = arguments.length, O, x;
@@ -6343,11 +6343,11 @@ var nm = { exports: {} };
         case 3:
           return k.fn.call(k.context, d, f), !0;
         case 4:
-          return k.fn.call(k.context, d, f, p), !0;
+          return k.fn.call(k.context, d, f, h), !0;
         case 5:
-          return k.fn.call(k.context, d, f, p, m), !0;
+          return k.fn.call(k.context, d, f, h, m), !0;
         case 6:
-          return k.fn.call(k.context, d, f, p, m, w), !0;
+          return k.fn.call(k.context, d, f, h, m, w), !0;
       }
       for (x = 1, O = new Array(E - 1); x < E; x++)
         O[x - 1] = arguments[x];
@@ -6366,7 +6366,7 @@ var nm = { exports: {} };
             k[x].fn.call(k[x].context, d, f);
             break;
           case 4:
-            k[x].fn.call(k[x].context, d, f, p);
+            k[x].fn.call(k[x].context, d, f, h);
             break;
           default:
             if (!O) for (H = 1, O = new Array(E - 1); H < E; H++)
@@ -6379,17 +6379,17 @@ var nm = { exports: {} };
     return o(this, u, d, f, !1);
   }, a.prototype.once = function(u, d, f) {
     return o(this, u, d, f, !0);
-  }, a.prototype.removeListener = function(u, d, f, p) {
+  }, a.prototype.removeListener = function(u, d, f, h) {
     var m = t ? t + u : u;
     if (!this._events[m]) return this;
     if (!d)
       return s(this, m), this;
     var w = this._events[m];
     if (w.fn)
-      w.fn === d && (!p || w.once) && (!f || w.context === f) && s(this, m);
+      w.fn === d && (!h || w.once) && (!f || w.context === f) && s(this, m);
     else {
       for (var I = 0, k = [], E = w.length; I < E; I++)
-        (w[I].fn !== d || p && !w[I].once || f && w[I].context !== f) && k.push(w[I]);
+        (w[I].fn !== d || h && !w[I].once || f && w[I].context !== f) && k.push(w[I]);
       k.length ? this._events[m] = k.length === 1 ? k[0] : k : s(this, m);
     }
     return this;
@@ -6399,7 +6399,7 @@ var nm = { exports: {} };
   }, a.prototype.off = a.prototype.removeListener, a.prototype.addListener = a.prototype.on, a.prefixed = t, a.EventEmitter = a, r.exports = a;
 })(nm);
 var Vb = nm.exports;
-const rm = /* @__PURE__ */ wo(Vb);
+const rm = /* @__PURE__ */ bo(Vb);
 var Gb = class extends rm {
   socket;
   /** Instantiate a WebSocket class
@@ -6722,12 +6722,12 @@ var jb = class {
     });
   }
 };
-const Jb = BigInt(0), Ro = BigInt(1), e_ = BigInt(2), t_ = BigInt(7), n_ = BigInt(256), r_ = BigInt(113), im = [], om = [], sm = [];
-for (let r = 0, e = Ro, t = 1, n = 0; r < 24; r++) {
+const Jb = BigInt(0), Bo = BigInt(1), e_ = BigInt(2), t_ = BigInt(7), n_ = BigInt(256), r_ = BigInt(113), im = [], om = [], sm = [];
+for (let r = 0, e = Bo, t = 1, n = 0; r < 24; r++) {
   [t, n] = [n, (2 * t + 3 * n) % 5], im.push(2 * (5 * n + t)), om.push((r + 1) * (r + 2) / 2 % 64);
   let i = Jb;
   for (let o = 0; o < 7; o++)
-    e = (e << Ro ^ (e >> t_) * r_) % n_, e & e_ && (i ^= Ro << (Ro << /* @__PURE__ */ BigInt(o)) - Ro);
+    e = (e << Bo ^ (e >> t_) * r_) % n_, e & e_ && (i ^= Bo << (Bo << /* @__PURE__ */ BigInt(o)) - Bo);
   sm.push(i);
 }
 const am = vw(sm, !0), i_ = am[0], o_ = am[1], Nd = (r, e, t) => t > 32 ? Ew(r, e, t) : kw(r, e, t), Cd = (r, e, t) => t > 32 ? Sw(r, e, t) : Iw(r, e, t);
@@ -6737,9 +6737,9 @@ function s_(r, e = 24) {
     for (let s = 0; s < 10; s++)
       t[s] = r[s] ^ r[s + 10] ^ r[s + 20] ^ r[s + 30] ^ r[s + 40];
     for (let s = 0; s < 10; s += 2) {
-      const a = (s + 8) % 10, c = (s + 2) % 10, u = t[c], d = t[c + 1], f = Nd(u, d, 1) ^ t[a], p = Cd(u, d, 1) ^ t[a + 1];
+      const a = (s + 8) % 10, c = (s + 2) % 10, u = t[c], d = t[c + 1], f = Nd(u, d, 1) ^ t[a], h = Cd(u, d, 1) ^ t[a + 1];
       for (let m = 0; m < 50; m += 10)
-        r[s + m] ^= f, r[s + m + 1] ^= p;
+        r[s + m] ^= f, r[s + m + 1] ^= h;
     }
     let i = r[2], o = r[3];
     for (let s = 0; s < 24; s++) {
@@ -6754,7 +6754,7 @@ function s_(r, e = 24) {
     }
     r[0] ^= i_[n], r[1] ^= o_[n];
   }
-  zo(t);
+  Yo(t);
 }
 class Pl extends gp {
   // NOTE: we accept arguments in bytes instead of bits here.
@@ -6770,7 +6770,7 @@ class Pl extends gp {
     Bd(this.state32), s_(this.state32, this.rounds), Bd(this.state32), this.posOut = 0, this.pos = 0;
   }
   update(e) {
-    ea(this), e = gl(e), Ko(e);
+    ea(this), e = gl(e), zo(e);
     const { blockLen: t, state: n } = this, i = e.length;
     for (let o = 0; o < i; ) {
       const s = Math.min(t - this.pos, i - o);
@@ -6788,7 +6788,7 @@ class Pl extends gp {
     e[n] ^= t, t & 128 && n === i - 1 && this.keccak(), e[i - 1] ^= 128, this.keccak();
   }
   writeInto(e) {
-    ea(this, !1), Ko(e), this.finish();
+    ea(this, !1), zo(e), this.finish();
     const t = this.state, { blockLen: n } = this;
     for (let i = 0, o = e.length; i < o; ) {
       this.posOut >= n && this.keccak();
@@ -6814,7 +6814,7 @@ class Pl extends gp {
     return this.digestInto(new Uint8Array(this.outputLen));
   }
   destroy() {
-    this.destroyed = !0, zo(this.state);
+    this.destroyed = !0, Yo(this.state);
   }
   _cloneInto(e) {
     const { blockLen: t, suffix: n, outputLen: i, rounds: o, enableXOF: s } = this;
@@ -6836,13 +6836,13 @@ class cm extends Wh {
     this.iHash.update(o), this.oHash = e.create();
     for (let s = 0; s < o.length; s++)
       o[s] ^= 106;
-    this.oHash.update(o), ao(o);
+    this.oHash.update(o), co(o);
   }
   update(e) {
     return Zs(this), this.iHash.update(e), this;
   }
   digestInto(e) {
-    Zs(this), Pi(e, this.outputLen), this.finished = !0, this.iHash.digestInto(e), this.oHash.update(e), this.oHash.digestInto(e), this.destroy();
+    Zs(this), Ti(e, this.outputLen), this.finished = !0, this.iHash.digestInto(e), this.oHash.update(e), this.oHash.digestInto(e), this.destroy();
   }
   digest() {
     const e = new Uint8Array(this.oHash.outputLen);
@@ -6867,12 +6867,12 @@ const Ld = (r, e) => (r + (r >= 0 ? e : -e) / lm) / e;
 function c_(r, e, t) {
   const [[n, i], [o, s]] = e, a = Ld(s * r, t), c = Ld(-i * r, t);
   let u = r - a * n - c * o, d = -a * i - c * s;
-  const f = u < Tr, p = d < Tr;
-  f && (u = -u), p && (d = -d);
-  const m = es(Math.ceil(Qh(t) / 2)) + ro;
+  const f = u < Tr, h = d < Tr;
+  f && (u = -u), h && (d = -d);
+  const m = ts(Math.ceil(Qh(t) / 2)) + io;
   if (u < Tr || u >= m || d < Tr || d >= m)
     throw new Error("splitScalar (endomorphism): failed, k=" + r);
-  return { k1neg: f, k1: u, k2neg: p, k2: d };
+  return { k1neg: f, k1: u, k2neg: h, k2: d };
 }
 function Su(r) {
   if (!["compact", "recovered", "der"].includes(r))
@@ -6977,8 +6977,8 @@ const Rr = {
     const { _tlv: e, _int: t } = Rr, n = e.encode(2, t.encode(r.r)), i = e.encode(2, t.encode(r.s)), o = n + i;
     return e.encode(48, o);
   }
-}, Tr = BigInt(0), ro = BigInt(1), lm = BigInt(2), vs = BigInt(3), l_ = BigInt(4);
-function Gi(r, e) {
+}, Tr = BigInt(0), io = BigInt(1), lm = BigInt(2), vs = BigInt(3), l_ = BigInt(4);
+function Zi(r, e) {
   const { BYTES: t } = r;
   let n;
   if (typeof e == "bigint")
@@ -6999,7 +6999,7 @@ function d_(r, e = {}) {
   const t = pp("weierstrass", r, e), { Fp: n, Fn: i } = t;
   let o = t.CURVE;
   const { h: s, n: a } = o;
-  ts(e, {}, {
+  ns(e, {}, {
     allowInfinityPoint: "boolean",
     clearCofactor: "function",
     isTorsionFree: "function",
@@ -7017,7 +7017,7 @@ function d_(r, e = {}) {
       throw new Error("compression is not supported: Field does not have .isOdd()");
   }
   function f(X, v, l) {
-    const { x: h, y: _ } = v.toAffine(), S = n.toBytes(h);
+    const { x: p, y: _ } = v.toAffine(), S = n.toBytes(p);
     if (Ei(l, "isCompressed"), l) {
       d();
       const B = !n.isOdd(_);
@@ -7025,10 +7025,10 @@ function d_(r, e = {}) {
     } else
       return ar(Uint8Array.of(4), S, n.toBytes(_));
   }
-  function p(X) {
+  function h(X) {
     Wn(X, void 0, "Point");
-    const { publicKey: v, publicKeyUncompressed: l } = u, h = X.length, _ = X[0], S = X.subarray(1);
-    if (h === v && (_ === 2 || _ === 3)) {
+    const { publicKey: v, publicKeyUncompressed: l } = u, p = X.length, _ = X[0], S = X.subarray(1);
+    if (p === v && (_ === 2 || _ === 3)) {
       const B = n.fromBytes(S);
       if (!n.isValid(B))
         throw new Error("bad point: is not on curve, wrong x");
@@ -7043,22 +7043,22 @@ function d_(r, e = {}) {
       d();
       const R = n.isOdd(C);
       return (_ & 1) === 1 !== R && (C = n.neg(C)), { x: B, y: C };
-    } else if (h === l && _ === 4) {
+    } else if (p === l && _ === 4) {
       const B = n.BYTES, T = n.fromBytes(S.subarray(0, B)), C = n.fromBytes(S.subarray(B, B * 2));
       if (!k(T, C))
         throw new Error("bad point: is not on curve");
       return { x: T, y: C };
     } else
-      throw new Error(`bad point: got length ${h}, expected compressed=${v} or uncompressed=${l}`);
+      throw new Error(`bad point: got length ${p}, expected compressed=${v} or uncompressed=${l}`);
   }
-  const m = e.toBytes || f, w = e.fromBytes || p;
+  const m = e.toBytes || f, w = e.fromBytes || h;
   function I(X) {
     const v = n.sqr(X), l = n.mul(v, X);
     return n.add(n.add(l, n.mul(X, o.a)), o.b);
   }
   function k(X, v) {
-    const l = n.sqr(v), h = I(X);
-    return n.eql(l, h);
+    const l = n.sqr(v), p = I(X);
+    return n.eql(l, p);
   }
   if (!k(o.Gx, o.Gy))
     throw new Error("bad curve params: generator point");
@@ -7080,12 +7080,12 @@ function d_(r, e = {}) {
     return c_(X, c.basises, i.ORDER);
   }
   const K = Qs((X, v) => {
-    const { X: l, Y: h, Z: _ } = X;
+    const { X: l, Y: p, Z: _ } = X;
     if (n.eql(_, n.ONE))
-      return { x: l, y: h };
+      return { x: l, y: p };
     const S = X.is0();
     v == null && (v = S ? n.ONE : n.inv(_));
-    const B = n.mul(l, v), T = n.mul(h, v), C = n.mul(_, v);
+    const B = n.mul(l, v), T = n.mul(p, v), C = n.mul(_, v);
     if (S)
       return { x: n.ZERO, y: n.ZERO };
     if (!n.eql(C, n.ONE))
@@ -7106,25 +7106,25 @@ function d_(r, e = {}) {
       throw new Error("bad point: not in prime-order subgroup");
     return !0;
   });
-  function z(X, v, l, h, _) {
-    return l = new F(n.mul(l.X, X), l.Y, l.Z), v = Js(h, v), l = Js(_, l), v.add(l);
+  function z(X, v, l, p, _) {
+    return l = new F(n.mul(l.X, X), l.Y, l.Z), v = Js(p, v), l = Js(_, l), v.add(l);
   }
   class F {
     /** Does NOT validate if the point is valid. Use `.assertValidity()`. */
-    constructor(v, l, h) {
-      this.X = x("x", v), this.Y = x("y", l, !0), this.Z = x("z", h), Object.freeze(this);
+    constructor(v, l, p) {
+      this.X = x("x", v), this.Y = x("y", l, !0), this.Z = x("z", p), Object.freeze(this);
     }
     static CURVE() {
       return o;
     }
     /** Does NOT validate if the point is valid. Use `.assertValidity()`. */
     static fromAffine(v) {
-      const { x: l, y: h } = v || {};
-      if (!v || !n.isValid(l) || !n.isValid(h))
+      const { x: l, y: p } = v || {};
+      if (!v || !n.isValid(l) || !n.isValid(p))
         throw new Error("invalid affine point");
       if (v instanceof F)
         throw new Error("projective point not allowed");
-      return n.is0(l) && n.is0(h) ? F.ZERO : new F(l, h, n.ONE);
+      return n.is0(l) && n.is0(p) ? F.ZERO : new F(l, p, n.ONE);
     }
     static fromBytes(v) {
       const l = F.fromAffine(w(Wn(v, void 0, "point")));
@@ -7162,7 +7162,7 @@ function d_(r, e = {}) {
     /** Compare one point to another. */
     equals(v) {
       L(v);
-      const { X: l, Y: h, Z: _ } = this, { X: S, Y: B, Z: T } = v, C = n.eql(n.mul(l, T), n.mul(S, _)), R = n.eql(n.mul(h, T), n.mul(B, _));
+      const { X: l, Y: p, Z: _ } = this, { X: S, Y: B, Z: T } = v, C = n.eql(n.mul(l, T), n.mul(S, _)), R = n.eql(n.mul(p, T), n.mul(B, _));
       return C && R;
     }
     /** Flips point to one corresponding to (x, -y) in Affine coordinates. */
@@ -7174,9 +7174,9 @@ function d_(r, e = {}) {
     // https://eprint.iacr.org/2015/1060, algorithm 3
     // Cost: 8M + 3S + 3*a + 2*b3 + 15add.
     double() {
-      const { a: v, b: l } = o, h = n.mul(l, vs), { X: _, Y: S, Z: B } = this;
+      const { a: v, b: l } = o, p = n.mul(l, vs), { X: _, Y: S, Z: B } = this;
       let T = n.ZERO, C = n.ZERO, R = n.ZERO, y = n.mul(_, _), N = n.mul(S, S), Q = n.mul(B, B), J = n.mul(_, S);
-      return J = n.add(J, J), R = n.mul(_, B), R = n.add(R, R), T = n.mul(v, R), C = n.mul(h, Q), C = n.add(T, C), T = n.sub(N, C), C = n.add(N, C), C = n.mul(T, C), T = n.mul(J, T), R = n.mul(h, R), Q = n.mul(v, Q), J = n.sub(y, Q), J = n.mul(v, J), J = n.add(J, R), R = n.add(y, y), y = n.add(R, y), y = n.add(y, Q), y = n.mul(y, J), C = n.add(C, y), Q = n.mul(S, B), Q = n.add(Q, Q), y = n.mul(Q, J), T = n.sub(T, y), R = n.mul(Q, N), R = n.add(R, R), R = n.add(R, R), new F(T, C, R);
+      return J = n.add(J, J), R = n.mul(_, B), R = n.add(R, R), T = n.mul(v, R), C = n.mul(p, Q), C = n.add(T, C), T = n.sub(N, C), C = n.add(N, C), C = n.mul(T, C), T = n.mul(J, T), R = n.mul(p, R), Q = n.mul(v, Q), J = n.sub(y, Q), J = n.mul(v, J), J = n.add(J, R), R = n.add(y, y), y = n.add(R, y), y = n.add(y, Q), y = n.mul(y, J), C = n.add(C, y), Q = n.mul(S, B), Q = n.add(Q, Q), y = n.mul(Q, J), T = n.sub(T, y), R = n.mul(Q, N), R = n.add(R, R), R = n.add(R, R), new F(T, C, R);
     }
     // Renes-Costello-Batina exception-free addition formula.
     // There is 30% faster Jacobian formula, but it is not complete.
@@ -7184,13 +7184,13 @@ function d_(r, e = {}) {
     // Cost: 12M + 0S + 3*a + 3*b3 + 23add.
     add(v) {
       L(v);
-      const { X: l, Y: h, Z: _ } = this, { X: S, Y: B, Z: T } = v;
+      const { X: l, Y: p, Z: _ } = this, { X: S, Y: B, Z: T } = v;
       let C = n.ZERO, R = n.ZERO, y = n.ZERO;
       const N = o.a, Q = n.mul(o.b, vs);
-      let J = n.mul(l, S), ee = n.mul(h, B), de = n.mul(_, T), te = n.add(l, h), oe = n.add(S, B);
+      let J = n.mul(l, S), ee = n.mul(p, B), de = n.mul(_, T), te = n.add(l, p), oe = n.add(S, B);
       te = n.mul(te, oe), oe = n.add(J, ee), te = n.sub(te, oe), oe = n.add(l, _);
       let we = n.add(S, T);
-      return oe = n.mul(oe, we), we = n.add(J, de), oe = n.sub(oe, we), we = n.add(h, _), C = n.add(B, T), we = n.mul(we, C), C = n.add(ee, de), we = n.sub(we, C), y = n.mul(N, oe), C = n.mul(Q, de), y = n.add(C, y), C = n.sub(ee, y), y = n.add(ee, y), R = n.mul(C, y), ee = n.add(J, J), ee = n.add(ee, J), de = n.mul(N, de), oe = n.mul(Q, oe), ee = n.add(ee, de), de = n.sub(J, de), de = n.mul(N, de), oe = n.add(oe, de), J = n.mul(ee, oe), R = n.add(R, J), J = n.mul(we, oe), C = n.mul(te, C), C = n.sub(C, J), J = n.mul(te, ee), y = n.mul(we, y), y = n.add(y, J), new F(C, R, y);
+      return oe = n.mul(oe, we), we = n.add(J, de), oe = n.sub(oe, we), we = n.add(p, _), C = n.add(B, T), we = n.mul(we, C), C = n.add(ee, de), we = n.sub(we, C), y = n.mul(N, oe), C = n.mul(Q, de), y = n.add(C, y), C = n.sub(ee, y), y = n.add(ee, y), R = n.mul(C, y), ee = n.add(J, J), ee = n.add(ee, J), de = n.mul(N, de), oe = n.mul(Q, oe), ee = n.add(ee, de), de = n.sub(J, de), de = n.mul(N, de), oe = n.add(oe, de), J = n.mul(ee, oe), R = n.add(R, J), J = n.mul(we, oe), C = n.mul(te, C), C = n.sub(C, J), J = n.mul(te, ee), y = n.mul(we, y), y = n.add(y, J), new F(C, R, y);
     }
     subtract(v) {
       return this.add(v.negate());
@@ -7211,16 +7211,16 @@ function d_(r, e = {}) {
       const { endo: l } = e;
       if (!i.isValidNot0(v))
         throw new Error("invalid scalar: out of range");
-      let h, _;
+      let p, _;
       const S = (B) => U.cached(this, B, (T) => wi(F, T));
       if (l) {
         const { k1neg: B, k1: T, k2neg: C, k2: R } = H(v), { p: y, f: N } = S(T), { p: Q, f: J } = S(R);
-        _ = N.add(J), h = z(l.beta, y, Q, B, C);
+        _ = N.add(J), p = z(l.beta, y, Q, B, C);
       } else {
         const { p: B, f: T } = S(v);
-        h = B, _ = T;
+        p = B, _ = T;
       }
-      return wi(F, [h, _])[0];
+      return wi(F, [p, _])[0];
     }
     /**
      * Non-constant-time multiplication. Uses double-and-add algorithm.
@@ -7228,23 +7228,23 @@ function d_(r, e = {}) {
      * an exposed secret key e.g. sig verification, which works over *public* keys.
      */
     multiplyUnsafe(v) {
-      const { endo: l } = e, h = this;
+      const { endo: l } = e, p = this;
       if (!i.isValid(v))
         throw new Error("invalid scalar: out of range");
-      if (v === Tr || h.is0())
+      if (v === Tr || p.is0())
         return F.ZERO;
-      if (v === ro)
-        return h;
+      if (v === io)
+        return p;
       if (U.hasCache(this))
         return this.multiply(v);
       if (l) {
-        const { k1neg: _, k1: S, k2neg: B, k2: T } = H(v), { p1: C, p2: R } = Hg(F, h, S, T);
+        const { k1neg: _, k1: S, k2neg: B, k2: T } = H(v), { p1: C, p2: R } = Hg(F, p, S, T);
         return z(l.beta, C, R, _, B);
       } else
-        return U.unsafe(h, v);
+        return U.unsafe(p, v);
     }
-    multiplyAndAddUnsafe(v, l, h) {
-      const _ = this.multiplyUnsafe(l).add(v.multiplyUnsafe(h));
+    multiplyAndAddUnsafe(v, l, p) {
+      const _ = this.multiplyUnsafe(l).add(v.multiplyUnsafe(p));
       return _.is0() ? void 0 : _;
     }
     /**
@@ -7260,11 +7260,11 @@ function d_(r, e = {}) {
      */
     isTorsionFree() {
       const { isTorsionFree: v } = e;
-      return s === ro ? !0 : v ? v(F, this) : U.unsafe(this, a).is0();
+      return s === io ? !0 : v ? v(F, this) : U.unsafe(this, a).is0();
     }
     clearCofactor() {
       const { clearCofactor: v } = e;
-      return s === ro ? this : v ? v(F, this) : this.multiplyUnsafe(s);
+      return s === io ? this : v ? v(F, this) : this.multiplyUnsafe(s);
     }
     isSmallOrder() {
       return this.multiplyUnsafe(s).is0();
@@ -7301,7 +7301,7 @@ function d_(r, e = {}) {
       return hp(F, i, v, l);
     }
     static fromPrivateKey(v) {
-      return F.BASE.multiply(Gi(i, v));
+      return F.BASE.multiply(Zi(i, v));
     }
   }
   F.BASE = new F(o.Gx, o.Gy, n.ONE), F.ZERO = new F(n.ZERO, n.ONE, n.ZERO), F.Fp = n, F.Fn = i;
@@ -7324,7 +7324,7 @@ function f_(r, e = {}) {
   const { Fn: t } = r, n = e.randomBytes || cl, i = Object.assign(fm(r.Fp, t), { seed: up(t.ORDER) });
   function o(m) {
     try {
-      return !!Gi(t, m);
+      return !!Zi(t, m);
     } catch {
       return !1;
     }
@@ -7342,7 +7342,7 @@ function f_(r, e = {}) {
     return Fg(Wn(m, i.seed, "seed"), t.ORDER);
   }
   function c(m, w = !0) {
-    return r.BASE.multiply(Gi(t, m)).toBytes(w);
+    return r.BASE.multiply(Zi(t, m)).toBytes(w);
   }
   function u(m) {
     const w = a(m);
@@ -7364,7 +7364,7 @@ function f_(r, e = {}) {
       throw new Error("first arg must be private key");
     if (d(w) === !1)
       throw new Error("second arg must be public key");
-    const k = Gi(t, m);
+    const k = Zi(t, m);
     return r.fromHex(w).multiply(k).toBytes(I);
   }
   return Object.freeze({ getPublicKey: c, getSharedSecret: f, keygen: u, Point: r, utils: {
@@ -7374,21 +7374,21 @@ function f_(r, e = {}) {
     // TODO: remove
     isValidPrivateKey: o,
     randomPrivateKey: a,
-    normPrivateKeyToScalar: (m) => Gi(t, m),
+    normPrivateKeyToScalar: (m) => Zi(t, m),
     precompute(m = 8, w = r.BASE) {
       return w.precompute(m, !1);
     }
   }, lengths: i });
 }
 function h_(r, e, t = {}) {
-  zh(e), ts(t, {}, {
+  zh(e), ns(t, {}, {
     hmac: "function",
     lowS: "boolean",
     randomBytes: "function",
     bits2int: "function",
     bits2int_modN: "function"
   });
-  const n = t.randomBytes || cl, i = t.hmac || ((l, ...h) => um(e, l, ar(...h))), { Fp: o, Fn: s } = r, { ORDER: a, BITS: c } = s, { keygen: u, getPublicKey: d, getSharedSecret: f, utils: p, lengths: m } = f_(r, t), w = {
+  const n = t.randomBytes || cl, i = t.hmac || ((l, ...p) => um(e, l, ar(...p))), { Fp: o, Fn: s } = r, { ORDER: a, BITS: c } = s, { keygen: u, getPublicKey: d, getSharedSecret: f, utils: h, lengths: m } = f_(r, t), w = {
     prehash: !1,
     lowS: typeof t.lowS == "boolean" ? t.lowS : !1,
     format: void 0,
@@ -7396,41 +7396,41 @@ function h_(r, e, t = {}) {
     extraEntropy: !1
   }, I = "compact";
   function k(l) {
-    const h = a >> ro;
-    return l > h;
+    const p = a >> io;
+    return l > p;
   }
-  function E(l, h) {
-    if (!s.isValidNot0(h))
+  function E(l, p) {
+    if (!s.isValidNot0(p))
       throw new Error(`invalid signature ${l}: out of range 1..Point.Fn.ORDER`);
-    return h;
+    return p;
   }
-  function O(l, h) {
-    Su(h);
-    const _ = m.signature, S = h === "compact" ? _ : h === "recovered" ? _ + 1 : void 0;
-    return Wn(l, S, `${h} signature`);
+  function O(l, p) {
+    Su(p);
+    const _ = m.signature, S = p === "compact" ? _ : p === "recovered" ? _ + 1 : void 0;
+    return Wn(l, S, `${p} signature`);
   }
   class x {
-    constructor(h, _, S) {
-      this.r = E("r", h), this.s = E("s", _), S != null && (this.recovery = S), Object.freeze(this);
+    constructor(p, _, S) {
+      this.r = E("r", p), this.s = E("s", _), S != null && (this.recovery = S), Object.freeze(this);
     }
-    static fromBytes(h, _ = I) {
-      O(h, _);
+    static fromBytes(p, _ = I) {
+      O(p, _);
       let S;
       if (_ === "der") {
-        const { r: R, s: y } = Rr.toSig(Wn(h));
+        const { r: R, s: y } = Rr.toSig(Wn(p));
         return new x(R, y);
       }
-      _ === "recovered" && (S = h[0], _ = "compact", h = h.subarray(1));
-      const B = s.BYTES, T = h.subarray(0, B), C = h.subarray(B, B * 2);
+      _ === "recovered" && (S = p[0], _ = "compact", p = p.subarray(1));
+      const B = s.BYTES, T = p.subarray(0, B), C = p.subarray(B, B * 2);
       return new x(s.fromBytes(T), s.fromBytes(C), S);
     }
-    static fromHex(h, _) {
-      return this.fromBytes(js(h), _);
+    static fromHex(p, _) {
+      return this.fromBytes(js(p), _);
     }
-    addRecoveryBit(h) {
-      return new x(this.r, this.s, h);
+    addRecoveryBit(p) {
+      return new x(this.r, this.s, p);
     }
-    recoverPublicKey(h) {
+    recoverPublicKey(p) {
       const _ = o.ORDER, { r: S, s: B, recovery: T } = this;
       if (T == null || ![0, 1, 2, 3].includes(T))
         throw new Error("recovery id invalid");
@@ -7439,7 +7439,7 @@ function h_(r, e, t = {}) {
       const R = T === 2 || T === 3 ? S + a : S;
       if (!o.isValid(R))
         throw new Error("recovery id 2 or 3 invalid");
-      const y = o.toBytes(R), N = r.fromBytes(ar(dm((T & 1) === 0), y)), Q = s.inv(R), J = H(vt("msgHash", h)), ee = s.create(-J * Q), de = s.create(B * Q), te = r.BASE.multiplyUnsafe(ee).add(N.multiplyUnsafe(de));
+      const y = o.toBytes(R), N = r.fromBytes(ar(dm((T & 1) === 0), y)), Q = s.inv(R), J = H(vt("msgHash", p)), ee = s.create(-J * Q), de = s.create(B * Q), te = r.BASE.multiplyUnsafe(ee).add(N.multiplyUnsafe(de));
       if (te.is0())
         throw new Error("point at infinify");
       return te.assertValidity(), te;
@@ -7448,28 +7448,28 @@ function h_(r, e, t = {}) {
     hasHighS() {
       return k(this.s);
     }
-    toBytes(h = I) {
-      if (Su(h), h === "der")
+    toBytes(p = I) {
+      if (Su(p), p === "der")
         return js(Rr.hexFromSig(this));
       const _ = s.toBytes(this.r), S = s.toBytes(this.s);
-      if (h === "recovered") {
+      if (p === "recovered") {
         if (this.recovery == null)
           throw new Error("recovery bit must be present");
         return ar(Uint8Array.of(this.recovery), _, S);
       }
       return ar(_, S);
     }
-    toHex(h) {
-      return ki(this.toBytes(h));
+    toHex(p) {
+      return ki(this.toBytes(p));
     }
     // TODO: remove
     assertValidity() {
     }
-    static fromCompact(h) {
-      return x.fromBytes(vt("sig", h), "compact");
+    static fromCompact(p) {
+      return x.fromBytes(vt("sig", p), "compact");
     }
-    static fromDER(h) {
-      return x.fromBytes(vt("sig", h), "der");
+    static fromDER(p) {
+      return x.fromBytes(vt("sig", p), "der");
     }
     normalizeS() {
       return this.hasHighS() ? new x(this.r, s.neg(this.s), this.recovery) : this;
@@ -7487,26 +7487,26 @@ function h_(r, e, t = {}) {
       return ki(this.toBytes("compact"));
     }
   }
-  const L = t.bits2int || function(h) {
-    if (h.length > 8192)
+  const L = t.bits2int || function(p) {
+    if (p.length > 8192)
       throw new Error("input is too large");
-    const _ = xa(h), S = h.length * 8 - c;
+    const _ = xa(p), S = p.length * 8 - c;
     return S > 0 ? _ >> BigInt(S) : _;
-  }, H = t.bits2int_modN || function(h) {
-    return s.create(L(h));
-  }, K = es(c);
+  }, H = t.bits2int_modN || function(p) {
+    return s.create(L(p));
+  }, K = ts(c);
   function D(l) {
     return ku("num < 2^" + c, l, Tr, K), s.toBytes(l);
   }
-  function z(l, h) {
-    return Wn(l, void 0, "message"), h ? Wn(e(l), void 0, "prehashed message") : l;
+  function z(l, p) {
+    return Wn(l, void 0, "message"), p ? Wn(e(l), void 0, "prehashed message") : l;
   }
-  function F(l, h, _) {
+  function F(l, p, _) {
     if (["recovered", "canonical"].some((ee) => ee in _))
       throw new Error("sign() legacy options not supported");
     const { lowS: S, prehash: B, extraEntropy: T } = zc(_, w);
     l = z(l, B);
-    const C = H(l), R = Gi(s, h), y = [D(R), D(C)];
+    const C = H(l), R = Zi(s, p), y = [D(R), D(C)];
     if (T != null && T !== !1) {
       const ee = T === !0 ? n(m.secretKey) : T;
       y.push(vt("extraEntropy", ee));
@@ -7522,42 +7522,42 @@ function h_(r, e, t = {}) {
       const Ie = s.create(te * s.create(Q + we * R));
       if (Ie === Tr)
         return;
-      let be = (oe.x === we ? 0 : 2) | Number(oe.y & ro), Se = Ie;
+      let be = (oe.x === we ? 0 : 2) | Number(oe.y & io), Se = Ie;
       return S && k(Ie) && (Se = s.neg(Ie), be ^= 1), new x(we, Se, be);
     }
     return { seed: N, k2sig: J };
   }
-  function q(l, h, _ = {}) {
+  function q(l, p, _ = {}) {
     l = vt("message", l);
-    const { seed: S, k2sig: B } = F(l, h, _);
+    const { seed: S, k2sig: B } = F(l, p, _);
     return xg(e.outputLen, s.BYTES, i)(S, B);
   }
   function U(l) {
-    let h;
-    const _ = typeof l == "string" || Jo(l), S = !_ && l !== null && typeof l == "object" && typeof l.r == "bigint" && typeof l.s == "bigint";
+    let p;
+    const _ = typeof l == "string" || es(l), S = !_ && l !== null && typeof l == "object" && typeof l.r == "bigint" && typeof l.s == "bigint";
     if (!_ && !S)
       throw new Error("invalid signature, expected Uint8Array, hex string or Signature instance");
     if (S)
-      h = new x(l.r, l.s);
+      p = new x(l.r, l.s);
     else if (_) {
       try {
-        h = x.fromBytes(vt("sig", l), "der");
+        p = x.fromBytes(vt("sig", l), "der");
       } catch (B) {
         if (!(B instanceof Rr.Err))
           throw B;
       }
-      if (!h)
+      if (!p)
         try {
-          h = x.fromBytes(vt("sig", l), "compact");
+          p = x.fromBytes(vt("sig", l), "compact");
         } catch {
           return !1;
         }
     }
-    return h || !1;
+    return p || !1;
   }
-  function X(l, h, _, S = {}) {
+  function X(l, p, _, S = {}) {
     const { lowS: B, prehash: T, format: C } = zc(S, w);
-    if (_ = vt("publicKey", _), h = z(vt("message", h), T), "strict" in S)
+    if (_ = vt("publicKey", _), p = z(vt("message", p), T), "strict" in S)
       throw new Error("options.strict was renamed to lowS");
     const R = C === void 0 ? U(l) : x.fromBytes(vt("sig", l), C);
     if (R === !1)
@@ -7566,21 +7566,21 @@ function h_(r, e, t = {}) {
       const y = r.fromBytes(_);
       if (B && R.hasHighS())
         return !1;
-      const { r: N, s: Q } = R, J = H(h), ee = s.inv(Q), de = s.create(J * ee), te = s.create(N * ee), oe = r.BASE.multiplyUnsafe(de).add(y.multiplyUnsafe(te));
+      const { r: N, s: Q } = R, J = H(p), ee = s.inv(Q), de = s.create(J * ee), te = s.create(N * ee), oe = r.BASE.multiplyUnsafe(de).add(y.multiplyUnsafe(te));
       return oe.is0() ? !1 : s.create(oe.x) === N;
     } catch {
       return !1;
     }
   }
-  function v(l, h, _ = {}) {
+  function v(l, p, _ = {}) {
     const { prehash: S } = zc(_, w);
-    return h = z(h, S), x.fromBytes(l, "recovered").recoverPublicKey(h).toBytes();
+    return p = z(p, S), x.fromBytes(l, "recovered").recoverPublicKey(p).toBytes();
   }
   return Object.freeze({
     keygen: u,
     getPublicKey: d,
     getSharedSecret: f,
-    utils: p,
+    utils: h,
     lengths: m,
     Point: r,
     sign: q,
@@ -7601,7 +7601,7 @@ function p_(r) {
     Gy: r.Gy
   }, t = r.Fp;
   let n = r.allowedPrivateKeyLengths ? Array.from(new Set(r.allowedPrivateKeyLengths.map((s) => Math.ceil(s / 2)))) : void 0;
-  const i = Ti(e.n, {
+  const i = Oi(e.n, {
     BITS: r.nBitLength,
     allowedLengths: n,
     modFromBytes: r.wrapPrivateKey
@@ -7660,38 +7660,38 @@ const Tl = {
   ]
 }, Ud = /* @__PURE__ */ BigInt(2);
 function __(r) {
-  const e = Tl.p, t = BigInt(3), n = BigInt(6), i = BigInt(11), o = BigInt(22), s = BigInt(23), a = BigInt(44), c = BigInt(88), u = r * r * r % e, d = u * u * r % e, f = At(d, t, e) * d % e, p = At(f, t, e) * d % e, m = At(p, Ud, e) * u % e, w = At(m, i, e) * m % e, I = At(w, o, e) * w % e, k = At(I, a, e) * I % e, E = At(k, c, e) * k % e, O = At(E, a, e) * I % e, x = At(O, t, e) * d % e, L = At(x, s, e) * w % e, H = At(L, n, e) * u % e, K = At(H, Ud, e);
+  const e = Tl.p, t = BigInt(3), n = BigInt(6), i = BigInt(11), o = BigInt(22), s = BigInt(23), a = BigInt(44), c = BigInt(88), u = r * r * r % e, d = u * u * r % e, f = At(d, t, e) * d % e, h = At(f, t, e) * d % e, m = At(h, Ud, e) * u % e, w = At(m, i, e) * m % e, I = At(w, o, e) * w % e, k = At(I, a, e) * I % e, E = At(k, c, e) * k % e, O = At(E, a, e) * I % e, x = At(O, t, e) * d % e, L = At(x, s, e) * w % e, H = At(L, n, e) * u % e, K = At(H, Ud, e);
   if (!Ru.eql(Ru.sqr(K), r))
     throw new Error("Cannot find square root");
   return K;
 }
-const Ru = Ti(Tl.p, { sqrt: __ }), Ol = w_({ ...Tl, Fp: Ru, lowS: !0, endo: b_ }, Sg), A_ = bo.utils.randomPrivateKey, Dd = () => {
-  const r = bo.utils.randomPrivateKey(), e = aa(r), t = new Uint8Array(64);
+const Ru = Oi(Tl.p, { sqrt: __ }), Ol = w_({ ...Tl, Fp: Ru, lowS: !0, endo: b_ }, Sg), A_ = _o.utils.randomPrivateKey, Dd = () => {
+  const r = _o.utils.randomPrivateKey(), e = aa(r), t = new Uint8Array(64);
   return t.set(r), t.set(e, 32), {
     publicKey: e,
     secretKey: t
   };
-}, aa = bo.getPublicKey;
+}, aa = _o.getPublicKey;
 function Fd(r) {
   try {
-    return bo.ExtendedPoint.fromHex(r), !0;
+    return _o.ExtendedPoint.fromHex(r), !0;
   } catch {
     return !1;
   }
 }
-const Nl = (r, e) => bo.sign(r, e.slice(0, 32)), v_ = bo.verify, Ue = (r) => he.Buffer.isBuffer(r) ? r : r instanceof Uint8Array ? he.Buffer.from(r.buffer, r.byteOffset, r.byteLength) : he.Buffer.from(r);
+const Nl = (r, e) => _o.sign(r, e.slice(0, 32)), v_ = _o.verify, Ue = (r) => he.Buffer.isBuffer(r) ? r : r instanceof Uint8Array ? he.Buffer.from(r.buffer, r.byteOffset, r.byteLength) : he.Buffer.from(r);
 let Cl = class {
   constructor(e) {
     Object.assign(this, e);
   }
   encode() {
-    return he.Buffer.from(Ep(Co, this));
+    return he.Buffer.from(Ep(Mo, this));
   }
   static decode(e) {
-    return Sp(Co, this, e);
+    return Sp(Mo, this, e);
   }
   static decodeUnchecked(e) {
-    return _p(Co, this, e);
+    return _p(Mo, this, e);
   }
 };
 class k_ extends Cl {
@@ -7703,7 +7703,7 @@ class k_ extends Cl {
     });
   }
 }
-const Co = /* @__PURE__ */ new Map();
+const Mo = /* @__PURE__ */ new Map();
 var hm;
 const pm = 32, wn = 32;
 function I_(r) {
@@ -7860,7 +7860,7 @@ class W extends Cl {
 }
 hm = W;
 W.default = new hm("11111111111111111111111111111111");
-Co.set(W, {
+Mo.set(W, {
   kind: "struct",
   fields: [["_bn", "u256"]]
 });
@@ -7897,7 +7897,7 @@ class E_ {
     return he.Buffer.concat([this._secretKey, this._publicKey], 64);
   }
 }
-const S_ = new W("BPFLoader1111111111111111111111111111111111"), ti = 1232, os = 127, Gr = 64, mm = 129, R_ = 4096;
+const S_ = new W("BPFLoader1111111111111111111111111111111111"), ti = 1232, ss = 127, Gr = 64, mm = 129, R_ = 4096;
 class Ml extends Error {
   constructor(e) {
     super(`Signature ${e} has expired: block height exceeded.`), this.signature = void 0, this.signature = e;
@@ -7914,15 +7914,15 @@ class Ll extends Error {
 Object.defineProperty(Ll.prototype, "name", {
   value: "TransactionExpiredTimeoutError"
 });
-class Zi extends Error {
+class ji extends Error {
   constructor(e) {
     super(`Signature ${e} has expired: the nonce is no longer valid.`), this.signature = void 0, this.signature = e;
   }
 }
-Object.defineProperty(Zi.prototype, "name", {
+Object.defineProperty(ji.prototype, "name", {
   value: "TransactionExpiredNonceInvalidError"
 });
-class lo {
+class fo {
   constructor(e, t) {
     this.staticAccountKeys = void 0, this.accountKeysFromLookups = void 0, this.staticAccountKeys = e, this.accountKeysFromLookups = t;
   }
@@ -8109,10 +8109,10 @@ class Jn {
     return [];
   }
   getAccountKeys() {
-    return new lo(this.staticAccountKeys);
+    return new fo(this.staticAccountKeys);
   }
   static compile(e) {
-    const t = La.compile(e.instructions, e.payerKey), [n, i] = t.getMessageComponents(), s = new lo(i).compileInstructions(e.instructions).map((a) => ({
+    const t = La.compile(e.instructions, e.payerKey), [n, i] = t.getMessageComponents(), s = new fo(i).compileInstructions(e.instructions).map((a) => ({
       programIdIndex: a.programIdIndex,
       accounts: a.accountKeyIndexes,
       data: kt.encode(a.data)
@@ -8152,16 +8152,16 @@ class Jn {
     Nn(t, e);
     const n = this.instructions.map((f) => {
       const {
-        accounts: p,
+        accounts: h,
         programIdIndex: m
       } = f, w = Array.from(kt.decode(f.data));
       let I = [];
-      Nn(I, p.length);
+      Nn(I, h.length);
       let k = [];
       return Nn(k, w.length), {
         programIdIndex: m,
         keyIndicesCount: he.Buffer.from(I),
-        keyIndices: p,
+        keyIndices: h,
         dataLength: he.Buffer.from(k),
         data: w
       };
@@ -8193,17 +8193,17 @@ class Jn {
   static from(e) {
     let t = [...e];
     const n = Wt(t);
-    if (n !== (n & os))
+    if (n !== (n & ss))
       throw new Error("Versioned messages must be deserialized with VersionedMessage.deserialize()");
     const i = Wt(t), o = Wt(t), s = In(t);
     let a = [];
-    for (let p = 0; p < s; p++) {
+    for (let h = 0; h < s; h++) {
       const m = Vt(t, 0, wn);
       a.push(new W(he.Buffer.from(m)));
     }
     const c = Vt(t, 0, wn), u = In(t);
     let d = [];
-    for (let p = 0; p < u; p++) {
+    for (let h = 0; h < u; h++) {
       const m = Wt(t), w = In(t), I = Vt(t, 0, w), k = In(t), E = Vt(t, 0, k), O = kt.encode(he.Buffer.from(E));
       d.push({
         programIdIndex: m,
@@ -8247,7 +8247,7 @@ class Si {
       t = this.resolveAddressTableLookups(e.addressLookupTableAccounts);
     else if (this.addressTableLookups.length > 0)
       throw new Error("Failed to get account keys because address table lookups were not resolved");
-    return new lo(this.staticAccountKeys, t);
+    return new fo(this.staticAccountKeys, t);
   }
   isAccountSigner(e) {
     return e < this.header.numRequiredSignatures;
@@ -8295,14 +8295,14 @@ class Si {
     for (const d of o) {
       const f = t.extractTableLookup(d);
       if (f !== void 0) {
-        const [p, {
+        const [h, {
           writable: m,
           readonly: w
         }] = f;
-        n.push(p), i.writable.push(...m), i.readonly.push(...w);
+        n.push(h), i.writable.push(...m), i.readonly.push(...w);
       }
     }
-    const [s, a] = t.getMessageComponents(), u = new lo(a, i).compileInstructions(e.instructions);
+    const [s, a] = t.getMessageComponents(), u = new fo(a, i).compileInstructions(e.instructions);
     return new Si({
       header: s,
       staticAccountKeys: a,
@@ -8371,7 +8371,7 @@ class Si {
   }
   static deserialize(e) {
     let t = [...e];
-    const n = Wt(t), i = n & os;
+    const n = Wt(t), i = n & ss;
     Fe(n !== i, "Expected versioned message but received legacy message");
     const o = i;
     Fe(o === 0, `Expected versioned message with version 0 but found version ${o}`);
@@ -8391,8 +8391,8 @@ class Si {
         data: x
       });
     }
-    const p = In(t), m = [];
-    for (let w = 0; w < p; w++) {
+    const h = In(t), m = [];
+    for (let w = 0; w < h; w++) {
       const I = new W(Vt(t, 0, wn)), k = In(t), E = Vt(t, 0, k), O = In(t), x = Vt(t, 0, O);
       m.push({
         accountKey: I,
@@ -8421,7 +8421,7 @@ function L_(r) {
     t = t << BigInt(8) | BigInt(e[n]);
   return Fe(t <= BigInt(Number.MAX_SAFE_INTEGER), "Expected u64 value to be within the safe integer range"), Number(t);
 }
-class ss {
+class as {
   constructor(e) {
     this.header = void 0, this.staticAccountKeys = void 0, this.recentBlockhash = void 0, this.compiledInstructions = void 0, this.transactionConfig = void 0, this.header = e.header, this.staticAccountKeys = e.staticAccountKeys, this.recentBlockhash = e.recentBlockhash, this.compiledInstructions = e.compiledInstructions, this.transactionConfig = e.transactionConfig ?? {
       computeUnitLimit: null,
@@ -8437,7 +8437,7 @@ class ss {
     return [];
   }
   getAccountKeys() {
-    return new lo(this.staticAccountKeys);
+    return new fo(this.staticAccountKeys);
   }
   isAccountSigner(e) {
     return e < this.header.numRequiredSignatures;
@@ -8459,7 +8459,7 @@ class ss {
   }
   static deserialize(e) {
     let t = [...e];
-    const n = Wt(t), i = n & os;
+    const n = Wt(t), i = n & ss;
     Fe(n !== i, "Expected versioned message but received legacy message");
     const o = i;
     Fe(o === 1, `Expected versioned message with version 1 but found version ${o}`);
@@ -8471,9 +8471,9 @@ class ss {
     Fe((a & -32) === 0, "Unexpected bits set in the transaction config mask");
     const c = a & qd;
     Fe(c === 0 || c === qd, "Expected both or neither of the priority fee bits to be set in the transaction config mask");
-    const u = kt.encode(Vt(t, 0, wn)), d = Wt(t), f = Wt(t), p = [];
+    const u = kt.encode(Vt(t, 0, wn)), d = Wt(t), f = Wt(t), h = [];
     for (let k = 0; k < f; k++)
-      p.push(new W(Vt(t, 0, wn)));
+      h.push(new W(Vt(t, 0, wn)));
     const m = {
       computeUnitLimit: null,
       heapSize: null,
@@ -8497,9 +8497,9 @@ class ss {
         accountKeyIndexes: Vt(t, 0, k.accountKeyIndexesLength),
         data: new Uint8Array(Vt(t, 0, k.dataLength))
       });
-    return Fe(t.length === 0, "Expected no bytes to remain after deserializing a version 1 message"), new ss({
+    return Fe(t.length === 0, "Expected no bytes to remain after deserializing a version 1 message"), new as({
       header: s,
-      staticAccountKeys: p,
+      staticAccountKeys: h,
       recentBlockhash: u,
       compiledInstructions: I,
       transactionConfig: m
@@ -8508,7 +8508,7 @@ class ss {
 }
 const ca = {
   deserializeMessageVersion(r) {
-    const e = r[0], t = e & os;
+    const e = r[0], t = e & ss;
     return t === e ? "legacy" : t;
   },
   deserialize: (r) => {
@@ -8518,7 +8518,7 @@ const ca = {
     if (e === 0)
       return Si.deserialize(r);
     if (e === 1)
-      return ss.deserialize(r);
+      return as.deserialize(r);
     throw new Error(`Transaction message version ${e} deserialization is not supported`);
   }
 };
@@ -8694,15 +8694,15 @@ class pe {
         throw new Error(`unknown signer: ${I.publicKey.toString()}`);
     }
     let c = 0, u = 0, d = 0;
-    const f = [], p = [];
+    const f = [], h = [];
     s.forEach(({
       pubkey: I,
       isSigner: k,
       isWritable: E
     }) => {
-      k ? (f.push(I.toString()), c += 1, E || (u += 1)) : (p.push(I.toString()), E || (d += 1));
+      k ? (f.push(I.toString()), c += 1, E || (u += 1)) : (h.push(I.toString()), E || (d += 1));
     });
-    const m = f.concat(p), w = t.map((I) => {
+    const m = f.concat(h), w = t.map((I) => {
       const {
         data: k,
         programId: E
@@ -8990,7 +8990,7 @@ Missing signature for public key${o.missing.length === 1 ? "" : "(s)"} [\`${o.mi
     }), n._message = e, n._json = n.toJSON(), n;
   }
 }
-class as {
+class ho {
   constructor(e) {
     this.payerKey = void 0, this.instructions = void 0, this.recentBlockhash = void 0, this.payerKey = e.payerKey, this.instructions = e.instructions, this.recentBlockhash = e.recentBlockhash;
   }
@@ -9007,8 +9007,8 @@ class as {
     Fe(u > 0, "Message header is invalid");
     const d = e.staticAccountKeys.length - s - c;
     Fe(d >= 0, "Message header is invalid");
-    const f = e.getAccountKeys(t), p = f.get(0);
-    if (p === void 0)
+    const f = e.getAccountKeys(t), h = f.get(0);
+    if (h === void 0)
       throw new Error("Failed to decompile message because no account keys were found");
     const m = [];
     for (const w of i) {
@@ -9035,8 +9035,8 @@ class as {
         keys: I
       }));
     }
-    return new as({
-      payerKey: p,
+    return new ho({
+      payerKey: h,
       instructions: m,
       recentBlockhash: o
     });
@@ -9057,7 +9057,7 @@ class as {
     });
   }
 }
-class fo {
+class Ri {
   get version() {
     return this.message.version;
   }
@@ -9090,7 +9090,7 @@ class fo {
     for (let s = 0; s < i; s++)
       n.push(new Uint8Array(Vt(t, 0, Gr)));
     const o = ca.deserialize(new Uint8Array(t));
-    return new fo(o, n);
+    return new Ri(o, n);
   }
   static deserializeV1(e) {
     const t = e[1], n = t * Gr, i = e.length - n;
@@ -9100,7 +9100,7 @@ class fo {
       const c = i + a * Gr;
       s.push(e.slice(c, c + Gr));
     }
-    return new fo(o, s);
+    return new Ri(o, s);
   }
   sign(e) {
     const t = this.message.serialize(), n = this.message.staticAccountKeys.slice(0, this.message.header.numRequiredSignatures);
@@ -9271,7 +9271,7 @@ class Ua {
     });
   }
 }
-function ho(r) {
+function po(r) {
   const e = Je(8, r), t = e.decode.bind(e), n = e.encode.bind(e), i = e, o = pb();
   return i.decode = (s, a) => {
     const c = t(s, a);
@@ -9515,7 +9515,7 @@ const ot = Object.freeze({
   },
   Transfer: {
     index: 2,
-    layout: ue([me("instruction"), ho("lamports")])
+    layout: ue([me("instruction"), po("lamports")])
   },
   CreateWithSeed: {
     index: 3,
@@ -9551,7 +9551,7 @@ const ot = Object.freeze({
   },
   TransferWithSeed: {
     index: 11,
-    layout: ue([me("instruction"), ho("lamports"), bi("seed"), qe("programId")])
+    layout: ue([me("instruction"), po("lamports"), bi("seed"), qe("programId")])
   },
   UpgradeNonceAccount: {
     index: 12,
@@ -9870,7 +9870,7 @@ class st {
 }
 st.programId = new W("11111111111111111111111111111111");
 const V_ = ti - 300;
-class Ri {
+class Bi {
   /**
    * @internal
    */
@@ -9887,7 +9887,7 @@ class Ri {
    */
   static getMinNumSignatures(e) {
     return 2 * // Every transaction requires two signatures (payer + program)
-    (Math.ceil(e / Ri.chunkSize) + 1 + // Add one for Create transaction
+    (Math.ceil(e / Bi.chunkSize) + 1 + // Add one for Create transaction
     1);
   }
   /**
@@ -9902,21 +9902,21 @@ class Ri {
    */
   static async load(e, t, n, i, o) {
     {
-      const f = await e.getMinimumBalanceForRentExemption(o.length), p = await e.getAccountInfo(n.publicKey, "confirmed");
+      const f = await e.getMinimumBalanceForRentExemption(o.length), h = await e.getAccountInfo(n.publicKey, "confirmed");
       let m = null;
-      if (p !== null) {
-        if (p.executable)
+      if (h !== null) {
+        if (h.executable)
           return console.error("Program load failed, account is already executable"), !1;
-        p.data.length !== o.length && (m = m || new pe(), m.add(st.allocate({
+        h.data.length !== o.length && (m = m || new pe(), m.add(st.allocate({
           accountPubkey: n.publicKey,
           space: o.length
-        }))), p.owner.equals(i) || (m = m || new pe(), m.add(st.assign({
+        }))), h.owner.equals(i) || (m = m || new pe(), m.add(st.assign({
           accountPubkey: n.publicKey,
           programId: i
-        }))), p.lamports < f && (m = m || new pe(), m.add(st.transfer({
+        }))), h.lamports < f && (m = m || new pe(), m.add(st.transfer({
           fromPubkey: t.publicKey,
           toPubkey: n.publicKey,
-          lamports: f - p.lamports
+          lamports: f - h.lamports
         })));
       } else
         m = new pe().add(st.createAccount({
@@ -9930,10 +9930,10 @@ class Ri {
         commitment: "confirmed"
       });
     }
-    const s = ue([me("instruction"), me("offset"), me("bytesLength"), me("bytesLengthPadding"), sn(xe("byte"), ei(me(), -8), "bytes")]), a = Ri.chunkSize;
+    const s = ue([me("instruction"), me("offset"), me("bytesLength"), me("bytesLengthPadding"), sn(xe("byte"), ei(me(), -8), "bytes")]), a = Bi.chunkSize;
     let c = 0, u = o, d = [];
     for (; u.length > 0; ) {
-      const f = u.slice(0, a), p = he.Buffer.alloc(a + 16);
+      const f = u.slice(0, a), h = he.Buffer.alloc(a + 16);
       s.encode({
         instruction: 0,
         // Load instruction
@@ -9941,7 +9941,7 @@ class Ri {
         bytes: f,
         bytesLength: 0,
         bytesLengthPadding: 0
-      }, p);
+      }, h);
       const m = new pe().add({
         keys: [{
           pubkey: n.publicKey,
@@ -9949,7 +9949,7 @@ class Ri {
           isWritable: !0
         }],
         programId: i,
-        data: p
+        data: h
       });
       d.push(Bu(e, m, [t, n], {
         commitment: "confirmed"
@@ -9957,11 +9957,11 @@ class Ri {
     }
     await Promise.all(d);
     {
-      const f = ue([me("instruction")]), p = he.Buffer.alloc(f.span);
+      const f = ue([me("instruction")]), h = he.Buffer.alloc(f.span);
       f.encode({
         instruction: 1
         // Finalize instruction
-      }, p);
+      }, h);
       const m = new pe().add({
         keys: [{
           pubkey: n.publicKey,
@@ -9973,7 +9973,7 @@ class Ri {
           isWritable: !1
         }],
         programId: i,
-        data: p
+        data: h
       }), w = "processed", I = await e.sendTransaction(m, [t, n], {
         preflightCommitment: w
       }), {
@@ -10000,7 +10000,7 @@ class Ri {
     return !0;
   }
 }
-Ri.chunkSize = V_;
+Bi.chunkSize = V_;
 const G_ = new W("BPFLoader2111111111111111111111111111111111");
 class Z_ {
   /**
@@ -10010,7 +10010,7 @@ class Z_ {
    * Can be used to calculate transaction fees
    */
   static getMinNumSignatures(e) {
-    return Ri.getMinNumSignatures(e);
+    return Bi.getMinNumSignatures(e);
   }
   /**
    * Load a SBF program
@@ -10023,7 +10023,7 @@ class Z_ {
    * @return true if program was loaded successfully, false if program was already loaded
    */
   static load(e, t, n, i, o) {
-    return Ri.load(e, t, n, o, i);
+    return Bi.load(e, t, n, o, i);
   }
 }
 function j_(r) {
@@ -10077,7 +10077,7 @@ function Q_() {
   }, Yc;
 }
 var J_ = /* @__PURE__ */ Q_(), Kd = /* @__PURE__ */ j_(J_);
-const Bo = 32;
+const xo = 32;
 function Wc(r) {
   let e = 0;
   for (; r > 1; )
@@ -10096,7 +10096,7 @@ class Am {
   }
   getEpochAndSlotIndex(e) {
     if (e < this.firstNormalSlot) {
-      const t = Wc(eA(e + Bo + 1)) - Wc(Bo) - 1, n = this.getSlotsInEpoch(t), i = e - (n - Bo);
+      const t = Wc(eA(e + xo + 1)) - Wc(xo) - 1, n = this.getSlotsInEpoch(t), i = e - (n - xo);
       return [t, i];
     } else {
       const t = e - this.firstNormalSlot, n = Math.floor(t / this.slotsPerEpoch), i = this.firstNormalEpoch + n, o = t % this.slotsPerEpoch;
@@ -10104,13 +10104,13 @@ class Am {
     }
   }
   getFirstSlotInEpoch(e) {
-    return e <= this.firstNormalEpoch ? (Math.pow(2, e) - 1) * Bo : (e - this.firstNormalEpoch) * this.slotsPerEpoch + this.firstNormalSlot;
+    return e <= this.firstNormalEpoch ? (Math.pow(2, e) - 1) * xo : (e - this.firstNormalEpoch) * this.slotsPerEpoch + this.firstNormalSlot;
   }
   getLastSlotInEpoch(e) {
     return this.getFirstSlotInEpoch(e) + this.getSlotsInEpoch(e) - 1;
   }
   getSlotsInEpoch(e) {
-    return e < this.firstNormalEpoch ? Math.pow(2, e + Wc(Bo)) : this.slotsPerEpoch;
+    return e < this.firstNormalEpoch ? Math.pow(2, e + Wc(xo)) : this.slotsPerEpoch;
   }
 }
 var tA = globalThis.fetch;
@@ -10176,7 +10176,7 @@ const iA = {
   index: 1,
   layout: ue([
     me("typeIndex"),
-    ho("deactivationSlot"),
+    po("deactivationSlot"),
     cn("lastExtendedSlot"),
     xe("lastExtendedStartIndex"),
     xe(),
@@ -10205,7 +10205,7 @@ function sA(r) {
   );
   return `${s}//${n}${c}${o}`;
 }
-const mt = is(Bl(W), se(), (r) => new W(r)), vm = xl([se(), ft("base64")]), Ul = is(Bl(he.Buffer), vm, (r) => he.Buffer.from(r[0], "base64")), km = 30 * 1e3;
+const mt = os(Bl(W), se(), (r) => new W(r)), vm = xl([se(), ft("base64")]), Ul = os(Bl(he.Buffer), vm, (r) => he.Buffer.from(r[0], "base64")), km = 30 * 1e3;
 function aA(r) {
   if (/^https?:/.test(r) === !1)
     throw new TypeError("Endpoint URL must start with `http:` or `https:`.");
@@ -10245,15 +10245,15 @@ function Im(r) {
     jsonrpc: ft("2.0"),
     id: se(),
     error: re({
-      code: vo(),
+      code: ko(),
       message: se(),
       data: ve(_b())
     })
   })]);
 }
-const cA = Im(vo());
+const cA = Im(ko());
 function Le(r) {
-  return is(Im(r), cA, (e) => "error" in e ? e : {
+  return os(Im(r), cA, (e) => "error" in e ? e : {
     ...e,
     result: ce(e.result, r)
   });
@@ -10291,7 +10291,7 @@ function $c(r, e) {
     const t = e.transactionConfig;
     if (t == null)
       throw new Error("Expected a version 1 transaction message response to have a `transactionConfig`");
-    return new ss({
+    return new as({
       header: e.header,
       staticAccountKeys: e.accountKeys.map((n) => new W(n)),
       recentBlockhash: e.recentBlockhash,
@@ -10338,15 +10338,15 @@ const uA = re({
   warmup: pr(),
   firstNormalEpoch: $(),
   firstNormalSlot: $()
-}), mA = Zp(se(), fe($())), Ci = ae(vn([re({}), se()])), yA = re({
-  err: Ci
+}), mA = Zp(se(), fe($())), Mi = ae(vn([re({}), se()])), yA = re({
+  err: Mi
 }), gA = ft("receivedSignature"), wA = re({
   "solana-core": se(),
   "feature-set": ve($())
 }), bA = re({
   program: se(),
   programId: mt,
-  parsed: vo()
+  parsed: ko()
 }), _A = re({
   programId: mt,
   accounts: fe(mt),
@@ -10383,16 +10383,16 @@ function vA(r, e, t, n, i, o) {
   o != null && console.warn("You have supplied an `httpAgent` when creating a `Connection` in a browser environment.It has been ignored; `httpAgent` is only used in Node environments.");
   let c;
   return n && (c = async (d, f) => {
-    const p = await new Promise((m, w) => {
+    const h = await new Promise((m, w) => {
       try {
         n(d, f, (I, k) => m([I, k]));
       } catch (I) {
         w(I);
       }
     });
-    return await s(...p);
+    return await s(...h);
   }), new $b(async (d, f) => {
-    const p = {
+    const h = {
       method: "POST",
       body: d,
       agent: a,
@@ -10402,7 +10402,7 @@ function vA(r, e, t, n, i, o) {
     };
     try {
       let m = 5, w, I = 500;
-      for (; c ? w = await c(r, p) : w = await s(r, p), !(w.status !== 429 || i === !0 || (m -= 1, m === 0)); )
+      for (; c ? w = await c(r, h) : w = await s(r, h), !(w.status !== 429 || i === !0 || (m -= 1, m === 0)); )
         console.error(`Server responded with ${w.status} ${w.statusText}.  Retrying after ${I}ms delay...`), await pi(I), I *= 2;
       const k = await w.text();
       w.ok ? f(null, k) : f(new Error(`${w.status} ${w.statusText}: ${k}`));
@@ -10462,7 +10462,7 @@ const EA = Le(uA), SA = Le(fA), RA = Le(dA), BA = Le(hA), xA = Le(pA), PA = Le(m
   })
 }))), Ou = re({
   program: se(),
-  parsed: vo(),
+  parsed: ko(),
   space: $()
 }), MA = St(fe(re({
   pubkey: mt,
@@ -10476,7 +10476,7 @@ const EA = Le(uA), SA = Le(fA), RA = Le(dA), BA = Le(hA), xA = Le(pA), PA = Le(m
 }))), LA = St(fe(re({
   lamports: $(),
   address: mt
-}))), Wo = re({
+}))), $o = re({
   executable: pr(),
   owner: mt,
   lamports: $(),
@@ -10484,8 +10484,8 @@ const EA = Le(uA), SA = Le(fA), RA = Le(dA), BA = Le(hA), xA = Le(pA), PA = Le(m
   rentEpoch: $()
 }), UA = re({
   pubkey: mt,
-  account: Wo
-}), DA = is(vn([Bl(he.Buffer), Ou]), vn([vm, Ou]), (r) => Array.isArray(r) ? ce(r, Ul) : r), Nu = re({
+  account: $o
+}), DA = os(vn([Bl(he.Buffer), Ou]), vn([vm, Ou]), (r) => Array.isArray(r) ? ce(r, Ul) : r), Nu = re({
   executable: pr(),
   owner: mt,
   lamports: $(),
@@ -10501,21 +10501,21 @@ const EA = Le(uA), SA = Le(fA), RA = Le(dA), BA = Le(hA), xA = Le(pA), PA = Le(m
 }), qA = Le(fe(re({
   signature: se(),
   slot: $(),
-  err: Ci,
+  err: Mi,
   memo: ae(se()),
   blockTime: ve(ae($()))
 }))), HA = Le(fe(re({
   signature: se(),
   slot: $(),
-  err: Ci,
+  err: Mi,
   memo: ae(se()),
   blockTime: ve(ae($()))
 }))), KA = re({
   subscription: $(),
-  result: Da(Wo)
+  result: Da($o)
 }), zA = re({
   pubkey: mt,
-  account: Wo
+  account: $o
 }), YA = re({
   subscription: $(),
   result: Da(zA)
@@ -10580,7 +10580,7 @@ const EA = Le(uA), SA = Le(fA), RA = Le(dA), BA = Le(hA), xA = Le(pA), PA = Le(m
 })), ev = vn([ft("processed"), ft("confirmed"), ft("finalized")]), tv = re({
   slot: $(),
   confirmations: ae($()),
-  err: Ci,
+  err: Mi,
   confirmationStatus: ve(ev)
 }), nv = St(fe(ae(tv))), rv = Le($()), Em = re({
   accountKey: mt,
@@ -10618,7 +10618,7 @@ const EA = Le(uA), SA = Le(fA), RA = Le(dA), BA = Le(hA), xA = Le(pA), PA = Le(m
   accountKeys: fe(Rm),
   signatures: fe(se())
 }), xm = re({
-  parsed: vo(),
+  parsed: ko(),
   program: se(),
   programId: mt
 }), Pm = re({
@@ -10626,14 +10626,14 @@ const EA = Le(uA), SA = Le(fA), RA = Le(dA), BA = Le(hA), xA = Le(pA), PA = Le(m
   data: se(),
   programId: mt
 }), iv = vn([Pm, xm]), ov = vn([re({
-  parsed: vo(),
+  parsed: ko(),
   program: se(),
   programId: se()
 }), re({
   accounts: fe(se()),
   data: se(),
   programId: se()
-})]), Tm = is(iv, ov, (r) => "accounts" in r ? ce(r, Pm) : ce(r, xm)), Om = re({
+})]), Tm = os(iv, ov, (r) => "accounts" in r ? ce(r, Pm) : ce(r, xm)), Om = re({
   signatures: fe(se()),
   message: re({
     accountKeys: fe(Rm),
@@ -10652,7 +10652,7 @@ const EA = Le(uA), SA = Le(fA), RA = Le(dA), BA = Le(hA), xA = Le(pA), PA = Le(m
   writable: fe(mt),
   readonly: fe(mt)
 }), Fa = re({
-  err: Ci,
+  err: Mi,
   fee: $(),
   innerInstructions: ve(ae(fe(re({
     index: $(),
@@ -10671,7 +10671,7 @@ const EA = Le(uA), SA = Le(fA), RA = Le(dA), BA = Le(hA), xA = Le(pA), PA = Le(m
   computeUnitsConsumed: ve($()),
   costUnits: ve($())
 }), Fl = re({
-  err: Ci,
+  err: Mi,
   fee: $(),
   innerInstructions: ve(ae(fe(re({
     index: $(),
@@ -10685,7 +10685,7 @@ const EA = Le(uA), SA = Le(fA), RA = Le(dA), BA = Le(hA), xA = Le(pA), PA = Le(m
   loadedAddresses: ve(Nm),
   computeUnitsConsumed: ve($()),
   costUnits: ve($())
-}), ko = vn([ft(0), ft(1), ft("legacy")]), Mi = re({
+}), Io = vn([ft(0), ft(1), ft("legacy")]), Li = re({
   pubkey: se(),
   lamports: $(),
   postBalance: ae($()),
@@ -10698,16 +10698,16 @@ const EA = Le(uA), SA = Le(fA), RA = Le(dA), BA = Le(hA), xA = Le(pA), PA = Le(m
   transactions: fe(re({
     transaction: Dl,
     meta: ae(Fa),
-    version: ve(ko)
+    version: ve(Io)
   })),
-  rewards: ve(fe(Mi)),
+  rewards: ve(fe(Li)),
   blockTime: ae($()),
   blockHeight: ae($())
 }))), av = Le(ae(re({
   blockhash: se(),
   previousBlockhash: se(),
   parentSlot: $(),
-  rewards: ve(fe(Mi)),
+  rewards: ve(fe(Li)),
   blockTime: ae($()),
   blockHeight: ae($())
 }))), cv = Le(ae(re({
@@ -10717,9 +10717,9 @@ const EA = Le(uA), SA = Le(fA), RA = Le(dA), BA = Le(hA), xA = Le(pA), PA = Le(m
   transactions: fe(re({
     transaction: Bm,
     meta: ae(Fa),
-    version: ve(ko)
+    version: ve(Io)
   })),
-  rewards: ve(fe(Mi)),
+  rewards: ve(fe(Li)),
   blockTime: ae($()),
   blockHeight: ae($())
 }))), uv = Le(ae(re({
@@ -10729,9 +10729,9 @@ const EA = Le(uA), SA = Le(fA), RA = Le(dA), BA = Le(hA), xA = Le(pA), PA = Le(m
   transactions: fe(re({
     transaction: Om,
     meta: ae(Fl),
-    version: ve(ko)
+    version: ve(Io)
   })),
-  rewards: ve(fe(Mi)),
+  rewards: ve(fe(Li)),
   blockTime: ae($()),
   blockHeight: ae($())
 }))), lv = Le(ae(re({
@@ -10741,16 +10741,16 @@ const EA = Le(uA), SA = Le(fA), RA = Le(dA), BA = Le(hA), xA = Le(pA), PA = Le(m
   transactions: fe(re({
     transaction: Bm,
     meta: ae(Fl),
-    version: ve(ko)
+    version: ve(Io)
   })),
-  rewards: ve(fe(Mi)),
+  rewards: ve(fe(Li)),
   blockTime: ae($()),
   blockHeight: ae($())
 }))), dv = Le(ae(re({
   blockhash: se(),
   previousBlockhash: se(),
   parentSlot: $(),
-  rewards: ve(fe(Mi)),
+  rewards: ve(fe(Li)),
   blockTime: ae($()),
   blockHeight: ae($())
 }))), fv = Le(ae(re({
@@ -10761,7 +10761,7 @@ const EA = Le(uA), SA = Le(fA), RA = Le(dA), BA = Le(hA), xA = Le(pA), PA = Le(m
     transaction: Dl,
     meta: ae(Fa)
   })),
-  rewards: ve(fe(Mi)),
+  rewards: ve(fe(Li)),
   blockTime: ae($())
 }))), Vd = Le(ae(re({
   blockhash: se(),
@@ -10774,13 +10774,13 @@ const EA = Le(uA), SA = Le(fA), RA = Le(dA), BA = Le(hA), xA = Le(pA), PA = Le(m
   meta: ae(Fa),
   blockTime: ve(ae($())),
   transaction: Dl,
-  version: ve(ko)
+  version: ve(Io)
 }))), Is = Le(ae(re({
   slot: $(),
   transaction: Om,
   meta: ae(Fl),
   blockTime: ve(ae($())),
-  version: ve(ko)
+  version: ve(Io)
 }))), hv = St(re({
   blockhash: se(),
   lastValidBlockHeight: $()
@@ -10794,7 +10794,7 @@ const EA = Le(uA), SA = Le(fA), RA = Le(dA), BA = Le(hA), xA = Le(pA), PA = Le(m
     lamportsPerSignature: $()
   })
 }))), wv = Le(se()), bv = Le(se()), _v = re({
-  err: Ci,
+  err: Mi,
   logs: fe(se()),
   signature: se()
 }), Av = re({
@@ -10821,8 +10821,8 @@ class Cm {
       return async (d) => {
         const {
           commitment: f,
-          config: p
-        } = rt(d), m = this._buildArgs([], f, void 0, p), w = Kd(m);
+          config: h
+        } = rt(d), m = this._buildArgs([], f, void 0, h), w = Kd(m);
         return u[w] = u[w] ?? (async () => {
           try {
             const I = await this._rpcRequest("getBlockHeight", m), k = ce(I, Le($()));
@@ -11004,7 +11004,7 @@ class Cm {
     const {
       commitment: n,
       config: i
-    } = rt(t), o = this._buildArgs([e.toBase58()], n, "base64", i), s = await this._rpcRequest("getAccountInfo", o), a = ce(s, St(ae(Wo)));
+    } = rt(t), o = this._buildArgs([e.toBase58()], n, "base64", i), s = await this._rpcRequest("getAccountInfo", o), a = ce(s, St(ae($o)));
     if ("error" in a)
       throw new Ae(a.error, `failed to get info about account ${e.toBase58()}`);
     return a.result;
@@ -11050,7 +11050,7 @@ class Cm {
     const {
       commitment: n,
       config: i
-    } = rt(t), o = e.map((u) => u.toBase58()), s = this._buildArgs([o], n, "base64", i), a = await this._rpcRequest("getMultipleAccounts", s), c = ce(a, St(fe(ae(Wo))));
+    } = rt(t), o = e.map((u) => u.toBase58()), s = this._buildArgs([o], n, "base64", i), a = await this._rpcRequest("getMultipleAccounts", s), c = ce(a, St(fe(ae($o))));
     if ("error" in c)
       throw new Ae(c.error, `failed to get info for accounts ${o}`);
     return c.result;
@@ -11160,10 +11160,10 @@ class Cm {
     let n, i, o = !1;
     const s = new Promise((c, u) => {
       try {
-        n = this.onSignature(t, (f, p) => {
+        n = this.onSignature(t, (f, h) => {
           n = void 0;
           const m = {
-            context: p,
+            context: h,
             value: f
           };
           c({
@@ -11172,8 +11172,8 @@ class Cm {
           });
         }, e);
         const d = new Promise((f) => {
-          n == null ? f() : i = this._onSubscriptionStateChange(n, (p) => {
-            p === "subscribed" && f();
+          n == null ? f() : i = this._onSubscriptionStateChange(n, (h) => {
+            h === "subscribed" && f();
           });
         });
         (async () => {
@@ -11182,7 +11182,7 @@ class Cm {
           if (o || f == null)
             return;
           const {
-            context: p,
+            context: h,
             value: m
           } = f;
           if (m != null)
@@ -11210,7 +11210,7 @@ class Cm {
               o = !0, c({
                 __type: Ir.PROCESSED,
                 response: {
-                  context: p,
+                  context: h,
                   value: m
                 }
               });
@@ -11237,7 +11237,7 @@ class Cm {
   }) {
     let o = !1;
     const s = new Promise((f) => {
-      const p = async () => {
+      const h = async () => {
         try {
           return await this.getBlockHeight(e);
         } catch {
@@ -11245,10 +11245,10 @@ class Cm {
         }
       };
       (async () => {
-        let m = await p();
+        let m = await h();
         if (!o) {
           for (; m <= n; )
-            if (await pi(1e3), o || (m = await p(), o)) return;
+            if (await pi(1e3), o || (m = await h(), o)) return;
           f({
             __type: Ir.BLOCKHEIGHT_EXCEEDED
           });
@@ -11320,11 +11320,11 @@ class Cm {
       commitment: e,
       signature: s
     }), f = this.getCancellationPromise(t);
-    let p;
+    let h;
     try {
       const m = await Promise.race([f, d, c]);
       if (m.__type === Ir.PROCESSED)
-        p = m.response;
+        h = m.response;
       else {
         let w;
         for (; ; ) {
@@ -11346,35 +11346,35 @@ class Cm {
             case "processed":
             case "recent":
               if (k !== "processed" && k !== "confirmed" && k !== "finalized")
-                throw new Zi(s);
+                throw new ji(s);
               break;
             case "confirmed":
             case "single":
             case "singleGossip":
               if (k !== "confirmed" && k !== "finalized")
-                throw new Zi(s);
+                throw new ji(s);
               break;
             case "finalized":
             case "max":
             case "root":
               if (k !== "finalized")
-                throw new Zi(s);
+                throw new ji(s);
               break;
             default:
           }
-          p = {
+          h = {
             context: w.context,
             value: {
               err: w.value.err
             }
           };
         } else
-          throw new Zi(s);
+          throw new ji(s);
       }
     } finally {
       a = !0, u();
     }
-    return p;
+    return h;
   }
   async confirmTransactionUsingLegacyTimeoutStrategy({
     commitment: e,
@@ -12319,7 +12319,7 @@ class Cm {
       };
     }
     o && (d.sigVerify = !0), t && typeof t == "object" && "innerInstructions" in t && (d.innerInstructions = t.innerInstructions);
-    const f = [u, d], p = await this._rpcRequest("simulateTransaction", f), m = ce(p, Wd);
+    const f = [u, d], h = await this._rpcRequest("simulateTransaction", f), m = ce(h, Wd);
     if ("error" in m) {
       let w;
       if ("data" in m.error && (w = m.error.data.logs, w && Array.isArray(w))) {
@@ -13031,7 +13031,7 @@ class Ii {
 const xr = Object.freeze({
   CreateLookupTable: {
     index: 0,
-    layout: ue([me("instruction"), ho("recentSlot"), xe("bumpSeed")])
+    layout: ue([me("instruction"), po("recentSlot"), xe("bumpSeed")])
   },
   FreezeLookupTable: {
     index: 1,
@@ -13039,7 +13039,7 @@ const xr = Object.freeze({
   },
   ExtendLookupTable: {
     index: 2,
-    layout: ue([me("instruction"), ho(), sn(qe(), ei(me(), -8), "addresses")])
+    layout: ue([me("instruction"), po(), sn(qe(), ei(me(), -8), "addresses")])
   },
   DeactivateLookupTable: {
     index: 3,
@@ -13335,7 +13335,7 @@ const cr = Object.freeze({
   },
   SetComputeUnitPrice: {
     index: 3,
-    layout: ue([xe("instruction"), ho("microLamports")])
+    layout: ue([xe("instruction"), po("microLamports")])
   }
 });
 class Cn {
@@ -13457,7 +13457,7 @@ const Ev = (r, e) => {
 };
 Ol.utils.isValidPrivateKey;
 const Sv = Ol.getPublicKey, Jd = 32, Gc = 20, ef = 64, Rv = 11, Zc = ue([xe("numSignatures"), Tn("signatureOffset"), xe("signatureInstructionIndex"), Tn("ethAddressOffset"), xe("ethAddressInstructionIndex"), Tn("messageDataOffset"), Tn("messageDataSize"), xe("messageInstructionIndex"), Je(20, "ethAddress"), Je(64, "signature"), xe("recoveryId")]);
-class io {
+class oo {
   /**
    * @internal
    */
@@ -13490,8 +13490,8 @@ class io {
       recoveryId: o,
       instructionIndex: s
     } = e;
-    return io.createInstructionWithEthAddress({
-      ethAddress: io.publicKeyToEthAddress(t),
+    return oo.createInstructionWithEthAddress({
+      ethAddress: oo.publicKeyToEthAddress(t),
       message: n,
       signature: i,
       recoveryId: o,
@@ -13512,9 +13512,9 @@ class io {
     } = e;
     let a;
     typeof t == "string" ? t.startsWith("0x") ? a = he.Buffer.from(t.substr(2), "hex") : a = he.Buffer.from(t, "hex") : a = t, Fe(a.length === Gc, `Address must be ${Gc} bytes but received ${a.length} bytes`);
-    const c = 1 + Rv, u = c, d = c + a.length, f = d + i.length + 1, p = 1, m = he.Buffer.alloc(Zc.span + n.length);
+    const c = 1 + Rv, u = c, d = c + a.length, f = d + i.length + 1, h = 1, m = he.Buffer.alloc(Zc.span + n.length);
     return Zc.encode({
-      numSignatures: p,
+      numSignatures: h,
       signatureOffset: d,
       signatureInstructionIndex: s,
       ethAddressOffset: u,
@@ -13527,7 +13527,7 @@ class io {
       recoveryId: o
     }, m), m.fill(Ue(n), Zc.span), new Ye({
       keys: [],
-      programId: io.programId,
+      programId: oo.programId,
       data: m
     });
   }
@@ -13560,7 +13560,7 @@ class io {
     }
   }
 }
-io.programId = new W("KeccakSecp256k11111111111111111111111111111");
+oo.programId = new W("KeccakSecp256k11111111111111111111111111111");
 var Mm;
 const Lm = new W("StakeConfig11111111111111111111111111111111");
 class Um {
@@ -14271,7 +14271,7 @@ class Pv {
    * @internal
    */
   static checkProgramId(e) {
-    if (!e.equals(Io.programId))
+    if (!e.equals(Eo.programId))
       throw new Error("invalid instruction; programId is not VoteProgram");
   }
   /**
@@ -14311,7 +14311,7 @@ const ur = Object.freeze({
     index: 1
   }
 });
-class Io {
+class Eo {
   /**
    * @internal
    */
@@ -14485,7 +14485,7 @@ class Io {
   static safeWithdraw(e, t, n) {
     if (e.lamports > t - n)
       throw new Error("Withdraw will leave vote account with insufficient funds.");
-    return Io.withdraw(e);
+    return Eo.withdraw(e);
   }
   /**
    * Generate a transaction to update the validator identity (node pubkey) of a Vote account.
@@ -14515,8 +14515,8 @@ class Io {
     });
   }
 }
-Io.programId = new W("Vote111111111111111111111111111111111111111");
-Io.space = 3762;
+Eo.programId = new W("Vote111111111111111111111111111111111111111");
+Eo.space = 3762;
 const Fm = new W("Va1idator1nfo111111111111111111111111111111"), Ov = re({
   name: se(),
   website: ve(se()),
@@ -14692,20 +14692,20 @@ const ii = 1e9, Fv = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.define
   Keypair: Ii,
   LAMPORTS_PER_SOL: ii,
   LOOKUP_TABLE_INSTRUCTION_LAYOUTS: xr,
-  Loader: Ri,
+  Loader: Bi,
   Lockup: cs,
   MAX_SEED_LENGTH: pm,
   Message: Jn,
-  MessageAccountKeys: lo,
+  MessageAccountKeys: fo,
   MessageV0: Si,
-  MessageV1: ss,
+  MessageV1: as,
   NONCE_ACCOUNT_LENGTH: xu,
   NonceAccount: Ua,
   PACKET_DATA_SIZE: ti,
   PUBLIC_KEY_LENGTH: wn,
   PublicKey: W,
   SIGNATURE_LENGTH_IN_BYTES: Gr,
-  SOLANA_SCHEMA: Co,
+  SOLANA_SCHEMA: Mo,
   STAKE_CONFIG_ID: Lm,
   STAKE_INSTRUCTION_LAYOUTS: on,
   SYSTEM_INSTRUCTION_LAYOUTS: ot,
@@ -14718,7 +14718,7 @@ const ii = 1e9, Fv = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.define
   SYSVAR_SLOT_HASHES_PUBKEY: z_,
   SYSVAR_SLOT_HISTORY_PUBKEY: Y_,
   SYSVAR_STAKE_HISTORY_PUBKEY: Fs,
-  Secp256k1Program: io,
+  Secp256k1Program: oo,
   SendTransactionError: ri,
   SolanaJSONRPCError: Ae,
   SolanaJSONRPCErrorCode: W_,
@@ -14730,24 +14730,24 @@ const ii = 1e9, Fv = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.define
   SystemProgram: st,
   Transaction: pe,
   TransactionExpiredBlockheightExceededError: Ml,
-  TransactionExpiredNonceInvalidError: Zi,
+  TransactionExpiredNonceInvalidError: ji,
   TransactionExpiredTimeoutError: Ll,
   TransactionInstruction: Ye,
-  TransactionMessage: as,
+  TransactionMessage: ho,
   TransactionStatus: Ir,
   V1_TRANSACTION_SIZE_LIMIT: R_,
   VALIDATOR_INFO_KEY: Fm,
   VERSION_1_MESSAGE_PREFIX: mm,
-  VERSION_PREFIX_MASK: os,
+  VERSION_PREFIX_MASK: ss,
   VOTE_PROGRAM_ID: Nv,
   ValidatorInfo: ql,
   VersionedMessage: ca,
-  VersionedTransaction: fo,
+  VersionedTransaction: Ri,
   VoteAccount: Hl,
   VoteAuthorizationLayout: Tv,
   VoteInit: Dm,
   VoteInstruction: Pv,
-  VoteProgram: Io,
+  VoteProgram: Eo,
   clusterApiUrl: Uv,
   sendAndConfirmRawTransaction: Dv,
   sendAndConfirmTransaction: Bu
@@ -14775,7 +14775,7 @@ const Xv = /[\p{Lu}]/u, qv = /[\p{Ll}]/u, rf = /^[\p{Lu}](?![\p{Lu}])/gu, Xm = /
 Kl.exports = Hm;
 Kl.exports.default = Hm;
 var Wv = Kl.exports;
-const $v = /* @__PURE__ */ wo(Wv);
+const $v = /* @__PURE__ */ bo(Wv);
 var Be = {}, ye = {};
 let Qe = class {
   constructor(e, t) {
@@ -15018,7 +15018,7 @@ let Yl = class extends Sn {
     return n === void 0 && (n = 0), t.writeUIntBE(e, n, this.span), this.span;
   }
 };
-class Li extends Qe {
+class Ui extends Qe {
   constructor(e, t) {
     if (super(e, t), 6 < this.span)
       throw new RangeError("span must not exceed 6 bytes");
@@ -15032,7 +15032,7 @@ class Li extends Qe {
     return n === void 0 && (n = 0), t.writeIntLE(e, n, this.span), this.span;
   }
 }
-class Eo extends Qe {
+class So extends Qe {
   constructor(e, t) {
     if (super(e, t), 6 < this.span)
       throw new RangeError("span must not exceed 6 bytes");
@@ -15561,7 +15561,7 @@ let Gm = class extends Qe {
       return this.layout.fromArray(e);
   }
 };
-function Vi(r) {
+function Gi(r) {
   return 0 > r && (r += 4294967296), r;
 }
 class Vl extends Qe {
@@ -15573,7 +15573,7 @@ class Vl extends Qe {
     super(e.span, n), this.word = e, this.msb = !!t, this.fields = [];
     let i = 0;
     this._packedSetValue = function(o) {
-      return i = Vi(o), this;
+      return i = Gi(o), this;
     }, this._packedGetValue = function() {
       return i;
     };
@@ -15614,7 +15614,7 @@ class Vl extends Qe {
    *
    * @return {BitField} */
   addField(e, t) {
-    const n = new Mo(this, e, t);
+    const n = new Lo(this, e, t);
     return this.fields.push(n), n;
   }
   /** As with {@link BitStructure#addField|addField} for single-bit
@@ -15644,7 +15644,7 @@ class Vl extends Qe {
         return t;
   }
 }
-class Mo {
+class Lo {
   constructor(e, t, n) {
     if (!(e instanceof Vl))
       throw new TypeError("container must be a BitStructure");
@@ -15653,13 +15653,13 @@ class Mo {
     const i = 8 * e.span, o = e.fields.reduce((s, a) => s + a.bits, 0);
     if (t + o > i)
       throw new Error("bits too long for span remainder (" + (i - o) + " of " + i + " remain)");
-    this.container = e, this.bits = t, this.valueMask = (1 << t) - 1, t === 32 && (this.valueMask = 4294967295), this.start = o, this.container.msb && (this.start = i - o - t), this.wordMask = Vi(this.valueMask << this.start), this.property = n;
+    this.container = e, this.bits = t, this.valueMask = (1 << t) - 1, t === 32 && (this.valueMask = 4294967295), this.start = o, this.container.msb && (this.start = i - o - t), this.wordMask = Gi(this.valueMask << this.start), this.property = n;
   }
   /** Store a value into the corresponding subsequence of the containing
    * bit field. */
   decode() {
     const e = this.container._packedGetValue();
-    return Vi(e & this.wordMask) >>> this.start;
+    return Gi(e & this.wordMask) >>> this.start;
   }
   /** Store a value into the corresponding subsequence of the containing
    * bit field.
@@ -15667,13 +15667,13 @@ class Mo {
    * **NOTE** This is not a specialization of {@link
    * Layout#encode|Layout.encode} and there is no return value. */
   encode(e) {
-    if (!Number.isInteger(e) || e !== Vi(e & this.valueMask))
+    if (!Number.isInteger(e) || e !== Gi(e & this.valueMask))
       throw new TypeError(zl("BitField.encode", this) + " value must be integer not exceeding " + this.valueMask);
-    const t = this.container._packedGetValue(), n = Vi(e << this.start);
-    this.container._packedSetValue(Vi(t & ~this.wordMask) | n);
+    const t = this.container._packedGetValue(), n = Gi(e << this.start);
+    this.container._packedSetValue(Gi(t & ~this.wordMask) | n);
   }
 }
-let jm = class extends Mo {
+let jm = class extends Lo {
   constructor(e, t) {
     super(e, 1, t);
   }
@@ -15681,11 +15681,11 @@ let jm = class extends Mo {
    *
    * @returns {boolean} */
   decode(e, t) {
-    return !!Mo.prototype.decode.call(this, e, t);
+    return !!Lo.prototype.decode.call(this, e, t);
   }
   /** @override */
   encode(e) {
-    return typeof e == "boolean" && (e = +e), Mo.prototype.encode.call(this, e);
+    return typeof e == "boolean" && (e = +e), Lo.prototype.encode.call(this, e);
   }
 }, Qm = class extends Qe {
   constructor(e, t) {
@@ -15799,8 +15799,8 @@ ye.GreedyCount = Km;
 ye.OffsetLayout = Yl;
 ye.UInt = br;
 ye.UIntBE = Mr;
-ye.Int = Li;
-ye.IntBE = Eo;
+ye.Int = Ui;
+ye.IntBE = So;
 ye.Float = zm;
 ye.FloatBE = Ym;
 ye.Double = Wm;
@@ -15812,7 +15812,7 @@ ye.UnionLayoutDiscriminator = la;
 ye.Union = $l;
 ye.VariantLayout = Zm;
 ye.BitStructure = Vl;
-ye.BitField = Mo;
+ye.BitField = Lo;
 ye.Boolean = jm;
 ye.Blob = Qm;
 ye.CString = Jm;
@@ -15833,18 +15833,18 @@ ye.u32be = (r) => new Mr(4, r);
 ye.u40be = (r) => new Mr(5, r);
 ye.u48be = (r) => new Mr(6, r);
 ye.nu64be = (r) => new Zv(r);
-ye.s8 = (r) => new Li(1, r);
-ye.s16 = (r) => new Li(2, r);
-ye.s24 = (r) => new Li(3, r);
-ye.s32 = (r) => new Li(4, r);
-ye.s40 = (r) => new Li(5, r);
-ye.s48 = (r) => new Li(6, r);
+ye.s8 = (r) => new Ui(1, r);
+ye.s16 = (r) => new Ui(2, r);
+ye.s24 = (r) => new Ui(3, r);
+ye.s32 = (r) => new Ui(4, r);
+ye.s40 = (r) => new Ui(5, r);
+ye.s48 = (r) => new Ui(6, r);
 ye.ns64 = (r) => new jv(r);
-ye.s16be = (r) => new Eo(2, r);
-ye.s24be = (r) => new Eo(3, r);
-ye.s32be = (r) => new Eo(4, r);
-ye.s40be = (r) => new Eo(5, r);
-ye.s48be = (r) => new Eo(6, r);
+ye.s16be = (r) => new So(2, r);
+ye.s24be = (r) => new So(3, r);
+ye.s32be = (r) => new So(4, r);
+ye.s40be = (r) => new So(5, r);
+ye.s48be = (r) => new So(6, r);
 ye.ns64be = (r) => new Qv(r);
 ye.f32 = (r) => new zm(r);
 ye.f32be = (r) => new Ym(r);
@@ -15864,7 +15864,7 @@ const Jv = /* @__PURE__ */ Ra(Fv);
   var e = Rt && Rt.__importDefault || function(X) {
     return X && X.__esModule ? X : { default: X };
   };
-  Object.defineProperty(r, "__esModule", { value: !0 }), r.struct = r.f64 = r.f32 = r.i32 = r.u32 = r.i16 = r.u16 = r.i8 = r.u8 = void 0, r.u64 = a, r.i64 = c, r.u128 = u, r.i128 = d, r.u256 = f, r.i256 = p, r.publicKey = w, r.option = k, r.bool = E, r.vec = L, r.tagged = H, r.vecU8 = K, r.str = D, r.rustEnum = z, r.array = F, r.map = U;
+  Object.defineProperty(r, "__esModule", { value: !0 }), r.struct = r.f64 = r.f32 = r.i32 = r.u32 = r.i16 = r.u16 = r.i8 = r.u8 = void 0, r.u64 = a, r.i64 = c, r.u128 = u, r.i128 = d, r.u256 = f, r.i256 = h, r.publicKey = w, r.option = k, r.bool = E, r.vec = L, r.tagged = H, r.vecU8 = K, r.str = D, r.rustEnum = z, r.array = F, r.map = U;
   const t = ye, n = Jv, i = e(ml);
   var o = ye;
   Object.defineProperty(r, "u8", { enumerable: !0, get: function() {
@@ -15887,15 +15887,15 @@ const Jv = /* @__PURE__ */ Ra(Fv);
     return o.struct;
   } });
   class s extends t.Layout {
-    constructor(v, l, h) {
-      super(v, h), this.blob = (0, t.blob)(v), this.signed = l;
+    constructor(v, l, p) {
+      super(v, p), this.blob = (0, t.blob)(v), this.signed = l;
     }
     decode(v, l = 0) {
-      const h = new i.default(this.blob.decode(v, l), 10, "le");
-      return this.signed ? h.fromTwos(this.span * 8).clone() : h;
+      const p = new i.default(this.blob.decode(v, l), 10, "le");
+      return this.signed ? p.fromTwos(this.span * 8).clone() : p;
     }
-    encode(v, l, h = 0) {
-      return this.signed && (v = v.toTwos(this.span * 8)), this.blob.encode(v.toArrayLike(Buffer, "le", this.span), l, h);
+    encode(v, l, p = 0) {
+      return this.signed && (v = v.toTwos(this.span * 8)), this.blob.encode(v.toArrayLike(Buffer, "le", this.span), l, p);
     }
   }
   function a(X) {
@@ -15913,18 +15913,18 @@ const Jv = /* @__PURE__ */ Ra(Fv);
   function f(X) {
     return new s(32, !1, X);
   }
-  function p(X) {
+  function h(X) {
     return new s(32, !0, X);
   }
   class m extends t.Layout {
-    constructor(v, l, h, _) {
-      super(v.span, _), this.layout = v, this.decoder = l, this.encoder = h;
+    constructor(v, l, p, _) {
+      super(v.span, _), this.layout = v, this.decoder = l, this.encoder = p;
     }
     decode(v, l) {
       return this.decoder(this.layout.decode(v, l));
     }
-    encode(v, l, h) {
-      return this.layout.encode(this.encoder(v), l, h);
+    encode(v, l, p) {
+      return this.layout.encode(this.encoder(v), l, p);
     }
     getSpan(v, l) {
       return this.layout.getSpan(v, l);
@@ -15937,22 +15937,22 @@ const Jv = /* @__PURE__ */ Ra(Fv);
     constructor(v, l) {
       super(-1, l), this.layout = v, this.discriminator = (0, t.u8)();
     }
-    encode(v, l, h = 0) {
-      return v == null ? this.discriminator.encode(0, l, h) : (this.discriminator.encode(1, l, h), this.layout.encode(v, l, h + 1) + 1);
+    encode(v, l, p = 0) {
+      return v == null ? this.discriminator.encode(0, l, p) : (this.discriminator.encode(1, l, p), this.layout.encode(v, l, p + 1) + 1);
     }
     decode(v, l = 0) {
-      const h = this.discriminator.decode(v, l);
-      if (h === 0)
+      const p = this.discriminator.decode(v, l);
+      if (p === 0)
         return null;
-      if (h === 1)
+      if (p === 1)
         return this.layout.decode(v, l + 1);
       throw new Error("Invalid option " + this.property);
     }
     getSpan(v, l = 0) {
-      const h = this.discriminator.decode(v, l);
-      if (h === 0)
+      const p = this.discriminator.decode(v, l);
+      if (p === 0)
         return 1;
-      if (h === 1)
+      if (p === 1)
         return this.layout.getSpan(v, l + 1) + 1;
       throw new Error("Invalid option " + this.property);
     }
@@ -15974,14 +15974,14 @@ const Jv = /* @__PURE__ */ Ra(Fv);
     return X ? 1 : 0;
   }
   function L(X, v) {
-    const l = (0, t.u32)("length"), h = (0, t.struct)([
+    const l = (0, t.u32)("length"), p = (0, t.struct)([
       l,
       (0, t.seq)(X, (0, t.offset)(l, -l.span), "values")
     ]);
-    return new m(h, ({ values: _ }) => _, (_) => ({ values: _ }), v);
+    return new m(p, ({ values: _ }) => _, (_) => ({ values: _ }), v);
   }
   function H(X, v, l) {
-    const h = (0, t.struct)([
+    const p = (0, t.struct)([
       a("tag"),
       v.replicate("data")
     ]);
@@ -15990,40 +15990,40 @@ const Jv = /* @__PURE__ */ Ra(Fv);
         throw new Error("Invalid tag, expected: " + X.toString("hex") + ", got: " + S.toString("hex"));
       return B;
     }
-    return new m(h, _, (S) => ({ tag: X, data: S }), l);
+    return new m(p, _, (S) => ({ tag: X, data: S }), l);
   }
   function K(X) {
     const v = (0, t.u32)("length"), l = (0, t.struct)([
       v,
       (0, t.blob)((0, t.offset)(v, -v.span), "data")
     ]);
-    return new m(l, ({ data: h }) => h, (h) => ({ data: h }), X);
+    return new m(l, ({ data: p }) => p, (p) => ({ data: p }), X);
   }
   function D(X) {
     return new m(K(), (v) => v.toString("utf-8"), (v) => Buffer.from(v, "utf-8"), X);
   }
   function z(X, v, l) {
-    const h = (0, t.union)(l ?? (0, t.u8)(), v);
-    return X.forEach((_, S) => h.addVariant(S, _, _.property)), h;
+    const p = (0, t.union)(l ?? (0, t.u8)(), v);
+    return X.forEach((_, S) => p.addVariant(S, _, _.property)), p;
   }
   function F(X, v, l) {
-    const h = (0, t.struct)([
+    const p = (0, t.struct)([
       (0, t.seq)(X, v, "values")
     ]);
-    return new m(h, ({ values: _ }) => _, (_) => ({ values: _ }), l);
+    return new m(p, ({ values: _ }) => _, (_) => ({ values: _ }), l);
   }
   class q extends t.Layout {
-    constructor(v, l, h) {
-      super(v.span + l.span, h), this.keyLayout = v, this.valueLayout = l;
+    constructor(v, l, p) {
+      super(v.span + l.span, p), this.keyLayout = v, this.valueLayout = l;
     }
     decode(v, l) {
       l = l || 0;
-      const h = this.keyLayout.decode(v, l), _ = this.valueLayout.decode(v, l + this.keyLayout.getSpan(v, l));
-      return [h, _];
+      const p = this.keyLayout.decode(v, l), _ = this.valueLayout.decode(v, l + this.keyLayout.getSpan(v, l));
+      return [p, _];
     }
-    encode(v, l, h) {
-      h = h || 0;
-      const _ = this.keyLayout.encode(v[0], l, h), S = this.valueLayout.encode(v[1], l, h + _);
+    encode(v, l, p) {
+      p = p || 0;
+      const _ = this.keyLayout.encode(v[0], l, p), S = this.valueLayout.encode(v[1], l, p + _);
       return _ + S;
     }
     getSpan(v, l) {
@@ -16031,31 +16031,31 @@ const Jv = /* @__PURE__ */ Ra(Fv);
     }
   }
   function U(X, v, l) {
-    const h = (0, t.u32)("length"), _ = (0, t.struct)([
-      h,
-      (0, t.seq)(new q(X, v), (0, t.offset)(h, -h.span), "values")
+    const p = (0, t.u32)("length"), _ = (0, t.struct)([
+      p,
+      (0, t.seq)(new q(X, v), (0, t.offset)(p, -p.span), "values")
     ]);
     return new m(_, ({ values: S }) => new Map(S), (S) => ({ values: Array.from(S.entries()) }), l);
   }
 })(Be);
 /*! pako 2.2.0 https://github.com/nodeca/pako @license (MIT AND Zlib) */
-function So(r) {
+function Ro(r) {
   let e = r.length;
   for (; --e >= 0; )
     r[e] = 0;
 }
 const ek = 3, tk = 258, n0 = 29, nk = 256, rk = nk + 1 + n0, r0 = 30, ik = 512, ok = new Array((rk + 2) * 2);
-So(ok);
+Ro(ok);
 const sk = new Array(r0 * 2);
-So(sk);
+Ro(sk);
 const ak = new Array(ik);
-So(ak);
+Ro(ak);
 const ck = new Array(tk - ek + 1);
-So(ck);
+Ro(ck);
 const uk = new Array(n0);
-So(uk);
+Ro(uk);
 const lk = new Array(r0);
-So(lk);
+Ro(lk);
 const dk = (r, e, t, n) => {
   let i = r & 65535 | 0, o = r >>> 16 & 65535 | 0, s = 0;
   for (; t !== 0; ) {
@@ -16156,10 +16156,10 @@ try {
 } catch {
   s0 = !1;
 }
-const $o = new Uint8Array(256);
+const Vo = new Uint8Array(256);
 for (let r = 0; r < 256; r++)
-  $o[r] = r >= 252 ? 6 : r >= 248 ? 5 : r >= 240 ? 4 : r >= 224 ? 3 : r >= 192 ? 2 : 1;
-$o[254] = $o[255] = 1;
+  Vo[r] = r >= 252 ? 6 : r >= 248 ? 5 : r >= 240 ? 4 : r >= 224 ? 3 : r >= 192 ? 2 : 1;
+Vo[254] = Vo[255] = 1;
 var wk = (r) => {
   if (typeof TextEncoder == "function" && TextEncoder.prototype.encode)
     return new TextEncoder().encode(r);
@@ -16190,7 +16190,7 @@ var _k = (r, e) => {
       o[i++] = s;
       continue;
     }
-    let a = $o[s];
+    let a = Vo[s];
     if (a > 4) {
       o[i++] = 65533, n += a - 1;
       continue;
@@ -16209,7 +16209,7 @@ var _k = (r, e) => {
   let t = e - 1;
   for (; t >= 0 && (r[t] & 192) === 128; )
     t--;
-  return t < 0 || t === 0 ? e : t + $o[r[t]] > e ? t : e;
+  return t < 0 || t === 0 ? e : t + Vo[r[t]] > e ? t : e;
 }, Uu = {
   string2buf: wk,
   buf2string: _k,
@@ -16221,9 +16221,9 @@ function vk() {
 var kk = vk;
 const Es = 16209, Ik = 16191;
 var Ek = function(e, t) {
-  let n, i, o, s, a, c, u, d, f, p, m, w, I, k, E, O, x, L, H, K, D, z, F, q;
+  let n, i, o, s, a, c, u, d, f, h, m, w, I, k, E, O, x, L, H, K, D, z, F, q;
   const U = e.state;
-  n = e.next_in, F = e.input, i = n + (e.avail_in - 5), o = e.next_out, q = e.output, s = o - (t - e.avail_out), a = o + (e.avail_out - 257), c = U.dmax, u = U.wsize, d = U.whave, f = U.wnext, p = U.window, m = U.hold, w = U.bits, I = U.lencode, k = U.distcode, E = (1 << U.lenbits) - 1, O = (1 << U.distbits) - 1;
+  n = e.next_in, F = e.input, i = n + (e.avail_in - 5), o = e.next_out, q = e.output, s = o - (t - e.avail_out), a = o + (e.avail_out - 257), c = U.dmax, u = U.wsize, d = U.whave, f = U.wnext, h = U.window, m = U.hold, w = U.bits, I = U.lencode, k = U.distcode, E = (1 << U.lenbits) - 1, O = (1 << U.distbits) - 1;
   e:
     do {
       w < 15 && (m += F[n++] << w, w += 8, m += F[n++] << w, w += 8), x = I[m & E];
@@ -16245,11 +16245,11 @@ var Ek = function(e, t) {
                       e.msg = "invalid distance too far back", U.mode = Es;
                       break e;
                     }
-                    if (D = 0, z = p, f === 0) {
+                    if (D = 0, z = h, f === 0) {
                       if (D += u - L, L < H) {
                         H -= L;
                         do
-                          q[o++] = p[D++];
+                          q[o++] = h[D++];
                         while (--L);
                         D = o - K, z = q;
                       }
@@ -16257,12 +16257,12 @@ var Ek = function(e, t) {
                       if (D += u + f - L, L -= f, L < H) {
                         H -= L;
                         do
-                          q[o++] = p[D++];
+                          q[o++] = h[D++];
                         while (--L);
                         if (D = 0, f < H) {
                           L = f, H -= L;
                           do
-                            q[o++] = p[D++];
+                            q[o++] = h[D++];
                           while (--L);
                           D = o - K, z = q;
                         }
@@ -16270,7 +16270,7 @@ var Ek = function(e, t) {
                     } else if (D += f - L, L < H) {
                       H -= L;
                       do
-                        q[o++] = p[D++];
+                        q[o++] = h[D++];
                       while (--L);
                       D = o - K, z = q;
                     }
@@ -16310,7 +16310,7 @@ var Ek = function(e, t) {
     } while (n < i && o < a);
   H = w >> 3, n -= H, w -= H << 3, m &= (1 << w) - 1, e.next_in = n, e.next_out = o, e.avail_in = n < i ? 5 + (i - n) : 5 - (n - i), e.avail_out = o < a ? 257 + (a - o) : 257 - (o - a), U.hold = m, U.bits = w;
 };
-const zi = 15, af = 852, cf = 592, uf = 0, jc = 1, lf = 2, Sk = new Uint16Array([
+const Yi = 15, af = 852, cf = 592, uf = 0, jc = 1, lf = 2, Sk = new Uint16Array([
   /* Length codes 257..285 base */
   3,
   4,
@@ -16446,44 +16446,44 @@ const zi = 15, af = 852, cf = 592, uf = 0, jc = 1, lf = 2, Sk = new Uint16Array(
   64
 ]), Pk = (r, e, t, n, i, o, s, a) => {
   const c = a.bits;
-  let u = 0, d = 0, f = 0, p = 0, m = 0, w = 0, I = 0, k = 0, E = 0, O = 0, x, L, H, K, D, z = null, F;
-  const q = new Uint16Array(zi + 1), U = new Uint16Array(zi + 1);
-  let X = null, v, l, h;
-  for (u = 0; u <= zi; u++)
+  let u = 0, d = 0, f = 0, h = 0, m = 0, w = 0, I = 0, k = 0, E = 0, O = 0, x, L, H, K, D, z = null, F;
+  const q = new Uint16Array(Yi + 1), U = new Uint16Array(Yi + 1);
+  let X = null, v, l, p;
+  for (u = 0; u <= Yi; u++)
     q[u] = 0;
   for (d = 0; d < n; d++)
     q[e[t + d]]++;
-  for (m = c, p = zi; p >= 1 && q[p] === 0; p--)
+  for (m = c, h = Yi; h >= 1 && q[h] === 0; h--)
     ;
-  if (m > p && (m = p), p === 0)
+  if (m > h && (m = h), h === 0)
     return i[o++] = 1 << 24 | 64 << 16 | 0, i[o++] = 1 << 24 | 64 << 16 | 0, a.bits = 1, 0;
-  for (f = 1; f < p && q[f] === 0; f++)
+  for (f = 1; f < h && q[f] === 0; f++)
     ;
-  for (m < f && (m = f), k = 1, u = 1; u <= zi; u++)
+  for (m < f && (m = f), k = 1, u = 1; u <= Yi; u++)
     if (k <<= 1, k -= q[u], k < 0)
       return -1;
-  if (k > 0 && (r === uf || p !== 1))
+  if (k > 0 && (r === uf || h !== 1))
     return -1;
-  for (U[1] = 0, u = 1; u < zi; u++)
+  for (U[1] = 0, u = 1; u < Yi; u++)
     U[u + 1] = U[u] + q[u];
   for (d = 0; d < n; d++)
     e[t + d] !== 0 && (s[U[e[t + d]]++] = d);
   if (r === uf ? (z = X = s, F = 20) : r === jc ? (z = Sk, X = Rk, F = 257) : (z = Bk, X = xk, F = 0), O = 0, d = 0, u = f, D = o, w = m, I = 0, H = -1, E = 1 << m, K = E - 1, r === jc && E > af || r === lf && E > cf)
     return 1;
   for (; ; ) {
-    v = u - I, s[d] + 1 < F ? (l = 0, h = s[d]) : s[d] >= F ? (l = X[s[d] - F], h = z[s[d] - F]) : (l = 96, h = 0), x = 1 << u - I, L = 1 << w, f = L;
+    v = u - I, s[d] + 1 < F ? (l = 0, p = s[d]) : s[d] >= F ? (l = X[s[d] - F], p = z[s[d] - F]) : (l = 96, p = 0), x = 1 << u - I, L = 1 << w, f = L;
     do
-      L -= x, i[D + (O >> I) + L] = v << 24 | l << 16 | h | 0;
+      L -= x, i[D + (O >> I) + L] = v << 24 | l << 16 | p | 0;
     while (L !== 0);
     for (x = 1 << u - 1; O & x; )
       x >>= 1;
     if (x !== 0 ? (O &= x - 1, O += x) : O = 0, d++, --q[u] === 0) {
-      if (u === p)
+      if (u === h)
         break;
       u = e[t + s[d]];
     }
     if (u > m && (O & K) !== H) {
-      for (I === 0 && (I = m), D += f, w = u - I, k = 1 << w; w + I < p && (k -= q[w + I], !(k <= 0)); )
+      for (I === 0 && (I = m), D += f, w = u - I, k = 1 << w; w + I < h && (k -= q[w + I], !(k <= 0)); )
         w++, k <<= 1;
       if (E += 1 << w, r === jc && E > af || r === lf && E > cf)
         return 1;
@@ -16492,12 +16492,12 @@ const zi = 15, af = 852, cf = 592, uf = 0, jc = 1, lf = 2, Sk = new Uint16Array(
   }
   return O !== 0 && (i[D + O] = u - I << 24 | 64 << 16 | 0), a.bits = m, 0;
 };
-var Lo = Pk;
+var Uo = Pk;
 const Tk = 0, a0 = 1, c0 = 2, {
   Z_FINISH: df,
   Z_BLOCK: Ok,
   Z_TREES: Ss,
-  Z_OK: Bi,
+  Z_OK: xi,
   Z_STREAM_END: Nk,
   Z_NEED_DICT: Ck,
   Z_STREAM_ERROR: Hn,
@@ -16509,24 +16509,24 @@ const Tk = 0, a0 = 1, c0 = 2, {
 function Xk() {
   this.strm = null, this.mode = 0, this.last = !1, this.wrap = 0, this.havedict = !1, this.flags = 0, this.dmax = 0, this.check = 0, this.total = 0, this.head = null, this.wbits = 0, this.wsize = 0, this.whave = 0, this.wnext = 0, this.window = null, this.hold = 0, this.bits = 0, this.length = 0, this.offset = 0, this.extra = 0, this.lencode = null, this.distcode = null, this.lenbits = 0, this.distbits = 0, this.ncode = 0, this.nlen = 0, this.ndist = 0, this.have = 0, this.next = null, this.lens = new Uint16Array(320), this.work = new Uint16Array(288), this.lendyn = null, this.distdyn = null, this.sane = 0, this.back = 0, this.was = 0;
 }
-const Ui = (r) => {
+const Di = (r) => {
   if (!r)
     return 1;
   const e = r.state;
   return !e || e.strm !== r || e.mode < za || e.mode > f0 ? 1 : 0;
 }, h0 = (r) => {
-  if (Ui(r))
+  if (Di(r))
     return Hn;
   const e = r.state;
-  return r.total_in = r.total_out = e.total = 0, r.msg = "", e.wrap && (r.adler = e.wrap & 1), e.mode = za, e.last = 0, e.havedict = 0, e.flags = -1, e.dmax = 32768, e.head = null, e.hold = 0, e.bits = 0, e.lencode = e.lendyn = new Int32Array(Lk), e.distcode = e.distdyn = new Int32Array(Uk), e.sane = 1, e.back = -1, Bi;
+  return r.total_in = r.total_out = e.total = 0, r.msg = "", e.wrap && (r.adler = e.wrap & 1), e.mode = za, e.last = 0, e.havedict = 0, e.flags = -1, e.dmax = 32768, e.head = null, e.hold = 0, e.bits = 0, e.lencode = e.lendyn = new Int32Array(Lk), e.distcode = e.distdyn = new Int32Array(Uk), e.sane = 1, e.back = -1, xi;
 }, p0 = (r) => {
-  if (Ui(r))
+  if (Di(r))
     return Hn;
   const e = r.state;
   return e.wsize = 0, e.whave = 0, e.wnext = 0, h0(r);
 }, m0 = (r, e) => {
   let t;
-  if (Ui(r))
+  if (Di(r))
     return Hn;
   const n = r.state;
   return e < 0 ? (t = 0, e = -e) : (t = (e >> 4) + 5, e < 48 && (e &= 15)), e && (e < 8 || e > 15) ? Hn : (n.window !== null && n.wbits !== e && (n.window = null), n.wrap = t, n.wbits = e, p0(r));
@@ -16536,7 +16536,7 @@ const Ui = (r) => {
   const t = new Xk();
   r.state = t, t.strm = r, t.window = null, t.mode = za;
   const n = m0(r, e);
-  return n !== Bi && (r.state = null), n;
+  return n !== xi && (r.state = null), n;
 }, qk = (r) => y0(r, Fk);
 let Mf = !0, tu, nu;
 const Hk = (r) => {
@@ -16551,9 +16551,9 @@ const Hk = (r) => {
       r.lens[e++] = 7;
     for (; e < 288; )
       r.lens[e++] = 8;
-    for (Lo(a0, r.lens, 0, 288, tu, 0, r.work, { bits: 9 }), e = 0; e < 32; )
+    for (Uo(a0, r.lens, 0, 288, tu, 0, r.work, { bits: 9 }), e = 0; e < 32; )
       r.lens[e++] = 5;
-    Lo(c0, r.lens, 0, 32, nu, 0, r.work, { bits: 5 }), Mf = !1;
+    Uo(c0, r.lens, 0, 32, nu, 0, r.work, { bits: 5 }), Mf = !1;
   }
   r.lencode = tu, r.lenbits = 9, r.distcode = nu, r.distbits = 5;
 }, g0 = (r, e, t, n) => {
@@ -16561,16 +16561,16 @@ const Hk = (r) => {
   const o = r.state;
   return o.window === null && (o.window = new Uint8Array(1 << o.wbits)), o.wsize === 0 && (o.wsize = 1 << o.wbits, o.wnext = 0, o.whave = 0), n >= o.wsize ? (o.window.set(e.subarray(t - o.wsize, t), 0), o.wnext = 0, o.whave = o.wsize) : (i = o.wsize - o.wnext, i > n && (i = n), o.window.set(e.subarray(t - n, t - n + i), o.wnext), n -= i, n ? (o.window.set(e.subarray(t - n, t), 0), o.wnext = n, o.whave = o.wsize) : (o.wnext += i, o.wnext === o.wsize && (o.wnext = 0), o.whave < o.wsize && (o.whave += i))), 0;
 }, Kk = (r, e) => {
-  let t, n, i, o, s, a, c, u, d, f, p, m, w, I, k = 0, E, O, x, L, H, K, D, z;
+  let t, n, i, o, s, a, c, u, d, f, h, m, w, I, k = 0, E, O, x, L, H, K, D, z;
   const F = new Uint8Array(4);
   let q, U;
   const X = (
     /* permutation of code lengths */
     new Uint8Array([16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15])
   );
-  if (Ui(r) || !r.output || !r.input && r.avail_in !== 0)
+  if (Di(r) || !r.output || !r.input && r.avail_in !== 0)
     return Hn;
-  t = r.state, t.mode === kr && (t.mode = Qc), s = r.next_out, i = r.output, c = r.avail_out, o = r.next_in, n = r.input, a = r.avail_in, u = t.hold, d = t.bits, f = a, p = c, z = Bi;
+  t = r.state, t.mode === kr && (t.mode = Qc), s = r.next_out, i = r.output, c = r.avail_out, o = r.next_in, n = r.input, a = r.avail_in, u = t.hold, d = t.bits, f = a, h = c, z = xi;
   e:
     for (; ; )
       switch (t.mode) {
@@ -16781,7 +16781,7 @@ const Hk = (r) => {
           }
           for (; t.have < 19; )
             t.lens[X[t.have++]] = 0;
-          if (t.lencode = t.lendyn, t.lenbits = 7, q = { bits: t.lenbits }, z = Lo(Tk, t.lens, 0, 19, t.lencode, 0, t.work, q), t.lenbits = q.bits, z) {
+          if (t.lencode = t.lendyn, t.lenbits = 7, q = { bits: t.lenbits }, z = Uo(Tk, t.lens, 0, 19, t.lencode, 0, t.work, q), t.lenbits = q.bits, z) {
             r.msg = "invalid code lengths set", t.mode = ut;
             break;
           }
@@ -16836,11 +16836,11 @@ const Hk = (r) => {
             r.msg = "invalid code -- missing end-of-block", t.mode = ut;
             break;
           }
-          if (t.lenbits = 9, q = { bits: t.lenbits }, z = Lo(a0, t.lens, 0, t.nlen, t.lencode, 0, t.work, q), t.lenbits = q.bits, z) {
+          if (t.lenbits = 9, q = { bits: t.lenbits }, z = Uo(a0, t.lens, 0, t.nlen, t.lencode, 0, t.work, q), t.lenbits = q.bits, z) {
             r.msg = "invalid literal/lengths set", t.mode = ut;
             break;
           }
-          if (t.distbits = 6, t.distcode = t.distdyn, q = { bits: t.distbits }, z = Lo(c0, t.lens, t.nlen, t.ndist, t.distcode, 0, t.work, q), t.distbits = q.bits, z) {
+          if (t.distbits = 6, t.distcode = t.distdyn, q = { bits: t.distbits }, z = Uo(c0, t.lens, t.nlen, t.ndist, t.distcode, 0, t.work, q), t.distbits = q.bits, z) {
             r.msg = "invalid distances set", t.mode = ut;
             break;
           }
@@ -16850,7 +16850,7 @@ const Hk = (r) => {
           t.mode = Bs;
         case Bs:
           if (a >= 6 && c >= 258) {
-            r.next_out = s, r.avail_out = c, r.next_in = o, r.avail_in = a, t.hold = u, t.bits = d, Ek(r, p), s = r.next_out, i = r.output, c = r.avail_out, o = r.next_in, n = r.input, a = r.avail_in, u = t.hold, d = t.bits, t.mode === kr && (t.back = -1);
+            r.next_out = s, r.avail_out = c, r.next_in = o, r.avail_in = a, t.hold = u, t.bits = d, Ek(r, h), s = r.next_out, i = r.output, c = r.avail_out, o = r.next_in, n = r.input, a = r.avail_in, u = t.hold, d = t.bits, t.mode === kr && (t.back = -1);
             break;
           }
           for (t.back = 0; k = t.lencode[u & (1 << t.lenbits) - 1], E = k >>> 24, O = k >>> 16 & 255, x = k & 65535, !(E <= d); ) {
@@ -16925,7 +16925,7 @@ const Hk = (r) => {
         case Pf:
           if (c === 0)
             break e;
-          if (m = p - c, t.offset > m) {
+          if (m = h - c, t.offset > m) {
             if (m = t.offset - m, m > t.whave && t.sane) {
               r.msg = "invalid distance too far back", t.mode = ut;
               break;
@@ -16951,8 +16951,8 @@ const Hk = (r) => {
                 break e;
               a--, u |= n[o++] << d, d += 8;
             }
-            if (p -= c, r.total_out += p, t.total += p, t.wrap & 4 && p && (r.adler = t.check = /*UPDATE_CHECK(state.check, put - _out, _out);*/
-            t.flags ? rr(t.check, i, p, s - p) : Mu(t.check, i, p, s - p)), p = c, t.wrap & 4 && (t.flags ? u : Cf(u)) !== t.check) {
+            if (h -= c, r.total_out += h, t.total += h, t.wrap & 4 && h && (r.adler = t.check = /*UPDATE_CHECK(state.check, put - _out, _out);*/
+            t.flags ? rr(t.check, i, h, s - h) : Mu(t.check, i, h, s - h)), h = c, t.wrap & 4 && (t.flags ? u : Cf(u)) !== t.check) {
               r.msg = "incorrect data check", t.mode = ut;
               break;
             }
@@ -16985,22 +16985,22 @@ const Hk = (r) => {
         default:
           return Hn;
       }
-  return r.next_out = s, r.avail_out = c, r.next_in = o, r.avail_in = a, t.hold = u, t.bits = d, (t.wsize || p !== r.avail_out && t.mode < ut && (t.mode < eu || e !== df)) && g0(r, r.output, r.next_out, p - r.avail_out), f -= r.avail_in, p -= r.avail_out, r.total_in += f, r.total_out += p, t.total += p, t.wrap & 4 && p && (r.adler = t.check = /*UPDATE_CHECK(state.check, strm.next_out - _out, _out);*/
-  t.flags ? rr(t.check, i, p, r.next_out - p) : Mu(t.check, i, p, r.next_out - p)), r.data_type = t.bits + (t.last ? 64 : 0) + (t.mode === kr ? 128 : 0) + (t.mode === Rs || t.mode === Jc ? 256 : 0), (f === 0 && p === 0 || e === df) && z === Bi && (z = Mk), z;
+  return r.next_out = s, r.avail_out = c, r.next_in = o, r.avail_in = a, t.hold = u, t.bits = d, (t.wsize || h !== r.avail_out && t.mode < ut && (t.mode < eu || e !== df)) && g0(r, r.output, r.next_out, h - r.avail_out), f -= r.avail_in, h -= r.avail_out, r.total_in += f, r.total_out += h, t.total += h, t.wrap & 4 && h && (r.adler = t.check = /*UPDATE_CHECK(state.check, strm.next_out - _out, _out);*/
+  t.flags ? rr(t.check, i, h, r.next_out - h) : Mu(t.check, i, h, r.next_out - h)), r.data_type = t.bits + (t.last ? 64 : 0) + (t.mode === kr ? 128 : 0) + (t.mode === Rs || t.mode === Jc ? 256 : 0), (f === 0 && h === 0 || e === df) && z === xi && (z = Mk), z;
 }, zk = (r) => {
-  if (Ui(r))
+  if (Di(r))
     return Hn;
   let e = r.state;
-  return e.window && (e.window = null), r.state = null, Bi;
+  return e.window && (e.window = null), r.state = null, xi;
 }, Yk = (r, e) => {
-  if (Ui(r))
+  if (Di(r))
     return Hn;
   const t = r.state;
-  return t.wrap & 2 ? (t.head = e, e.done = !1, Bi) : Hn;
+  return t.wrap & 2 ? (t.head = e, e.done = !1, xi) : Hn;
 }, Wk = (r, e) => {
   const t = e.length;
   let n, i, o;
-  return Ui(r) || (n = r.state, n.wrap !== 0 && n.mode !== da) ? Hn : n.mode === da && (i = 1, i = Mu(i, e, t, 0), i !== n.check) ? u0 : (o = g0(r, e, t, t), o ? (n.mode = d0, l0) : (n.havedict = 1, Bi));
+  return Di(r) || (n = r.state, n.wrap !== 0 && n.mode !== da) ? Hn : n.mode === da && (i = 1, i = Mu(i, e, t, 0), i !== n.check) ? u0 : (o = g0(r, e, t, t), o ? (n.mode = d0, l0) : (n.havedict = 1, xi));
 };
 var $k = p0, Vk = m0, Gk = h0, Zk = qk, jk = y0, Qk = Kk, Jk = zk, eI = Yk, tI = Wk, nI = "pako inflate (from Nodeca project)", or = {
   inflateReset: $k,
@@ -17021,7 +17021,7 @@ var iI = rI;
 const w0 = Object.prototype.toString, {
   Z_NO_FLUSH: oI,
   Z_FINISH: Lf,
-  Z_OK: oo,
+  Z_OK: so,
   Z_STREAM_END: ru,
   Z_NEED_DICT: iu,
   Z_STREAM_ERROR: sI,
@@ -17041,9 +17041,9 @@ function Ya(r) {
     this.strm,
     e.windowBits
   );
-  if (t !== oo)
+  if (t !== so)
     throw new Error(Lu[t]);
-  if (this.header = new iI(), or.inflateGetHeader(this.strm, this.header), e.dictionary && (typeof e.dictionary == "string" ? e.dictionary = Uu.string2buf(e.dictionary) : w0.call(e.dictionary) === "[object ArrayBuffer]" && (e.dictionary = new Uint8Array(e.dictionary)), e.raw && (t = or.inflateSetDictionary(this.strm, e.dictionary), t !== oo)))
+  if (this.header = new iI(), or.inflateGetHeader(this.strm, this.header), e.dictionary && (typeof e.dictionary == "string" ? e.dictionary = Uu.string2buf(e.dictionary) : w0.call(e.dictionary) === "[object ArrayBuffer]" && (e.dictionary = new Uint8Array(e.dictionary)), e.raw && (t = or.inflateSetDictionary(this.strm, e.dictionary), t !== so)))
     throw new Error(Lu[t]);
 }
 Ya.prototype.push = function(r, e) {
@@ -17051,7 +17051,7 @@ Ya.prototype.push = function(r, e) {
   let o, s, a;
   if (this.ended) return !1;
   for (e === ~~e ? s = e : s = e === !0 ? Lf : oI, w0.call(r) === "[object ArrayBuffer]" ? t.input = new Uint8Array(r) : t.input = r, t.next_in = 0, t.avail_in = t.input.length; ; ) {
-    for (t.avail_out === 0 && (t.output = new Uint8Array(n), t.next_out = 0, t.avail_out = n), o = or.inflate(t, s), o === iu && i && (o = or.inflateSetDictionary(t, i), o === oo ? o = or.inflate(t, s) : o === Uf && (o = iu)); t.avail_in > 0 && o === ru && t.state.wrap & 2 && t.state.flags !== 0 && t.input[t.next_in] !== 0; )
+    for (t.avail_out === 0 && (t.output = new Uint8Array(n), t.next_out = 0, t.avail_out = n), o = or.inflate(t, s), o === iu && i && (o = or.inflateSetDictionary(t, i), o === so ? o = or.inflate(t, s) : o === Uf && (o = iu)); t.avail_in > 0 && o === ru && t.state.wrap & 2 && t.state.flags !== 0 && t.input[t.next_in] !== 0; )
       or.inflateReset(t), o = or.inflate(t, s);
     switch (o) {
       case sI:
@@ -17066,12 +17066,12 @@ Ya.prototype.push = function(r, e) {
         t.next_out = u, t.avail_out = n - u, u && t.output.set(t.output.subarray(c, c + u), 0), this.onData(d);
       } else
         this.onData(t.output.length === t.next_out ? t.output : t.output.subarray(0, t.next_out)), t.avail_out = 0, t.next_out = 0;
-    if (!((o === oo || o === Df) && a === 0)) {
+    if (!((o === so || o === Df) && a === 0)) {
       if (o === ru)
         return o = or.inflateEnd(this.strm), this.onEnd(o), this.ended = !0, !0;
       if (t.avail_in === 0) {
         if (s === Lf)
-          return o = or.inflateEnd(this.strm), this.onEnd(o === oo ? Df : o), this.ended = !0, !1;
+          return o = or.inflateEnd(this.strm), this.onEnd(o === so ? Df : o), this.ended = !0, !1;
         break;
       }
     }
@@ -17082,7 +17082,7 @@ Ya.prototype.onData = function(r) {
   this.chunks.push(r);
 };
 Ya.prototype.onEnd = function(r) {
-  r === oo && (this.options.to === "string" ? this.result = this.chunks.join("") : this.result = o0.flattenChunks(this.chunks)), this.chunks = [], this.err = r, this.msg = this.strm.msg;
+  r === so && (this.options.to === "string" ? this.result = this.chunks.join("") : this.result = o0.flattenChunks(this.chunks)), this.chunks = [], this.err = r, this.msg = this.strm.msg;
 };
 function uI(r, e) {
   const t = new Ya(e);
@@ -17102,10 +17102,10 @@ var hI = fI, b0 = { exports: {} };
   function i(c, u, d) {
     this.fn = c, this.context = u, this.once = d || !1;
   }
-  function o(c, u, d, f, p) {
+  function o(c, u, d, f, h) {
     if (typeof d != "function")
       throw new TypeError("The listener must be a function");
-    var m = new i(d, f || c, p), w = t ? t + u : u;
+    var m = new i(d, f || c, h), w = t ? t + u : u;
     return c._events[w] ? c._events[w].fn ? c._events[w] = [c._events[w], m] : c._events[w].push(m) : (c._events[w] = m, c._eventsCount++), c;
   }
   function s(c, u) {
@@ -17124,13 +17124,13 @@ var hI = fI, b0 = { exports: {} };
     var d = t ? t + u : u, f = this._events[d];
     if (!f) return [];
     if (f.fn) return [f.fn];
-    for (var p = 0, m = f.length, w = new Array(m); p < m; p++)
-      w[p] = f[p].fn;
+    for (var h = 0, m = f.length, w = new Array(m); h < m; h++)
+      w[h] = f[h].fn;
     return w;
   }, a.prototype.listenerCount = function(u) {
     var d = t ? t + u : u, f = this._events[d];
     return f ? f.fn ? 1 : f.length : 0;
-  }, a.prototype.emit = function(u, d, f, p, m, w) {
+  }, a.prototype.emit = function(u, d, f, h, m, w) {
     var I = t ? t + u : u;
     if (!this._events[I]) return !1;
     var k = this._events[I], E = arguments.length, O, x;
@@ -17143,11 +17143,11 @@ var hI = fI, b0 = { exports: {} };
         case 3:
           return k.fn.call(k.context, d, f), !0;
         case 4:
-          return k.fn.call(k.context, d, f, p), !0;
+          return k.fn.call(k.context, d, f, h), !0;
         case 5:
-          return k.fn.call(k.context, d, f, p, m), !0;
+          return k.fn.call(k.context, d, f, h, m), !0;
         case 6:
-          return k.fn.call(k.context, d, f, p, m, w), !0;
+          return k.fn.call(k.context, d, f, h, m, w), !0;
       }
       for (x = 1, O = new Array(E - 1); x < E; x++)
         O[x - 1] = arguments[x];
@@ -17166,7 +17166,7 @@ var hI = fI, b0 = { exports: {} };
             k[x].fn.call(k[x].context, d, f);
             break;
           case 4:
-            k[x].fn.call(k[x].context, d, f, p);
+            k[x].fn.call(k[x].context, d, f, h);
             break;
           default:
             if (!O) for (H = 1, O = new Array(E - 1); H < E; H++)
@@ -17179,17 +17179,17 @@ var hI = fI, b0 = { exports: {} };
     return o(this, u, d, f, !1);
   }, a.prototype.once = function(u, d, f) {
     return o(this, u, d, f, !0);
-  }, a.prototype.removeListener = function(u, d, f, p) {
+  }, a.prototype.removeListener = function(u, d, f, h) {
     var m = t ? t + u : u;
     if (!this._events[m]) return this;
     if (!d)
       return s(this, m), this;
     var w = this._events[m];
     if (w.fn)
-      w.fn === d && (!p || w.once) && (!f || w.context === f) && s(this, m);
+      w.fn === d && (!h || w.once) && (!f || w.context === f) && s(this, m);
     else {
       for (var I = 0, k = [], E = w.length; I < E; I++)
-        (w[I].fn !== d || p && !w[I].once || f && w[I].context !== f) && k.push(w[I]);
+        (w[I].fn !== d || h && !w[I].once || f && w[I].context !== f) && k.push(w[I]);
       k.length ? this._events[m] = k.length === 1 ? k[0] : k : s(this, m);
     }
     return this;
@@ -17199,7 +17199,7 @@ var hI = fI, b0 = { exports: {} };
   }, a.prototype.off = a.prototype.removeListener, a.prototype.addListener = a.prototype.on, a.prefixed = t, a.EventEmitter = a, r.exports = a;
 })(b0);
 var pI = b0.exports;
-const mI = /* @__PURE__ */ wo(pI);
+const mI = /* @__PURE__ */ bo(pI);
 function yI(r, e) {
   return Array.apply(0, new Array(Math.ceil(r.length / e))).map((t, n) => r.slice(n * e, (n + 1) * e));
 }
@@ -17239,7 +17239,7 @@ function vI(r) {
   }, i = structuredClone(r);
   return n(i), i;
 }
-function ji(r, e, t, n) {
+function Qi(r, e, t, n) {
   return r?.length ? r[0].name ? t(r) : n(r) : e();
 }
 function kI(r) {
@@ -17286,9 +17286,9 @@ class EI extends TypeError {
   }
 }
 function SI(r) {
-  return so(r) && typeof r[Symbol.iterator] == "function";
+  return ao(r) && typeof r[Symbol.iterator] == "function";
 }
-function so(r) {
+function ao(r) {
   return typeof r == "object" && r != null;
 }
 function oi(r) {
@@ -17345,21 +17345,21 @@ function* Gl(r, e, t) {
     path: n,
     branch: i
   };
-  if (o && (r = e.coercer(r, a), s && e.type !== "type" && so(e.schema) && so(r) && !Array.isArray(r)))
+  if (o && (r = e.coercer(r, a), s && e.type !== "type" && ao(e.schema) && ao(r) && !Array.isArray(r)))
     for (const u in r)
       e.schema[u] === void 0 && delete r[u];
   let c = !0;
   for (const u of e.validator(r, a))
     c = !1, yield [u, void 0];
   for (let [u, d, f] of e.entries(r, a)) {
-    const p = Gl(d, f, {
+    const h = Gl(d, f, {
       path: u === void 0 ? n : [...n, u],
       branch: u === void 0 ? i : [...i, d],
       coerce: o,
       mask: s
     });
-    for (const m of p)
-      m[0] ? (c = !1, yield [m[0], void 0]) : o && (d = m[1], u === void 0 ? r = d : r instanceof Map ? r.set(u, d) : r instanceof Set ? r.add(d) : so(r) && (r[u] = d));
+    for (const m of h)
+      m[0] ? (c = !1, yield [m[0], void 0]) : o && (d = m[1], u === void 0 ? r = d : r instanceof Map ? r.set(u, d) : r instanceof Set ? r.add(d) : ao(r) && (r[u] = d));
   }
   if (c)
     for (const u of e.refiner(r, a))
@@ -17522,12 +17522,12 @@ function ni(r) {
     type: "type",
     schema: r,
     *entries(t) {
-      if (so(t))
+      if (ao(t))
         for (const n of e)
           yield [n, t[n], r[n]];
     },
     validator(t) {
-      return so(t) || "Expected an object, but received: " + oi(t);
+      return ao(t) || "Expected an object, but received: " + oi(t);
     }
   });
 }
@@ -17599,7 +17599,7 @@ async function MI(r, e, t, n, i) {
     };
   }
   t && t.length > 0 && (d.sigVerify = !0);
-  const f = [u, d], p = await r._rpcRequest("simulateTransaction", f), m = Zl(p, FI);
+  const f = [u, d], h = await r._rpcRequest("simulateTransaction", f), m = Zl(h, FI);
   if ("error" in m) {
     let w;
     if ("data" in m.error && (w = (o = m.error.data) === null || o === void 0 ? void 0 : o.logs, w && Array.isArray(w))) {
@@ -17656,13 +17656,13 @@ const FI = DI(ni({
   }))))),
   unitsConsumed: qs(Xs())
 }));
-class po {
+class mo {
   /**
    * @param connection The cluster connection where the program is deployed.
    * @param wallet     The wallet used to pay for and sign all transactions.
    * @param opts       Transaction confirmation options to use by default.
    */
-  constructor(e, t, n = po.defaultOptions()) {
+  constructor(e, t, n = mo.defaultOptions()) {
     this.connection = e, this.wallet = t, this.opts = n, this.publicKey = t?.publicKey;
   }
   static defaultOptions() {
@@ -17679,7 +17679,7 @@ class po {
    *
    * (This api is for Node only.)
    */
-  static local(e, t = po.defaultOptions()) {
+  static local(e, t = mo.defaultOptions()) {
     throw new Error("Provider local is not available on browser.");
   }
   /**
@@ -17711,12 +17711,12 @@ class po {
       return await zf(this.connection, c, n);
     } catch (u) {
       if (u instanceof Du) {
-        const d = Ff(li(e) ? ((o = e.signatures) === null || o === void 0 ? void 0 : o[0]) || new Uint8Array() : (s = e.signature) !== null && s !== void 0 ? s : new Uint8Array()), f = li(e) ? 0 : void 0, p = await this.connection.getTransaction(d, {
+        const d = Ff(li(e) ? ((o = e.signatures) === null || o === void 0 ? void 0 : o[0]) || new Uint8Array() : (s = e.signature) !== null && s !== void 0 ? s : new Uint8Array()), f = li(e) ? 0 : void 0, h = await this.connection.getTransaction(d, {
           commitment: "confirmed",
           maxSupportedTransactionVersion: f
         });
-        if (p) {
-          const m = (a = p.meta) === null || a === void 0 ? void 0 : a.logMessages;
+        if (h) {
+          const m = (a = h.meta) === null || a === void 0 ? void 0 : a.logMessages;
           throw m ? new ri(u.message, m) : u;
         } else
           throw u;
@@ -17736,22 +17736,22 @@ class po {
     t === void 0 && (t = this.opts);
     const s = (await this.connection.getLatestBlockhash(t.preflightCommitment)).blockhash;
     let a = e.map((d) => {
-      var f, p;
+      var f, h;
       if (li(d.tx)) {
         let m = d.tx;
         return d.signers && m.sign(d.signers), m;
       } else {
         let m = d.tx, w = (f = d.signers) !== null && f !== void 0 ? f : [];
-        return m.feePayer = (p = m.feePayer) !== null && p !== void 0 ? p : this.wallet.publicKey, m.recentBlockhash = s, w.forEach((I) => {
+        return m.feePayer = (h = m.feePayer) !== null && h !== void 0 ? h : this.wallet.publicKey, m.recentBlockhash = s, w.forEach((I) => {
           m.partialSign(I);
         }), m;
       }
     });
     const c = await this.wallet.signAllTransactions(a), u = [];
     for (let d = 0; d < a.length; d += 1) {
-      const f = c[d], p = f.serialize();
+      const f = c[d], h = f.serialize();
       try {
-        u.push(await zf(this.connection, p, t));
+        u.push(await zf(this.connection, h, t));
       } catch (m) {
         if (m instanceof Du) {
           const w = Ff(li(f) ? ((n = f.signatures) === null || n === void 0 ? void 0 : n[0]) || new Uint8Array() : (i = f.signature) !== null && i !== void 0 ? i : new Uint8Array()), I = li(f) ? 0 : void 0, k = await this.connection.getTransaction(w, {
@@ -17827,7 +17827,7 @@ class Du extends Error {
   }
 }
 function Fu() {
-  return po.local();
+  return mo.local();
 }
 var qI = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof globalThis < "u" ? globalThis : typeof self < "u" ? self : {}, G = {};
 Object.defineProperty(G, "__esModule", { value: !0 });
@@ -17862,7 +17862,7 @@ class ds {
     return new ds(o);
   }
 }
-class Uo extends Error {
+class Do extends Error {
   constructor(e, t, n, i, o, s) {
     super(n.join(`
 `).replace("Program log: ", "")), this.errorLogs = n, this.logs = i, this.error = { errorCode: e, errorMessage: t, comparedValues: s, origin: o }, this._programErrorStack = ds.parse(i);
@@ -17870,42 +17870,42 @@ class Uo extends Error {
   static parse(e) {
     if (!e)
       return null;
-    const t = e.findIndex((p) => p.startsWith("Program log: AnchorError"));
+    const t = e.findIndex((h) => h.startsWith("Program log: AnchorError"));
     if (t === -1)
       return null;
     const n = e[t], i = [n];
     let o;
     if (t + 1 < e.length) {
       if (e[t + 1] === "Program log: Left:") {
-        const p = /^Program log: (.*)$/, m = p.exec(e[t + 2])[1], w = p.exec(e[t + 4])[1];
+        const h = /^Program log: (.*)$/, m = h.exec(e[t + 2])[1], w = h.exec(e[t + 4])[1];
         o = [
           new W(m),
           new W(w)
         ], i.push(...e.slice(t + 1, t + 5));
       } else if (e[t + 1].startsWith("Program log: Left:")) {
-        const p = /^Program log: (Left|Right): (.*)$/, m = p.exec(e[t + 1])[2], w = p.exec(e[t + 2])[2];
+        const h = /^Program log: (Left|Right): (.*)$/, m = h.exec(e[t + 1])[2], w = h.exec(e[t + 2])[2];
         i.push(...e.slice(t + 1, t + 3)), o = [m, w];
       }
     }
     const a = /^Program log: AnchorError occurred\. Error Code: (.*)\. Error Number: (\d*)\. Error Message: (.*)\./.exec(n), u = /^Program log: AnchorError thrown in (.*):(\d*)\. Error Code: (.*)\. Error Number: (\d*)\. Error Message: (.*)\./.exec(n), f = /^Program log: AnchorError caused by account: (.*)\. Error Code: (.*)\. Error Number: (\d*)\. Error Message: (.*)\./.exec(n);
     if (a) {
-      const [p, m, w] = a.slice(1, 4), I = {
-        code: p,
+      const [h, m, w] = a.slice(1, 4), I = {
+        code: h,
         number: parseInt(m)
       };
-      return new Uo(I, w, i, e, void 0, o);
+      return new Do(I, w, i, e, void 0, o);
     } else if (u) {
-      const [p, m, w, I, k] = u.slice(1, 6), E = {
+      const [h, m, w, I, k] = u.slice(1, 6), E = {
         code: w,
         number: parseInt(I)
-      }, O = { file: p, line: parseInt(m) };
-      return new Uo(E, k, i, e, O, o);
+      }, O = { file: h, line: parseInt(m) };
+      return new Do(E, k, i, e, O, o);
     } else if (f) {
-      const [p, m, w, I] = f.slice(1, 5), k = p, E = {
+      const [h, m, w, I] = f.slice(1, 5), k = h, E = {
         code: m,
         number: parseInt(w)
       };
-      return new Uo(E, I, i, e, k, o);
+      return new Do(E, I, i, e, k, o);
     } else
       return null;
   }
@@ -17960,7 +17960,7 @@ class fa extends Error {
 }
 function G1(r, e) {
   V1("debug-logs") && console.log("Translating error:", r);
-  const t = Uo.parse(r.logs);
+  const t = Do.parse(r.logs);
   if (t)
     return t;
   const n = fa.parse(r, e);
@@ -18380,7 +18380,7 @@ class Ke {
   static typeDefLayout({ typeDef: e, types: t, name: n, genericArgs: i }) {
     switch (e.type.kind) {
       case "struct": {
-        const o = ji(e.type.fields, () => [], (s) => s.map((a) => {
+        const o = Qi(e.type.fields, () => [], (s) => s.map((a) => {
           const c = i && Ke.resolveGenericArgs({
             type: a.type,
             typeDef: e,
@@ -18399,7 +18399,7 @@ class Ke {
       }
       case "enum": {
         const o = e.type.variants.map((s) => {
-          const a = ji(s.fields, () => [], (c) => c.map((u) => {
+          const a = Qi(s.fields, () => [], (c) => c.map((u) => {
             const d = i && Ke.resolveGenericArgs({
               type: u.type,
               typeDef: e,
@@ -18489,9 +18489,9 @@ class Ke {
           };
           switch (o.type.kind) {
             case "struct":
-              return ji(o.type.fields, () => [0], (a) => a.map((c) => s(c.type)), (a) => a.map((c) => s(c))).reduce((a, c) => a + c, 0);
+              return Qi(o.type.fields, () => [0], (a) => a.map((c) => s(c.type)), (a) => a.map((c) => s(c))).reduce((a, c) => a + c, 0);
             case "enum": {
-              const a = o.type.variants.map((c) => ji(c.fields, () => [0], (u) => u.map((d) => s(d.type)), (u) => u.map((d) => s(d))).reduce((u, d) => u + d, 0));
+              const a = o.type.variants.map((c) => Qi(c.fields, () => [0], (u) => u.map((d) => s(d.type)), (u) => u.map((d) => s(d))).reduce((u, d) => u + d, 0));
               return Math.max(...a) + 1;
             }
             case "type":
@@ -18575,8 +18575,8 @@ class Ke {
         });
         if (d) {
           for (const f in t.generics.slice(+o)) {
-            const p = +o + +f;
-            u && t.generics[p].name === c.generic && d.push(n[p]);
+            const h = +o + +f;
+            u && t.generics[h].name === c.generic && d.push(n[h]);
           }
           if (!i)
             return d;
@@ -18727,7 +18727,7 @@ class Pn {
   static formatIdlDataDefined(e, t, n) {
     switch (e.type.kind) {
       case "struct":
-        return "{ " + ji(e.type.fields, () => "", (i) => Object.entries(t).map(([o, s]) => {
+        return "{ " + Qi(e.type.fields, () => "", (i) => Object.entries(t).map(([o, s]) => {
           const a = i.find((c) => c.name === o);
           if (!a)
             throw new Error(`Field not found: ${o}`);
@@ -18738,9 +18738,9 @@ class Pn {
         if (!o)
           throw new Error(`Unable to find variant: ${i}`);
         const s = t[i];
-        return ji(o.fields, () => i, (a) => {
+        return Qi(o.fields, () => i, (a) => {
           const c = Object.keys(s).map((u) => {
-            const d = s[u], f = a.find((p) => p.name === u);
+            const d = s[u], f = a.find((h) => h.name === u);
             if (!f)
               throw new Error(`Field not found: ${u}`);
             return u + ": " + Pn.formatIdlData(f, d, n);
@@ -19670,58 +19670,58 @@ var $f = { exports: {} };
           throw new TypeError("Invalid character in header field name");
         return l.toLowerCase();
       }
-      function p(l) {
+      function h(l) {
         return typeof l != "string" && (l = String(l)), l;
       }
       function m(l) {
-        var h = {
+        var p = {
           next: function() {
             var _ = l.shift();
             return { done: _ === void 0, value: _ };
           }
         };
-        return a.iterable && (h[Symbol.iterator] = function() {
-          return h;
-        }), h;
+        return a.iterable && (p[Symbol.iterator] = function() {
+          return p;
+        }), p;
       }
       function w(l) {
-        this.map = {}, l instanceof w ? l.forEach(function(h, _) {
-          this.append(_, h);
-        }, this) : Array.isArray(l) ? l.forEach(function(h) {
-          this.append(h[0], h[1]);
-        }, this) : l && Object.getOwnPropertyNames(l).forEach(function(h) {
-          this.append(h, l[h]);
+        this.map = {}, l instanceof w ? l.forEach(function(p, _) {
+          this.append(_, p);
+        }, this) : Array.isArray(l) ? l.forEach(function(p) {
+          this.append(p[0], p[1]);
+        }, this) : l && Object.getOwnPropertyNames(l).forEach(function(p) {
+          this.append(p, l[p]);
         }, this);
       }
-      w.prototype.append = function(l, h) {
-        l = f(l), h = p(h);
+      w.prototype.append = function(l, p) {
+        l = f(l), p = h(p);
         var _ = this.map[l];
-        this.map[l] = _ ? _ + ", " + h : h;
+        this.map[l] = _ ? _ + ", " + p : p;
       }, w.prototype.delete = function(l) {
         delete this.map[f(l)];
       }, w.prototype.get = function(l) {
         return l = f(l), this.has(l) ? this.map[l] : null;
       }, w.prototype.has = function(l) {
         return this.map.hasOwnProperty(f(l));
-      }, w.prototype.set = function(l, h) {
-        this.map[f(l)] = p(h);
-      }, w.prototype.forEach = function(l, h) {
+      }, w.prototype.set = function(l, p) {
+        this.map[f(l)] = h(p);
+      }, w.prototype.forEach = function(l, p) {
         for (var _ in this.map)
-          this.map.hasOwnProperty(_) && l.call(h, this.map[_], _, this);
+          this.map.hasOwnProperty(_) && l.call(p, this.map[_], _, this);
       }, w.prototype.keys = function() {
         var l = [];
-        return this.forEach(function(h, _) {
+        return this.forEach(function(p, _) {
           l.push(_);
         }), m(l);
       }, w.prototype.values = function() {
         var l = [];
-        return this.forEach(function(h) {
-          l.push(h);
+        return this.forEach(function(p) {
+          l.push(p);
         }), m(l);
       }, w.prototype.entries = function() {
         var l = [];
-        return this.forEach(function(h, _) {
-          l.push([_, h]);
+        return this.forEach(function(p, _) {
+          l.push([_, p]);
         }), m(l);
       }, a.iterable && (w.prototype[Symbol.iterator] = w.prototype.entries);
       function I(l) {
@@ -19730,32 +19730,32 @@ var $f = { exports: {} };
         l.bodyUsed = !0;
       }
       function k(l) {
-        return new Promise(function(h, _) {
+        return new Promise(function(p, _) {
           l.onload = function() {
-            h(l.result);
+            p(l.result);
           }, l.onerror = function() {
             _(l.error);
           };
         });
       }
       function E(l) {
-        var h = new FileReader(), _ = k(h);
-        return h.readAsArrayBuffer(l), _;
+        var p = new FileReader(), _ = k(p);
+        return p.readAsArrayBuffer(l), _;
       }
       function O(l) {
-        var h = new FileReader(), _ = k(h);
-        return h.readAsText(l), _;
+        var p = new FileReader(), _ = k(p);
+        return p.readAsText(l), _;
       }
       function x(l) {
-        for (var h = new Uint8Array(l), _ = new Array(h.length), S = 0; S < h.length; S++)
-          _[S] = String.fromCharCode(h[S]);
+        for (var p = new Uint8Array(l), _ = new Array(p.length), S = 0; S < p.length; S++)
+          _[S] = String.fromCharCode(p[S]);
         return _.join("");
       }
       function L(l) {
         if (l.slice)
           return l.slice(0);
-        var h = new Uint8Array(l.byteLength);
-        return h.set(new Uint8Array(l)), h.buffer;
+        var p = new Uint8Array(l.byteLength);
+        return p.set(new Uint8Array(l)), p.buffer;
       }
       function H() {
         return this.bodyUsed = !1, this._initBody = function(l) {
@@ -19792,19 +19792,19 @@ var $f = { exports: {} };
       }
       var K = ["DELETE", "GET", "HEAD", "OPTIONS", "POST", "PUT"];
       function D(l) {
-        var h = l.toUpperCase();
-        return K.indexOf(h) > -1 ? h : l;
+        var p = l.toUpperCase();
+        return K.indexOf(p) > -1 ? p : l;
       }
-      function z(l, h) {
-        h = h || {};
-        var _ = h.body;
+      function z(l, p) {
+        p = p || {};
+        var _ = p.body;
         if (l instanceof z) {
           if (l.bodyUsed)
             throw new TypeError("Already read");
-          this.url = l.url, this.credentials = l.credentials, h.headers || (this.headers = new w(l.headers)), this.method = l.method, this.mode = l.mode, this.signal = l.signal, !_ && l._bodyInit != null && (_ = l._bodyInit, l.bodyUsed = !0);
+          this.url = l.url, this.credentials = l.credentials, p.headers || (this.headers = new w(l.headers)), this.method = l.method, this.mode = l.mode, this.signal = l.signal, !_ && l._bodyInit != null && (_ = l._bodyInit, l.bodyUsed = !0);
         } else
           this.url = String(l);
-        if (this.credentials = h.credentials || this.credentials || "same-origin", (h.headers || !this.headers) && (this.headers = new w(h.headers)), this.method = D(h.method || this.method || "GET"), this.mode = h.mode || this.mode || null, this.signal = h.signal || this.signal, this.referrer = null, (this.method === "GET" || this.method === "HEAD") && _)
+        if (this.credentials = p.credentials || this.credentials || "same-origin", (p.headers || !this.headers) && (this.headers = new w(p.headers)), this.method = D(p.method || this.method || "GET"), this.mode = p.mode || this.mode || null, this.signal = p.signal || this.signal, this.referrer = null, (this.method === "GET" || this.method === "HEAD") && _)
           throw new TypeError("Body not allowed for GET or HEAD requests");
         this._initBody(_);
       }
@@ -19812,27 +19812,27 @@ var $f = { exports: {} };
         return new z(this, { body: this._bodyInit });
       };
       function F(l) {
-        var h = new FormData();
+        var p = new FormData();
         return l.trim().split("&").forEach(function(_) {
           if (_) {
             var S = _.split("="), B = S.shift().replace(/\+/g, " "), T = S.join("=").replace(/\+/g, " ");
-            h.append(decodeURIComponent(B), decodeURIComponent(T));
+            p.append(decodeURIComponent(B), decodeURIComponent(T));
           }
-        }), h;
+        }), p;
       }
       function q(l) {
-        var h = new w(), _ = l.replace(/\r?\n[\t ]+/g, " ");
+        var p = new w(), _ = l.replace(/\r?\n[\t ]+/g, " ");
         return _.split(/\r?\n/).forEach(function(S) {
           var B = S.split(":"), T = B.shift().trim();
           if (T) {
             var C = B.join(":").trim();
-            h.append(T, C);
+            p.append(T, C);
           }
-        }), h;
+        }), p;
       }
       H.call(z.prototype);
-      function U(l, h) {
-        h || (h = {}), this.type = "default", this.status = h.status === void 0 ? 200 : h.status, this.ok = this.status >= 200 && this.status < 300, this.statusText = "statusText" in h ? h.statusText : "OK", this.headers = new w(h.headers), this.url = h.url || "", this._initBody(l);
+      function U(l, p) {
+        p || (p = {}), this.type = "default", this.status = p.status === void 0 ? 200 : p.status, this.ok = this.status >= 200 && this.status < 300, this.statusText = "statusText" in p ? p.statusText : "OK", this.headers = new w(p.headers), this.url = p.url || "", this._initBody(l);
       }
       H.call(U.prototype), U.prototype.clone = function() {
         return new U(this._bodyInit, {
@@ -19846,23 +19846,23 @@ var $f = { exports: {} };
         return l.type = "error", l;
       };
       var X = [301, 302, 303, 307, 308];
-      U.redirect = function(l, h) {
-        if (X.indexOf(h) === -1)
+      U.redirect = function(l, p) {
+        if (X.indexOf(p) === -1)
           throw new RangeError("Invalid status code");
-        return new U(null, { status: h, headers: { location: l } });
+        return new U(null, { status: p, headers: { location: l } });
       }, s.DOMException = o.DOMException;
       try {
         new s.DOMException();
       } catch {
-        s.DOMException = function(h, _) {
-          this.message = h, this.name = _;
-          var S = Error(h);
+        s.DOMException = function(p, _) {
+          this.message = p, this.name = _;
+          var S = Error(p);
           this.stack = S.stack;
         }, s.DOMException.prototype = Object.create(Error.prototype), s.DOMException.prototype.constructor = s.DOMException;
       }
-      function v(l, h) {
+      function v(l, p) {
         return new Promise(function(_, S) {
-          var B = new z(l, h);
+          var B = new z(l, p);
           if (B.signal && B.signal.aborted)
             return S(new s.DOMException("Aborted", "AbortError"));
           var T = new XMLHttpRequest();
@@ -19921,8 +19921,8 @@ class cE {
           u && u.forEach((d) => {
             const f = this._eventCallbacks.get(d);
             if (f) {
-              const [, p] = f;
-              p(c.data, a.slot, s.signature);
+              const [, h] = f;
+              h(c.data, a.slot, s.signature);
             }
           });
         }
@@ -20228,7 +20228,7 @@ class mE {
    * changes.
    */
   subscribe(e, t) {
-    const n = xo.get(e.toString());
+    const n = Po.get(e.toString());
     if (n)
       return n.ee;
     const i = new mI();
@@ -20237,7 +20237,7 @@ class mE {
       const a = this._coder.accounts.decode(this._idlAccount.name, s.data);
       i.emit("change", a);
     }, t);
-    return xo.set(e.toString(), {
+    return Po.set(e.toString(), {
       ee: i,
       listener: o
     }), i;
@@ -20246,13 +20246,13 @@ class mE {
    * Unsubscribes from the account at the given address.
    */
   async unsubscribe(e) {
-    let t = xo.get(e.toString());
+    let t = Po.get(e.toString());
     if (!t) {
       console.warn("Address is not subscribed");
       return;
     }
-    xo && await this._provider.connection.removeAccountChangeListener(t.listener).then(() => {
-      xo.delete(e.toString());
+    Po && await this._provider.connection.removeAccountChangeListener(t.listener).then(() => {
+      Po.delete(e.toString());
     }).catch(console.error);
   }
   /**
@@ -20277,17 +20277,17 @@ class mE {
     return await this._provider.connection.getAccountInfoAndContext($n(e), t);
   }
 }
-const xo = /* @__PURE__ */ new Map();
+const Po = /* @__PURE__ */ new Map();
 class yE {
   static build(e, t, n, i, o, s, a) {
     return async (...u) => {
       var d;
-      const f = t(...u), [, p] = Ga(e, [...u]);
+      const f = t(...u), [, h] = Ga(e, [...u]);
       let m;
       if (i.simulate === void 0)
         throw new Error("This function requires 'Provider.simulate' to be implemented.");
       try {
-        m = await i.simulate(f, p.signers, (d = p.options) === null || d === void 0 ? void 0 : d.commitment);
+        m = await i.simulate(f, h.signers, (d = h.options) === null || d === void 0 ? void 0 : d.commitment);
       } catch (k) {
         throw G1(k, n);
       }
@@ -20675,9 +20675,9 @@ class vE {
   async getAccountsNs(e) {
     const t = e.toBase58();
     if (!this._idls[t]) {
-      const n = await mo.fetchIdl(e, this._provider);
+      const n = await yo.fetchIdl(e, this._provider);
       if (n) {
-        const i = new mo(n, this._provider);
+        const i = new yo(n, this._provider);
         this._idls[t] = i.account;
       }
     }
@@ -20686,7 +20686,7 @@ class vE {
 }
 class kE {
   static build(e, t, n, i, o, s, a, c, u, d, f) {
-    return (...p) => new IE(p, i, o, s, a, c, e, t, n, u, d, f);
+    return (...h) => new IE(h, i, o, s, a, c, e, t, n, u, d, f);
   }
 }
 function cy(r) {
@@ -20703,8 +20703,8 @@ function uy(r, e) {
   return t;
 }
 class IE {
-  constructor(e, t, n, i, o, s, a, c, u, d, f, p) {
-    this._args = e, this._ixFn = t, this._txFn = n, this._rpcFn = i, this._simulateFn = o, this._viewFn = s, this._accounts = {}, this._remainingAccounts = [], this._signers = [], this._preInstructions = [], this._postInstructions = [], this._resolveAccounts = !0, this._accountsResolver = new AE(e, this._accounts, a, c, u, d, f, p);
+  constructor(e, t, n, i, o, s, a, c, u, d, f, h) {
+    this._args = e, this._ixFn = t, this._txFn = n, this._rpcFn = i, this._simulateFn = o, this._viewFn = s, this._accounts = {}, this._remainingAccounts = [], this._signers = [], this._preInstructions = [], this._postInstructions = [], this._resolveAccounts = !0, this._accountsResolver = new AE(e, this._accounts, a, c, u, d, f, h);
   }
   args(e) {
     this._args = e, this._accountsResolver.args(e);
@@ -20932,10 +20932,10 @@ class EE {
       let f = u.raw.find((I) => I.startsWith(d));
       if (!f)
         throw new Error("View expected return log");
-      let p = _0(f.slice(d.length)), m = t.returns;
+      let h = _0(f.slice(d.length)), m = t.returns;
       if (!m)
         throw new Error("View expected return type");
-      return Ke.fieldLayout({ type: m }, i.types).decode(p);
+      return Ke.fieldLayout({ type: m }, i.types).decode(h);
     };
   }
 }
@@ -20944,9 +20944,9 @@ class SE {
    * Generates all namespaces for a given program.
    */
   static build(e, t, n, i, o) {
-    const s = {}, a = {}, c = {}, u = {}, d = {}, f = {}, p = kI(e), m = e.accounts ? pE.build(e, t, n, i) : {};
+    const s = {}, a = {}, c = {}, u = {}, d = {}, f = {}, h = kI(e), m = e.accounts ? pE.build(e, t, n, i) : {};
     return e.instructions.forEach((w) => {
-      const I = ha.build(w, (K, D) => t.instruction.encode(K, D), n), k = fE.build(w, I), E = hE.build(w, k, p, i), O = yE.build(w, k, p, i, t, n, e), x = EE.build(n, w, O, e), L = kE.build(i, n, w, I, k, E, O, x, m, e.types || [], o?.(w)), H = w.name;
+      const I = ha.build(w, (K, D) => t.instruction.encode(K, D), n), k = fE.build(w, I), E = hE.build(w, k, h, i), O = yE.build(w, k, h, i, t, n, e), x = EE.build(n, w, O, e), L = kE.build(i, n, w, I, k, E, O, x, m, e.types || [], o?.(w)), H = w.name;
       a[H] = I, c[H] = k, s[H] = E, u[H] = O, d[H] = L, x && (f[H] = x);
     }), [
       s,
@@ -20959,7 +20959,7 @@ class SE {
     ];
   }
 }
-class mo {
+class yo {
   /**
    * Address of the program.
    */
@@ -21017,10 +21017,10 @@ class mo {
    * @param provider  The network and wallet context.
    */
   static async at(e, t) {
-    const n = $n(e), i = await mo.fetchIdl(n, t);
+    const n = $n(e), i = await yo.fetchIdl(n, t);
     if (!i)
       throw new Error(`IDL not found for program: ${e.toString()}`);
-    return new mo(i, t);
+    return new yo(i, t);
   }
   /**
    * Fetches an idl from the blockchain.
@@ -21058,7 +21058,7 @@ class mo {
   }
 }
 new W("11111111111111111111111111111111");
-const pt = new W("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"), ly = new W("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"), Vo = new W("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"), Oe = new W("So11111111111111111111111111111111111111112");
+const pt = new W("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"), ly = new W("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"), Go = new W("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"), Oe = new W("So11111111111111111111111111111111111111112");
 new W("9pan9bMn5HatX4EJdBwg9VgCa7Uz5HL8N1m5D3NdXejP");
 const Ql = (r) => {
   const e = r.decode.bind(r), t = r.encode.bind(r);
@@ -21117,7 +21117,7 @@ const UE = /* @__PURE__ */ LE.bind(
   null,
   /* littleEndian */
   !0
-), fr = /* @__PURE__ */ UE(8), Go = (r) => {
+), fr = /* @__PURE__ */ UE(8), Zo = (r) => {
   const e = xe(r), { encode: t, decode: n } = Ql(e), i = e;
   return i.decode = (o, s) => !!n(o, s), i.encode = (o, s, a) => {
     const c = Number(o);
@@ -21153,7 +21153,7 @@ class ed extends er {
     super(...arguments), this.name = "TokenInvalidAccountOwnerError";
   }
 }
-class Do extends er {
+class Fo extends er {
   constructor() {
     super(...arguments), this.name = "TokenInvalidAccountSizeError";
   }
@@ -21204,7 +21204,7 @@ var ma;
 const py = 1, qE = ue([
   xe("m"),
   xe("n"),
-  Go("isInitialized"),
+  Zo("isInitialized"),
   dt("signer1"),
   dt("signer2"),
   dt("signer3"),
@@ -21244,12 +21244,12 @@ function Hu(r, e, t = pt) {
   if (!e.owner.equals(t))
     throw new ed();
   if (e.data.length < Zr)
-    throw new Do();
+    throw new Fo();
   const n = en.decode(e.data.slice(0, Zr));
   let i = Buffer.alloc(0);
   if (e.data.length > Zr) {
     if (e.data.length === my)
-      throw new Do();
+      throw new Fo();
     if (e.data[Zr] != ma.Account)
       throw new DE();
     i = e.data.slice(Zr + py);
@@ -21445,7 +21445,7 @@ function s2(r) {
   const e = ky(wa.TransferHook, r.tlvData);
   return e !== null ? Ay.decode(e) : null;
 }
-const a2 = ue([Go("transferring")]);
+const a2 = ue([Zo("transferring")]);
 a2.span;
 function c2(r, e) {
   const t = [Buffer.from("extra-account-metas"), r.toBuffer()];
@@ -21454,8 +21454,8 @@ function c2(r, e) {
 const jf = ue([
   xe("discriminator"),
   Je(32, "addressConfig"),
-  Go("isSigner"),
-  Go("isWritable")
+  Zo("isSigner"),
+  Zo("isWritable")
 ]), u2 = ue([
   me("count"),
   sn(jf, zp(jf.span), "extraAccounts")
@@ -21531,10 +21531,10 @@ async function m2(r, e, t, n, i, o, s, a, c) {
   const f = d2(d);
   if (![n, i, o, s].every((m) => e.keys.some((w) => w.pubkey.equals(m))))
     throw new Error("Missing required account in instruction");
-  const p = p2(t, n, i, o, s, u, BigInt(a));
+  const h = p2(t, n, i, o, s, u, BigInt(a));
   for (const m of f)
-    p.keys.push(h2(await f2(r, m, p.keys, p.data, p.programId), p.keys));
-  e.keys.push(...p.keys.slice(5)), e.keys.push({ pubkey: t, isSigner: !1, isWritable: !1 }), e.keys.push({ pubkey: u, isSigner: !1, isWritable: !1 });
+    h.keys.push(h2(await f2(r, m, h.keys, h.data, h.programId), h.keys));
+  e.keys.push(...h.keys.slice(5)), e.keys.push({ pubkey: t, isSigner: !1, isWritable: !1 }), e.keys.push({ pubkey: u, isSigner: !1, isWritable: !1 });
 }
 var wa;
 (function(r) {
@@ -21559,7 +21559,7 @@ const Iy = ue([
   dt("mintAuthority"),
   fr("supply"),
   xe("decimals"),
-  Go("isInitialized"),
+  Zo("isInitialized"),
   me("freezeAuthorityOption"),
   dt("freezeAuthority")
 ]), cu = Iy.span;
@@ -21569,14 +21569,14 @@ function Zt(r, e, t = pt) {
   if (!e.owner.equals(t))
     throw new ed();
   if (e.data.length < cu)
-    throw new Do();
+    throw new Fo();
   const n = Iy.decode(e.data.slice(0, cu));
   let i = Buffer.alloc(0);
   if (e.data.length > cu) {
     if (e.data.length <= Zr)
-      throw new Do();
+      throw new Fo();
     if (e.data.length === my)
-      throw new Do();
+      throw new Fo();
     if (e.data[Zr] != ma.Mint)
       throw new FE();
     i = e.data.slice(Zr + py);
@@ -21591,7 +21591,7 @@ function Zt(r, e, t = pt) {
     tlvData: i
   };
 }
-function $e(r, e, t = !1, n = pt, i = Vo) {
+function $e(r, e, t = !1, n = pt, i = Go) {
   if (!t && !W.isOnCurve(e.toBuffer()))
     throw new XE();
   const [o] = W.findProgramAddressSync([e.toBuffer(), n.toBuffer(), r.toBuffer()], i);
@@ -21605,10 +21605,10 @@ function Ku(r, e, t, n = [], i = pt) {
   ], t, n), s = Buffer.alloc(eh.span);
   return eh.encode({ instruction: pa.CloseAccount }, s), new Ye({ keys: o, programId: i, data: s });
 }
-function et(r, e, t, n, i = pt, o = Vo) {
+function et(r, e, t, n, i = pt, o = Go) {
   return g2(r, e, t, n, Buffer.from([1]), i, o);
 }
-function g2(r, e, t, n, i, o = pt, s = Vo) {
+function g2(r, e, t, n, i, o = pt, s = Go) {
   const a = [
     { pubkey: r, isSigner: !0, isWritable: !0 },
     { pubkey: e, isSigner: !1, isWritable: !0 },
@@ -21630,7 +21630,7 @@ function g2(r, e, t, n, i, o = pt, s = Vo) {
  *  Copyright (c) 2025 Michael Mclaughlin <M8ch88l@gmail.com>
  *  MIT Licence
  */
-var Qi = 9e15, ui = 1e9, zu = "0123456789abcdef", ba = "2.3025850929940456840179914546843642076011014886287729760333279009675726096773524802359972050895982983419677840422862486334095254650828067566662873690987816894829072083255546808437998948262331985283935053089653777326288461633662222876982198867465436674744042432743651550489343149393914796194044002221051017141748003688084012647080685567743216228355220114804663715659121373450747856947683463616792101806445070648000277502684916746550586856935673420670581136429224554405758925724208241314695689016758940256776311356919292033376587141660230105703089634572075440370847469940168269282808481184289314848524948644871927809676271275775397027668605952496716674183485704422507197965004714951050492214776567636938662976979522110718264549734772662425709429322582798502585509785265383207606726317164309505995087807523710333101197857547331541421808427543863591778117054309827482385045648019095610299291824318237525357709750539565187697510374970888692180205189339507238539205144634197265287286965110862571492198849978748873771345686209167058", _a = "3.1415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170679821480865132823066470938446095505822317253594081284811174502841027019385211055596446229489549303819644288109756659334461284756482337867831652712019091456485669234603486104543266482133936072602491412737245870066063155881748815209209628292540917153643678925903600113305305488204665213841469519415116094330572703657595919530921861173819326117931051185480744623799627495673518857527248912279381830119491298336733624406566430860213949463952247371907021798609437027705392171762931767523846748184676694051320005681271452635608277857713427577896091736371787214684409012249534301465495853710507922796892589235420199561121290219608640344181598136297747713099605187072113499999983729780499510597317328160963185950244594553469083026425223082533446850352619311881710100031378387528865875332083814206171776691473035982534904287554687311595628638823537875937519577818577805321712268066130019278766111959092164201989380952572010654858632789", Yu = {
+var Ji = 9e15, ui = 1e9, zu = "0123456789abcdef", ba = "2.3025850929940456840179914546843642076011014886287729760333279009675726096773524802359972050895982983419677840422862486334095254650828067566662873690987816894829072083255546808437998948262331985283935053089653777326288461633662222876982198867465436674744042432743651550489343149393914796194044002221051017141748003688084012647080685567743216228355220114804663715659121373450747856947683463616792101806445070648000277502684916746550586856935673420670581136429224554405758925724208241314695689016758940256776311356919292033376587141660230105703089634572075440370847469940168269282808481184289314848524948644871927809676271275775397027668605952496716674183485704422507197965004714951050492214776567636938662976979522110718264549734772662425709429322582798502585509785265383207606726317164309505995087807523710333101197857547331541421808427543863591778117054309827482385045648019095610299291824318237525357709750539565187697510374970888692180205189339507238539205144634197265287286965110862571492198849978748873771345686209167058", _a = "3.1415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170679821480865132823066470938446095505822317253594081284811174502841027019385211055596446229489549303819644288109756659334461284756482337867831652712019091456485669234603486104543266482133936072602491412737245870066063155881748815209209628292540917153643678925903600113305305488204665213841469519415116094330572703657595919530921861173819326117931051185480744623799627495673518857527248912279381830119491298336733624406566430860213949463952247371907021798609437027705392171762931767523846748184676694051320005681271452635608277857713427577896091736371787214684409012249534301465495853710507922796892589235420199561121290219608640344181598136297747713099605187072113499999983729780499510597317328160963185950244594553469083026425223082533446850352619311881710100031378387528865875332083814206171776691473035982534904287554687311595628638823537875937519577818577805321712268066130019278766111959092164201989380952572010654858632789", Yu = {
   // These values must be integers within the stated ranges (inclusive).
   // Most of these values can be changed at run-time using the `Decimal.config` method.
   // The maximum number of significant digits of the result of a calculation or base conversion.
@@ -21679,11 +21679,11 @@ var Qi = 9e15, ui = 1e9, zu = "0123456789abcdef", ba = "2.3025850929940456840179
   // 0 to EXP_LIMIT
   // The minimum exponent value, beneath which underflow to zero occurs.
   // JavaScript numbers: -324  (5e-324)
-  minE: -Qi,
+  minE: -Ji,
   // -1 to -EXP_LIMIT
   // The maximum exponent value, above which overflow to Infinity occurs.
   // JavaScript numbers: 308  (1.7976931348623157e+308)
-  maxE: Qi,
+  maxE: Ji,
   // 1 to EXP_LIMIT
   // Whether to use cryptographically-secure random number generation, if available.
   crypto: !1
@@ -21766,7 +21766,7 @@ ne.hyperbolicCosine = ne.cosh = function() {
   var r, e, t, n, i, o = this, s = o.constructor, a = new s(1);
   if (!o.isFinite()) return new s(o.s ? 1 / 0 : NaN);
   if (o.isZero()) return a;
-  t = s.precision, n = s.rounding, s.precision = t + Math.max(o.e, o.sd()) + 4, s.rounding = 1, i = o.d.length, i < 32 ? (r = Math.ceil(i / 3), e = (1 / Ja(4, r)).toString()) : (r = 16, e = "2.3283064365386962890625e-10"), o = yo(s, 1, o.times(e), new s(1), !0);
+  t = s.precision, n = s.rounding, s.precision = t + Math.max(o.e, o.sd()) + 4, s.rounding = 1, i = o.d.length, i < 32 ? (r = Math.ceil(i / 3), e = (1 / Ja(4, r)).toString()) : (r = 16, e = "2.3283064365386962890625e-10"), o = go(s, 1, o.times(e), new s(1), !0);
   for (var c, u = r, d = new s(8); u--; )
     c = o.times(o), o = a.minus(c.times(d.minus(c.times(d))));
   return ke(o, s.precision = t, s.rounding = n, !0);
@@ -21775,9 +21775,9 @@ ne.hyperbolicSine = ne.sinh = function() {
   var r, e, t, n, i = this, o = i.constructor;
   if (!i.isFinite() || i.isZero()) return new o(i);
   if (e = o.precision, t = o.rounding, o.precision = e + Math.max(i.e, i.sd()) + 4, o.rounding = 1, n = i.d.length, n < 3)
-    i = yo(o, 2, i, i, !0);
+    i = go(o, 2, i, i, !0);
   else {
-    r = 1.4 * Math.sqrt(n), r = r > 16 ? 16 : r | 0, i = i.times(1 / Ja(5, r)), i = yo(o, 2, i, i, !0);
+    r = 1.4 * Math.sqrt(n), r = r > 16 ? 16 : r | 0, i = i.times(1 / Ja(5, r)), i = go(o, 2, i, i, !0);
     for (var s, a = new o(5), c = new o(16), u = new o(20); r--; )
       s = i.times(i), i = i.times(a.plus(s.times(c.times(s).plus(u))));
   }
@@ -21808,21 +21808,21 @@ ne.inverseSine = ne.asin = function() {
   return i.isZero() ? new o(i) : (e = i.abs().cmp(1), t = o.precision, n = o.rounding, e !== -1 ? e === 0 ? (r = dr(o, t + 4, n).times(0.5), r.s = i.s, r) : new o(NaN) : (o.precision = t + 6, o.rounding = 1, i = i.div(new o(1).minus(i.times(i)).sqrt().plus(1)).atan(), o.precision = t, o.rounding = n, i.times(2)));
 };
 ne.inverseTangent = ne.atan = function() {
-  var r, e, t, n, i, o, s, a, c, u = this, d = u.constructor, f = d.precision, p = d.rounding;
+  var r, e, t, n, i, o, s, a, c, u = this, d = u.constructor, f = d.precision, h = d.rounding;
   if (u.isFinite()) {
     if (u.isZero())
       return new d(u);
     if (u.abs().eq(1) && f + 4 <= Wu)
-      return s = dr(d, f + 4, p).times(0.25), s.s = u.s, s;
+      return s = dr(d, f + 4, h).times(0.25), s.s = u.s, s;
   } else {
     if (!u.s) return new d(NaN);
     if (f + 4 <= Wu)
-      return s = dr(d, f + 4, p).times(0.5), s.s = u.s, s;
+      return s = dr(d, f + 4, h).times(0.5), s.s = u.s, s;
   }
   for (d.precision = a = f + 10, d.rounding = 1, t = Math.min(28, a / Ee + 2 | 0), r = t; r; --r) u = u.div(u.times(u).plus(1).sqrt().plus(1));
   for (Pe = !1, e = Math.ceil(a / Ee), n = 1, c = u.times(u), s = new d(u), i = u; r !== -1; )
     if (i = i.times(c), o = s.minus(i.div(n += 2)), i = i.times(c), s = o.plus(i.div(n += 2)), s.d[e] !== void 0) for (r = e; s.d[r] === o.d[r] && r--; ) ;
-  return t && (s = s.times(2 << t - 1)), Pe = !0, ke(s, d.precision = f, d.rounding = p, !0);
+  return t && (s = s.times(2 << t - 1)), Pe = !0, ke(s, d.precision = f, d.rounding = h, !0);
 };
 ne.isFinite = function() {
   return !!this.d;
@@ -21849,7 +21849,7 @@ ne.lessThanOrEqualTo = ne.lte = function(r) {
   return this.cmp(r) < 1;
 };
 ne.logarithm = ne.log = function(r) {
-  var e, t, n, i, o, s, a, c, u = this, d = u.constructor, f = d.precision, p = d.rounding, m = 5;
+  var e, t, n, i, o, s, a, c, u = this, d = u.constructor, f = d.precision, h = d.rounding, m = 5;
   if (r == null)
     r = new d(10), e = !0;
   else {
@@ -21865,45 +21865,45 @@ ne.logarithm = ne.log = function(r) {
       for (i = t[0]; i % 10 === 0; ) i /= 10;
       o = i !== 1;
     }
-  if (Pe = !1, a = f + m, s = Jr(u, a), n = e ? Aa(d, a + 10) : Jr(r, a), c = tt(s, n, a, 1), Zo(c.d, i = f, p))
+  if (Pe = !1, a = f + m, s = Jr(u, a), n = e ? Aa(d, a + 10) : Jr(r, a), c = tt(s, n, a, 1), jo(c.d, i = f, h))
     do
       if (a += 10, s = Jr(u, a), n = e ? Aa(d, a + 10) : Jr(r, a), c = tt(s, n, a, 1), !o) {
         +ln(c.d).slice(i + 1, i + 15) + 1 == 1e14 && (c = ke(c, f + 1, 0));
         break;
       }
-    while (Zo(c.d, i += 10, p));
-  return Pe = !0, ke(c, f, p);
+    while (jo(c.d, i += 10, h));
+  return Pe = !0, ke(c, f, h);
 };
 ne.minus = ne.sub = function(r) {
-  var e, t, n, i, o, s, a, c, u, d, f, p, m = this, w = m.constructor;
+  var e, t, n, i, o, s, a, c, u, d, f, h, m = this, w = m.constructor;
   if (r = new w(r), !m.d || !r.d)
     return !m.s || !r.s ? r = new w(NaN) : m.d ? r.s = -r.s : r = new w(r.d || m.s !== r.s ? m : NaN), r;
   if (m.s != r.s)
     return r.s = -r.s, m.plus(r);
-  if (u = m.d, p = r.d, a = w.precision, c = w.rounding, !u[0] || !p[0]) {
-    if (p[0]) r.s = -r.s;
+  if (u = m.d, h = r.d, a = w.precision, c = w.rounding, !u[0] || !h[0]) {
+    if (h[0]) r.s = -r.s;
     else if (u[0]) r = new w(m);
     else return new w(c === 3 ? -0 : 0);
     return Pe ? ke(r, a, c) : r;
   }
   if (t = bn(r.e / Ee), d = bn(m.e / Ee), u = u.slice(), o = d - t, o) {
-    for (f = o < 0, f ? (e = u, o = -o, s = p.length) : (e = p, t = d, s = u.length), n = Math.max(Math.ceil(a / Ee), s) + 2, o > n && (o = n, e.length = 1), e.reverse(), n = o; n--; ) e.push(0);
+    for (f = o < 0, f ? (e = u, o = -o, s = h.length) : (e = h, t = d, s = u.length), n = Math.max(Math.ceil(a / Ee), s) + 2, o > n && (o = n, e.length = 1), e.reverse(), n = o; n--; ) e.push(0);
     e.reverse();
   } else {
-    for (n = u.length, s = p.length, f = n < s, f && (s = n), n = 0; n < s; n++)
-      if (u[n] != p[n]) {
-        f = u[n] < p[n];
+    for (n = u.length, s = h.length, f = n < s, f && (s = n), n = 0; n < s; n++)
+      if (u[n] != h[n]) {
+        f = u[n] < h[n];
         break;
       }
     o = 0;
   }
-  for (f && (e = u, u = p, p = e, r.s = -r.s), s = u.length, n = p.length - s; n > 0; --n) u[s++] = 0;
-  for (n = p.length; n > o; ) {
-    if (u[--n] < p[n]) {
+  for (f && (e = u, u = h, h = e, r.s = -r.s), s = u.length, n = h.length - s; n > 0; --n) u[s++] = 0;
+  for (n = h.length; n > o; ) {
+    if (u[--n] < h[n]) {
       for (i = n; i && u[--i] === 0; ) u[i] = Gn - 1;
       --u[i], u[n] += Gn;
     }
-    u[n] -= p[n];
+    u[n] -= h[n];
   }
   for (; u[--s] === 0; ) u.pop();
   for (; u[0] === 0; u.shift()) --t;
@@ -21924,13 +21924,13 @@ ne.negated = ne.neg = function() {
   return r.s = -r.s, ke(r);
 };
 ne.plus = ne.add = function(r) {
-  var e, t, n, i, o, s, a, c, u, d, f = this, p = f.constructor;
-  if (r = new p(r), !f.d || !r.d)
-    return !f.s || !r.s ? r = new p(NaN) : f.d || (r = new p(r.d || f.s === r.s ? f : NaN)), r;
+  var e, t, n, i, o, s, a, c, u, d, f = this, h = f.constructor;
+  if (r = new h(r), !f.d || !r.d)
+    return !f.s || !r.s ? r = new h(NaN) : f.d || (r = new h(r.d || f.s === r.s ? f : NaN)), r;
   if (f.s != r.s)
     return r.s = -r.s, f.minus(r);
-  if (u = f.d, d = r.d, a = p.precision, c = p.rounding, !u[0] || !d[0])
-    return d[0] || (r = new p(f)), Pe ? ke(r, a, c) : r;
+  if (u = f.d, d = r.d, a = h.precision, c = h.rounding, !u[0] || !d[0])
+    return d[0] || (r = new h(f)), Pe ? ke(r, a, c) : r;
   if (o = bn(f.e / Ee), n = bn(r.e / Ee), u = u.slice(), i = o - n, i) {
     for (i < 0 ? (t = u, i = -i, s = d.length) : (t = d, n = o, s = u.length), o = Math.ceil(a / Ee), s = o > s ? o + 1 : s + 1, i > s && (i = s, t.length = 1), t.reverse(); i--; ) t.push(0);
     t.reverse();
@@ -21976,13 +21976,13 @@ ne.tangent = ne.tan = function() {
   return t.isFinite() ? t.isZero() ? new n(t) : (r = n.precision, e = n.rounding, n.precision = r + 10, n.rounding = 1, t = t.sin(), t.s = 1, t = tt(t, new n(1).minus(t.times(t)).sqrt(), r + 10, 0), n.precision = r, n.rounding = e, ke(Or == 2 || Or == 4 ? t.neg() : t, r, e, !0)) : new n(NaN);
 };
 ne.times = ne.mul = function(r) {
-  var e, t, n, i, o, s, a, c, u, d = this, f = d.constructor, p = d.d, m = (r = new f(r)).d;
-  if (r.s *= d.s, !p || !p[0] || !m || !m[0])
-    return new f(!r.s || p && !p[0] && !m || m && !m[0] && !p ? NaN : !p || !m ? r.s / 0 : r.s * 0);
-  for (t = bn(d.e / Ee) + bn(r.e / Ee), c = p.length, u = m.length, c < u && (o = p, p = m, m = o, s = c, c = u, u = s), o = [], s = c + u, n = s; n--; ) o.push(0);
+  var e, t, n, i, o, s, a, c, u, d = this, f = d.constructor, h = d.d, m = (r = new f(r)).d;
+  if (r.s *= d.s, !h || !h[0] || !m || !m[0])
+    return new f(!r.s || h && !h[0] && !m || m && !m[0] && !h ? NaN : !h || !m ? r.s / 0 : r.s * 0);
+  for (t = bn(d.e / Ee) + bn(r.e / Ee), c = h.length, u = m.length, c < u && (o = h, h = m, m = o, s = c, c = u, u = s), o = [], s = c + u, n = s; n--; ) o.push(0);
   for (n = u; --n >= 0; ) {
     for (e = 0, i = c + n; i > n; )
-      a = o[i] + m[n] * p[i - n - 1] + e, o[i--] = a % Gn | 0, e = a / Gn | 0;
+      a = o[i] + m[n] * h[i - n - 1] + e, o[i--] = a % Gn | 0, e = a / Gn | 0;
     o[i] = (o[i] + e) % Gn | 0;
   }
   for (; !o[--s]; ) o.pop();
@@ -22004,7 +22004,7 @@ ne.toFixed = function(r, e) {
   return r === void 0 ? t = mr(i) : (xn(r, 0, ui), e === void 0 ? e = o.rounding : xn(e, 0, 8), n = ke(new o(i), r + i.e + 1, e), t = mr(n, !1, r + n.e + 1)), i.isNeg() && !i.isZero() ? "-" + t : t;
 };
 ne.toFraction = function(r) {
-  var e, t, n, i, o, s, a, c, u, d, f, p, m = this, w = m.d, I = m.constructor;
+  var e, t, n, i, o, s, a, c, u, d, f, h, m = this, w = m.d, I = m.constructor;
   if (!w) return new I(m);
   if (u = t = new I(1), n = c = new I(0), e = new I(n), o = e.e = Py(w) - m.e - 1, s = o % Ee, e.d[0] = jt(10, s < 0 ? Ee + s : s), r == null)
     r = o > 0 ? e : u;
@@ -22014,7 +22014,7 @@ ne.toFraction = function(r) {
   }
   for (Pe = !1, a = new I(ln(w)), d = I.precision, I.precision = o = w.length * Ee * 2; f = tt(a, e, 0, 1, 1), i = t.plus(f.times(n)), i.cmp(r) != 1; )
     t = n, n = i, i = u, u = c.plus(f.times(i)), c = i, i = e, e = a.minus(f.times(i)), a = i;
-  return i = tt(r.minus(t), n, 0, 1, 1), c = c.plus(i.times(u)), t = t.plus(i.times(n)), c.s = u.s = m.s, p = tt(u, n, o, 1).minus(m).abs().cmp(tt(c, t, o, 1).minus(m).abs()) < 1 ? [u, n] : [c, t], I.precision = d, Pe = !0, p;
+  return i = tt(r.minus(t), n, 0, 1, 1), c = c.plus(i.times(u)), t = t.plus(i.times(n)), c.s = u.s = m.s, h = tt(u, n, o, 1).minus(m).abs().cmp(tt(c, t, o, 1).minus(m).abs()) < 1 ? [u, n] : [c, t], I.precision = d, Pe = !0, h;
 };
 ne.toHexadecimal = ne.toHex = function(r, e) {
   return nd(this, 16, r, e);
@@ -22049,7 +22049,7 @@ ne.toPower = ne.pow = function(r) {
     if (r.d[e] & 1 || (s = 1), a.e == 0 && a.d[0] == 1 && a.d.length == 1)
       return a.s = s, a;
   }
-  return t = jt(+a, u), e = t == 0 || !isFinite(t) ? bn(u * (Math.log("0." + ln(a.d)) / Math.LN10 + a.e + 1)) : new c(t + "").e, e > c.maxE + 1 || e < c.minE - 1 ? new c(e > 0 ? s / 0 : 0) : (Pe = !1, c.rounding = a.s = 1, t = Math.min(12, (e + "").length), i = $u(r.times(Jr(a, n + t)), n), i.d && (i = ke(i, n + 5, 1), Zo(i.d, n, o) && (e = n + 10, i = ke($u(r.times(Jr(a, e + t)), e), e + 5, 1), +ln(i.d).slice(n + 1, n + 15) + 1 == 1e14 && (i = ke(i, n + 1, 0)))), i.s = s, Pe = !0, c.rounding = o, ke(i, n, o));
+  return t = jt(+a, u), e = t == 0 || !isFinite(t) ? bn(u * (Math.log("0." + ln(a.d)) / Math.LN10 + a.e + 1)) : new c(t + "").e, e > c.maxE + 1 || e < c.minE - 1 ? new c(e > 0 ? s / 0 : 0) : (Pe = !1, c.rounding = a.s = 1, t = Math.min(12, (e + "").length), i = $u(r.times(Jr(a, n + t)), n), i.d && (i = ke(i, n + 5, 1), jo(i.d, n, o) && (e = n + 10, i = ke($u(r.times(Jr(a, e + t)), e), e + 5, 1), +ln(i.d).slice(n + 1, n + 15) + 1 == 1e14 && (i = ke(i, n + 1, 0)))), i.s = s, Pe = !0, c.rounding = o, ke(i, n, o));
 };
 ne.toPrecision = function(r, e) {
   var t, n = this, i = n.constructor;
@@ -22085,7 +22085,7 @@ function xn(r, e, t) {
   if (r !== ~~r || r < e || r > t)
     throw Error(si + r);
 }
-function Zo(r, e, t, n) {
+function jo(r, e, t, n) {
   var i, o, s, a;
   for (o = r[0]; o >= 10; o /= 10) --e;
   return --e < 0 ? (e += Ee, i = 0) : (i = Math.ceil((e + 1) / Ee), e %= Ee), o = jt(10, Ee - e), a = r[i] % o | 0, n == null ? e < 3 ? (e == 0 ? a = a / 100 | 0 : e == 1 && (a = a / 10 | 0), s = t < 4 && a == 99999 || t > 3 && a == 49999 || a == 5e4 || a == 0) : s = (t < 4 && a + 1 == o || t > 3 && a + 1 == o / 2) && (r[i + 1] / o / 100 | 0) == jt(10, e - 2) - 1 || (a == o / 2 || a == 0) && (r[i + 1] / o / 100 | 0) == 0 : e < 4 ? (e == 0 ? a = a / 1e3 | 0 : e == 1 ? a = a / 100 | 0 : e == 2 && (a = a / 10 | 0), s = (n || t < 4) && a == 9999 || !n && t > 3 && a == 4999) : s = ((n || t < 4) && a + 1 == o || !n && t > 3 && a + 1 == o / 2) && (r[i + 1] / o / 1e3 | 0) == jt(10, e - 3) - 1, s;
@@ -22101,7 +22101,7 @@ function Ks(r, e, t) {
 function k2(r, e) {
   var t, n, i;
   if (e.isZero()) return e;
-  n = e.d.length, n < 32 ? (t = Math.ceil(n / 3), i = (1 / Ja(4, t)).toString()) : (t = 16, i = "2.3283064365386962890625e-10"), r.precision += t, e = yo(r, 1, e.times(i), new r(1));
+  n = e.d.length, n < 32 ? (t = Math.ceil(n / 3), i = (1 / Ja(4, t)).toString()) : (t = 16, i = "2.3283064365386962890625e-10"), r.precision += t, e = go(r, 1, e.times(i), new r(1));
   for (var o = t; o--; ) {
     var s = e.times(e);
     e = s.times(s).minus(s).times(8).plus(1);
@@ -22133,28 +22133,28 @@ var tt = /* @__PURE__ */ function() {
     for (; !n[0] && n.length > 1; ) n.shift();
   }
   return function(n, i, o, s, a, c) {
-    var u, d, f, p, m, w, I, k, E, O, x, L, H, K, D, z, F, q, U, X, v = n.constructor, l = n.s == i.s ? 1 : -1, h = n.d, _ = i.d;
-    if (!h || !h[0] || !_ || !_[0])
+    var u, d, f, h, m, w, I, k, E, O, x, L, H, K, D, z, F, q, U, X, v = n.constructor, l = n.s == i.s ? 1 : -1, p = n.d, _ = i.d;
+    if (!p || !p[0] || !_ || !_[0])
       return new v(
         // Return NaN if either NaN, or both Infinity or 0.
-        !n.s || !i.s || (h ? _ && h[0] == _[0] : !_) ? NaN : (
+        !n.s || !i.s || (p ? _ && p[0] == _[0] : !_) ? NaN : (
           // Return ±0 if x is 0 or y is ±Infinity, or return ±Infinity as y is 0.
-          h && h[0] == 0 || !_ ? l * 0 : l / 0
+          p && p[0] == 0 || !_ ? l * 0 : l / 0
         )
       );
-    for (c ? (m = 1, d = n.e - i.e) : (c = Gn, m = Ee, d = bn(n.e / m) - bn(i.e / m)), U = _.length, F = h.length, E = new v(l), O = E.d = [], f = 0; _[f] == (h[f] || 0); f++) ;
-    if (_[f] > (h[f] || 0) && d--, o == null ? (K = o = v.precision, s = v.rounding) : a ? K = o + (n.e - i.e) + 1 : K = o, K < 0)
+    for (c ? (m = 1, d = n.e - i.e) : (c = Gn, m = Ee, d = bn(n.e / m) - bn(i.e / m)), U = _.length, F = p.length, E = new v(l), O = E.d = [], f = 0; _[f] == (p[f] || 0); f++) ;
+    if (_[f] > (p[f] || 0) && d--, o == null ? (K = o = v.precision, s = v.rounding) : a ? K = o + (n.e - i.e) + 1 : K = o, K < 0)
       O.push(1), w = !0;
     else {
       if (K = K / m + 2 | 0, f = 0, U == 1) {
-        for (p = 0, _ = _[0], K++; (f < F || p) && K--; f++)
-          D = p * c + (h[f] || 0), O[f] = D / _ | 0, p = D % _ | 0;
-        w = p || f < F;
+        for (h = 0, _ = _[0], K++; (f < F || h) && K--; f++)
+          D = h * c + (p[f] || 0), O[f] = D / _ | 0, h = D % _ | 0;
+        w = h || f < F;
       } else {
-        for (p = c / (_[0] + 1) | 0, p > 1 && (_ = r(_, p, c), h = r(h, p, c), U = _.length, F = h.length), z = U, x = h.slice(0, U), L = x.length; L < U; ) x[L++] = 0;
+        for (h = c / (_[0] + 1) | 0, h > 1 && (_ = r(_, h, c), p = r(p, h, c), U = _.length, F = p.length), z = U, x = p.slice(0, U), L = x.length; L < U; ) x[L++] = 0;
         X = _.slice(), X.unshift(0), q = _[0], _[1] >= c / 2 && ++q;
         do
-          p = 0, u = e(_, x, U, L), u < 0 ? (H = x[0], U != L && (H = H * c + (x[1] || 0)), p = H / q | 0, p > 1 ? (p >= c && (p = c - 1), I = r(_, p, c), k = I.length, L = x.length, u = e(I, x, k, L), u == 1 && (p--, t(I, U < k ? X : _, k, c))) : (p == 0 && (u = p = 1), I = _.slice()), k = I.length, k < L && I.unshift(0), t(x, I, L, c), u == -1 && (L = x.length, u = e(_, x, U, L), u < 1 && (p++, t(x, U < L ? X : _, L, c))), L = x.length) : u === 0 && (p++, x = [0]), O[f++] = p, u && x[0] ? x[L++] = h[z] || 0 : (x = [h[z]], L = 1);
+          h = 0, u = e(_, x, U, L), u < 0 ? (H = x[0], U != L && (H = H * c + (x[1] || 0)), h = H / q | 0, h > 1 ? (h >= c && (h = c - 1), I = r(_, h, c), k = I.length, L = x.length, u = e(I, x, k, L), u == 1 && (h--, t(I, U < k ? X : _, k, c))) : (h == 0 && (u = h = 1), I = _.slice()), k = I.length, k < L && I.unshift(0), t(x, I, L, c), u == -1 && (L = x.length, u = e(_, x, U, L), u < 1 && (h++, t(x, U < L ? X : _, L, c))), L = x.length) : u === 0 && (h++, x = [0]), O[f++] = h, u && x[0] ? x[L++] = p[z] || 0 : (x = [p[z]], L = 1);
         while ((z++ < F || x[0] !== void 0) && K--);
         w = x[0] !== void 0;
       }
@@ -22163,42 +22163,42 @@ var tt = /* @__PURE__ */ function() {
     if (m == 1)
       E.e = d, Ey = w;
     else {
-      for (f = 1, p = O[0]; p >= 10; p /= 10) f++;
+      for (f = 1, h = O[0]; h >= 10; h /= 10) f++;
       E.e = f + d * m - 1, ke(E, a ? o + E.e + 1 : o, s, w);
     }
     return E;
   };
 }();
 function ke(r, e, t, n) {
-  var i, o, s, a, c, u, d, f, p, m = r.constructor;
+  var i, o, s, a, c, u, d, f, h, m = r.constructor;
   e: if (e != null) {
     if (f = r.d, !f) return r;
     for (i = 1, a = f[0]; a >= 10; a /= 10) i++;
     if (o = e - i, o < 0)
-      o += Ee, s = e, d = f[p = 0], c = d / jt(10, i - s - 1) % 10 | 0;
-    else if (p = Math.ceil((o + 1) / Ee), a = f.length, p >= a)
+      o += Ee, s = e, d = f[h = 0], c = d / jt(10, i - s - 1) % 10 | 0;
+    else if (h = Math.ceil((o + 1) / Ee), a = f.length, h >= a)
       if (n) {
-        for (; a++ <= p; ) f.push(0);
+        for (; a++ <= h; ) f.push(0);
         d = c = 0, i = 1, o %= Ee, s = o - Ee + 1;
       } else
         break e;
     else {
-      for (d = a = f[p], i = 1; a >= 10; a /= 10) i++;
+      for (d = a = f[h], i = 1; a >= 10; a /= 10) i++;
       o %= Ee, s = o - Ee + i, c = s < 0 ? 0 : d / jt(10, i - s - 1) % 10 | 0;
     }
-    if (n = n || e < 0 || f[p + 1] !== void 0 || (s < 0 ? d : d % jt(10, i - s - 1)), u = t < 4 ? (c || n) && (t == 0 || t == (r.s < 0 ? 3 : 2)) : c > 5 || c == 5 && (t == 4 || n || t == 6 && // Check whether the digit to the left of the rounding digit is odd.
-    (o > 0 ? s > 0 ? d / jt(10, i - s) : 0 : f[p - 1]) % 10 & 1 || t == (r.s < 0 ? 8 : 7)), e < 1 || !f[0])
+    if (n = n || e < 0 || f[h + 1] !== void 0 || (s < 0 ? d : d % jt(10, i - s - 1)), u = t < 4 ? (c || n) && (t == 0 || t == (r.s < 0 ? 3 : 2)) : c > 5 || c == 5 && (t == 4 || n || t == 6 && // Check whether the digit to the left of the rounding digit is odd.
+    (o > 0 ? s > 0 ? d / jt(10, i - s) : 0 : f[h - 1]) % 10 & 1 || t == (r.s < 0 ? 8 : 7)), e < 1 || !f[0])
       return f.length = 0, u ? (e -= r.e + 1, f[0] = jt(10, (Ee - e % Ee) % Ee), r.e = -e || 0) : f[0] = r.e = 0, r;
-    if (o == 0 ? (f.length = p, a = 1, p--) : (f.length = p + 1, a = jt(10, Ee - o), f[p] = s > 0 ? (d / jt(10, i - s) % jt(10, s) | 0) * a : 0), u)
+    if (o == 0 ? (f.length = h, a = 1, h--) : (f.length = h + 1, a = jt(10, Ee - o), f[h] = s > 0 ? (d / jt(10, i - s) % jt(10, s) | 0) * a : 0), u)
       for (; ; )
-        if (p == 0) {
+        if (h == 0) {
           for (o = 1, s = f[0]; s >= 10; s /= 10) o++;
           for (s = f[0] += a, a = 1; s >= 10; s /= 10) a++;
           o != a && (r.e++, f[0] == Gn && (f[0] = 1));
           break;
         } else {
-          if (f[p] += a, f[p] != Gn) break;
-          f[p--] = 0, a = 1;
+          if (f[h] += a, f[h] != Gn) break;
+          f[h--] = 0, a = 1;
         }
     for (o = f.length; f[--o] === 0; ) f.pop();
   }
@@ -22260,27 +22260,27 @@ function Oy(r, e, t) {
   return o;
 }
 function $u(r, e) {
-  var t, n, i, o, s, a, c, u = 0, d = 0, f = 0, p = r.constructor, m = p.rounding, w = p.precision;
+  var t, n, i, o, s, a, c, u = 0, d = 0, f = 0, h = r.constructor, m = h.rounding, w = h.precision;
   if (!r.d || !r.d[0] || r.e > 17)
-    return new p(r.d ? r.d[0] ? r.s < 0 ? 0 : 1 / 0 : 1 : r.s ? r.s < 0 ? 0 : r : NaN);
-  for (e == null ? (Pe = !1, c = w) : c = e, a = new p(0.03125); r.e > -2; )
+    return new h(r.d ? r.d[0] ? r.s < 0 ? 0 : 1 / 0 : 1 : r.s ? r.s < 0 ? 0 : r : NaN);
+  for (e == null ? (Pe = !1, c = w) : c = e, a = new h(0.03125); r.e > -2; )
     r = r.times(a), f += 5;
-  for (n = Math.log(jt(2, f)) / Math.LN10 * 2 + 5 | 0, c += n, t = o = s = new p(1), p.precision = c; ; ) {
+  for (n = Math.log(jt(2, f)) / Math.LN10 * 2 + 5 | 0, c += n, t = o = s = new h(1), h.precision = c; ; ) {
     if (o = ke(o.times(r), c, 1), t = t.times(++d), a = s.plus(tt(o, t, c, 1)), ln(a.d).slice(0, c) === ln(s.d).slice(0, c)) {
       for (i = f; i--; ) s = ke(s.times(s), c, 1);
       if (e == null)
-        if (u < 3 && Zo(s.d, c - n, m, u))
-          p.precision = c += 10, t = o = a = new p(1), d = 0, u++;
+        if (u < 3 && jo(s.d, c - n, m, u))
+          h.precision = c += 10, t = o = a = new h(1), d = 0, u++;
         else
-          return ke(s, p.precision = w, m, Pe = !0);
+          return ke(s, h.precision = w, m, Pe = !0);
       else
-        return p.precision = w, s;
+        return h.precision = w, s;
     }
     s = a;
   }
 }
 function Jr(r, e) {
-  var t, n, i, o, s, a, c, u, d, f, p, m = 1, w = 10, I = r, k = I.d, E = I.constructor, O = E.rounding, x = E.precision;
+  var t, n, i, o, s, a, c, u, d, f, h, m = 1, w = 10, I = r, k = I.d, E = I.constructor, O = E.rounding, x = E.precision;
   if (I.s < 0 || !k || !k[0] || !I.e && k[0] == 1 && k.length == 1)
     return new E(k && !k[0] ? -1 / 0 : I.s != 1 ? NaN : k ? 0 : I);
   if (e == null ? (Pe = !1, d = x) : d = e, E.precision = d += w, t = ln(k), n = t.charAt(0), Math.abs(o = I.e) < 15e14) {
@@ -22289,11 +22289,11 @@ function Jr(r, e) {
     o = I.e, n > 1 ? (I = new E("0." + t), o++) : I = new E(n + "." + t.slice(1));
   } else
     return u = Aa(E, d + 2, x).times(o + ""), I = Jr(new E(n + "." + t.slice(1)), d - w).plus(u), E.precision = x, e == null ? ke(I, x, O, Pe = !0) : I;
-  for (f = I, c = s = I = tt(I.minus(1), I.plus(1), d, 1), p = ke(I.times(I), d, 1), i = 3; ; ) {
-    if (s = ke(s.times(p), d, 1), u = c.plus(tt(s, new E(i), d, 1)), ln(u.d).slice(0, d) === ln(c.d).slice(0, d))
+  for (f = I, c = s = I = tt(I.minus(1), I.plus(1), d, 1), h = ke(I.times(I), d, 1), i = 3; ; ) {
+    if (s = ke(s.times(h), d, 1), u = c.plus(tt(s, new E(i), d, 1)), ln(u.d).slice(0, d) === ln(c.d).slice(0, d))
       if (c = c.times(2), o !== 0 && (c = c.plus(Aa(E, d + 2, x).times(o + ""))), c = tt(c, new E(m), d, 1), e == null)
-        if (Zo(c.d, d - w, O, a))
-          E.precision = d += w, u = s = I = tt(f.minus(1), f.plus(1), d, 1), p = ke(I.times(I), d, 1), i = a = 1;
+        if (jo(c.d, d - w, O, a))
+          E.precision = d += w, u = s = I = tt(f.minus(1), f.plus(1), d, 1), h = ke(I.times(I), d, 1), i = a = 1;
         else
           return ke(c, E.precision = x, O, Pe = !0);
       else
@@ -22340,13 +22340,13 @@ function I2(r, e) {
 function E2(r, e) {
   var t, n = e.d.length;
   if (n < 3)
-    return e.isZero() ? e : yo(r, 2, e, e);
-  t = 1.4 * Math.sqrt(n), t = t > 16 ? 16 : t | 0, e = e.times(1 / Ja(5, t)), e = yo(r, 2, e, e);
+    return e.isZero() ? e : go(r, 2, e, e);
+  t = 1.4 * Math.sqrt(n), t = t > 16 ? 16 : t | 0, e = e.times(1 / Ja(5, t)), e = go(r, 2, e, e);
   for (var i, o = new r(5), s = new r(16), a = new r(20); t--; )
     i = e.times(e), e = e.times(o.plus(i.times(s.times(i).minus(a))));
   return e;
 }
-function yo(r, e, t, n, i) {
+function go(r, e, t, n, i) {
   var o, s, a, c, u = r.precision, d = Math.ceil(u / Ee);
   for (Pe = !1, c = t.times(t), a = new r(n); ; ) {
     if (s = tt(a.times(c), new r(e++ * e++), u, 1), a = i ? n.plus(s) : n.minus(s), n = tt(s.times(c), new r(e++ * e++), u, 1), s = a.plus(n), s.d[d] !== void 0) {
@@ -22375,15 +22375,15 @@ function Cy(r, e) {
   return e.minus(i).abs();
 }
 function nd(r, e, t, n) {
-  var i, o, s, a, c, u, d, f, p, m = r.constructor, w = t !== void 0;
+  var i, o, s, a, c, u, d, f, h, m = r.constructor, w = t !== void 0;
   if (w ? (xn(t, 1, ui), n === void 0 ? n = m.rounding : xn(n, 0, 8)) : (t = m.precision, n = m.rounding), !r.isFinite())
     d = Ny(r);
   else {
-    for (d = mr(r), s = d.indexOf("."), w ? (i = 2, e == 16 ? t = t * 4 - 3 : e == 8 && (t = t * 3 - 2)) : i = e, s >= 0 && (d = d.replace(".", ""), p = new m(1), p.e = d.length - s, p.d = Ks(mr(p), 10, i), p.e = p.d.length), f = Ks(d, 10, i), o = c = f.length; f[--c] == 0; ) f.pop();
+    for (d = mr(r), s = d.indexOf("."), w ? (i = 2, e == 16 ? t = t * 4 - 3 : e == 8 && (t = t * 3 - 2)) : i = e, s >= 0 && (d = d.replace(".", ""), h = new m(1), h.e = d.length - s, h.d = Ks(mr(h), 10, i), h.e = h.d.length), f = Ks(d, 10, i), o = c = f.length; f[--c] == 0; ) f.pop();
     if (!f[0])
       d = w ? "0p+0" : "0";
     else {
-      if (s < 0 ? o-- : (r = new m(r), r.d = f, r.e = o, r = tt(r, p, t, n, 0, i), f = r.d, o = r.e, u = Ey), s = f[t], a = i / 2, u = u || f[t + 1] !== void 0, u = n < 4 ? (s !== void 0 || u) && (n === 0 || n === (r.s < 0 ? 3 : 2)) : s > a || s === a && (n === 4 || u || n === 6 && f[t - 1] & 1 || n === (r.s < 0 ? 8 : 7)), f.length = t, u)
+      if (s < 0 ? o-- : (r = new m(r), r.d = f, r.e = o, r = tt(r, h, t, n, 0, i), f = r.d, o = r.e, u = Ey), s = f[t], a = i / 2, u = u || f[t + 1] !== void 0, u = n < 4 ? (s !== void 0 || u) && (n === 0 || n === (r.s < 0 ? 3 : 2)) : s > a || s === a && (n === 4 || u || n === 6 && f[t - 1] & 1 || n === (r.s < 0 ? 8 : 7)), f.length = t, u)
         for (; ++f[--t] > i - 1; )
           f[t] = 0, t || (++o, f.unshift(1));
       for (c = f.length; !f[c - 1]; --c) ;
@@ -22459,16 +22459,16 @@ function D2(r) {
     0,
     8,
     "toExpNeg",
-    -Qi,
+    -Ji,
     0,
     "toExpPos",
     0,
-    Qi,
+    Ji,
     "maxE",
     0,
-    Qi,
+    Ji,
     "minE",
-    -Qi,
+    -Ji,
     0,
     "modulo",
     0,
@@ -22666,18 +22666,18 @@ var fS = Ly.exports;
   (function(t) {
     const n = fS;
     var i = function(u) {
-      var d = Math.abs(u), f = 1 / (1 + d / 2), p = f * Math.exp(-d * d - 1.26551223 + f * (1.00002368 + f * (0.37409196 + f * (0.09678418 + f * (-0.18628806 + f * (0.27886807 + f * (-1.13520398 + f * (1.48851587 + f * (-0.82215223 + f * 0.17087277)))))))));
-      return u >= 0 ? p : 2 - p;
+      var d = Math.abs(u), f = 1 / (1 + d / 2), h = f * Math.exp(-d * d - 1.26551223 + f * (1.00002368 + f * (0.37409196 + f * (0.09678418 + f * (-0.18628806 + f * (0.27886807 + f * (-1.13520398 + f * (1.48851587 + f * (-0.82215223 + f * 0.17087277)))))))));
+      return u >= 0 ? h : 2 - h;
     }, o = function(u) {
       if (u >= 2)
         return -100;
       if (u <= 0)
         return 100;
-      for (var d = u < 1 ? u : 2 - u, f = Math.sqrt(-2 * Math.log(d / 2)), p = -0.70711 * ((2.30753 + f * 0.27061) / (1 + f * (0.99229 + f * 0.04481)) - f), m = 0; m < 2; m++) {
-        var w = i(p) - d;
-        p += w / (1.1283791670955126 * Math.exp(-(p * p)) - p * w);
+      for (var d = u < 1 ? u : 2 - u, f = Math.sqrt(-2 * Math.log(d / 2)), h = -0.70711 * ((2.30753 + f * 0.27061) / (1 + f * (0.99229 + f * 0.04481)) - f), m = 0; m < 2; m++) {
+        var w = i(h) - d;
+        h += w / (1.1283791670955126 * Math.exp(-(h * h)) - h * w);
       }
-      return u < 1 ? p : -p;
+      return u < 1 ? h : -h;
     }, s = function(u, d) {
       if (d <= 0)
         throw new Error("Variance must be > 0 (but was " + d + ")");
@@ -22713,8 +22713,8 @@ var fS = Ly.exports;
     }, s.prototype.scale = function(u) {
       return a(this.mean * u, this.variance * u * u);
     }, s.prototype.random = function(u, d = null) {
-      let f = this.mean, p = this.standardDeviation;
-      return Array(u).fill(0).map(() => n(f, p, d));
+      let f = this.mean, h = this.standardDeviation;
+      return Array(u).fill(0).map(() => n(f, h, d));
     };
     var a = function(u, d) {
       return new s(u, d);
@@ -22742,20 +22742,20 @@ function pS(r) {
   let e = r.match(/.{2}/g);
   return e === null ? ih.Buffer.from([]) : ih.Buffer.from(e.map((t) => parseInt(t, 16)));
 }
-var tc = {}, xi = {}, uu;
-Object.defineProperty(xi, "__esModule", { value: !0 });
-xi.isVersionedTransaction = xi.isBrowser = void 0;
-xi.chunks = mS;
-xi.isBrowser = process.env.ANCHOR_BROWSER || typeof window < "u" && !(!((uu = window.process) === null || uu === void 0) && uu.hasOwnProperty("type"));
+var tc = {}, Pi = {}, uu;
+Object.defineProperty(Pi, "__esModule", { value: !0 });
+Pi.isVersionedTransaction = Pi.isBrowser = void 0;
+Pi.chunks = mS;
+Pi.isBrowser = process.env.ANCHOR_BROWSER || typeof window < "u" && !(!((uu = window.process) === null || uu === void 0) && uu.hasOwnProperty("type"));
 function mS(r, e) {
   return Array.apply(0, new Array(Math.ceil(r.length / e))).map((t, n) => r.slice(n * e, (n + 1) * e));
 }
 const yS = (r) => "version" in r;
-xi.isVersionedTransaction = yS;
+Pi.isVersionedTransaction = yS;
 Object.defineProperty(tc, "__esModule", { value: !0 });
 tc.decode = gS;
 tc.encode = wS;
-const Uy = xi;
+const Uy = Pi;
 function gS(r) {
   return (Uy.isBrowser ? new TextDecoder("utf-8") : new pl.TextDecoder("utf-8")).decode(r);
 }
@@ -22805,10 +22805,10 @@ var ES = Rt && Rt.__createBinding || (Object.create ? function(r, e, t, n) {
   return SS(e, r), e;
 };
 Object.defineProperty(Nr, "__esModule", { value: !0 });
-Nr.base64 = Di = Nr.bs58 = Nr.utf8 = Nr.hex = void 0;
+Nr.base64 = Fi = Nr.bs58 = Nr.utf8 = Nr.hex = void 0;
 Nr.hex = ic(ec);
 Nr.utf8 = ic(tc);
-var Di = Nr.bs58 = ic(nc);
+var Fi = Nr.bs58 = ic(nc);
 Nr.base64 = ic(rc);
 var rd = {
   address: "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo",
@@ -32889,8 +32889,8 @@ var rd = {
   devnet: "BD6E8oYV52P829MxDq3sEtqWKJrHh9pDSUHeaWR1jRBs"
 }, it = 1e4, _e = 64;
 new g(1).shln(_e);
-var Zn = new g(1e9), Vu = new g(1e8), xS = 3, Oo = 0.07143744, Fy = 0.05740608, PS = 203928e-8, TS = 718272e-8, Ys = 0.01180416, oh = new g(
-  new ie(Oo).mul(ii).toString()
+var Zn = new g(1e9), Vu = new g(1e8), xS = 3, No = 0.07143744, Fy = 0.05740608, PS = 203928e-8, TS = 718272e-8, Ys = 0.01180416, oh = new g(
+  new ie(No).mul(ii).toString()
 ), sh = new g(
   new ie(Fy).mul(ii).toString()
 ), ah = new g(
@@ -32901,7 +32901,7 @@ new g(
 );
 var ch = new g(
   new ie(Ys).mul(ii).toString()
-), _r = Object.entries(rd.constants), jo = new g(
+), _r = Object.entries(rd.constants), Qo = new g(
   _r.find(([r, e]) => e.name == "MAX_BIN_PER_ARRAY")?.[1].value ?? 0
 ), It = new g(
   _r.find(([r, e]) => e.name == "DEFAULT_BIN_PER_POSITION")?.[1].value ?? 0
@@ -32911,7 +32911,7 @@ var ch = new g(
   _r.find(([r, e]) => e.name == "EXTENSION_BINARRAY_BITMAP_SIZE")?.[1].value ?? 0
 ), lh = new g(
   _r.find(([r, e]) => e.name == "POSITION_MAX_LENGTH")?.[1].value ?? 0
-), Yi = new g(
+), Wi = new g(
   _r.find(([r, e]) => e.name == "MAX_RESIZE_LENGTH")?.[1].value ?? 0
 );
 Number(
@@ -32922,25 +32922,25 @@ new W(
 );
 var dh = new ie("18446744073709551616"), Ts = 2, fh = 26, Kr = 3, OS = new W(
   "MFGQxwAmB91SwuYX36okv2Qmdc9aMuHTwWGUrp4AtB1"
-), Wi = 3, id = new g("18446744073709551615"), No = new g(
+), $i = 3, id = new g("18446744073709551615"), Co = new g(
   _r.find(([r, e]) => e.name == "POSITION_MAX_LENGTH")?.[1].value ?? 0
 ), hh = new g(
   _r.find(([r, e]) => e.name == "MAX_BIN_PER_LIMIT_ORDER")?.[1].value ?? 0
 ), NS = new g(
   _r.find(([r, e]) => e.name == "LIMIT_ORDER_FEE_SHARE")?.[1].value ?? 0
-), Po = class extends Error {
+), To = class extends Error {
   name;
   message;
   constructor(r, e) {
     super(), this.name = r, this.message = e;
   }
-}, Xy = /* @__PURE__ */ ((r) => (r[r.Spot = 0] = "Spot", r[r.Curve = 1] = "Curve", r[r.BidAsk = 2] = "BidAsk", r))(Xy || {}), CS = 8112, va = 112, qy = 112, Gu = 32, go;
+}, Xy = /* @__PURE__ */ ((r) => (r[r.Spot = 0] = "Spot", r[r.Curve = 1] = "Curve", r[r.BidAsk = 2] = "BidAsk", r))(Xy || {}), CS = 8112, va = 112, qy = 112, Gu = 32, wo;
 ((r) => {
   function e(n, i, o, s, a, c, u) {
-    const d = jn(i, o).toString(), f = Gs(u), p = n.amountX, m = n.amountY, w = n.liquiditySupply, I = new ie(d).mul(new ie(10 ** (s - a))).toString(), k = n.feeAmountXPerTokenStored, E = n.feeAmountYPerTokenStored;
+    const d = jn(i, o).toString(), f = Gs(u), h = n.amountX, m = n.amountY, w = n.liquiditySupply, I = new ie(d).mul(new ie(10 ** (s - a))).toString(), k = n.feeAmountXPerTokenStored, E = n.feeAmountYPerTokenStored;
     return f ? {
       binId: i,
-      xAmount: p,
+      xAmount: h,
       yAmount: m,
       supply: w,
       version: c,
@@ -32960,7 +32960,7 @@ var dh = new ie("18446744073709551616"), Ts = 2, fh = 26, Kr = 3, OS = new W(
       limitOrderAskSide: n.limitOrderAskSide == 1
     } : {
       binId: i,
-      xAmount: p,
+      xAmount: h,
       yAmount: m,
       supply: w,
       version: c,
@@ -33006,7 +33006,7 @@ var dh = new ie("18446744073709551616"), Ts = 2, fh = 26, Kr = 3, OS = new W(
     };
   }
   r.empty = t;
-})(go || (go = {}));
+})(wo || (wo = {}));
 var Yn = Be.struct([
   Be.u64("slot"),
   Be.i64("epochStartTimestamp"),
@@ -33260,7 +33260,7 @@ function wh(r, e, t, n) {
     };
   }).filter((c) => c.weight > 0);
 }
-function Fo(r, e, t, n) {
+function Xo(r, e, t, n) {
   const i = new g(1).shln(t);
   return zy(r, e, i, n);
 }
@@ -33321,10 +33321,10 @@ function XS(r, e, t, n) {
     o = o.add(c);
   let s = new g(0);
   for (const [c, u] of r.entries()) {
-    let f = u.mul(e).div(o).div(t), p = u.add(f);
-    p.gt(n) && (f = f.sub(
-      p.sub(n)
-    ), p = n), i.set(c, p), s = s.add(
+    let f = u.mul(e).div(o).div(t), h = u.add(f);
+    h.gt(n) && (f = f.sub(
+      h.sub(n)
+    ), h = n), i.set(c, h), s = s.add(
       f.mul(t)
     );
   }
@@ -33373,7 +33373,7 @@ function zS(r, e, t, n, i, o, s) {
     a
   ), d = /* @__PURE__ */ new Map();
   for (let f = i.toNumber(); f < o.toNumber(); f++) {
-    const p = YS(
+    const h = YS(
       r,
       e,
       new g(f),
@@ -33383,9 +33383,9 @@ function zS(r, e, t, n, i, o, s) {
       u,
       s
     );
-    if (p.isZero())
+    if (h.isZero())
       throw "bin amount is zero";
-    d.set(f, p);
+    d.set(f, h);
   }
   return d;
 }
@@ -33541,7 +33541,7 @@ function fu(r) {
 function hu(r) {
   return r.rewardOne.isZero() && r.rewardTwo.isZero();
 }
-function Ji(r, e, t) {
+function eo(r, e, t) {
   const n = [];
   let i = r;
   for (t = t ?? It.toNumber(); i <= e; ) {
@@ -33653,11 +33653,11 @@ function tn(r, e) {
   );
 }
 function Me(r) {
-  const { div: e, mod: t } = r.divmod(jo);
+  const { div: e, mod: t } = r.divmod(Qo);
   return r.isNeg() && !t.isZero() ? e.sub(new g(1)) : e;
 }
 function lr(r) {
-  const e = r.mul(jo), t = e.add(jo).sub(new g(1));
+  const e = r.mul(Qo), t = e.add(Qo).sub(new g(1));
   return [e, t];
 }
 function vh(r, e) {
@@ -33671,7 +33671,7 @@ function Qu(r, e) {
     i = r - t.toNumber();
   else {
     const o = n.toNumber() - r;
-    i = jo.toNumber() - o - 1;
+    i = Qo.toNumber() - o - 1;
   }
   return e.bins[i];
 }
@@ -33723,14 +33723,14 @@ function Ws(r, e, t, n) {
         t.binArrayBitmap
       );
       if (r) {
-        const d = new g(a.bits - 1).sub(c), f = u.shln(d.toNumber()), p = JS(f, a.bits);
-        if (p !== null)
-          return s.sub(new g(p));
+        const d = new g(a.bits - 1).sub(c), f = u.shln(d.toNumber()), h = JS(f, a.bits);
+        if (h !== null)
+          return s.sub(new g(h));
         s = i.sub(new g(1));
       } else {
-        const d = c, f = u.shrn(d.toNumber()), p = eR(f, a.bits);
-        if (p !== null)
-          return s.add(new g(p));
+        const d = c, f = u.shrn(d.toNumber()), h = eR(f, a.bits);
+        if (h !== null)
+          return s.add(new g(h));
         s = o.add(new g(1));
       }
     }
@@ -33752,7 +33752,7 @@ function Ms(r, e, t, n, i) {
 function* nR(r, e, t, n, i, o, s, a) {
   for (let c = e; c <= t; c++) {
     const u = r.get(c);
-    u != null ? yield go.fromBin(
+    u != null ? yield wo.fromBin(
       u,
       c,
       n,
@@ -33760,7 +33760,7 @@ function* nR(r, e, t, n, i, o, s, a) {
       o,
       s,
       a
-    ) : yield go.empty(
+    ) : yield wo.empty(
       c,
       n,
       i,
@@ -33834,8 +33834,8 @@ var Ju = 1e6, oR = 1e6, sR = 3e4, kh = 3e4, Wy = 35e4, Ih = 5e4, Eh = 2e5, aR = 
     // and get the real compute units used
     Cn.setComputeUnitLimit({ units: 14e5 }),
     ...e
-  ], s = new fo(
-    new as({
+  ], s = new Ri(
+    new ho({
       instructions: o,
       payerKey: t,
       // RecentBlockhash can by any public key during simulation
@@ -33972,13 +33972,13 @@ function ka(r, e, t, n, i) {
   }
   return o;
 }
-function Qo(r, e, t, n, i, o) {
+function Jo(r, e, t, n, i, o) {
   const s = n.sub(t).add(new g(1)), a = r.add(t), c = r.add(n), u = new Array(s.toNumber()), d = ac(e);
   let f = od(d, c.neg());
-  for (let p = c.toNumber(); p >= a.toNumber(); p--) {
-    const m = p - r.toNumber(), w = i.mul(new g(m)), I = o.add(w).mul(f).shrn(_e), k = p - a.toNumber();
+  for (let h = c.toNumber(); h >= a.toNumber(); h--) {
+    const m = h - r.toNumber(), w = i.mul(new g(m)), I = o.add(w).mul(f).shrn(_e), k = h - a.toNumber();
     u[k] = {
-      binId: new g(p),
+      binId: new g(h),
       amountX: I,
       amountY: new g(0)
     }, f = f.mul(d).shrn(_e);
@@ -33989,7 +33989,7 @@ function ai(r, e, t, n, i, o, s, a, c) {
   if (yR(t, c))
     return ka(r, e, t, i, s);
   if (gR(e, c))
-    return Qo(
+    return Jo(
       r,
       a,
       e,
@@ -34003,7 +34003,7 @@ function ai(r, e, t, n, i, o, s, a, c) {
     new g(u),
     i,
     s
-  ), p = Qo(
+  ), h = Jo(
     r,
     a,
     new g(d),
@@ -34011,7 +34011,7 @@ function ai(r, e, t, n, i, o, s, a, c) {
     n,
     o
   );
-  return f.concat(p);
+  return f.concat(h);
 }
 function Rh(r, e, t) {
   const n = t.mul(r), i = e.shln(_e);
@@ -34041,13 +34041,13 @@ function wR(r, e, t, n, i) {
       amountYIntoBin: n
     };
   const c = s.mul(i.liquiditySupply).div(a), u = i.amountX.add(t), d = i.amountY.add(n), f = i.liquiditySupply.add(c);
-  let p = c.mul(
+  let h = c.mul(
     u.div(f)
   ), m = c.mul(
     d.div(f)
   );
-  return p.gt(t), {
-    amountXIntoBin: p,
+  return h.gt(t), {
+    amountXIntoBin: h,
     amountYIntoBin: m
   };
 }
@@ -34076,7 +34076,7 @@ var tl = class {
     } = r, [a, c] = await e.provider.connection.getMultipleAccountsInfo([
       n,
       Et
-    ]), u = lt(e, "lbPair", a.data), d = Yn.decode(c.data), f = Me(new g(u.activeId)), [p] = _t(
+    ]), u = lt(e, "lbPair", a.data), d = Yn.decode(c.data), f = Me(new g(u.activeId)), [h] = _t(
       n,
       f,
       e.programId
@@ -34087,7 +34087,7 @@ var tl = class {
     );
     let k = null;
     try {
-      k = (await e.account.binArray.fetch(p))[I.toNumber()];
+      k = (await e.account.binArray.fetch(h))[I.toNumber()];
     } catch {
     }
     return new tl(
@@ -34168,7 +34168,7 @@ var tl = class {
             l,
             a.toNumber()
           );
-          const { amountXIntoBin: h, amountYIntoBin: _ } = wR(
+          const { amountXIntoBin: p, amountYIntoBin: _ } = wR(
             F,
             r,
             q,
@@ -34178,7 +34178,7 @@ var tl = class {
             r,
             l,
             v,
-            h,
+            p,
             q,
             _,
             U
@@ -34188,9 +34188,9 @@ var tl = class {
             v,
             _,
             U,
-            h,
+            p,
             q
-          ), T = h.sub(B), C = _.sub(S);
+          ), T = p.sub(B), C = _.sub(S);
           this.rebalancePositionBinData[X].amountX = this.rebalancePositionBinData[X].amountX.add(
             T
           ), this.rebalancePositionBinData[X].amountY = this.rebalancePositionBinData[X].amountY.add(
@@ -34200,12 +34200,12 @@ var tl = class {
           this.rebalancePositionBinData[X].amountX = this.rebalancePositionBinData[X].amountX.add(q), this.rebalancePositionBinData[X].amountY = this.rebalancePositionBinData[X].amountY.add(U);
       }
     }
-    let p = u, m = d, w = o, I = s;
-    return p.gt(w) ? (p = p.sub(
+    let h = u, m = d, w = o, I = s;
+    return h.gt(w) ? (h = h.sub(
       w
     ), w = new g(0)) : (w = w.sub(
-      p
-    ), p = new g(0)), m.gt(I) ? (m = m.sub(
+      h
+    ), h = new g(0)), m.gt(I) ? (m = m.sub(
       I
     ), I = new g(0)) : (I = I.sub(
       m
@@ -34215,7 +34215,7 @@ var tl = class {
         totalAmountYDeposited: d,
         actualLiquidityAndFeeXWithdrawn: w,
         actualLiquidityAndFeeYWithdrawn: I,
-        actualTotalAmountXDeposited: p,
+        actualTotalAmountXDeposited: h,
         actualTotalAmountYDeposited: m
       },
       depositParams: f
@@ -34231,8 +34231,8 @@ var tl = class {
     );
     if (u.lt(this.lowerBinId)) {
       const f = this.lowerBinId.sub(r);
-      for (let p = 1; p <= f.toNumber(); p++) {
-        const m = this.lowerBinId.subn(p), I = jn(
+      for (let h = 1; h <= f.toNumber(); h++) {
+        const m = this.lowerBinId.subn(h), I = jn(
           m.toNumber(),
           t.toNumber()
         ).mul(o).div(s);
@@ -34249,13 +34249,13 @@ var tl = class {
       }
     } else {
       const f = u.sub(this.lowerBinId);
-      for (let p = 1; p <= f.toNumber(); p++)
+      for (let h = 1; h <= f.toNumber(); h++)
         this.rebalancePositionBinData.shift();
     }
     if (d.gt(this.upperBinId)) {
       const f = d.sub(this.upperBinId);
-      for (let p = 1; p <= f.toNumber(); p++) {
-        const m = this.upperBinId.addn(p), I = jn(
+      for (let h = 1; h <= f.toNumber(); h++) {
+        const m = this.upperBinId.addn(h), I = jn(
           m.toNumber(),
           t.toNumber()
         ).mul(o).div(s);
@@ -34272,7 +34272,7 @@ var tl = class {
       }
     } else {
       const f = this.upperBinId.sub(d);
-      for (let p = 1; p <= f.toNumber(); p++)
+      for (let h = 1; h <= f.toNumber(); h++)
         this.rebalancePositionBinData.pop();
     }
     this.lowerBinId = u, this.upperBinId = d;
@@ -34282,11 +34282,11 @@ var tl = class {
     const i = new g(this.lbPair.activeId);
     for (const { minBinId: s, maxBinId: a, bps: c } of r) {
       const f = AR(s ?? i, a ?? i).filter(
-        (p) => p.gte(this.lowerBinId) && p.lte(this.upperBinId)
+        (h) => h.gte(this.lowerBinId) && h.lte(this.upperBinId)
       );
-      for (const p of f) {
+      for (const h of f) {
         const m = this.rebalancePositionBinData.findIndex(
-          (E) => E.binId === p.toNumber()
+          (E) => E.binId === h.toNumber()
         ), w = this.rebalancePositionBinData[m], I = w.amountX.mul(c).divn(it), k = w.amountY.mul(c).divn(it);
         if (e = e.add(I), t = t.add(k), w.amountX = w.amountX.sub(I), w.amountY = w.amountY.sub(k), this.shouldClaimFee && (e = e.add(
           w.claimableFeeXAmount
@@ -34433,22 +34433,22 @@ function Ph(r, e, t, n, i) {
     let d = c.maxBinId;
     d == null && (d = t);
     let f = Me(new g(u));
-    const p = new g(d);
+    const h = new g(d);
     for (; ; ) {
       o.set(f.toNumber(), !0);
       const [m, w] = lr(f);
-      if (p.gte(m) && p.lte(w))
+      if (h.gte(m) && h.lte(w))
         break;
       f = f.add(new g(1));
     }
   }), r.forEach((c) => {
     const u = t + c.minDeltaId, d = t + c.maxDeltaId;
     let f = Me(new g(u));
-    const p = new g(d);
+    const h = new g(d);
     for (; ; ) {
       o.set(f.toNumber(), !0);
       const [m, w] = lr(f);
-      if (p.gte(m) && p.lte(w))
+      if (h.gte(m) && h.lte(w))
         break;
       f = f.add(new g(1));
     }
@@ -34498,10 +34498,10 @@ function IR(r, e, t, n, i) {
   const o = e, s = t;
   let a = new g(0), c = new g(0), u = new g(0);
   const d = ac(n), f = i.add(t);
-  let p = od(d, f.neg());
+  let h = od(d, f.neg());
   for (let m = s.toNumber(); m >= o.toNumber(); m--) {
-    const w = p;
-    a = a.add(o.mul(w)), c = c.add(new g(m).mul(w)), u = u.add(w), p = p.mul(d).shrn(_e);
+    const w = h;
+    a = a.add(o.mul(w)), c = c.add(new g(m).mul(w)), u = u.add(w), h = h.mul(d).shrn(_e);
   }
   return r.shln(_e).div(c.sub(a).add(u));
 }
@@ -34524,7 +34524,7 @@ function ER(r, e, t, n, i) {
         "Something wrong: Unable to find suitable x0 and delta_x within probe limit"
       );
     const a = e.neg().addn(1).mul(o);
-    if (Qo(
+    if (Jo(
       i,
       n,
       e,
@@ -34568,12 +34568,12 @@ var SR = class {
     };
   }
   suggestBalancedYParametersFromX(r, e, t, n, i, o) {
-    const s = n.neg().subn(1), a = i.neg(), c = a.neg().mul(s.sub(a).addn(1)), u = s.mul(s.addn(1)).divn(2), d = a.mul(a.subn(1)).divn(2), f = c.add(u.sub(d)), p = o.div(f), m = p.neg().mul(a).add(p), w = ai(
+    const s = n.neg().subn(1), a = i.neg(), c = a.neg().mul(s.sub(a).addn(1)), u = s.mul(s.addn(1)).divn(2), d = a.mul(a.subn(1)).divn(2), f = c.add(u.sub(d)), h = o.div(f), m = h.neg().mul(a).add(h), w = ai(
       r,
       n,
       i,
       new g(0),
-      p,
+      h,
       new g(0),
       m,
       e,
@@ -34581,7 +34581,7 @@ var SR = class {
     ).reduce((I, k) => I.add(k.amountY), new g(0));
     return {
       base: m,
-      delta: p,
+      delta: h,
       amountY: w
     };
   }
@@ -34625,8 +34625,8 @@ function xR(r, e, t, n, i) {
   for (let u = a.toNumber(); u <= c.toNumber(); u++) {
     const d = i.addn(u), f = sc(d.neg(), n);
     o = o.add(f);
-    const p = new g(u).mul(f).div(c);
-    s = s.add(p);
+    const h = new g(u).mul(f).div(c);
+    s = s.add(h);
   }
   return r.shln(_e).div(o.sub(s));
 }
@@ -34639,7 +34639,7 @@ function PR(r, e, t, n, i) {
   let o = xR(r, e, t, n, i);
   const s = o.neg().div(t);
   for (; ; )
-    if (Qo(
+    if (Jo(
       i,
       n,
       e,
@@ -34682,12 +34682,12 @@ var TR = class {
   suggestBalancedYParametersFromX(r, e, t, n, i, o) {
     const s = n.neg(), a = i.neg();
     s.sub(a).addn(1);
-    const c = s.mul(s.addn(1)).divn(2), u = a.mul(a.subn(1)).divn(2), d = s.sub(u.sub(c)).div(s), f = o.div(d), p = f.neg().div(s), m = ai(
+    const c = s.mul(s.addn(1)).divn(2), u = a.mul(a.subn(1)).divn(2), d = s.sub(u.sub(c)).div(s), f = o.div(d), h = f.neg().div(s), m = ai(
       r,
       n,
       i,
       new g(0),
-      p,
+      h,
       new g(0),
       f,
       e,
@@ -34695,7 +34695,7 @@ var TR = class {
     ).reduce((w, I) => w.add(I.amountY), new g(0));
     return {
       base: f,
-      delta: p,
+      delta: h,
       amountY: m
     };
   }
@@ -34719,7 +34719,7 @@ function CR(r, e, t, n, i) {
     return new g(0);
   let o = NR(r, e, t, n, i);
   for (; ; )
-    if (Qo(
+    if (Jo(
       i,
       n,
       e,
@@ -34831,7 +34831,7 @@ function Vs(r, e, t, n, i, o, s, a) {
       deltaY: new g(0)
     };
   }
-  const d = o ? new g(-1) : new g(0), f = o ? new g(0) : new g(1), { base: p, delta: m } = a.findYParameters(
+  const d = o ? new g(-1) : new g(0), f = o ? new g(0) : new g(1), { base: h, delta: m } = a.findYParameters(
     e,
     t,
     d,
@@ -34846,7 +34846,7 @@ function Vs(r, e, t, n, i, o, s, a) {
   return {
     x0: w,
     deltaX: I,
-    y0: p,
+    y0: h,
     deltaY: m
   };
 }
@@ -34920,11 +34920,11 @@ function Nh({
       };
   }
 }
-function Xo(r, e, t, n) {
-  return t ? Ky(r, e, _e, n) : Fo(r, e, _e, n);
+function qo(r, e, t, n) {
+  return t ? Ky(r, e, _e, n) : Xo(r, e, _e, n);
 }
 function Vy(r, e, t) {
-  return t ? Fo(
+  return t ? Xo(
     e,
     r.price,
     _e,
@@ -34940,20 +34940,20 @@ function Vy(r, e, t) {
 }
 function LR(r, e, t) {
   const n = t ? r.amountY : r.amountX, { openOrderAmount: i, processedOrderRemainingAmount: o } = Gy(r, t);
-  let s = e, a = new g(0), c = g.min(s, n), u = Xo(
+  let s = e, a = new g(0), c = g.min(s, n), u = qo(
     c,
     r.price,
     t,
     0
     /* Up */
   );
-  return s = s.sub(c), a = a.add(u), s.gt(new g(0)) && (c = g.min(s, o), u = Xo(
+  return s = s.sub(c), a = a.add(u), s.gt(new g(0)) && (c = g.min(s, o), u = qo(
     c,
     r.price,
     t,
     0
     /* Up */
-  ), s = s.sub(c), a = a.add(u), s.gt(new g(0)) && (c = g.min(s, i), u = Xo(
+  ), s = s.sub(c), a = a.add(u), s.gt(new g(0)) && (c = g.min(s, i), u = qo(
     c,
     r.price,
     t,
@@ -34989,13 +34989,13 @@ function UR(r, e, t, n, i, o, s, a) {
       u,
       o
     );
-    let p = f;
+    let h = f;
     if (a) {
       const { includedFeeAmount: O } = el(
         f,
         c
       );
-      p = O;
+      h = O;
     }
     let {
       amountIn: m,
@@ -35007,7 +35007,7 @@ function UR(r, e, t, n, i, o, s, a) {
       e,
       t,
       n,
-      p,
+      h,
       o,
       s,
       a
@@ -35022,7 +35022,7 @@ function UR(r, e, t, n, i, o, s, a) {
   }
 }
 function yu(r, e, t, n) {
-  const i = Xo(
+  const i = qo(
     t,
     r.price,
     n,
@@ -35088,11 +35088,11 @@ function DR(r, e, t, n) {
       u = k.amountIn, d = k.outAmount;
     }
   }
-  const f = o.amountIn.add(a).add(u), p = o.outAmount.add(c).add(d);
+  const f = o.amountIn.add(a).add(u), h = o.outAmount.add(c).add(d);
   return {
     amountIn: f,
     amountLeft: e.sub(f),
-    outAmount: p,
+    outAmount: h,
     mmAmountIn: o.amountIn,
     mmAmountOut: o.outAmount
   };
@@ -35112,10 +35112,10 @@ function nl(r, e, t, n, i, o, s, a) {
     u,
     o,
     s
-  ), p = f.amountLeft, m = f.outAmount;
+  ), h = f.amountLeft, m = f.outAmount;
   let w = i;
-  if (!p.isZero())
-    if (u = u.sub(p), a) {
+  if (!h.isZero())
+    if (u = u.sub(h), a) {
       const { includedFeeAmount: O, fee: x } = el(
         u,
         d
@@ -35180,18 +35180,18 @@ function HR(r, e, t, n, i, o, s) {
   const a = e.subarray(0, Ch), c = lt(s, "oracle", a), u = e.subarray(Ch);
   let d = [];
   for (let f = 0; f < c.length.toNumber(); f++) {
-    let p = f * XR;
+    let h = f * XR;
     const m = u.subarray(
-      p,
-      p + 16
+      h,
+      h + 16
     ), w = new g(
       m,
       "le"
     ).fromTwos(128);
-    p += 16;
-    const I = u.subarray(p, p + 8), k = new g(I, "le");
-    p += 8;
-    const E = u.subarray(p, p + 8), O = new g(E, "le");
+    h += 16;
+    const I = u.subarray(h, h + 8), k = new g(I, "le");
+    h += 8;
+    const E = u.subarray(h, h + 8), O = new g(E, "le");
     d.push(
       new qR(w, k, O)
     );
@@ -35304,7 +35304,7 @@ var KR = class {
     return e === null ? new g(0) : r.lte(e) ? new g(0) : r.sub(e);
   }
 };
-function eo(r, e) {
+function to(r, e) {
   return Array.apply(0, new Array(Math.ceil(r.length / e))).map(
     (t, n) => r.slice(n * e, (n + 1) * e)
   );
@@ -35320,7 +35320,7 @@ var Jt = async (r, e, t, n, i = t, o = !0) => {
     t,
     o,
     n,
-    Vo
+    Go
   );
   try {
     return await HE(r, s, r.commitment, n), { ataPubKey: s, ix: void 0 };
@@ -35332,7 +35332,7 @@ var Jt = async (r, e, t, n, i = t, o = !0) => {
         t,
         e,
         n,
-        Vo
+        Go
       );
       return { ataPubKey: s, ix: c };
     } else
@@ -35371,20 +35371,20 @@ var Jt = async (r, e, t, n, i = t, o = !0) => {
 };
 async function Gt(r, e, t = 100) {
   return (await Promise.all(
-    eo(e, t).map(
+    to(e, t).map(
       (i) => r.getMultipleAccountsInfo(i)
     )
   )).flat();
 }
-async function To(r, e, t, n = 100, i, o = !1) {
+async function Oo(r, e, t, n = 100, i, o = !1) {
   const s = await r.getProgramAccounts(e, {
     filters: t,
     dataSlice: { offset: 0, length: 0 }
   });
   if (s.length === 0)
     return [];
-  const a = s.map((k) => k.pubkey), c = a.length, u = eo(a, n), d = u.length;
-  let f = 0, p = 0;
+  const a = s.map((k) => k.pubkey), c = a.length, u = to(a, n), d = u.length;
+  let f = 0, h = 0;
   const m = new Array(d), w = async (k, E) => {
     const O = await r.getMultipleAccountsInfo(k);
     if (m[E] = O, i) {
@@ -35396,10 +35396,10 @@ async function To(r, e, t, n = 100, i, o = !1) {
           account: K
         });
       }
-      f++, p += x.length, i(x, {
+      f++, h += x.length, i(x, {
         chunksLoaded: f,
         totalChunks: d,
-        accountsLoaded: p,
+        accountsLoaded: h,
         totalAccounts: c
       });
     }
@@ -35450,12 +35450,12 @@ var YR = async (r, e, t, n, i) => {
   return Cn.setComputeUnitLimit({ units: o });
 };
 function Fn(r, e) {
-  const t = e?.cluster || "mainnet-beta", n = new po(
+  const t = e?.cluster || "mainnet-beta", n = new mo(
     r,
     {},
-    po.defaultOptions()
+    mo.defaultOptions()
   );
-  return new mo(
+  return new yo(
     { ...rd, address: e?.programId ?? RS[t] },
     n
   );
@@ -35492,7 +35492,7 @@ function Mh(r, e) {
   );
 }
 function $R(r) {
-  return Math.ceil(r / No.toNumber());
+  return Math.ceil(r / Co.toNumber());
 }
 function VR(r, e, t, n) {
   const i = t ? new g(-1) : new g(0), o = i.addn(1);
@@ -35505,7 +35505,7 @@ function VR(r, e, t, n) {
   };
 }
 async function bu(r, e, t, n, i, o, s, a, c, u, d, f = !1) {
-  const { slices: p, accounts: m } = r.getPotentialToken2022IxDataAndAccounts(
+  const { slices: h, accounts: m } = r.getPotentialToken2022IxDataAndAccounts(
     0
     /* Liquidity */
   ), w = $e(
@@ -35535,7 +35535,7 @@ async function bu(r, e, t, n, i, o, s, a, c, u, d, f = !1) {
     r.program.programId
   )[0];
   let x = 0;
-  const L = [], H = Ji(o, s), K = /* @__PURE__ */ new Set();
+  const L = [], H = eo(o, s), K = /* @__PURE__ */ new Set();
   for (let D = 0; D < H.length; D++) {
     const z = H[D].lowerBinId, F = H[D].upperBinId, q = [], U = [], X = vi(
       new g(z),
@@ -35564,15 +35564,15 @@ async function bu(r, e, t, n, i, o, s, a, c, u, d, f = !1) {
       }).instruction();
       d ? q.push(He) : K.has(ge.toBase58()) || (K.add(ge.toBase58()), q.push(He), x += Wy);
     }
-    const h = new g(z - r.lbPair.activeId), _ = new g(F - r.lbPair.activeId), { deltaX: S, deltaY: B, x0: T, y0: C } = VR(
-      h,
+    const p = new g(z - r.lbPair.activeId), _ = new g(F - r.lbPair.activeId), { deltaX: S, deltaY: B, x0: T, y0: C } = VR(
+      p,
       _,
       e.singleSidedX,
       {
         ...a
       }
     ), { bitFlag: R, ...y } = $y(T, C, S, B), N = {
-      minDeltaId: h.toNumber(),
+      minDeltaId: p.toNumber(),
       maxDeltaId: _.toNumber(),
       x0: y.x0,
       y0: y.y0,
@@ -35583,7 +35583,7 @@ async function bu(r, e, t, n, i, o, s, a, c, u, d, f = !1) {
       padding: Array(36).fill(0)
     }, { totalXAmount: Q, totalYAmount: J } = ai(
       new g(r.lbPair.activeId),
-      h,
+      p,
       _,
       S,
       B,
@@ -35616,7 +35616,7 @@ async function bu(r, e, t, n, i, o, s, a, c, u, d, f = !1) {
       t
     );
     let we;
-    d ? D == 0 ? we = 2 : D == Ji.length - 1 ? we = 1 : we = 3 : we = 0;
+    d ? D == 0 ? we = 2 : D == eo.length - 1 ? we = 1 : we = 3 : we = 0;
     const Ie = await r.program.methods.rebalanceLiquidity(
       {
         activeId: r.lbPair.activeId,
@@ -35633,7 +35633,7 @@ async function bu(r, e, t, n, i, o, s, a, c, u, d, f = !1) {
         padding: Hy
       },
       {
-        slices: p
+        slices: h
       }
     ).accountsPartial({
       binArrayBitmapExtension: U.length > 0 ? O : r.program.programId,
@@ -35703,17 +35703,17 @@ function GR(r) {
 }
 var ZR = (r) => ({
   memcmp: {
-    bytes: Di.encode(r.toArrayLike(Buffer, "le", 2)),
+    bytes: Fi.encode(r.toArrayLike(Buffer, "le", 2)),
     offset: 8
   }
 }), jR = (r) => ({
   memcmp: {
-    bytes: Di.encode(r.toArrayLike(Buffer, "le", 2)),
+    bytes: Fi.encode(r.toArrayLike(Buffer, "le", 2)),
     offset: 10
   }
 }), QR = (r) => ({
   memcmp: {
-    bytes: Di.encode(r.toArrayLike(Buffer, "le", 1)),
+    bytes: Fi.encode(r.toArrayLike(Buffer, "le", 1)),
     offset: 30
   }
 }), Lh = (r) => ({
@@ -35728,17 +35728,17 @@ var ZR = (r) => ({
   }
 }), Dh = (r) => ({
   memcmp: {
-    bytes: Di.encode(r.toBuffer()),
+    bytes: Fi.encode(r.toBuffer()),
     offset: 8
   }
 }), Fh = () => ({
   memcmp: {
-    bytes: Di.encode(Buffer.from(cc("positionV2"))),
+    bytes: Fi.encode(Buffer.from(cc("positionV2"))),
     offset: 0
   }
 }), Xh = () => ({
   memcmp: {
-    bytes: Di.encode(Buffer.from(cc("limitOrder"))),
+    bytes: Fi.encode(Buffer.from(cc("limitOrder"))),
     offset: 0
   }
 }), qh = (r) => ({
@@ -35765,9 +35765,9 @@ var eB = class {
     let t = new g(this.positionData.totalXAmount), n = new g(this.positionData.totalYAmount);
     t = t.add(new g(this.positionData.feeX)), n = n.add(new g(this.positionData.feeY));
     const i = t.mul(mi.sub(r)).div(mi), o = n.mul(mi.sub(e)).div(mi), s = this.topUpAmountX.add(i), a = this.topUpAmountY.add(o), c = this.positionData.upperBinId - this.positionData.lowerBinId + 1, u = Math.floor(c / 2), d = c % 2;
-    let f = u, p = u;
-    d == 0 && (this.favorXIfImbalance ? (f += 1, p -= 1) : (f -= 1, p += 1));
-    const m = new g(p).neg(), w = new g(f), I = Vs(
+    let f = u, h = u;
+    d == 0 && (this.favorXIfImbalance ? (f += 1, h -= 1) : (f -= 1, h += 1));
+    const m = new g(h).neg(), w = new g(f), I = Vs(
       s,
       a,
       m,
@@ -35848,7 +35848,7 @@ var eB = class {
     );
   }
   parseInfo(r, e, t, n, i, o) {
-    let s = new g(0), a = new g(0), c = new g(0), u = new g(0), d = new g(0), f = new g(0), p = new g(0), m = new g(0), w = new g(0), I = new g(0);
+    let s = new g(0), a = new g(0), c = new g(0), u = new g(0), d = new g(0), f = new g(0), h = new g(0), m = new g(0), w = new g(0), I = new g(0);
     const k = e.parameters.collectFeeMode, E = [], O = new ie(10).pow(
       new ie(t.decimals)
     ), x = new ie(10).pow(
@@ -35871,11 +35871,11 @@ var eB = class {
         X,
         k
       );
-      let h = new g(0), _ = new g(0), S = new g(0), B = new g(0), T = new g(0), C = new g(0), R = new g(0), y = new g(0), N = new g(0), Q = new g(0);
-      z.isAsk() ? (h = z.amount(), T = l.fulFilledAmount, R = l.unFilledAmount, B = l.swappedAmount) : (_ = z.amount(), C = l.fulFilledAmount, y = l.unFilledAmount, S = l.swappedAmount), N = l.feeXAmount, Q = l.feeYAmount, w = w.add(N), I = I.add(Q), s = s.add(h), a = a.add(_), c = c.add(T), u = u.add(C), d = d.add(R), f = f.add(y), p = p.add(S), m = m.add(B), E.push({
+      let p = new g(0), _ = new g(0), S = new g(0), B = new g(0), T = new g(0), C = new g(0), R = new g(0), y = new g(0), N = new g(0), Q = new g(0);
+      z.isAsk() ? (p = z.amount(), T = l.fulFilledAmount, R = l.unFilledAmount, B = l.swappedAmount) : (_ = z.amount(), C = l.fulFilledAmount, y = l.unFilledAmount, S = l.swappedAmount), N = l.feeXAmount, Q = l.feeYAmount, w = w.add(N), I = I.add(Q), s = s.add(p), a = a.add(_), c = c.add(T), u = u.add(C), d = d.add(R), f = f.add(y), h = h.add(S), m = m.add(B), E.push({
         binId: z.binId(),
         empty: z.isEmpty(),
-        depositAmountX: new ie(h.toString()).div(O).toString(),
+        depositAmountX: new ie(p.toString()).div(O).toString(),
         depositAmountY: new ie(_.toString()).div(x).toString(),
         unfilledAmountX: new ie(R.toString()).div(O).toString(),
         unfilledAmountY: new ie(y.toString()).div(x).toString(),
@@ -35889,7 +35889,7 @@ var eB = class {
         status: v
       });
     }
-    const L = w.add(p).add(d), H = I.add(m).add(f), K = ir(
+    const L = w.add(h).add(d), H = I.add(m).add(f), K = ir(
       L,
       t,
       i.epoch.toNumber()
@@ -35906,7 +35906,7 @@ var eB = class {
       totalUnfilledAmountY: new ie(f.toString()).div(x).toString(),
       totalFilledAmountX: new ie(c.toString()).div(O).toString(),
       totalFilledAmountY: new ie(u.toString()).div(x).toString(),
-      totalSwappedAmountX: new ie(p.toString()).div(O).toString(),
+      totalSwappedAmountX: new ie(h.toString()).div(O).toString(),
       totalSwappedAmountY: new ie(m.toString()).div(x).toString(),
       totalFeeAmountX: new ie(w.toString()).div(O).toString(),
       totalFeeAmountY: new ie(I.toString()).div(x).toString(),
@@ -35932,7 +35932,7 @@ function rB(r, e, t, n) {
       i = e.amount();
       break;
   }
-  const s = Xo(
+  const s = qo(
     i,
     t.price,
     !e.isAsk(),
@@ -36047,8 +36047,8 @@ var ct = class {
       i,
       o,
       d.programId
-    ), p = await d.account.lbPair.fetchNullable(f);
-    if (p && p.parameters.baseFeePowerFactor == s.toNumber())
+    ), h = await d.account.lbPair.fetchNullable(f);
+    if (h && h.parameters.baseFeePowerFactor == s.toNumber())
       return f;
     const [m] = MS(
       t,
@@ -36130,10 +36130,10 @@ var ct = class {
       "binArrayBitmapExtension",
       d
     ));
-    const p = a[2]?.data;
-    if (!p)
+    const h = a[2]?.data;
+    if (!h)
       throw new Error("Clock account not found");
-    const m = Yn.decode(p);
+    const m = Yn.decode(h);
     s = [
       u.reserveX,
       u.reserveY,
@@ -36196,7 +36196,7 @@ var ct = class {
         u.rewardInfos[1].mint,
         H
       ) : []
-    ]), h = {
+    ]), p = {
       publicKey: u.tokenXMint,
       reserve: u.reserveX,
       amount: D.amount,
@@ -36242,7 +36242,7 @@ var ct = class {
       i,
       u,
       K,
-      h,
+      p,
       _,
       [S, B],
       m,
@@ -36285,7 +36285,7 @@ var ct = class {
       );
       f.set(U.toBase58(), v);
     }
-    const p = /* @__PURE__ */ new Map();
+    const h = /* @__PURE__ */ new Map();
     for (let q = t.length; q < a.length; q++) {
       const U = q - t.length, X = t[U], v = a[q]?.data;
       if (v) {
@@ -36294,7 +36294,7 @@ var ct = class {
           "binArrayBitmapExtension",
           v
         );
-        p.set(
+        h.set(
           X.toBase58(),
           l
         );
@@ -36332,11 +36332,11 @@ var ct = class {
       const X = f.get(q.toBase58());
       if (!X)
         throw new Error(`LB Pair ${q.toBase58()} state not found`);
-      const v = p.get(
+      const v = h.get(
         q.toBase58()
       ), l = o[U];
-      let h = null;
-      v && (h = {
+      let p = null;
+      v && (p = {
         account: v,
         publicKey: l
       });
@@ -36404,7 +36404,7 @@ var ct = class {
         q,
         i,
         X,
-        h,
+        p,
         Ie,
         be,
         [Se, ge],
@@ -36449,7 +36449,7 @@ var ct = class {
    */
   static async getAllLbPairPositionsByUser(e, t, n, i) {
     const o = Fn(e, n), a = [
-      ...(await To(
+      ...(await Oo(
         o.provider.connection,
         o.programId,
         [Fh(), Uh(t)],
@@ -36467,7 +36467,7 @@ var ct = class {
       (K) => new W(K)
     ), f = Array.from(u).map(
       (K) => new W(K)
-    ), [p, ...m] = await Gt(e, [
+    ), [h, ...m] = await Gt(e, [
       Et,
       ...d,
       ...f
@@ -36522,7 +36522,7 @@ var ct = class {
         throw new Error(
           `Mint account for LB Pair ${K.toBase58()} not found`
         );
-      const h = Zt(
+      const p = Zt(
         U.mint,
         v,
         v.owner
@@ -36541,20 +36541,20 @@ var ct = class {
         B,
         B.owner
       )), x.set(K.toBase58(), {
-        mintX: h,
+        mintX: p,
         mintY: _,
         rewardMint0: C,
         rewardMint1: R
       });
     });
-    const L = Yn.decode(p.data), H = /* @__PURE__ */ new Map();
+    const L = Yn.decode(h.data), H = /* @__PURE__ */ new Map();
     for (const K of a) {
       const D = K.lbPair(), z = K.address(), F = K.version(), q = I.get(D.toBase58()), { mintX: U, mintY: X, rewardMint0: v, rewardMint1: l } = x.get(
         D.toBase58()
-      ), h = O.get(D.toBase58())?.reserveX ?? BigInt(0), _ = O.get(D.toBase58())?.reserveY ?? BigInt(0), { tokenXProgram: S, tokenYProgram: B } = Th(q), T = {
+      ), p = O.get(D.toBase58())?.reserveX ?? BigInt(0), _ = O.get(D.toBase58())?.reserveY ?? BigInt(0), { tokenXProgram: S, tokenYProgram: B } = Th(q), T = {
         publicKey: q.tokenXMint,
         reserve: q.reserveX,
-        amount: h,
+        amount: p,
         mint: U,
         owner: S,
         transferHookAccountMetas: []
@@ -36618,8 +36618,8 @@ var ct = class {
       o
     ), a = n.toBase58(), c = /* @__PURE__ */ new Map();
     for (const [u, d] of s) {
-      const f = d.lbPair.tokenXMint.toBase58(), p = d.lbPair.tokenYMint.toBase58();
-      (f === a || p === a) && c.set(u, d);
+      const f = d.lbPair.tokenXMint.toBase58(), h = d.lbPair.tokenYMint.toBase58();
+      (f === a || h === a) && c.set(u, d);
     }
     return c;
   }
@@ -36637,7 +36637,7 @@ var ct = class {
    * the LB pair state, token reserves, and the parsed limit orders for that pool.
    */
   static async getLimitOrdersByUserAndTokenAddress(e, t, n, i) {
-    const o = Fn(e, i), a = (await To(
+    const o = Fn(e, i), a = (await Oo(
       o.provider.connection,
       o.programId,
       [Xh(), qh(t)]
@@ -36653,29 +36653,29 @@ var ct = class {
       c
     ), d = /* @__PURE__ */ new Map();
     c.forEach((v, l) => {
-      const h = u[l];
-      if (!h)
+      const p = u[l];
+      if (!p)
         throw new Error(`LB Pair account ${v.toBase58()} not found`);
       d.set(
         v.toBase58(),
-        lt(o, "lbPair", h.data)
+        lt(o, "lbPair", p.data)
       );
     });
-    const f = n.toBase58(), p = c.filter((v) => {
+    const f = n.toBase58(), h = c.filter((v) => {
       const l = d.get(v.toBase58());
       return l.tokenXMint.toBase58() === f || l.tokenYMint.toBase58() === f;
     });
-    if (p.length === 0)
+    if (h.length === 0)
       return /* @__PURE__ */ new Map();
     const m = new Set(
-      p.map((v) => v.toBase58())
+      h.map((v) => v.toBase58())
     ), w = a.filter(
       (v) => m.has(v.lbPair().toBase58())
-    ), I = p.map((v) => {
-      const { reserveX: l, reserveY: h, tokenXMint: _, tokenYMint: S } = d.get(
+    ), I = h.map((v) => {
+      const { reserveX: l, reserveY: p, tokenXMint: _, tokenYMint: S } = d.get(
         v.toBase58()
       );
-      return [l, h, _, S];
+      return [l, p, _, S];
     }).flat(), k = /* @__PURE__ */ new Set();
     w.forEach((v) => {
       v.getBinArrayKeysCoverage(o.programId).forEach((l) => {
@@ -36689,19 +36689,19 @@ var ct = class {
       [Et, ...E, ...I]
     ), L = x.slice(0, E.length), H = x.slice(E.length), K = Yn.decode(O.data), D = /* @__PURE__ */ new Map();
     E.forEach((v, l) => {
-      const h = L[l];
-      h && D.set(
+      const p = L[l];
+      p && D.set(
         v.toBase58(),
-        lt(o, "binArray", h.data)
+        lt(o, "binArray", p.data)
       );
     });
-    const z = /* @__PURE__ */ new Set(), F = p.flatMap((v, l) => {
-      const { tokenXMint: h, tokenYMint: _ } = d.get(
+    const z = /* @__PURE__ */ new Set(), F = h.flatMap((v, l) => {
+      const { tokenXMint: p, tokenYMint: _ } = d.get(
         v.toBase58()
       ), S = l * 4;
       return [
         {
-          mintAddress: h,
+          mintAddress: p,
           mintAccountInfo: H[S + 2]
         },
         {
@@ -36713,8 +36713,8 @@ var ct = class {
       e,
       F
     ), U = /* @__PURE__ */ new Map();
-    p.forEach((v, l) => {
-      const h = l * 4, _ = H[h], S = H[h + 1], B = H[h + 2], T = H[h + 3];
+    h.forEach((v, l) => {
+      const p = l * 4, _ = H[p], S = H[p + 1], B = H[p + 2], T = H[p + 3];
       if (!_ || !S)
         throw new Error(
           `Reserve account for LB Pair ${v.toBase58()} not found`
@@ -36755,9 +36755,9 @@ var ct = class {
     });
     const X = /* @__PURE__ */ new Map();
     for (const v of w) {
-      const l = v.lbPair().toBase58(), h = d.get(l), { tokenX: _, tokenY: S, mintX: B, mintY: T } = U.get(l), C = v.parseInfo(
+      const l = v.lbPair().toBase58(), p = d.get(l), { tokenX: _, tokenY: S, mintX: B, mintY: T } = U.get(l), C = v.parseInfo(
         o.programId,
-        h,
+        p,
         B,
         T,
         K,
@@ -36768,7 +36768,7 @@ var ct = class {
       }, y = X.get(l);
       y ? y.limitOrders.push(R) : X.set(l, {
         publicKey: v.lbPair(),
-        lbPair: h,
+        lbPair: p,
         tokenX: _,
         tokenY: S,
         limitOrders: [R]
@@ -36792,7 +36792,7 @@ var ct = class {
    * object. The `PairLockInfo` object contains an array of `PositionLockInfo` objects.
    */
   async getLbPairLockInfo(e, t) {
-    const n = e | 0, o = (await To(
+    const n = e | 0, o = (await Oo(
       this.program.provider.connection,
       this.program.programId,
       [Dh(this.pubkey)],
@@ -36816,14 +36816,14 @@ var ct = class {
         f.add(O.toBase58());
       });
     });
-    const p = Array.from(f).map(
+    const h = Array.from(f).map(
       (k) => new W(k)
     ), m = await Gt(
       this.program.provider.connection,
-      p
+      h
     ), w = /* @__PURE__ */ new Map();
     for (let k = 0; k < m.length; k++) {
-      const E = p[k], O = m[k];
+      const E = h[k], O = m[k];
       if (!O)
         throw new Error(
           `Bin Array account ${E.toBase58()} not found`
@@ -36879,7 +36879,7 @@ var ct = class {
    * @param opt An options object.
    * @returns A transaction that creates the pair.
    */
-  static async createCustomizablePermissionlessLbPair2(e, t, n, i, o, s, a, c, u, d, f, p, m, w) {
+  static async createCustomizablePermissionlessLbPair2(e, t, n, i, o, s, a, c, u, d, f, h, m, w) {
     const I = Fn(e, w), [k] = Ns(n, I.programId), [E] = Ns(i, I.programId), [
       O,
       x,
@@ -36903,7 +36903,7 @@ var ct = class {
       activeId: o.toNumber(),
       binStep: t.toNumber(),
       baseFactor: X.toNumber(),
-      concreteFunctionType: p || 0,
+      concreteFunctionType: h || 0,
       collectFeeMode: m || 0,
       activationType: a,
       activationPoint: d || null,
@@ -36911,7 +36911,7 @@ var ct = class {
       creatorPoolOnOffControl: f || !1,
       baseFeePowerFactor: v.toNumber(),
       padding: Array(60).fill(0)
-    }, h = [], _ = $e(
+    }, p = [], _ = $e(
       n,
       u,
       !0,
@@ -36923,7 +36923,7 @@ var ct = class {
       n,
       O.owner
     );
-    h.push(S);
+    p.push(S);
     const B = $e(
       i,
       u,
@@ -36936,7 +36936,7 @@ var ct = class {
       i,
       x.owner
     );
-    h.push(T);
+    p.push(T);
     const C = [];
     if ((n.equals(Oe) || i.equals(Oe)) && !w?.skipSolWrappingOperation) {
       const R = BigInt(1);
@@ -36946,7 +36946,7 @@ var ct = class {
           _,
           R
         );
-        h.push(...N);
+        p.push(...N);
       }
       if (i.equals(Oe)) {
         const N = bt(
@@ -36954,7 +36954,7 @@ var ct = class {
           B,
           R
         );
-        h.push(...N);
+        p.push(...N);
       }
       const y = await Yt(u);
       y && C.push(y);
@@ -36975,7 +36975,7 @@ var ct = class {
       funder: u,
       tokenProgramX: O.owner,
       tokenProgramY: x.owner
-    }).preInstructions(h).postInstructions(C).transaction();
+    }).preInstructions(p).postInstructions(C).transaction();
   }
   /**
    * Create a new customizable permissionless pair. Support only token program.
@@ -36995,7 +36995,7 @@ var ct = class {
    * @param opt An options object.
    * @returns A transaction that creates the pair.
    */
-  static async createCustomizablePermissionlessLbPair(e, t, n, i, o, s, a, c, u, d, f, p, m, w) {
+  static async createCustomizablePermissionlessLbPair(e, t, n, i, o, s, a, c, u, d, f, h, m, w) {
     const I = Fn(e, w), [k] = lu(
       n,
       i,
@@ -37012,7 +37012,7 @@ var ct = class {
       activeId: o.toNumber(),
       binStep: t.toNumber(),
       baseFactor: z.toNumber(),
-      concreteFunctionType: p || 0,
+      concreteFunctionType: h || 0,
       collectFeeMode: m || 0,
       activationType: a,
       activationPoint: d || null,
@@ -37038,14 +37038,14 @@ var ct = class {
       u,
       !0,
       O.owner
-    ), h = et(
+    ), p = et(
       u,
       l,
       u,
       i,
       O.owner
     );
-    U.push(h);
+    U.push(p);
     const _ = [];
     if ((n.equals(Oe) || i.equals(Oe)) && !w?.skipSolWrappingOperation) {
       const S = BigInt(1);
@@ -37107,18 +37107,18 @@ var ct = class {
       new g(0)
     ))
       throw new Error("Pool already exists");
-    const [p] = mh(
+    const [h] = mh(
       n,
       i,
       o,
       s,
       d.programId
-    ), [m] = zr(n, p, d.programId), [w] = zr(i, p, d.programId), [I] = Os(p, d.programId), k = Me(c), E = ht(
+    ), [m] = zr(n, h, d.programId), [w] = zr(i, h, d.programId), [I] = Os(h, d.programId), k = Me(c), E = ht(
       k
-    ) ? tn(p, d.programId)[0] : null;
+    ) ? tn(h, d.programId)[0] : null;
     return d.methods.initializeLbPair(c.toNumber(), o.toNumber()).accountsPartial({
       funder: t,
-      lbPair: p,
+      lbPair: h,
       rent: rn,
       reserveX: m,
       reserveY: w,
@@ -37146,7 +37146,7 @@ var ct = class {
   static async createLbPair2(e, t, n, i, o, s, a) {
     const c = Fn(e, a), [u] = Ns(n, c.programId), [d] = Ns(i, c.programId), [
       f,
-      p,
+      h,
       m,
       w
     ] = await e.getMultipleAccountsInfo([
@@ -37192,7 +37192,7 @@ var ct = class {
       tokenBadgeX: m ? u : c.programId,
       tokenBadgeY: w ? d : c.programId,
       tokenProgramX: f.owner,
-      tokenProgramY: p.owner,
+      tokenProgramY: h.owner,
       oracle: L,
       presetParameter: o,
       systemProgram: st.programId
@@ -37217,7 +37217,7 @@ var ct = class {
       u,
       d,
       f,
-      p
+      h
     ] = await Gt(this.program.provider.connection, [
       this.pubkey,
       e,
@@ -37318,7 +37318,7 @@ var ct = class {
       owner: f.owner,
       transferHookAccountMetas: x
     });
-    const K = Yn.decode(p.data);
+    const K = Yn.decode(h.data);
     this.clock = K, this.lbPair = m;
   }
   /**
@@ -37377,8 +37377,8 @@ var ct = class {
           this.program.programId
         );
         n.add(d.toBase58());
-        const [f, p] = lr(u);
-        o = e ? f.toNumber() - 1 : p.toNumber() + 1;
+        const [f, h] = lr(u);
+        o = e ? f.toNumber() - 1 : h.toNumber() + 1;
       }
       n.size === t && (i = !0);
     }
@@ -37394,10 +37394,10 @@ var ct = class {
           this.program,
           "binArray",
           u.data
-        ), p = s[d];
+        ), h = s[d];
         return {
           account: f,
-          publicKey: p
+          publicKey: h
         };
       })
     );
@@ -37598,7 +37598,7 @@ var ct = class {
    * @returns A Promise that resolves to an array of parsed limit orders with their public keys.
    */
   async getLimitOrderByUserAndLbPair(e) {
-    const n = (await To(
+    const n = (await Oo(
       this.program.provider.connection,
       this.program.programId,
       [
@@ -37625,14 +37625,14 @@ var ct = class {
       this.program,
       "lbPair",
       a.data
-    ), p = /* @__PURE__ */ new Map();
+    ), h = /* @__PURE__ */ new Map();
     for (let w = 0; w < u.length; w++) {
       const I = o[w], k = u[w], E = lt(
         this.program,
         "binArray",
         k.data
       );
-      p.set(I.toBase58(), E);
+      h.set(I.toBase58(), E);
     }
     return n.map(
       (w) => {
@@ -37642,7 +37642,7 @@ var ct = class {
           this.tokenX.mint,
           this.tokenY.mint,
           d,
-          p
+          h
         );
         return {
           publicKey: w.address(),
@@ -37682,7 +37682,7 @@ var ct = class {
       );
       f.set(w.toBase58(), k);
     }
-    const p = n.parseInfo(
+    const h = n.parseInfo(
       this.program.programId,
       d,
       this.tokenX.mint,
@@ -37692,7 +37692,7 @@ var ct = class {
     );
     return {
       publicKey: e,
-      limitOrderData: p
+      limitOrderData: h
     };
   }
   /**
@@ -37712,7 +37712,7 @@ var ct = class {
   async getPositionsByUserAndLbPair(e, t) {
     const n = await Promise.all([
       this.getActiveBin(),
-      e && To(
+      e && Oo(
         this.program.provider.connection,
         this.program.programId,
         [
@@ -37752,9 +37752,9 @@ var ct = class {
     ), u = await Gt(
       this.program.provider.connection,
       [this.pubkey, Et, ...c]
-    ), [d, f, ...p] = u, m = /* @__PURE__ */ new Map();
-    for (let k = 0; k < p.length; k++) {
-      const E = c[k], O = p[k];
+    ), [d, f, ...h] = u, m = /* @__PURE__ */ new Map();
+    for (let k = 0; k < h.length; k++) {
+      const E = c[k], O = h[k];
       if (O) {
         const x = lt(
           this.program,
@@ -37808,7 +37808,7 @@ var ct = class {
       this.program.provider.connection,
       n
     ), o = Me(e), s = Me(t), a = (await this.binArraysToBeCreate(o, s)).length, c = new ie(a).mul(
-      new ie(Oo)
+      new ie(No)
     );
     return {
       positionExtendCost: new ie(i).div(
@@ -37819,8 +37819,8 @@ var ct = class {
   }
   async quoteCreatePosition({ strategy: e }) {
     const { minBinId: t, maxBinId: n } = e, i = n - t + 1;
-    let o = Math.floor(i / No.toNumber());
-    i % No.toNumber() > 0 && o++;
+    let o = Math.floor(i / Co.toNumber());
+    i % Co.toNumber() > 0 && o++;
     let s = 0, a = t;
     for (let w = 0; w < o; w++) {
       const I = a, k = Math.min(
@@ -37828,7 +37828,7 @@ var ct = class {
         I + It.toNumber() - 1
       ), O = Math.min(
         n,
-        k + No.toNumber() - 1
+        k + Co.toNumber() - 1
       ) - k, { positionExtendCost: x } = await this.quoteExtendPosition(
         new g(I),
         new g(k),
@@ -37842,9 +37842,9 @@ var ct = class {
     );
     let d = 0;
     (ht(c) || ht(u)) && (d = Ys);
-    const f = (await this.binArraysToBeCreate(c, u)).length, p = Math.ceil(
+    const f = (await this.binArraysToBeCreate(c, u)).length, h = Math.ceil(
       (n - t + 1) / It.toNumber()
-    ), m = f * Oo;
+    ), m = f * No;
     return {
       positionCount: o,
       positionCost: o * Fy,
@@ -37852,7 +37852,7 @@ var ct = class {
       bitmapExtensionCost: d,
       binArraysCount: f,
       binArrayCost: m,
-      transactionCount: p
+      transactionCount: h
     };
   }
   /**
@@ -37886,15 +37886,15 @@ var ct = class {
       c
     ), d = s.map((O) => O.pubkey), f = [...d];
     a && f.push(o);
-    const p = await Gt(
+    const h = await Gt(
       this.program.provider.connection,
       f
-    ), m = p.splice(0, d.length), w = p.splice(0, p.length).pop(), I = m.filter(
+    ), m = h.splice(0, d.length), w = h.splice(0, h.length).pop(), I = m.filter(
       (O) => O === null
     ).length;
     let k = 0;
     a && !w && (k = Ys);
-    const E = I * Oo;
+    const E = I * No;
     return {
       limitOrderCost: u / ii,
       binArraysCount: I,
@@ -38006,9 +38006,9 @@ var ct = class {
       a,
       this.lbPair.binStep,
       Kr
-    ), { minBinId: d, maxBinId: f } = i, p = wu(d, f), m = c ?? BS[this.opt?.cluster];
+    ), { minBinId: d, maxBinId: f } = i, h = wu(d, f), m = c ?? BS[this.opt?.cluster];
     m && (c = new W(m));
-    const w = c ? 5 : 3, I = It.toNumber() + Yi.toNumber() * w, k = Math.ceil(p / I), E = await e(k), O = Vs(
+    const w = c ? 5 : 3, I = It.toNumber() + Wi.toNumber() * w, k = Math.ceil(h / I), E = await e(k), O = Vs(
       t,
       n,
       new g(d - this.lbPair.activeId),
@@ -38033,7 +38033,7 @@ var ct = class {
       let X = x + F - 1;
       for (; X != D; ) {
         X = Math.min(
-          X + Yi.toNumber(),
+          X + Wi.toNumber(),
           D
         );
         const l = await this.program.methods.increasePositionLength2(X).accountsPartial({
@@ -38059,16 +38059,16 @@ var ct = class {
         this.opt?.skipSolWrappingOperation
       );
       for (const l of v) {
-        const h = [];
-        h.push(q), h.push(...U), h.push(...l);
+        const p = [];
+        p.push(q), p.push(...U), p.push(...l);
         const _ = await wt(
           this.program.provider.connection,
-          h,
+          p,
           s,
           0.1,
           c
         );
-        h.unshift(_), K.push(h);
+        p.unshift(_), K.push(p);
       }
       L.instructionsByPositions.push({
         positionKeypair: H,
@@ -38093,7 +38093,7 @@ var ct = class {
       a,
       this.lbPair.binStep,
       Kr
-    ), { minBinId: u, maxBinId: d } = i, f = wu(u, d), p = $R(f), m = await e(p), w = Vs(
+    ), { minBinId: u, maxBinId: d } = i, f = wu(u, d), h = $R(f), m = await e(h), w = Vs(
       t,
       n,
       new g(u - this.lbPair.activeId),
@@ -38141,7 +38141,7 @@ var ct = class {
     }
     for (const O of m) {
       const x = Math.min(
-        k + No.toNumber() - 1,
+        k + Co.toNumber() - 1,
         d
       ), L = wu(k, x), H = Math.min(
         L,
@@ -38225,9 +38225,9 @@ var ct = class {
       o,
       !0,
       this.opt?.skipSolWrappingOperation
-    ), p = await this.program.provider.connection.getLatestBlockhash();
+    ), h = await this.program.provider.connection.getLatestBlockhash();
     return f.map((m) => new pe({
-      ...p,
+      ...h,
       feePayer: o
     }).add(...m));
   }
@@ -38259,7 +38259,7 @@ var ct = class {
       rent: rn
     }).instruction();
     d.push(f);
-    const p = vi(
+    const h = vi(
       new g(c),
       new g(a)
     ), m = Yr(
@@ -38268,7 +38268,7 @@ var ct = class {
       this.pubkey,
       this.program.programId
     ), w = await this.createBinArraysIfNeeded(
-      p,
+      h,
       o
     );
     d.push(...w);
@@ -38336,14 +38336,14 @@ var ct = class {
     }, { slices: X, accounts: v } = this.getPotentialToken2022IxDataAndAccounts(
       0
       /* Liquidity */
-    ), h = await this.program.methods.addLiquidityByStrategy2(
+    ), p = await this.program.methods.addLiquidityByStrategy2(
       q,
       {
         slices: X
       }
     ).accountsPartial(U).remainingAccounts(v).remainingAccounts(m).instruction(), _ = [
       ...d,
-      h,
+      p,
       ...x
     ], S = await wt(
       this.program.provider.connection,
@@ -38384,14 +38384,14 @@ var ct = class {
       throw new Error(
         `Position must be within a range of 1 to ${It.toNumber()} bins.`
       );
-    const f = [], p = await this.program.methods.initializePosition(a, c - a + 1).accountsPartial({
+    const f = [], h = await this.program.methods.initializePosition(a, c - a + 1).accountsPartial({
       payer: o,
       position: e,
       lbPair: this.pubkey,
       owner: o,
       rent: rn
     }).instruction();
-    f.push(p);
+    f.push(h);
     const m = Me(new g(a)), [w] = _t(
       this.pubkey,
       m,
@@ -38461,7 +38461,7 @@ var ct = class {
     );
     if (l.length === 0)
       throw new Error("No liquidity to add");
-    const h = {
+    const p = {
       amountX: t,
       amountY: n,
       binLiquidityDist: l,
@@ -38498,7 +38498,7 @@ var ct = class {
       tokenMint: t.isZero() ? this.lbPair.tokenYMint : this.lbPair.tokenXMint,
       tokenProgram: pt,
       userToken: t.isZero() ? L : O
-    }, T = t.isZero() || n.isZero(), C = T ? this.program.methods.addLiquidityOneSide(S) : this.program.methods.addLiquidityByWeight(h);
+    }, T = t.isZero() || n.isZero(), C = T ? this.program.methods.addLiquidityOneSide(S) : this.program.methods.addLiquidityByWeight(p);
     if (i.length < fh) {
       const te = await C.accountsPartial(
         T ? B : _
@@ -38567,7 +38567,7 @@ var ct = class {
     user: o,
     slippage: s
   }) {
-    const { maxBinId: a, minBinId: c } = i, u = s ? Math.ceil(s / (this.lbPair.binStep / 100)) : Kr, d = [], f = Me(new g(c)), p = Me(new g(a)), w = ht(f) || ht(p) ? tn(this.pubkey, this.program.programId)[0] : null, I = Nh(i), k = vi(
+    const { maxBinId: a, minBinId: c } = i, u = s ? Math.ceil(s / (this.lbPair.binStep / 100)) : Kr, d = [], f = Me(new g(c)), h = Me(new g(a)), w = ht(f) || ht(h) ? tn(this.pubkey, this.program.programId)[0] : null, I = Nh(i), k = vi(
       new g(c),
       new g(a)
     ), E = Yr(
@@ -38653,12 +38653,12 @@ var ct = class {
       ...d,
       v,
       ...D
-    ], h = await wt(
+    ], p = await wt(
       this.program.provider.connection,
       l,
       o
     );
-    l.unshift(h);
+    l.unshift(p);
     const { blockhash: _, lastValidBlockHeight: S } = await this.program.provider.connection.getLatestBlockhash("confirmed");
     return new pe({
       blockhash: _,
@@ -38686,7 +38686,7 @@ var ct = class {
     user: o,
     slippage: s
   }, a) {
-    const c = s ? Math.ceil(s / (this.lbPair.binStep / 100)) : Kr, u = await this.program.account.positionV2.fetch(e), { lowerBinId: d, upperBinId: f, binIds: p } = this.processXYAmountDistribution(i);
+    const c = s ? Math.ceil(s / (this.lbPair.binStep / 100)) : Kr, u = await this.program.account.positionV2.fetch(e), { lowerBinId: d, upperBinId: f, binIds: h } = this.processXYAmountDistribution(i);
     if (d < u.lowerBinId)
       throw new Error(
         `Lower Bin ID (${d}) lower than Position Lower Bin Id (${u.lowerBinId})`
@@ -38717,14 +38717,14 @@ var ct = class {
       o,
       this.lbPair.tokenYMint,
       this.tokenY.owner
-    ), E = Math.min(...p), O = Math.max(...p), x = Ji(E, O, a), L = [];
+    ), E = Math.min(...h), O = Math.max(...h), x = eo(E, O, a), L = [];
     for (const { lowerBinId: z, upperBinId: F } of x) {
       const q = Yr(
         new g(z),
         new g(F),
         this.pubkey,
         this.program.programId
-      ), U = Me(new g(z)), X = Me(new g(F)), l = ht(U) || ht(X) ? tn(this.pubkey, this.program.programId)[0] : null, { slices: h, accounts: _ } = this.getPotentialToken2022IxDataAndAccounts(
+      ), U = Me(new g(z)), X = Me(new g(F)), l = ht(U) || ht(X) ? tn(this.pubkey, this.program.programId)[0] : null, { slices: p, accounts: _ } = this.getPotentialToken2022IxDataAndAccounts(
         0
         /* Liquidity */
       ), S = F - z + 1, B = i.splice(
@@ -38786,7 +38786,7 @@ var ct = class {
           binLiquidityDist: N
         },
         {
-          slices: h
+          slices: p
         }
       ).accountsPartial({
         position: e,
@@ -38849,7 +38849,7 @@ var ct = class {
       throw new Error(
         `Upper Bin ID (${d}) higher than Position Upper Bin Id (${c.upperBinId})`
       );
-    const p = Math.min(...f), m = Math.max(...f), w = Me(new g(p)), I = Me(new g(m)), E = ht(w) || ht(I) ? tn(this.pubkey, this.program.programId)[0] : null, O = this.lbPair.activeId, x = wh(
+    const h = Math.min(...f), m = Math.max(...f), w = Me(new g(h)), I = Me(new g(m)), E = ht(w) || ht(I) ? tn(this.pubkey, this.program.programId)[0] : null, O = this.lbPair.activeId, x = wh(
       t,
       n,
       i.map((te) => ({
@@ -38920,7 +38920,7 @@ var ct = class {
       const te = await Yt(o);
       te && l.push(te);
     }
-    const h = {
+    const p = {
       amountX: t,
       amountY: n,
       binLiquidityDist: x,
@@ -38957,7 +38957,7 @@ var ct = class {
       tokenMint: t.isZero() ? this.lbPair.tokenYMint : this.lbPair.tokenXMint,
       tokenProgram: pt,
       userToken: t.isZero() ? X : q
-    }, T = t.isZero() || n.isZero(), C = T ? this.program.methods.addLiquidityOneSide(S) : this.program.methods.addLiquidityByWeight(h);
+    }, T = t.isZero() || n.isZero(), C = T ? this.program.methods.addLiquidityOneSide(S) : this.program.methods.addLiquidityByWeight(p);
     if (i.length < fh) {
       const te = await C.accountsPartial(
         T ? B : _
@@ -39026,7 +39026,7 @@ var ct = class {
     shouldClaimAndClose: s = !1,
     skipUnwrapSOL: a = !1
   }) {
-    const c = await this.program.provider.connection.getAccountInfo(t), u = di(this.program, t, c), d = u.lbPair(), f = u.owner(), p = u.feeOwner(), m = u.liquidityShares(), w = u.feeInfos(), I = u.rewardInfos(), k = m.map((R, y) => {
+    const c = await this.program.provider.connection.getAccountInfo(t), u = di(this.program, t, c), d = u.lbPair(), f = u.owner(), h = u.feeOwner(), m = u.liquidityShares(), w = u.feeInfos(), I = u.rewardInfos(), k = m.map((R, y) => {
       const N = w[y], Q = I[y], J = N && (!N.feeXPending.isZero() || !N.feeYPending.isZero()), ee = Q && Q.rewardPendings.some((de) => !de.isZero());
       return {
         share: R,
@@ -39038,7 +39038,7 @@ var ct = class {
       throw new Error("No liquidity to remove");
     const L = s ? O : E, H = L[0].binId.toNumber(), K = L[L.length - 1].binId.toNumber();
     n < H && (n = H), i > K && (i = K);
-    const D = p.equals(W.default) ? e : p, z = $e(
+    const D = h.equals(W.default) ? e : h, z = $e(
       this.lbPair.tokenXMint,
       f,
       !0,
@@ -39076,13 +39076,13 @@ var ct = class {
       D,
       this.lbPair.tokenXMint,
       this.tokenX.owner
-    ), h = et(
+    ), p = et(
       e,
       U,
       D,
       this.lbPair.tokenYMint,
       this.tokenY.owner
-    ), _ = Ji(n, i), S = [];
+    ), _ = eo(n, i), S = [];
     for (const { lowerBinId: R, upperBinId: y } of _) {
       const N = Yr(
         new g(R),
@@ -39110,7 +39110,7 @@ var ct = class {
           tokenProgramY: this.tokenY.owner,
           memoProgram: Dn
         }).remainingAccounts(J).remainingAccounts(N).instruction();
-        ee.push(l), ee.push(h), de.push(we);
+        ee.push(l), ee.push(p), de.push(we);
         for (let be = 0; be < 2; be++) {
           const Se = this.lbPair.rewardInfos[be];
           if (!Se || Se.mint.equals(W.default))
@@ -39268,13 +39268,13 @@ var ct = class {
       c,
       this.clock.epoch.toNumber()
     ).amount;
-    if (o < 0 || o > Wi)
-      throw new Po(
+    if (o < 0 || o > $i)
+      throw new To(
         "INVALID_MAX_EXTRA_BIN_ARRAYS",
-        `maxExtraBinArrays must be a value between 0 and ${Wi}`
+        `maxExtraBinArrays must be a value between 0 and ${$i}`
       );
     let d = Object.assign({}, this.lbPair.vParameters), f = new g(this.lbPair.activeId);
-    const p = this.lbPair.binStep, m = this.lbPair.parameters, w = Gs(this.lbPair), I = Oh(this.lbPair, t).feeOnInput;
+    const h = this.lbPair.binStep, m = this.lbPair.parameters, w = Gs(this.lbPair), I = Oh(this.lbPair, t).feeOnInput;
     ct.updateReference(
       f.toNumber(),
       d,
@@ -39291,7 +39291,7 @@ var ct = class {
         i
       );
       if (q == null)
-        throw new Po(
+        throw new To(
           "SWAP_QUOTE_INSUFFICIENT_LIQUIDITY",
           "Insufficient liquidity in binArrays"
         );
@@ -39310,9 +39310,9 @@ var ct = class {
             m,
             f.toNumber()
           );
-          const { amountIn: v, amountOut: l, fee: h, protocolFee: _ } = UR(
+          const { amountIn: v, amountOut: l, fee: p, protocolFee: _ } = UR(
             U,
-            p,
+            h,
             m,
             d,
             u,
@@ -39320,7 +39320,7 @@ var ct = class {
             w,
             I
           );
-          l.isZero() || (u = u.sub(l), O = O.add(v), x = x.add(h), L = L.add(_));
+          l.isZero() || (u = u.sub(l), O = O.add(v), x = x.add(p), L = L.add(_));
         }
       }
       u.isZero() || (t ? f = f.sub(new g(1)) : f = f.add(new g(1)));
@@ -39338,7 +39338,7 @@ var ct = class {
       this.clock.epoch.toNumber()
     ).amount;
     const z = O.mul(new g(it).add(n)).div(new g(it));
-    if (o > 0 && o <= Wi) {
+    if (o > 0 && o <= $i) {
       const q = new Array();
       for (; q.length < o; ) {
         let U = Ms(
@@ -39398,21 +39398,21 @@ var ct = class {
    */
   swapQuote(e, t, n, i, o, s = 0) {
     const a = Date.now() / 1e3;
-    if (s < 0 || s > Wi)
-      throw new Po(
+    if (s < 0 || s > $i)
+      throw new To(
         "INVALID_MAX_EXTRA_BIN_ARRAYS",
-        `maxExtraBinArrays must be a value between 0 and ${Wi}`
+        `maxExtraBinArrays must be a value between 0 and ${$i}`
       );
     const [c, u] = t ? [this.tokenX.mint, this.tokenY.mint] : [this.tokenY.mint, this.tokenX.mint];
     let d = ir(
       e,
       c,
       this.clock.epoch.toNumber()
-    ).amount, f = d, p = Object.assign({}, this.lbPair.vParameters), m = new g(this.lbPair.activeId);
+    ).amount, f = d, h = Object.assign({}, this.lbPair.vParameters), m = new g(this.lbPair.activeId);
     const w = this.lbPair.binStep, I = this.lbPair.parameters, k = Gs(this.lbPair), E = Oh(this.lbPair, t).feeOnInput;
     ct.updateReference(
       m.toNumber(),
-      p,
+      h,
       I,
       a
     );
@@ -39428,7 +39428,7 @@ var ct = class {
       if (_ == null) {
         if (o)
           break;
-        throw new Po(
+        throw new To(
           "SWAP_QUOTE_INSUFFICIENT_LIQUIDITY",
           "Insufficient liquidity in binArrays for swapQuote"
         );
@@ -39444,7 +39444,7 @@ var ct = class {
           k
         ).isZero()) {
           ct.updateVolatilityAccumulator(
-            p,
+            h,
             I,
             m.toNumber()
           );
@@ -39452,7 +39452,7 @@ var ct = class {
             S,
             w,
             I,
-            p,
+            h,
             f,
             t,
             k,
@@ -39464,7 +39464,7 @@ var ct = class {
       f.isZero() || (t ? m = m.sub(new g(1)) : m = m.add(new g(1)));
     }
     if (!O)
-      throw new Po(
+      throw new To(
         "SWAP_QUOTE_INSUFFICIENT_LIQUIDITY",
         "Insufficient liquidity"
       );
@@ -39481,7 +39481,7 @@ var ct = class {
         dR(
           w,
           I,
-          p,
+          h,
           z
         )
       ),
@@ -39490,7 +39490,7 @@ var ct = class {
       D.toNumber(),
       this.lbPair.binStep
     );
-    if (s > 0 && s <= Wi) {
+    if (s > 0 && s <= $i) {
       const _ = new Array();
       for (; _.length < s; ) {
         let S = Ms(
@@ -39522,13 +39522,13 @@ var ct = class {
       L,
       u,
       this.clock.epoch.toNumber()
-    ).amount, h = l.mul(new g(it).sub(n)).div(new g(it));
+    ).amount, p = l.mul(new g(it).sub(n)).div(new g(it));
     return {
       consumedInAmount: F,
       outAmount: l,
       fee: H,
       protocolFee: K,
-      minOutAmount: h,
+      minOutAmount: p,
       priceImpact: U,
       binArraysPubkey: v,
       endPrice: X,
@@ -39547,7 +39547,7 @@ var ct = class {
     const c = [], u = [], [d, f] = e.equals(
       this.lbPair.tokenXMint
     ) ? [this.tokenX.owner, this.tokenY.owner] : [this.tokenY.owner, this.tokenX.owner], [
-      { ataPubKey: p, ix: m },
+      { ataPubKey: h, ix: m },
       { ataPubKey: w, ix: I }
     ] = await Promise.all([
       Jt(
@@ -39566,7 +39566,7 @@ var ct = class {
     if (m && c.push(m), I && c.push(I), e.equals(Oe) && !this.opt?.skipSolWrappingOperation) {
       const D = bt(
         s,
-        p,
+        h,
         BigInt(i.toString())
       );
       c.push(...D);
@@ -39593,7 +39593,7 @@ var ct = class {
       tokenXProgram: this.tokenX.owner,
       tokenYProgram: this.tokenY.owner,
       user: s,
-      userTokenIn: p,
+      userTokenIn: h,
       userTokenOut: w,
       binArrayBitmapExtension: this.binArrayBitmapExtension ? this.binArrayBitmapExtension.publicKey : null,
       oracle: this.lbPair.oracle,
@@ -39636,7 +39636,7 @@ var ct = class {
     const c = [], u = [], [d, f] = e.equals(
       this.lbPair.tokenXMint
     ) ? [this.tokenX.owner, this.tokenY.owner] : [this.tokenY.owner, this.tokenX.owner], [
-      { ataPubKey: p, ix: m },
+      { ataPubKey: h, ix: m },
       { ataPubKey: w, ix: I }
     ] = await Promise.all([
       Jt(
@@ -39655,7 +39655,7 @@ var ct = class {
     if (m && c.push(m), I && c.push(I), e.equals(Oe) && !this.opt?.skipSolWrappingOperation) {
       const z = bt(
         o,
-        p,
+        h,
         BigInt(n.toString())
       );
       c.push(...z);
@@ -39687,7 +39687,7 @@ var ct = class {
       tokenXProgram: this.tokenX.owner,
       tokenYProgram: this.tokenY.owner,
       user: o,
-      userTokenIn: p,
+      userTokenIn: h,
       userTokenOut: w,
       binArrayBitmapExtension: this.binArrayBitmapExtension ? this.binArrayBitmapExtension.publicKey : null,
       oracle: this.lbPair.oracle,
@@ -39730,7 +39730,7 @@ var ct = class {
     const c = [], u = [], [d, f] = e.equals(
       this.lbPair.tokenXMint
     ) ? [this.tokenX.owner, this.tokenY.owner] : [this.tokenY.owner, this.tokenX.owner], [
-      { ataPubKey: p, ix: m },
+      { ataPubKey: h, ix: m },
       { ataPubKey: w, ix: I }
     ] = await Promise.all([
       Jt(
@@ -39749,7 +39749,7 @@ var ct = class {
     if (m && c.push(m), I && c.push(I), e.equals(Oe) && !this.opt?.skipSolWrappingOperation) {
       const z = bt(
         s,
-        p,
+        h,
         BigInt(n.toString())
       );
       c.push(...z);
@@ -39776,7 +39776,7 @@ var ct = class {
       tokenXProgram: this.tokenX.owner,
       tokenYProgram: this.tokenY.owner,
       user: s,
-      userTokenIn: p,
+      userTokenIn: h,
       userTokenOut: w,
       binArrayBitmapExtension: this.binArrayBitmapExtension ? this.binArrayBitmapExtension.publicKey : null,
       oracle: this.lbPair.oracle,
@@ -39848,7 +39848,7 @@ var ct = class {
         owner: e,
         position: c
       }))
-    )).flat(), i = eo(n, Ts);
+    )).flat(), i = to(n, Ts);
     if (i.length === 0)
       return [];
     const o = await Promise.all(
@@ -39941,7 +39941,7 @@ var ct = class {
         owner: e,
         position: c
       }))
-    )).flat(), i = eo(n, Ts);
+    )).flat(), i = to(n, Ts);
     if (i.length === 0)
       return [];
     const o = await Promise.all(
@@ -39982,13 +39982,13 @@ var ct = class {
     }), i = await this.createClaimBuildMethod({
       owner: e,
       position: t
-    }), o = eo(
+    }), o = to(
       [...n, ...i],
       Ts
     ), { blockhash: s, lastValidBlockHeight: a } = await this.program.provider.connection.getLatestBlockhash("confirmed");
     return Promise.all(
       o.map(async (c) => {
-        const u = c.flatMap((p) => p.instructions), d = await wt(
+        const u = c.flatMap((h) => h.instructions), d = await wt(
           this.program.provider.connection,
           u,
           e
@@ -40017,7 +40017,7 @@ var ct = class {
    * @returns {Promise<SeedLiquidityResponse>}
    */
   async seedLiquidity(e, t, n, i, o, s, a, c, u, d, f = !1) {
-    let p = new g(0), m = new g(0), w = new g(0), I = new g(0), k = new g(0), E = new g(0);
+    let h = new g(0), m = new g(0), w = new g(0), I = new g(0), k = new g(0), E = new g(0);
     const O = new ie(
       10 ** (this.tokenY.mint.decimals - this.tokenX.mint.decimals)
     ), x = new ie(i).mul(O), L = new ie(o).mul(O), H = new g(
@@ -40054,7 +40054,7 @@ var ct = class {
       new g(2 ** 32 - 1)
       // u32
     );
-    const l = qS(H, K.sub(new g(1))), h = $e(
+    const l = qS(H, K.sub(new g(1))), p = $e(
       this.lbPair.tokenXMint,
       u,
       !1,
@@ -40082,7 +40082,7 @@ var ct = class {
         ee,
         this.tokenX.owner
       ).amount == 0n : de = !0, de) {
-        ee || (p = p.add(
+        ee || (h = h.add(
           ah
         ));
         const te = et(
@@ -40098,7 +40098,7 @@ var ct = class {
         ).amount;
         T.push(te);
         const we = Hs(
-          h,
+          p,
           this.lbPair.tokenXMint,
           S,
           u,
@@ -40162,7 +40162,7 @@ var ct = class {
           base: s,
           owner: e,
           operator: u,
-          operatorTokenX: h,
+          operatorTokenX: p,
           ownerTokenX: S,
           systemProgram: st.programId,
           payer: a
@@ -40207,7 +40207,7 @@ var ct = class {
             position: Ie,
             lbPair: this.pubkey,
             binArrayBitmapExtension: De ? B : this.program.programId,
-            userToken: h,
+            userToken: p,
             reserve: this.lbPair.reserveX,
             tokenMint: this.lbPair.tokenXMint,
             sender: u,
@@ -40242,7 +40242,7 @@ var ct = class {
               position: Ie,
               lbPair: this.pubkey,
               binArrayBitmapExtension: De ? B : this.program.programId,
-              userTokenX: h,
+              userTokenX: p,
               userTokenY: _,
               reserveX: this.lbPair.reserveX,
               reserveY: this.lbPair.reserveY,
@@ -40275,7 +40275,7 @@ var ct = class {
       initializeBinArraysAndPositionIxs: C,
       addLiquidityIxs: R,
       costBreakdown: {
-        tokenOwnerProveAssociatedTokenAccountLamports: p,
+        tokenOwnerProveAssociatedTokenAccountLamports: h,
         totalBinArraysCount: I,
         totalBinArraysLamports: k,
         totalPositionCount: m,
@@ -40302,7 +40302,7 @@ var ct = class {
    * @returns {Promise<SeedLiquiditySingleBinResponse>}
    */
   async seedLiquiditySingleBin(e, t, n, i, o, s, a, c, u, d = !1) {
-    let f = new g(0), p = new g(0), m = new g(0), w = new g(0), I = new g(0), k = new g(0);
+    let f = new g(0), h = new g(0), m = new g(0), w = new g(0), I = new g(0), k = new g(0);
     const E = ct.getPricePerLamport(
       this.tokenX.mint.decimals,
       this.tokenY.mint.decimals,
@@ -40345,12 +40345,12 @@ var ct = class {
       this.pubkey,
       this.program.programId
     );
-    const [v, l, h] = await this.program.provider.connection.getMultipleAccountsInfo([
+    const [v, l, p] = await this.program.provider.connection.getMultipleAccountsInfo([
       K,
       L,
       X
     ]);
-    ht(H) ? h || (D.push(
+    ht(H) ? p || (D.push(
       await this.program.methods.initializeBinArrayBitmapExtension().accountsPartial({
         binArrayBitmapExtension: X,
         funder: e,
@@ -40443,7 +40443,7 @@ var ct = class {
         operatorTokenX: _,
         ownerTokenX: S
       }).instruction()
-    ), p = p.add(new g(1)), m = m.add(sh));
+    ), h = h.add(new g(1)), m = m.add(sh));
     const B = [
       {
         accountsType: {
@@ -40492,7 +40492,7 @@ var ct = class {
         tokenOwnerProveAssociatedTokenAccountLamports: f,
         totalBinArraysCount: w,
         totalBinArraysLamports: I,
-        totalPositionCount: p,
+        totalPositionCount: h,
         totalPositionLamports: m,
         binArrayBitmapLamports: k
       }
@@ -40566,7 +40566,7 @@ var ct = class {
       s,
       !0,
       this.tokenX.owner
-    ), p = $e(
+    ), h = $e(
       this.lbPair.tokenXMint,
       n,
       !0,
@@ -40582,7 +40582,7 @@ var ct = class {
       base: o,
       operator: s,
       owner: n,
-      ownerTokenX: p,
+      ownerTokenX: h,
       operatorTokenX: f,
       payer: a
     }).transaction(), { blockhash: w, lastValidBlockHeight: I } = await this.program.provider.connection.getLatestBlockhash("confirmed");
@@ -40616,13 +40616,13 @@ var ct = class {
         owner: e,
         position: c
       }))
-    )).flat(), o = eo(
+    )).flat(), o = to(
       [...n, ...i],
       Ts
     ), { blockhash: s, lastValidBlockHeight: a } = await this.program.provider.connection.getLatestBlockhash("confirmed");
     return Promise.all(
       o.map(async (c) => {
-        const u = c.flatMap((p) => p.instructions), d = await wt(
+        const u = c.flatMap((h) => h.instructions), d = await wt(
           this.program.provider.connection,
           u,
           e
@@ -40688,12 +40688,12 @@ var ct = class {
       new g(u)
     ) ? tn(this.pubkey, this.program.programId)[0] : null;
     f && d.push(f);
-    const [p] = _t(
+    const [h] = _t(
       this.pubkey,
       s,
       this.program.programId
     );
-    d.push(p);
+    d.push(h);
     const m = (() => {
       if (!c)
         return null;
@@ -40716,7 +40716,7 @@ var ct = class {
       }).instruction();
       I.push(K);
     }
-    w?.[1] && (k = p), w?.[2] && c && (E = m);
+    w?.[1] && (k = h), w?.[2] && c && (E = m);
     const { blockhash: x, lastValidBlockHeight: L } = await this.program.provider.connection.getLatestBlockhash("confirmed"), H = await this.program.methods.goToABin(n).accountsPartial({
       lbPair: this.pubkey,
       binArrayBitmapExtension: O,
@@ -40782,8 +40782,8 @@ var ct = class {
     const o = await this.program.provider.connection.getAccountInfo(e), s = di(this.program, e, o), a = s.width().sub(n);
     a.lte(new g(0)) && (n = n.sub(a.abs()).subn(1));
     const c = [], u = [];
-    for (let d = n.toNumber(); d > 0; d -= Yi.toNumber()) {
-      const f = Math.min(d, Yi.toNumber()), p = Cn.setComputeUnitLimit({
+    for (let d = n.toNumber(); d > 0; d -= Wi.toNumber()) {
+      const f = Math.min(d, Wi.toNumber()), h = Cn.setComputeUnitLimit({
         units: mu(t)
       }), m = this.program.methods.decreasePositionLength(f, Number(t)).accountsPartial({
         position: e,
@@ -40795,18 +40795,18 @@ var ct = class {
           isWritable: !1,
           pubkey: W.unique()
         });
-        const I = [p, w];
+        const I = [h, w];
         c.push(I);
       });
       u.push(m);
     }
     if (await Promise.all(u), c.length > 0) {
       const { blockhash: d, lastValidBlockHeight: f } = await this.program.provider.connection.getLatestBlockhash("confirmed");
-      return c.map((p) => new pe({
+      return c.map((h) => new pe({
         feePayer: s.owner(),
         blockhash: d,
         lastValidBlockHeight: f
-      }).add(...p));
+      }).add(...h));
     }
   }
   /**
@@ -40834,11 +40834,11 @@ var ct = class {
     );
     if (u.length > 0) {
       const { blockhash: d, lastValidBlockHeight: f } = await this.program.provider.connection.getLatestBlockhash("confirmed");
-      return u.map((p) => new pe({
+      return u.map((h) => new pe({
         feePayer: i,
         blockhash: d,
         lastValidBlockHeight: f
-      }).add(...p));
+      }).add(...h));
     }
   }
   async simulateRebalancePositionWithBalancedStrategy(e, t, n, i, o, s, a) {
@@ -40890,10 +40890,10 @@ var ct = class {
       n.toNumber(),
       this.pubkey,
       this.program.programId
-    ), s = o.map((p) => {
+    ), s = o.map((h) => {
       const [m] = _t(
         this.pubkey,
-        p,
+        h,
         this.program.programId
       );
       return m;
@@ -40905,12 +40905,12 @@ var ct = class {
     ), c = a.splice(0, s.length);
     let u = 0, d = 0;
     const f = /* @__PURE__ */ new Set();
-    for (let p = 0; p < c.length; p++) {
-      const m = c[p], w = s[p];
+    for (let h = 0; h < c.length; h++) {
+      const m = c[h], w = s[h];
       m ? f.add(w.toBase58()) : u++;
     }
     return i.equals(W.default) || a.pop() || (d = Ys), {
-      binArrayCost: u * Oo,
+      binArrayCost: u * No,
       binArrayCount: u,
       binArrayExistence: f,
       bitmapExtensionCost: d
@@ -40962,7 +40962,7 @@ var ct = class {
    * @returns An object containing the instructions to initialize new bin arrays and the instruction to rebalance the position.
    */
   async rebalancePosition(e, t, n, i = 100) {
-    const { rebalancePosition: o, simulationResult: s } = e, { lbPair: a, shouldClaimFee: c, shouldClaimReward: u, owner: d, address: f } = o, { depositParams: p, withdrawParams: m } = s, w = new g(a.activeId), { slices: I, accounts: k } = this.getPotentialToken2022IxDataAndAccounts(
+    const { rebalancePosition: o, simulationResult: s } = e, { lbPair: a, shouldClaimFee: c, shouldClaimReward: u, owner: d, address: f } = o, { depositParams: h, withdrawParams: m } = s, w = new g(a.activeId), { slices: I, accounts: k } = this.getPotentialToken2022IxDataAndAccounts(
       0
       /* Liquidity */
     ), E = [];
@@ -40998,7 +40998,7 @@ var ct = class {
         }
     }
     const O = [], { binArrayBitmap: x, binArrayIndexes: L } = Ph(
-      p,
+      h,
       m,
       w.toNumber(),
       this.pubkey,
@@ -41066,7 +41066,7 @@ var ct = class {
     ), l = Mh(
       s.actualAmountYWithdrawn,
       i
-    ), h = [];
+    ), p = [];
     if (this.tokenX.publicKey.equals(Oe) && s.actualAmountXDeposited.gtn(0) && !this.opt?.skipSolWrappingOperation) {
       const T = bt(
         d,
@@ -41085,11 +41085,11 @@ var ct = class {
     }
     if ((this.tokenX.publicKey.equals(Oe) || this.tokenY.publicKey.equals(Oe)) && !this.opt?.skipSolWrappingOperation) {
       const T = await Yt(d);
-      T && h.push(T);
+      T && p.push(T);
     }
     const _ = await this.program.methods.rebalanceLiquidity(
       {
-        adds: p,
+        adds: h,
         removes: m,
         activeId: w.toNumber(),
         shouldClaimFee: c,
@@ -41134,7 +41134,7 @@ var ct = class {
       ),
       ...E,
       _,
-      ...h
+      ...p
     ];
     return {
       initBinArrayInstructions: O,
@@ -41217,7 +41217,7 @@ var ct = class {
       a,
       this.program.programId,
       this.pubkey
-    ), p = [...await this.createBinArraysIfNeeded(
+    ), h = [...await this.createBinArraysIfNeeded(
       c,
       t
     )], m = [];
@@ -41228,7 +41228,7 @@ var ct = class {
         lbPair: this.pubkey,
         rent: rn
       }).instruction();
-      p.push(D);
+      h.push(D);
     }
     const [w, I, k, E, O] = s ? [
       this.lbPair.reserveX,
@@ -41267,7 +41267,7 @@ var ct = class {
         (q, { amount: U }) => q.add(U),
         new g(0)
       );
-      p.push(
+      h.push(
         et(
           e,
           x,
@@ -41280,7 +41280,7 @@ var ct = class {
         x,
         BigInt(D.toString())
       );
-      p.push(...z);
+      h.push(...z);
       const F = Yt(n, !0);
       m.push(F);
     }
@@ -41303,11 +41303,11 @@ var ct = class {
       sender: n,
       payer: t,
       owner: e
-    }).remainingAccounts([...O, ...u]).preInstructions(p).postInstructions(m).instruction(), H = await this.program.provider.connection.getLatestBlockhash();
+    }).remainingAccounts([...O, ...u]).preInstructions(h).postInstructions(m).instruction(), H = await this.program.provider.connection.getLatestBlockhash();
     return new pe({
       ...H,
       feePayer: n
-    }).add(...p, L, ...m);
+    }).add(...h, L, ...m);
   }
   /**
    * Cancels a limit order
@@ -41336,7 +41336,7 @@ var ct = class {
       t,
       !0,
       this.tokenX.owner
-    ), p = $e(
+    ), h = $e(
       this.tokenY.mint.address,
       t,
       !0,
@@ -41361,7 +41361,7 @@ var ct = class {
     ), this.tokenY.mint.address.equals(Oe) ? this.opt?.skipSolWrappingOperation || (u.push(
       et(
         t,
-        p,
+        h,
         t,
         this.tokenY.mint.address,
         this.tokenY.owner
@@ -41369,7 +41369,7 @@ var ct = class {
     ), d.push(Yt(t))) : u.push(
       et(
         t,
-        p,
+        h,
         t,
         this.tokenY.mint.address,
         this.tokenY.owner
@@ -41392,7 +41392,7 @@ var ct = class {
       tokenYMint: this.tokenY.mint.address,
       limitOrder: e,
       ownerTokenX: f,
-      ownerTokenY: p,
+      ownerTokenY: h,
       owner: t,
       tokenXProgram: this.tokenX.owner,
       tokenYProgram: this.tokenY.owner,
@@ -41470,11 +41470,11 @@ var ct = class {
   }
   async increasePositionLengthIxs(e, t, n, i, o, s = !0, a = !0) {
     const c = [], u = [];
-    for (let d = 0; d < n.toNumber(); d += Yi.toNumber()) {
+    for (let d = 0; d < n.toNumber(); d += Wi.toNumber()) {
       const f = Math.min(
         n.toNumber() - d,
-        Yi.toNumber()
-      ), p = Cn.setComputeUnitLimit({
+        Wi.toNumber()
+      ), h = Cn.setComputeUnitLimit({
         units: mu(t)
       }), m = this.program.methods.increasePositionLength(f, Number(t)).accountsPartial({
         lbPair: this.pubkey,
@@ -41488,7 +41488,7 @@ var ct = class {
           pubkey: W.unique()
         });
         const I = [w];
-        s && I.unshift(p), c.push(I);
+        s && I.unshift(h), c.push(I);
       });
       u.push(m);
     }
@@ -41499,11 +41499,11 @@ var ct = class {
     return e.account.binArray.all([Lh(t)]);
   }
   static async processPosition(e, t, n, i, o, s, a, c, u) {
-    const d = i.lbPair(), f = i.lowerBinId(), p = i.upperBinId(), m = i.liquidityShares(), w = i.lastUpdatedAt(), I = i.feeInfos(), k = i.totalClaimedFeeXAmount(), E = i.totalClaimedFeeYAmount(), O = i.rewardInfos(), x = i.feeOwner(), L = this.getBinsBetweenLowerAndUpperBound(
+    const d = i.lbPair(), f = i.lowerBinId(), h = i.upperBinId(), m = i.liquidityShares(), w = i.lastUpdatedAt(), I = i.feeInfos(), k = i.totalClaimedFeeXAmount(), E = i.totalClaimedFeeYAmount(), O = i.rewardInfos(), x = i.feeOwner(), L = this.getBinsBetweenLowerAndUpperBound(
       d,
       t,
       f.toNumber(),
-      p.toNumber(),
+      h.toNumber(),
       o.decimals,
       s.decimals,
       u,
@@ -41518,13 +41518,13 @@ var ct = class {
     L.forEach((R, y) => {
       const N = R.supply, Q = m[y], J = O[y], ee = N.eq(z) ? z : Q.mul(R.xAmount).div(N), de = N.eq(z) ? z : Q.mul(R.yAmount).div(N);
       K = K.add(new ie(ee.toString())), D = D.add(new ie(de.toString()));
-      const te = I[y], oe = Q.isZero() ? new g(0) : Fo(
+      const te = I[y], oe = Q.isZero() ? new g(0) : Xo(
         m[y].shrn(_e),
         R.feeAmountXPerTokenStored.sub(te.feeXPerTokenComplete),
         _e,
         1
         /* Down */
-      ), we = Q.isZero() ? new g(0) : Fo(
+      ), we = Q.isZero() ? new g(0) : Xo(
         m[y].shrn(_e),
         R.feeAmountYPerTokenStored.sub(te.feeYPerTokenComplete),
         _e,
@@ -41551,7 +41551,7 @@ var ct = class {
             }
             const Ze = kn.sub(
               J.rewardPerTokenCompletes[ge]
-            ), fn = (m[y].isZero() ? new g(0) : Fo(
+            ), fn = (m[y].isZero() ? new g(0) : Xo(
               Ze,
               m[y].shrn(_e),
               _e,
@@ -41588,10 +41588,10 @@ var ct = class {
       q,
       s,
       X
-    ).amount, h = U[0], _ = U[1];
+    ).amount, p = U[0], _ = U[1];
     let S = new g(0), B = new g(0);
     a && (S = ir(
-      h,
+      p,
       a,
       X
     ).amount), c && (B = ir(
@@ -41614,10 +41614,10 @@ var ct = class {
       positionBinData: H,
       lastUpdatedAt: w,
       lowerBinId: f.toNumber(),
-      upperBinId: p.toNumber(),
+      upperBinId: h.toNumber(),
       feeX: F,
       feeY: q,
-      rewardOne: h,
+      rewardOne: p,
       rewardTwo: _,
       feeOwner: x,
       totalClaimedFeeXAmount: k,
@@ -41634,18 +41634,18 @@ var ct = class {
   static getBinsBetweenLowerAndUpperBound(e, t, n, i, o, s, a, c) {
     const u = Me(new g(n)), d = Me(new g(i));
     let f = [];
-    for (let p = u.toNumber(); p <= d.toNumber(); p++) {
-      const m = new g(p), w = _t(
+    for (let h = u.toNumber(); h <= d.toNumber(); h++) {
+      const m = new g(h), w = _t(
         e,
         m,
         c
       )[0], [I] = lr(m), k = a.get(w.toBase58());
-      for (let E = 0; E < jo.toNumber(); E++) {
+      for (let E = 0; E < Qo.toNumber(); E++) {
         const O = I.toNumber() + E;
         if (O >= n && O <= i)
           if (!k)
             f.push(
-              go.empty(
+              wo.empty(
                 O,
                 t.binStep,
                 o,
@@ -41656,7 +41656,7 @@ var ct = class {
           else {
             const x = k.bins[E];
             f.push(
-              go.fromBin(
+              wo.fromBin(
                 x,
                 O,
                 t.binStep,
@@ -41688,14 +41688,14 @@ var ct = class {
     };
   }
   async getBins(e, t, n, i, o, s, a) {
-    const c = Me(new g(t)), u = Me(new g(n)), d = s != null, f = a != null, p = c.eq(u), m = d ? 1 : 0, w = f ? -1 : 0, I = zR(
+    const c = Me(new g(t)), u = Me(new g(n)), d = s != null, f = a != null, h = c.eq(u), m = d ? 1 : 0, w = f ? -1 : 0, I = zR(
       c.toNumber() + m,
       u.toNumber() + w,
       (L) => _t(e, new g(L), this.program.programId)[0]
     ), k = I.length !== 0 ? await this.program.account.binArray.fetchMultiple(I) : [], E = [
       ...d ? [s] : [],
       ...k,
-      ...f && !p ? [a] : []
+      ...f && !h ? [a] : []
     ], O = new Map(
       E.filter((L) => L != null).flatMap(({ bins: L, index: H }) => {
         const [K] = lr(H);
@@ -41777,7 +41777,7 @@ var ct = class {
     );
     if (!n)
       return [];
-    const { lowerBinId: i, upperBinId: o } = n, s = Ji(
+    const { lowerBinId: i, upperBinId: o } = n, s = eo(
       i.toNumber(),
       o.toNumber()
     ), a = [];
@@ -41792,11 +41792,11 @@ var ct = class {
         this.program.programId
       );
       for (let f = 0; f < 2; f++) {
-        const p = this.lbPair.rewardInfos[f];
-        if (!p || p.mint.equals(W.default))
+        const h = this.lbPair.rewardInfos[f];
+        if (!h || h.mint.equals(W.default))
           continue;
         const m = [], w = $e(
-          p.mint,
+          h.mint,
           e,
           !0,
           this.rewards[f].owner
@@ -41804,7 +41804,7 @@ var ct = class {
           e,
           w,
           e,
-          p.mint,
+          h.mint,
           this.rewards[f].owner
         );
         m.push(I);
@@ -41814,8 +41814,8 @@ var ct = class {
           lbPair: this.pubkey,
           sender: e,
           position: t.publicKey,
-          rewardVault: p.vault,
-          rewardMint: p.mint,
+          rewardVault: h.vault,
+          rewardMint: h.mint,
           tokenProgram: this.rewards[f].owner,
           userTokenAccount: w,
           memoProgram: Dn
@@ -41834,7 +41834,7 @@ var ct = class {
     );
     if (!n)
       return [];
-    const { lowerBinId: i, upperBinId: o } = n, s = Ji(
+    const { lowerBinId: i, upperBinId: o } = n, s = eo(
       i.toNumber(),
       o.toNumber()
     ), a = [];
@@ -41847,26 +41847,26 @@ var ct = class {
         new g(u),
         this.pubkey,
         this.program.programId
-      ), { feeOwner: f } = t.positionData, p = f.equals(W.default) ? e : f, m = [], w = $e(
+      ), { feeOwner: f } = t.positionData, h = f.equals(W.default) ? e : f, m = [], w = $e(
         this.lbPair.tokenXMint,
-        p,
+        h,
         !0,
         this.tokenX.owner
       ), I = $e(
         this.lbPair.tokenYMint,
-        p,
+        h,
         !0,
         this.tokenY.owner
       ), k = et(
         e,
         w,
-        p,
+        h,
         this.lbPair.tokenXMint,
         this.tokenX.owner
       ), E = et(
         e,
         I,
-        p,
+        h,
         this.lbPair.tokenYMint,
         this.tokenY.owner
       );
@@ -41980,7 +41980,7 @@ var ct = class {
     }).add(i);
   }
 }, il = ct;
-const Zy = il || void 0, jy = Xy || il && il.StrategyType, Ls = {}, uc = (r) => new Cm(r, "confirmed"), ol = (r) => r && r.toBase58 ? r.toBase58() : String(r), Ea = (r) => r && (r.decimal != null ? r.decimal : r.mint && r.mint.decimals != null ? r.mint.decimals : r.decimals) || 0, Us = (r) => ol(r && (r.mint && r.mint.address ? r.mint.address : r.publicKey) || ""), to = (r) => Number(r && r.toString ? r.toString() : r || 0);
+const Zy = il || void 0, jy = Xy || il && il.StrategyType, Ls = {}, uc = (r) => new Cm(r, "confirmed"), ol = (r) => r && r.toBase58 ? r.toBase58() : String(r), Ea = (r) => r && (r.decimal != null ? r.decimal : r.mint && r.mint.decimals != null ? r.mint.decimals : r.decimals) || 0, Us = (r) => ol(r && (r.mint && r.mint.address ? r.mint.address : r.publicKey) || ""), no = (r) => Number(r && r.toString ? r.toString() : r || 0);
 async function sd(r, e) {
   if (Ls[e] && Date.now() - Ls[e].at < 3e4) return Ls[e].d;
   const t = await Zy.create(r, new W(e));
@@ -42007,7 +42007,7 @@ async function aB(r) {
     }
   return e;
 }
-const qo = (r, e, t, n) => Math.pow(1 + e / 1e4, r) * Math.pow(10, t - n);
+const Ho = (r, e, t, n) => Math.pow(1 + e / 1e4, r) * Math.pow(10, t - n);
 async function cB(r) {
   const e = uc(r.rpc), t = await Zy.getAllLbPairPositionsByUser(e, new W(r.owner)), n = [];
   if (t.forEach((a, c) => n.push([ol(c), a])), !n.length) return [];
@@ -42015,10 +42015,10 @@ async function cB(r) {
   n.forEach(([, a]) => [Us(a.tokenX), Us(a.tokenY)].forEach((c) => i.indexOf(c) < 0 && i.push(c)));
   const o = await aB(i), s = [];
   return n.forEach(([a, c]) => {
-    const u = c.lbPair, d = Number(u.binStep), f = Number(u.activeId), p = Ea(c.tokenX), m = Ea(c.tokenY), w = Us(c.tokenX), I = Us(c.tokenY), k = o[w] || {}, E = o[I] || {}, O = qo(f, d, p, m), x = u.parameters ? Number(u.parameters.baseFactor) : 0;
+    const u = c.lbPair, d = Number(u.binStep), f = Number(u.activeId), h = Ea(c.tokenX), m = Ea(c.tokenY), w = Us(c.tokenX), I = Us(c.tokenY), k = o[w] || {}, E = o[I] || {}, O = Ho(f, d, h, m), x = u.parameters ? Number(u.parameters.baseFactor) : 0;
     let L = k.px || 0, H = E.px || 0;
     !L && H && (L = H * O), !H && L && O > 0 && (H = L / O), (c.lbPairPositionsData || []).forEach((K) => {
-      const D = K.positionData, z = to(D.totalXAmount) / Math.pow(10, p), F = to(D.totalYAmount) / Math.pow(10, m), q = to(D.feeX) / Math.pow(10, p), U = to(D.feeY) / Math.pow(10, m), X = qo(Number(D.lowerBinId), d, p, m), v = qo(Number(D.upperBinId) + 1, d, p, m);
+      const D = K.positionData, z = no(D.totalXAmount) / Math.pow(10, h), F = no(D.totalYAmount) / Math.pow(10, m), q = no(D.feeX) / Math.pow(10, h), U = no(D.feeY) / Math.pow(10, m), X = Ho(Number(D.lowerBinId), d, h, m), v = Ho(Number(D.upperBinId) + 1, d, h, m);
       s.push({
         met: !0,
         dex: "Meteora",
@@ -42033,7 +42033,7 @@ async function cB(r) {
         mB: I,
         symA: k.s || w.slice(0, 4),
         symB: E.s || I.slice(0, 4),
-        decA: p,
+        decA: h,
         decB: m,
         amtA: z,
         amtB: F,
@@ -42054,15 +42054,25 @@ async function cB(r) {
     });
   }), s.sort((a, c) => c.usd - a.usd), s;
 }
-async function Qy(r, e, t, n) {
-  const i = [].concat(t || []).filter(Boolean), { blockhash: o } = await r.getLatestBlockhash("confirmed");
-  return i.map((s) => {
-    const a = new as({ payerKey: new W(e), recentBlockhash: o, instructions: s.instructions }).compileToV0Message(), c = new fo(a), u = (n || []).filter((d) => a.staticAccountKeys.some((f) => f.equals(d.publicKey)));
-    return u.length && c.sign(u), c.serialize();
+const uB = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
+async function Qy(r, e, t, n, i) {
+  const o = [].concat(t || []).filter(Boolean), { blockhash: s } = await r.getLatestBlockhash("confirmed");
+  return o.map((a, c) => {
+    let u = a.instructions;
+    if (i && c === 0) {
+      const m = u.concat([new Ye({ programId: new W(uB), keys: [], data: Buffer.from(i, "utf8") })]);
+      try {
+        const w = new ho({ payerKey: new W(e), recentBlockhash: s, instructions: m }).compileToV0Message();
+        new Ri(w).serialize().length <= 1232 && (u = m);
+      } catch {
+      }
+    }
+    const d = new ho({ payerKey: new W(e), recentBlockhash: s, instructions: u }).compileToV0Message(), f = new Ri(d), h = (n || []).filter((m) => d.staticAccountKeys.some((w) => w.equals(m.publicKey)));
+    return h.length && f.sign(h), f.serialize();
   });
 }
 const Sa = (r, e) => new g(Math.floor((+r || 0) * Math.pow(10, e)).toString());
-async function uB(r) {
+async function lB(r) {
   const e = uc(r.rpc), t = await sd(e, r.pool), n = new W(r.owner), i = await t.getPosition(new W(r.position)), o = i.positionData;
   let s;
   if (r.kind === "harv") s = await t.claimAllRewardsByPosition({ owner: n, position: i });
@@ -42081,28 +42091,28 @@ async function uB(r) {
   else throw new Error("Acción no válida");
   return { txs: await Qy(e, r.owner, s) };
 }
-async function lB(r) {
+async function dB(r) {
   const e = uc(r.rpc), t = await sd(e, r.pool), n = new W(r.owner), i = t.tokenX.mint ? t.tokenX.mint.decimals : t.tokenX.decimal, o = t.tokenY.mint ? t.tokenY.mint.decimals : t.tokenY.decimal, s = Number(t.lbPair.binStep), a = Number(t.lbPair.activeId), c = Math.pow(10, i - o), u = (I, k) => {
     const E = Math.log(I / c) / Math.log(1 + s / 1e4);
     return k ? Math.ceil(E) : Math.floor(E);
   };
   let d = u(r.lower, !1), f = u(r.upper, !0);
   f - d + 1 > 69 && (d = Math.max(d, a - 34), f = Math.min(f, d + 68), f - d < 68 && (d = f - 68));
-  const p = Ii.generate(), m = await t.initializePositionAndAddLiquidityByStrategy({
-    positionPubKey: p.publicKey,
+  const h = Ii.generate(), m = await t.initializePositionAndAddLiquidityByStrategy({
+    positionPubKey: h.publicKey,
     user: n,
     totalXAmount: Sa(r.amountA, i),
     totalYAmount: Sa(r.amountB, o),
     strategy: { minBinId: d, maxBinId: f, strategyType: jy.Spot },
     slippage: (r.slipBps || 100) / 100
   });
-  return { txs: await Qy(e, r.owner, m, [p]), position: p.publicKey.toBase58(), lowerBin: d, upperBin: f, lowerPrice: qo(d, s, i, o), upperPrice: qo(f + 1, s, i, o) };
+  return { txs: await Qy(e, r.owner, m, [h], "kosmara:v1:lp:open:met"), position: h.publicKey.toBase58(), lowerBin: d, upperBin: f, lowerPrice: Ho(d, s, i, o), upperPrice: Ho(f + 1, s, i, o) };
 }
-async function dB(r) {
+async function fB(r) {
   const e = uc(r.rpc), t = await sd(e, r.pool), n = r.n || 80, i = await t.getBinsAroundActiveBin(n, n), o = Ea(t.tokenX), s = Ea(t.tokenY), a = [];
   return (i.bins || []).forEach((c) => {
     let u = Number(c.pricePerToken);
-    !(u > 0) && c.price != null && (u = Number(c.price) * Math.pow(10, o - s)), u > 0 && a.push([u, to(c.xAmount) / Math.pow(10, o) * u + to(c.yAmount) / Math.pow(10, s)]);
+    !(u > 0) && c.price != null && (u = Number(c.price) * Math.pow(10, o - s)), u > 0 && a.push([u, no(c.xAmount) / Math.pow(10, o) * u + no(c.yAmount) / Math.pow(10, s)]);
   }), a.sort((c, u) => c[0] - u[0]), { active: i.activeBin, step: t.lbPair && t.lbPair.binStep, pts: a };
 }
-window.kzMet = { ready: !0, version: "0.2.0", positions: cB, buildManage: uB, buildOpen: lB, bins: dB };
+window.kzMet = { ready: !0, version: "0.2.0", positions: cB, buildManage: lB, buildOpen: dB, bins: fB };
