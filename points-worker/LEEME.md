@@ -82,3 +82,7 @@ Al guardar un correo en Alertas se envía un enlace de confirmación; solo los c
 - Las tablas y columnas nuevas (holds, positions.dex, wallets.sol) se crean solas.
 - Lo que entra por Relay (pagar con cualquier token o red) también suma: la web manda el número de operación a POST /rl y el worker la comprueba en Relay (GET /requests/v3 con RELAY_API_KEY): tiene que haber terminado y llevar la comisión de Kosmara.
 - Posiciones de liquidez EVM (Uniswap v3, PancakeSwap v3, Sushi, Aerodrome, Velodrome y Aero): se apuntan con la transacción que crea el NFT (POST /ev) y suman como las de Solana. Se revisan en el activador de cada 20 minutos.
+
+## Loops en redes EVM (Morpho + 0x)
+Secreto nuevo `ZEROX_API_KEY` (clave gratuita de https://dashboard.0x.org). El worker la usa en GET /zx/quote para cotizar el cambio de los loops de Morpho
+(contrato oficial ZeroExLeverageBundlesV1) y añade la comisión de Kosmara (0,2 % del cambio, a 0xFB6d…a154).

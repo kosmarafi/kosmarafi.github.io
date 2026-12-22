@@ -18,6 +18,7 @@
  *  ADMIN_KEY       (secreto) clave larga para /admin/flag
  *  SEASON_START    fecha de inicio de la temporada, p. ej. 2026-12-09
  *  RELAY_API_KEY   (secreto) clave de Relay para POST /relay/quote (depósitos desde Solana en una firma)
+ *  ZEROX_API_KEY   (secreto) clave de 0x para GET /zx/quote (loops de Morpho en redes EVM)
  * Enlace a la base de datos D1 con el nombre DB (ver schema.sql y LEEME.md).
  */
 
@@ -342,6 +343,8 @@ async function accrueHolds(env, budget) {
   return { holds: n, left };
 }
 /* Comprobación de una operación EVM hecha desde Kosmara: la comisión de Kosmara tiene que estar en la propia transacción */
+/* Contrato oficial de Morpho para loops con 0x (ZeroExLeverageBundlesV1), por red */
+const ZX_BUNDLE = { 1: "0x6E9Ad40D9340B6115354b219eB77e438B9F48D60", 8453: "0xb693602B277174b5D5808395820885d4C5Ae75FB", 42161: "0xe9c4452E0714e59bdDC0474fF81794187c21c898", 10: "0xf5Ca1102fd22114880A1aF3f4232965202deb69a", 137: "0x91F08A83ED2797a7b13a9bDb3Ad78E736f9e2B01" };
 const EV_RCV = "0xfb6db00f8dc3909c11ae836e7d8d249869d4a154", EV_LLAMA = { 1: "ethereum", 8453: "base", 42161: "arbitrum", 10: "optimism", 56: "bsc", 137: "polygon" };
 const EV_BORROW = ["0xb3d084820fb1a9decffb176436bd02558d15fac9b0ddfed8c465bc7359d7dce0", "0x9b1bfa7fa9ee420a16e124f794c35ac9f90472acc99140eb2f6447c714cad8eb", "0x570954540bed6b1304a87dfe815a5eda4a648f7097a16240dcd85c9b5fd42a43"];
 const EV_VAULT = ["0x2b627736bca15cd5381dcf80b0bf11fd197d01a037c52b927a881a10fb73ba61", "0xdcbc1c05240f31ff3ad067ef1ee35ce4997762752e3a095284754544f4c709d7"];
@@ -1056,6 +1059,19 @@ async function api(req, env) {
     const fl = await env.DB.prepare("SELECT flagged FROM wallets WHERE w=?1").bind(w).first();
     if (fl && fl.flagged) return json({ ok: false });
     return json(await evCheck(env, w, chain, h));
+  }
+  /* Cotización de 0x para los loops de Morpho (contrato oficial ZeroExLeverageBundlesV1): la clave de 0x (secreto ZEROX_API_KEY)
+     y la comisión de Kosmara (0,2 % del cambio) las pone el worker; comprador y destino son siempre el contrato de Morpho de esa red. */
+  if (u.pathname === "/zx/quote") {
+    if (!env.ZEROX_API_KEY) return json({ message: "Falta ZEROX_API_KEY" }, 503);
+    const g = (k) => u.searchParams.get(k) || "", c = +g("chainId"), bundle = ZX_BUNDLE[c];
+    const isA = (a) => /^0x[0-9a-fA-F]{40}$/.test(a), num = (x) => /^\d+$/.test(x);
+    if (!bundle || !isA(g("sellToken")) || !isA(g("buyToken")) || !isA(g("txOrigin")) || !(num(g("buyAmount")) || num(g("sellAmount"))) || !num(g("slippagePpm")) || +g("slippagePpm") > 100000 || !num(g("deadline"))) return json({ message: "Petición no válida" }, 400);
+    const q = new URLSearchParams({ chainId: String(c), sellToken: g("sellToken"), buyToken: g("buyToken"), taker: bundle, recipient: bundle, txOrigin: g("txOrigin"), slippagePpm: g("slippagePpm"),
+      excludedSources: "0x_RFQ,Bebop,Swaap_V2,Native_V2,Kipseli,Metric_V2,TideFi", deadline: g("deadline"), swapFeeRecipient: RELAY_FEE_TO, swapFeePpm: "2000", swapFeeToken: g("sellToken") });
+    if (num(g("buyAmount"))) q.set("buyAmount", g("buyAmount")); else q.set("sellAmount", g("sellAmount"));
+    const r = await fetch("https://api.0x.org/swap/allowance-holder/quote?" + q.toString(), { headers: { "0x-api-key": String(env.ZEROX_API_KEY).trim(), "0x-version": "v2" } });
+    return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
   }
   if (u.pathname === "/rl" && req.method === "POST") {
     let b = {}; try { b = await req.json(); } catch (e) {}
