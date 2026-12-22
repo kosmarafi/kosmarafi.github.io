@@ -1,6 +1,6 @@
 #!/bin/bash
 cat > /tmp/q.mjs <<'J'
-const q=`{markets(first:300,where:{chainId_in:[1,8453],listed:true},orderBy:BorrowAssetsUsd,orderDirection:Desc){items{marketId lltv oracleAddress irmAddress loanAsset{address symbol decimals yield{apr}} collateralAsset{address symbol decimals yield{apr}} state{borrowApy liquidityAssetsUsd borrowAssetsUsd} morphoBlue{chain{id}}}}}`;
+const q=`{markets(first:300,where:{chainId_in:[1,8453],listed:true},orderBy:BorrowAssetsUsd,orderDirection:Desc){items{marketId lltv oracle{address} irmAddress loanAsset{address symbol decimals yield{apr}} collateralAsset{address symbol decimals yield{apr}} state{borrowApy liquidityAssetsUsd borrowAssetsUsd} morphoBlue{chain{id}}}}}`;
 const r=await fetch("https://blue-api.morpho.org/graphql",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({query:q})});const j=await r.json();
 if(j.errors){console.log(JSON.stringify(j.errors).slice(0,600));process.exit()}
 const fam=s=>/ETH/i.test(s)?"ETH":/USD|DAI/i.test(s)?"USD":/BTC/i.test(s)?"BTC":s;
