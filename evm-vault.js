@@ -218,16 +218,17 @@
 
   /* ---------- Historial de APY (7, 30 o 90 días) y lo ganado por el usuario ---------- */
   /* RPC con estado histórico (los públicos de publicnode no lo dan en todas las redes) y segundos por bloque */
-  var HR = { 1: ["https://eth.drpc.org", "https://1rpc.io/eth"], 8453: ["https://mainnet.base.org", "https://base.drpc.org"], 10: ["https://mainnet.optimism.io", "https://optimism.drpc.org"], 42161: ["https://arb1.arbitrum.io/rpc", "https://arbitrum.drpc.org"] };
-  var BT = { 1: 12, 8453: 2, 10: 2, 42161: 0.25 }, BS = { 1: "https://eth.blockscout.com", 8453: "https://base.blockscout.com", 10: "https://optimism.blockscout.com", 42161: "https://arbitrum.blockscout.com" };
+  var HR = { 1: ["https://mainnet.gateway.tenderly.co", "https://eth.drpc.org", "https://rpc.mevblocker.io"], 8453: ["https://base.gateway.tenderly.co", "https://mainnet.base.org", "https://base.drpc.org"], 10: ["https://mainnet.optimism.io", "https://optimism.gateway.tenderly.co", "https://optimism.drpc.org"], 42161: ["https://arbitrum.gateway.tenderly.co", "https://arbitrum-one.public.blastapi.io"] };
+  var BT = { 1: 12, 8453: 0.2, 10: 2, 42161: 0.29 }, BS = { 1: "https://eth.blockscout.com", 8453: "https://base.blockscout.com", 10: "https://optimism.blockscout.com", 42161: "https://arbitrum.blockscout.com" };
   async function hrpc(chain, body) {
-    var L = HR[chain] || [], last;
+    var L = HR[chain] || [], o = body.map(function () { return null; }), got = false;
     for (var i = 0; i < L.length; i++) {
-      try { var r = await fetch(L[i], { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), j = await r.json(); if (!Array.isArray(j)) throw new Error("rpc");
-        var M = {}; j.forEach(function (x) { M[x.id] = x.error ? null : x.result; }); var o = body.map(function (b) { return M[b.id] === undefined ? null : M[b.id]; });
-        if (o.every(function (x) { return x == null; })) throw new Error("rpc"); return o; } catch (e) { last = e; }
+      var miss = body.filter(function (b, k) { return o[k] == null; }); if (!miss.length) break;
+      try { var r = await fetch(L[i], { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(miss) }), j = await r.json(); if (!Array.isArray(j)) continue;
+        j.forEach(function (x) { if (x && !x.error && x.result != null) { var k = body.findIndex(function (b) { return b.id === x.id; }); if (k >= 0) { o[k] = x.result; got = true; } } }); } catch (e) {}
     }
-    throw last || new Error("Sin RPC");
+    if (!got) throw new Error("Sin RPC");
+    return o;
   }
   var AH = {}, BTM = {};
   /* Puntos {t (ms), apy (%)} de la vault en los últimos d días; avg = rendimiento medio del periodo */
