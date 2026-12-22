@@ -1,6 +1,3 @@
 #!/bin/bash
-for u in "https://li.quest/v1/integrators/kosmara-defi" "https://api.relay.link/app-fees/0xFB6db00f8Dc3909C11aE836e7D8d249869d4a154/balances"; do
- echo "== $u"; curl -s -D /tmp/h -H "Origin: https://cristiancgrd13-cpu.github.io" "$u" | head -c 1500; echo; grep -i "access-control-allow-origin\|^HTTP" /tmp/h
-done
-echo "== kzUSDC"
-curl -s "https://base.blockscout.com/api/v2/addresses/0xFB6db00f8Dc3909C11aE836e7D8d249869d4a154/token-balances" | python3 -c "import sys,json;[print(x['token'].get('symbol'),x['token'].get('address_hash') or x['token'].get('address'),x['value'],x['token'].get('exchange_rate')) for x in json.load(sys.stdin)]" | head -20
+curl -s -D - -o /dev/null -H "Origin: https://cristiancgrd13-cpu.github.io" "https://kosmara-points.kosmarafi.workers.dev/top" | grep -i "access-control-allow-origin"
+curl -s "https://base-rpc.publicnode.com" -H "content-type: application/json" -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"eth_call\",\"params\":[{\"to\":\"0x6C10bf4e658C1e247f84d2190Ee59f26e9723919\",\"data\":\"0x70a08231000000000000000000000000FB6db00f8Dc3909C11aE836e7D8d249869d4a154\"},\"latest\"]}"
