@@ -12,7 +12,7 @@ let done=false,seen=0;
 for(const npm of ["0xa990c6a764b73bf43cee5bb40339c3322fb9d55f","0x827922686190790b37229fd06084350e74485b72"]){if(done)break;
  for(let b=B;b>B-450000&&!done;b-=45000){const L=await rpc(R,"eth_getLogs",[{address:npm,fromBlock:"0x"+(b-45000).toString(16),toBlock:"0x"+b.toString(16),topics:[TR]}]);if(!Array.isArray(L)){console.log("logs err",JSON.stringify(L).slice(0,100));continue}
   for(const lg of L.reverse()){if(lg.topics.length<4)continue;const from="0x"+lg.topics[1].slice(26),to="0x"+lg.topics[2].slice(26),id=BigInt(lg.topics[3]);if(/^0x0+$/.test(from)||/^0x0+$/.test(to))continue;seen++;if(seen>60)break;
-   const sc=await rpc(R,"eth_call",[{to,data:"0xc69deec5"+from.slice(2).padStart(64,"0")+id.toString(16).padStart(64,"0")},"latest"]);if(!sc||BigInt(sc)!==1n)continue;
+   const sc=await rpc(R,"eth_call",[{to,data:"0xc69deec5"+from.slice(2).padStart(64,"0")+id.toString(16).padStart(64,"0")},"latest"]);if(!sc||sc.length<66||BigInt(sc)!==1n)continue;
    BS={items:[{from:{hash:from},to:{hash:to},total:{token_id:id.toString()}}]};
    const P=await K.positions(from);const st=P.filter(p=>p.staked);console.log("user",from,"id",id.toString(),"positions",P.length,"staked",st.length,"withGauge",P.filter(p=>p.gauge).length);
    st.slice(0,2).forEach(p=>console.log(JSON.stringify({pair:p.pair,dex:p.dex,tokenId:p.tokenId,usd:+p.usd.toFixed(2),gauge:p.gauge,rewSym:p.rewSym,rewAmt:p.rewAmt,rewUsd:p.rewUsd,rewApr:p.rewApr,live:p.gaugeLive,inR:p.price>=p.lo&&p.price<=p.hi})));
