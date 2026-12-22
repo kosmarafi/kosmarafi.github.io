@@ -86,3 +86,10 @@ Al guardar un correo en Alertas se envía un enlace de confirmación; solo los c
 ## Loops en redes EVM (Morpho + 0x)
 Secreto nuevo `ZEROX_API_KEY` (clave gratuita de https://dashboard.0x.org). El worker la usa en GET /zx/quote para cotizar el cambio de los loops de Morpho
 (contrato oficial ZeroExLeverageBundlesV1) y añade la comisión de Kosmara (0,2 % del cambio, a 0xFB6d…a154).
+
+## Cifras (volumen y comisiones) y creadores
+- Cifras de Kosmara: abre en el navegador `https://kosmara-points.kosmarafi.workers.dev/admin/stats?key=TU_ADMIN_KEY` (tabla) — total, por tipo, por día y por creador.
+- Dar de alta un creador: `/admin/creator?key=TU_ADMIN_KEY&code=juancripto&w=WALLET_DEL_CREADOR&name=Juan` (opcional `&pct=0.25&days=365`). Su enlace: `https://kosmarafi.github.io/?ref=juancripto`.
+- Apuntar un pago hecho: `/admin/creator?key=TU_ADMIN_KEY&code=juancripto&paid=50`. Borrar: `&delete=1`.
+- El creador ve su panel en la burbuja de Puntos al conectar su wallet; también hay JSON público en `/creator?code=juancripto`.
+- Cuenta el 25 % de las comisiones de los usuarios que entran con su enlace durante 12 meses desde que entran. Solo cuenta lo que el contador comprueba (swaps de Solana con memo, operaciones EVM avisadas por la web y Relay).

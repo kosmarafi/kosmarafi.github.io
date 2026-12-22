@@ -8,10 +8,10 @@
   var SEASON = { n: 1, start: "9 de diciembre de 2026" };
   var SITE = "https://kosmarafi.github.io/";
 
-  /* ---------- Referidos: ?ref=DIRECCION se guarda la primera vez ---------- */
+  /* ---------- Referidos: ?ref=DIRECCION o ?ref=CODIGO (creadores) se guarda la primera vez ---------- */
   var isAddr = function (a) { return typeof a === "string" && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a); };
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
-  try { var rq = new URLSearchParams(location.search).get("ref"); if (isAddr(rq) && !ls("kz_ref")) ls("kz_ref", rq); } catch (e) {}
+  try { var rq = new URLSearchParams(location.search).get("ref"); if (rq && !ls("kz_ref")) { if (isAddr(rq) || /^0x[0-9a-fA-F]{40}$/.test(rq)) ls("kz_ref", rq); else if (/^[a-z0-9_-]{2,24}$/i.test(rq)) ls("kz_ref", rq.toLowerCase()); } } catch (e) {}
 
   var css = "#kzh{position:fixed;right:14px;bottom:calc(78px + min(env(safe-area-inset-bottom,0px),4px));z-index:45;width:52px;height:52px;border-radius:50%;border:1px solid rgba(20,241,149,.55);background:radial-gradient(circle at 30% 25%,#1f6b5a,#0b2a26);color:#eafff6;display:grid;place-items:center;box-shadow:0 6px 22px rgba(0,0,0,.45);cursor:pointer;-webkit-tap-highlight-color:transparent}" +
     "#kzh svg{width:24px;height:24px}#kzh:focus-visible{outline:2px solid #14f195;outline-offset:3px}" +
@@ -132,6 +132,7 @@
       linkCard(d, e2);
       card('<b style="color:#ffd166">×2 en las Bóvedas Kosmara</b><div class="kzp-mut">Lo que deposites en una Bóveda Kosmara suma el doble de puntos. Ahora en Base; iremos abriendo una en cada red.</div>');
       refCard(w, d);
+      creatorCard(d.creator || (e2 && e2.creator));
       if (TOP.d && TOP.d.top && TOP.d.top.length) {
         card("<details><summary>Clasificación</summary><ol>" + TOP.d.top.slice(0, 10).map(function (r) { return '<li class="' + (r.w === w ? "kzp-me" : "") + '">' + esc(short(r.w)) + " · " + nf(r.total) + "</li>"; }).join("") + "</ol></details>");
       }
@@ -162,6 +163,17 @@
       ME2.at = 0; ME.at = 0; points();
     } catch (e) { b.disabled = false; out.textContent = String((e && e.message) || e).replace(/^Error: /, ""); }
   }
+  /* Panel de creador: sale si la wallet conectada es la de un creador dado de alta */
+  function creatorCard(c) {
+    if (!c) return;
+    var $ = function (x) { return (+x || 0).toLocaleString("es-ES", { style: "currency", currency: "USD", maximumFractionDigits: 2 }); }, R = function (a, b) { return '<div class="kzp-row"><span>' + a + "</span><b>" + b + "</b></div>"; };
+    card("<b>Tu panel de creador</b><div class='kzp-mut'>Ganas el " + Math.round(c.pct * 100) + " % de las comisiones de quien entre con tu enlace, durante " + Math.round(c.days / 30) + " meses desde que entra.</div>" +
+      '<div class="kzp-ref"><input type="text" readonly value="' + esc(SITE + "?ref=" + c.code) + '" aria-label="Tu enlace de creador"><button type="button" class="kzp-btn" data-h="copyc">Copiar</button></div>' +
+      R("Usuarios que has traído", nf(c.users)) + R("Han operado", nf(c.active)) + R("Volumen", $(c.vol)) + R("Comisiones generadas", $(c.fee)) + R("Has ganado", $(c.earned)) + R("Pagado", $(c.paid)) + R("Pendiente de cobro", $(c.owed)) +
+      R("Últimos 30 días", $(c.d30.earned) + " · " + nf(c.d30.active) + " activos") +
+      (c.months && c.months.length ? "<details><summary>Por meses</summary>" + c.months.map(function (m) { return R(esc(m.m), $(m.earned) + " · " + $(m.vol) + " vol."); }).join("") + "</details>" : "") +
+      "<div class='kzp-mut' style='margin-top:6px'>Se paga en USDC cada mes. Las cifras se actualizan en unas horas.</div>");
+  }
   function refCard(w, d) {
     card("<b>Invita y gana el 10 %</b><div class='kzp-mut'>Comparte tu enlace. Te llevas el 10 % de los puntos de quien entre con él, sin quitarle nada.</div>" +
       '<div class="kzp-ref"><input type="text" readonly value="' + esc(refLink(w)) + '" aria-label="Tu enlace de invitación"><button type="button" class="kzp-btn" data-h="copy">Copiar</button></div>');
@@ -176,8 +188,8 @@
     if (h === "x") return close();
     if (h === "link") { linkGo(b); return; }
     if (h === "conn") { close(); var c = document.getElementById("bConn"); if (c) c.click(); return; }
-    if (h === "copy") {
-      var w = wallet(), t = refLink(w), done = function () { b.textContent = "¡Copiado!"; setTimeout(function () { b.textContent = "Copiar"; }, 1600); };
+    if (h === "copy" || h === "copyc") {
+      var w = wallet(), t = h === "copyc" ? b.previousElementSibling.value : refLink(w), done = function () { b.textContent = "¡Copiado!"; setTimeout(function () { b.textContent = "Copiar"; }, 1600); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { var i = b.previousElementSibling; i.select(); });
       else { var i2 = b.previousElementSibling; i2.select(); try { document.execCommand("copy"); done(); } catch (x) {} }
       return;

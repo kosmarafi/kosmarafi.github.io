@@ -51,6 +51,39 @@ const DAY = 86400;
 
 /* ---------- utilidades ---------- */
 const now = () => Math.floor(Date.now() / 1000);
+/* ---------- Métricas (volumen y comisiones de cada operación) y referidos de creadores ----------
+ * Cada comisión que el contador comprueba se apunta en la tabla fees. Si la wallet entró por el enlace de un creador
+ * (?ref=CODIGO) hace menos de CREATOR_DAYS días, se le apunta su parte (CREATOR_PCT de la comisión) en la misma fila. */
+const CREATOR_PCT = 0.25, CREATOR_DAYS = 365;
+let FEET = false;
+async function feeTable(env) {
+  if (FEET) return;
+  for (const q of ["CREATE TABLE IF NOT EXISTS fees (sig TEXT PRIMARY KEY, w TEXT, kind TEXT, vol REAL, fee REAL, code TEXT, cut REAL DEFAULT 0, ts INTEGER)",
+    "CREATE INDEX IF NOT EXISTS fees_ts ON fees(ts)", "CREATE INDEX IF NOT EXISTS fees_code ON fees(code)",
+    "CREATE TABLE IF NOT EXISTS creators (code TEXT PRIMARY KEY, w TEXT, name TEXT, pct REAL, days INTEGER, paid REAL DEFAULT 0, created INTEGER)"]) await env.DB.prepare(q).run();
+  FEET = true;
+}
+async function feeAdd(env, sig, w, kind, vol, fee, ts) {
+  try {
+    if (!(fee > 0) || !w) return;
+    await feeTable(env);
+    let code = null, cut = 0;
+    const r = await env.DB.prepare("SELECT c.code, c.pct, c.days, x.created FROM wallets x JOIN creators c ON c.w = x.ref WHERE x.w=?1 AND x.flagged=0").bind(w).first();
+    if (r && (ts || now()) - (r.created || 0) <= (r.days || CREATOR_DAYS) * 86400) { code = r.code; cut = fee * (r.pct != null ? r.pct : CREATOR_PCT); }
+    await env.DB.prepare("INSERT OR IGNORE INTO fees (sig, w, kind, vol, fee, code, cut, ts) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)").bind(sig, w, kind, vol || 0, fee, code, cut, ts || now()).run();
+  } catch (e) {}
+}
+/* Cifras de un creador (las ve él en su panel y Cristian en /admin/stats) */
+async function creatorStats(env, c) {
+  const t = now(), a = await env.DB.prepare("SELECT COUNT(*) AS n FROM wallets WHERE ref=?1 AND flagged=0").bind(c.w).first();
+  const s = await env.DB.prepare("SELECT COALESCE(SUM(vol),0) AS vol, COALESCE(SUM(fee),0) AS fee, COALESCE(SUM(cut),0) AS cut, COUNT(DISTINCT w) AS act FROM fees WHERE code=?1").bind(c.code).first();
+  const s30 = await env.DB.prepare("SELECT COALESCE(SUM(vol),0) AS vol, COALESCE(SUM(cut),0) AS cut, COUNT(DISTINCT w) AS act FROM fees WHERE code=?1 AND ts>?2").bind(c.code, t - 30 * 86400).first();
+  const m = (await env.DB.prepare("SELECT strftime('%Y-%m', ts, 'unixepoch') AS m, SUM(vol) AS vol, SUM(cut) AS cut, COUNT(DISTINCT w) AS act FROM fees WHERE code=?1 GROUP BY m ORDER BY m DESC LIMIT 12").bind(c.code).all()).results || [];
+  const r2 = (x) => Math.round((+x || 0) * 100) / 100;
+  return { code: c.code, name: c.name || c.code, pct: c.pct != null ? c.pct : CREATOR_PCT, days: c.days || CREATOR_DAYS, users: a.n, active: s.act, vol: r2(s.vol), fee: r2(s.fee), earned: r2(s.cut), paid: r2(c.paid), owed: r2(s.cut - (c.paid || 0)),
+    d30: { vol: r2(s30.vol), earned: r2(s30.cut), active: s30.act }, months: m.map((x) => ({ m: x.m, vol: r2(x.vol), earned: r2(x.cut), active: x.act })) };
+}
+const isCode = (x) => /^[a-z0-9_-]{2,24}$/.test(String(x || ""));
 const today = () => new Date().toISOString().slice(0, 10);
 const isSol = (a) => typeof a === "string" && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a);
 const isEvm = (a) => typeof a === "string" && /^0x[0-9a-fA-F]{40}$/.test(a);
@@ -157,7 +190,7 @@ async function scanWallet(env, wr, solUsd) {
       if (ix.program === "system" && p && p.type === "transfer" && p.info && p.info.destination === FEE_TO && p.info.source === wr.w) lam += +p.info.lamports || 0;
     }
     let pts = 0, usd = 0, kind = "tx";
-    const memo = String(mine[i].memo || "");
+    const feeL = lam, memo = String(mine[i].memo || "");
     /* Depósito en una bóveda (Jupiter Earn, 0,1 %) o préstamo (Jupiter Lend, 0,1 %): puntos por día sobre lo que entró desde Kosmara */
     if (lam > 0 && solUsd > 0 && /kosmara:v1:(vault:dep|borrow)/.test(memo)) {
       const hk = /borrow/.test(memo) ? "jl" : "je";
@@ -189,6 +222,7 @@ async function scanWallet(env, wr, solUsd) {
       }
     }
     await env.DB.prepare("INSERT OR IGNORE INTO events (sig, w, kind, usd, pts, ts) VALUES (?1, ?2, ?3, ?4, ?5, ?6)").bind(sig, wr.w, kind, usd, pts, mine[i].blockTime || now()).run();
+    if (feeL > 0 && solUsd > 0) await feeAdd(env, sig, wr.w, kind === "swap+lp" ? "swap" : kind, usd, (feeL / 1e9) * solUsd, mine[i].blockTime || now());
     if (pts > 0) await addPoints(env, wr.w, "swap", pts);
   }
 }
@@ -370,6 +404,7 @@ async function evCheck(env, w, chain, hash) {
     else { kind = "swap"; usd = feeUsd / FEE_RATE; pts = await swapAdd(env, w, usd); }
   }
   await env.DB.prepare("INSERT OR IGNORE INTO events (sig, w, kind, usd, pts, ts) VALUES (?1, ?2, ?3, ?4, ?5, ?6)").bind(k, w, kind, usd, pts, now()).run();
+  if (feeUsd > 0) await feeAdd(env, k, w, kind, usd, feeUsd, now());
   return { ok: true, kind, usd: Math.round(usd * 100) / 100, pts, positions: np };
 }
 /* ---------- Operaciones por Relay (pagar con cualquier token y red) ----------
@@ -398,6 +433,7 @@ async function rlCheck(env, id, kind) {
     }
   }
   await env.DB.prepare("INSERT OR IGNORE INTO events (sig, w, kind, usd, pts, ts) VALUES (?1, ?2, ?3, ?4, ?5, ?6)").bind(k, out.w || user || "", out.kind, out.usd, out.pts, now()).run();
+  if (feeUsd > 0) await feeAdd(env, k, out.w || user || "", out.kind, out.usd, feeUsd, now());
   return Object.assign({ ok: true }, out);
 }
 /* ---------- Posiciones de liquidez en redes EVM (Uniswap v3, PancakeSwap v3, Sushi, Aerodrome, Velodrome y Aero) ----------
@@ -1097,7 +1133,9 @@ async function api(req, env) {
     } catch (e) {}
     if (!isAddr(b.w)) return json({ error: "Dirección no válida" }, 400);
     b.w = normW(b.w);
-    const ref = isAddr(b.ref) && normW(b.ref) !== b.w ? normW(b.ref) : null;
+    let ref = isAddr(b.ref) && normW(b.ref) !== b.w ? normW(b.ref) : null;
+    const rc = String(b.ref || "").toLowerCase();
+    if (!ref && isCode(rc)) { await feeTable(env); const c = await env.DB.prepare("SELECT w FROM creators WHERE code=?1").bind(rc).first(); if (c && c.w && c.w !== b.w) ref = c.w; }
     await env.DB.prepare("INSERT OR IGNORE INTO wallets (w, ref, created) VALUES (?1, ?2, ?3)").bind(b.w, ref, now()).run();
     if (isEvm(b.w)) await env.DB.prepare("INSERT OR IGNORE INTO vault (w, last_acc) VALUES (?1, ?2)").bind(b.w, now()).run();
     return json({ ok: true });
@@ -1115,7 +1153,64 @@ async function api(req, env) {
     let sol = null, holds = [];
     if (isEvm(w)) { try { const x = await env.DB.prepare("SELECT sol FROM wallets WHERE w=?1").bind(w).first(); sol = x && x.sol || null; } catch (e) {} }
     try { holds = (await env.DB.prepare("SELECT kind, cap, usd, pts FROM holds WHERE w=?1").bind(w).all()).results || []; } catch (e) {}
-    return json({ registered: true, vault, sol, holds, total: r.total, swap: r.swap, lp: r.lp, ref: r.refp, flagged: !!r.flagged, rank: r.total > 0 ? rank.n + 1 : null, invited: inv.n, positions: pos.results, season: { n: 1, start: env.SEASON_START || "2026-12-09" } });
+    let creator = null;
+    try { await feeTable(env); const c = await env.DB.prepare("SELECT * FROM creators WHERE w=?1").bind(w).first(); if (c) creator = await creatorStats(env, c); } catch (e) {}
+    return json({ registered: true, creator, vault, sol, holds, total: r.total, swap: r.swap, lp: r.lp, ref: r.refp, flagged: !!r.flagged, rank: r.total > 0 ? rank.n + 1 : null, invited: inv.n, positions: pos.results, season: { n: 1, start: env.SEASON_START || "2026-12-09" } });
+  }
+  /* Panel público de un creador: /creator?code=CODIGO (solo cifras agregadas, sin wallets) */
+  if (u.pathname === "/creator") {
+    const code = String(u.searchParams.get("code") || "").toLowerCase();
+    if (!isCode(code)) return json({ error: "Código no válido" }, 400);
+    await feeTable(env);
+    const c = await env.DB.prepare("SELECT * FROM creators WHERE code=?1").bind(code).first();
+    if (!c) return json({ error: "No existe ese código" }, 404);
+    return json(await creatorStats(env, c));
+  }
+  /* Admin: alta o cambio de un creador (abrir en el navegador):
+     /admin/creator?key=ADMIN_KEY&code=juancripto&w=WALLET_DEL_CREADOR&name=Juan&pct=0.25&days=365
+     Pago hecho a un creador: /admin/creator?key=ADMIN_KEY&code=juancripto&paid=50  (suma 50 $ a lo ya pagado) */
+  if (u.pathname === "/admin/creator") {
+    if (!env.ADMIN_KEY || (u.searchParams.get("key") || req.headers.get("x-admin-key")) !== env.ADMIN_KEY) return json({ error: "No autorizado" }, 401);
+    await feeTable(env);
+    const g = (k) => u.searchParams.get(k), code = String(g("code") || "").toLowerCase();
+    if (!isCode(code)) return json({ error: "Código no válido (2-24 letras minúsculas, números, - o _)" }, 400);
+    if (g("paid") != null) { const p = +g("paid"); if (!(p > 0)) return json({ error: "Importe no válido" }, 400); await env.DB.prepare("UPDATE creators SET paid=COALESCE(paid,0)+?1 WHERE code=?2").bind(p, code).run(); }
+    else if (g("delete") === "1") { await env.DB.prepare("DELETE FROM creators WHERE code=?1").bind(code).run(); return json({ ok: true, deleted: code }); }
+    else {
+      const w = normW(g("w") || "");
+      if (!isAddr(w)) return json({ error: "Wallet no válida" }, 400);
+      const pct = g("pct") != null ? Math.min(0.5, Math.max(0, +g("pct"))) : CREATOR_PCT, days = g("days") != null ? Math.max(1, Math.round(+g("days"))) : CREATOR_DAYS;
+      await env.DB.prepare("INSERT INTO wallets (w, created) VALUES (?1, ?2) ON CONFLICT(w) DO NOTHING").bind(w, now()).run();
+      await env.DB.prepare("INSERT INTO creators (code, w, name, pct, days, paid, created) VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6) ON CONFLICT(code) DO UPDATE SET w=?2, name=?3, pct=?4, days=?5").bind(code, w, String(g("name") || code).slice(0, 40), pct, days, now()).run();
+    }
+    const c = await env.DB.prepare("SELECT * FROM creators WHERE code=?1").bind(code).first();
+    return json({ ok: true, link: "https://kosmarafi.github.io/?ref=" + code, stats: c ? await creatorStats(env, c) : null });
+  }
+  /* Admin: volumen y comisiones de Kosmara (total, por tipo, por día y por creador). En el navegador sale como tabla. */
+  if (u.pathname === "/admin/stats") {
+    if (!env.ADMIN_KEY || (u.searchParams.get("key") || req.headers.get("x-admin-key")) !== env.ADMIN_KEY) return json({ error: "No autorizado" }, 401);
+    await feeTable(env);
+    const t = now(), r2 = (x) => Math.round((+x || 0) * 100) / 100;
+    const tot = await env.DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(vol),0) AS vol, COALESCE(SUM(fee),0) AS fee, COALESCE(SUM(cut),0) AS cut, COUNT(DISTINCT w) AS users FROM fees").first();
+    const d30 = await env.DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(vol),0) AS vol, COALESCE(SUM(fee),0) AS fee, COUNT(DISTINCT w) AS users FROM fees WHERE ts>?1").bind(t - 30 * 86400).first();
+    const kinds = (await env.DB.prepare("SELECT kind, COUNT(*) AS n, SUM(vol) AS vol, SUM(fee) AS fee FROM fees GROUP BY kind ORDER BY fee DESC").all()).results || [];
+    const days = (await env.DB.prepare("SELECT strftime('%Y-%m-%d', ts, 'unixepoch') AS d, COUNT(*) AS n, SUM(vol) AS vol, SUM(fee) AS fee, COUNT(DISTINCT w) AS users FROM fees WHERE ts>?1 GROUP BY d ORDER BY d DESC").bind(t - 60 * 86400).all()).results || [];
+    const wal = await env.DB.prepare("SELECT COUNT(*) AS n FROM wallets WHERE flagged=0").first();
+    const cs = (await env.DB.prepare("SELECT * FROM creators ORDER BY created").all()).results || [], creators = [];
+    for (const c of cs) creators.push(await creatorStats(env, c));
+    const out = { wallets: wal.n, total: { ops: tot.n, users: tot.users, vol: r2(tot.vol), fee: r2(tot.fee), creators: r2(tot.cut), net: r2(tot.fee - tot.cut) }, last30: { ops: d30.n, users: d30.users, vol: r2(d30.vol), fee: r2(d30.fee) },
+      kinds: kinds.map((x) => ({ kind: x.kind, ops: x.n, vol: r2(x.vol), fee: r2(x.fee) })), days: days.map((x) => ({ d: x.d, ops: x.n, users: x.users, vol: r2(x.vol), fee: r2(x.fee) })), creators };
+    if (!/text\/html/.test(req.headers.get("accept") || "")) return json(out);
+    const e = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]), $ = (x) => "$" + (+x || 0).toLocaleString("es-ES", { maximumFractionDigits: 2 });
+    const tb = (h, rows) => "<table><tr>" + h.map((x) => "<th>" + e(x) + "</th>").join("") + "</tr>" + rows.map((r) => "<tr>" + r.map((x) => "<td>" + e(x) + "</td>").join("") + "</tr>").join("") + "</table>";
+    const html = "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Kosmara · cifras</title><style>body{font:15px system-ui;margin:16px;background:#0b1020;color:#e8ecf5}h2{font-size:17px;margin:22px 0 8px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:6px 8px;border-bottom:1px solid #263050;text-align:right}td:first-child,th:first-child{text-align:left}.b{font-size:22px;font-weight:700}</style>" +
+      "<h1 style='font-size:20px'>Kosmara · volumen y comisiones</h1>" +
+      "<div>Total: <span class=b>" + $(out.total.fee) + "</span> en comisiones · " + $(out.total.vol) + " de volumen · " + out.total.ops + " operaciones · " + out.total.users + " usuarios con operaciones · " + out.wallets + " wallets registradas</div>" +
+      "<div>Para creadores: " + $(out.total.creators) + " · Neto Kosmara: " + $(out.total.net) + "</div><div>Últimos 30 días: " + $(out.last30.fee) + " en comisiones · " + $(out.last30.vol) + " de volumen · " + out.last30.users + " usuarios</div>" +
+      "<h2>Por tipo</h2>" + tb(["Tipo", "Operaciones", "Volumen", "Comisiones"], out.kinds.map((x) => [({ swap: "Swaps", vault: "Bóvedas", borrow: "Préstamos", lp: "Liquidez", tx: "Otras" })[x.kind] || x.kind, x.ops, $(x.vol), $(x.fee)])) +
+      "<h2>Creadores</h2>" + (out.creators.length ? tb(["Código", "Usuarios", "Activos", "Volumen", "Ganado", "Pagado", "Pendiente"], out.creators.map((c) => [c.code + " (" + Math.round(c.pct * 100) + " %)", c.users, c.active, $(c.vol), $(c.earned), $(c.paid), $(c.owed)])) : "<div>Aún no hay creadores.</div>") +
+      "<h2>Por día (60 días)</h2>" + tb(["Día", "Operaciones", "Usuarios", "Volumen", "Comisiones"], out.days.map((x) => [x.d, x.ops, x.users, $(x.vol), $(x.fee)]));
+    return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
   }
   if (u.pathname === "/top") {
     const { results } = await env.DB.prepare(`SELECT w, ${TOTAL} AS total FROM wallets WHERE flagged=0 AND ${TOTAL} > 0 ORDER BY total DESC LIMIT 20`).all();
