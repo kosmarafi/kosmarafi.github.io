@@ -225,7 +225,7 @@
     if (j.errors || !j.data) throw new Error("Morpho: " + JSON.stringify(j.errors || r.status).slice(0, 160));
     var pu = function (a) { var v = a.priceUsd != null ? a.priceUsd : a.price; if (v && typeof v === "object") v = v.usd; a.priceUsd = +v || 0; return a; };
     ((j.data.markets || {}).items || []).forEach(function (m) { if (m.loanAsset) pu(m.loanAsset); if (m.collateralAsset) pu(m.collateralAsset); });
-    var L = ((j.data.markets || {}).items || []).filter(function (m) { return m.collateralAsset && m.loanAsset && m.state && +m.state.liquidityAssetsUsd >= 10000 && m.loanAsset.priceUsd && m.collateralAsset.priceUsd; }).slice(0, 80);
+    var L = ((j.data.markets || {}).items || []).filter(function (m) { return m.collateralAsset && m.loanAsset && m.state && +m.state.liquidityAssetsUsd >= 10000 && m.loanAsset.priceUsd && m.collateralAsset.priceUsd; }).filter(function (m, i) { return i < 80 || (lfam(m.collateralAsset.symbol) === lfam(m.loanAsset.symbol) && +m.state.liquidityAssetsUsd >= 50000); });
     var by = {}; L.forEach(function (m) { var c = m.morphoBlue.chain.id; (by[c] = by[c] || []).push(m); });
     var out = [];
     await Promise.all(Object.keys(by).map(async function (k) {
@@ -432,11 +432,89 @@
     var S2 = await o.swapIxs(Q2), J2 = await jlOperate(signer, v.id, o.pid, JMAX, JMAX);
     return { ixs: pre.concat([flashIx("b", signer, bAta, v.bm, Dr)], J2.instructions, S2.ixs, [flashIx("r", signer, bAta, v.bm, Dr)], post), alts: S2.alts.concat(J2.addressLookupTableAddresses || []), debt: Dr, swapIn: cin, q: Q2 };
   }
+  /* ---------- Loops en redes EVM: Morpho + 0x con el contrato oficial de Morpho ZeroExLeverageBundlesV1 ----------
+     Abrir: el contrato toma tu depósito, pide el préstamo en Morpho en tu nombre, compra más garantía con 0x y la deposita, todo en una operación.
+     Cerrar: vende la garantía justa con 0x, devuelve toda la deuda y te devuelve el resto. El permiso a Morpho se da y se quita en la misma tanda. */
+  var ZXB = { 1: "0x6E9Ad40D9340B6115354b219eB77e438B9F48D60", 8453: "0xb693602B277174b5D5808395820885d4C5Ae75FB" }, ZXAH = "0x0000000000001ff3684f28c67538d4d072c22734", MBLUE = "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb";
+  var WNAT = { 1: "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2", 8453: "0x4200000000000000000000000000000000000006" }, ZXQ = "https://kosmara-points.kosmarafi.workers.dev/zx/quote", USDT1 = "0xdac17f958d2ee523a2206206994597c13d831ec7";
+  function lfam(s) { s = String(s || "").toUpperCase(); return /ETH/.test(s) ? "ETH" : /USD|DAI/.test(s) ? "USD" : /BTC/.test(s) ? "BTC" : s; }
+  var MLC = null;
+  async function mLoops() {
+    if (MLC && Date.now() - MLC.t < 300000) return MLC.L;
+    var q = "{markets(first:300,where:{chainId_in:[1,8453],listed:true},orderBy:BorrowAssetsUsd,orderDirection:Desc){items{marketId lltv loanAsset{address symbol decimals priceUsd logoURI} collateralAsset{address symbol decimals priceUsd logoURI yield{apr}} state{borrowApy liquidityAssetsUsd supplyAssetsUsd} morphoBlue{chain{id}}}}}";
+    var r = await fetch("https://blue-api.morpho.org/graphql", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q }) }), j = await r.json();
+    if (j.errors || !j.data) throw new Error("Morpho: " + JSON.stringify(j.errors || r.status).slice(0, 160));
+    var I = ((j.data.markets || {}).items || []).filter(function (m) { return m.collateralAsset && m.loanAsset && m.state && ZXB[m.morphoBlue.chain.id]; }), Y = {};
+    I.forEach(function (m) { var c = m.collateralAsset; if (c.yield && +c.yield.apr > 0) Y[c.symbol] = Math.max(Y[c.symbol] || 0, +c.yield.apr); });
+    var C = I.filter(function (m) { var c = m.collateralAsset, l = m.loanAsset; return lfam(c.symbol) === lfam(l.symbol) && Y[c.symbol] > 0 && !/^PT-/i.test(c.symbol) && +m.state.liquidityAssetsUsd >= 50000 && +l.priceUsd > 0 && +c.priceUsd > 0; }), by = {}, out = [];
+    C.forEach(function (m) { var c = m.morphoBlue.chain.id; (by[c] = by[c] || []).push(m); });
+    await Promise.all(Object.keys(by).map(async function (k) {
+      var c = +k, ms = by[k], V = await multi(c, ms.map(function (m) { return [MBLUE, "0x2c3c9157" + w(m.marketId)]; }));
+      ms.forEach(function (m, i) { var h = V[i]; if (!h || h.length < 2 + 64 * 5) return; var mp = [A(h, 0), A(h, 1), A(h, 2), A(h, 3), U(h, 4)], l = m.loanAsset, ca = m.collateralAsset, lltv = Number(mp[4]) / 1e18;
+        out.push({ evm: true, chain: c, cn: CHX[c].n, key: m.marketId, mp: mp, lltv: lltv, lt: lltv, ltv: lltv, col: ca.symbol, cm: ca.address, ci: ca.logoURI || "", cd: ca.decimals, cpx: +ca.priceUsd, bor: l.symbol, bm: l.address, bi: l.logoURI || "", bd: l.decimals, bpx: +l.priceUsd,
+          y: Y[ca.symbol] * 100, stk: Y[ca.symbol] * 100, sr: 0, bApy: +m.state.borrowApy * 100, liq: +m.state.liquidityAssetsUsd, tvl: +m.state.supplyAssetsUsd || 0 }); });
+    }));
+    MLC = { t: Date.now(), L: out }; return out;
+  }
+  function mMaxL(v) { return Math.max(1, Math.min(10, Math.floor(1 / (1 - v.lltv * 0.9) * 10) / 10)); }
+  function mFromMarket(m) { var l = m.R[0], c = m.R[1]; return { evm: true, chain: m.chain, cn: m.cn, key: m.key, mp: m.mp, lltv: Number(m.mp[4]) / 1e18, col: c.sym, cm: c.asset, cd: c.dec, cpx: c.px, bor: l.sym, bm: l.asset, bd: l.dec, bpx: l.px, bApy: l.bApy || 0 }; }
+  function bytesEnc(h) { h = String(h || "").replace(/^0x/, ""); return w(h.length / 2) + h.padEnd(Math.ceil(h.length / 64) * 64, "0"); }
+  async function mState(v, user, tok) {
+    var c = v.chain, B = ZXB[c], Q = [[MBLUE, "0x93c52062" + w(v.key) + w(user)], [MBLUE, "0x5c60e39a" + w(v.key)], [v.mp[2], "0xa035b1fe"], [MBLUE, "0x65e4ad9e" + w(user) + w(B)]];
+    if (tok) Q.push([tok, "0xdd62ed3e" + w(user) + w(B)]);
+    var V = await multi(c, Q); if (!V[1] || !V[2]) throw new Error("No se pudo leer el mercado de Morpho. Prueba de nuevo.");
+    var bsh = U(V[0], 1), col = U(V[0], 2), tba = U(V[1], 2), tbs = U(V[1], 3), debt = bsh > 0n ? (bsh * (tba + 1n) + (tbs + 1000000n) - 1n) / (tbs + 1000000n) : 0n;
+    return { col: col, bsh: bsh, debt: debt, P: U(V[2]), auth: U(V[3]) > 0n, allow: tok ? U(V[4]) : 0n };
+  }
+  async function zxQuote(c, sell, buy, amt, user, slipPpm, dl) {
+    var u = ZXQ + "?chainId=" + c + "&sellToken=" + sell + "&buyToken=" + buy + "&buyAmount=" + amt + "&txOrigin=" + user + "&slippagePpm=" + slipPpm + "&deadline=" + dl, r = await fetch(u), j = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw new Error((j && (j.message || j.name)) ? "0x: " + String(j.message || j.name).slice(0, 140) : "No se pudo cotizar el cambio (" + r.status + ").");
+    if (j.liquidityAvailable !== true) throw new Error("No hay liquidez suficiente para este cambio. Prueba con menos cantidad.");
+    var t = j.transaction || {};
+    if (j.mode !== "exact-out" || String(j.buyAmount) !== String(amt) || String(t.to || "").toLowerCase() !== ZXAH || BigInt(t.value || 0) !== 0n || String(j.sellToken).toLowerCase() !== String(sell).toLowerCase() || String(j.buyToken).toLowerCase() !== String(buy).toLowerCase()) throw new Error("La cotización de 0x no cuadra. Prueba de nuevo.");
+    return { maxSell: BigInt(j.maxSellAmount), est: BigInt(j.estimatedNetSellAmount || j.maxSellAmount), data: t.data, fee: j.fees && j.fees.integratorFee ? BigInt(j.fees.integratorFee.amount) : 0n, zxFee: j.fees && j.fees.zeroExFee ? BigInt(j.fees.zeroExFee.amount) : 0n };
+  }
+  var O36 = 10n ** 36n, WAD = 10n ** 18n;
+  /* Abrir o aumentar un loop. o: { v, user, pay: "col"|"bor", amt (bigint, unidades del token que pones), L (multiplicador), slipPpm, native (pagar con ETH si el token es WETH) } */
+  async function mLeverTx(o) {
+    var v = o.v, c = v.chain, B = ZXB[c]; if (!B) throw new Error("Loops no disponibles en esta red.");
+    var tok = o.pay === "bor" ? v.bm : v.cm, st = await mState(v, o.user, tok), Lc = BigInt(Math.round(o.L * 100)), amt = o.amt, buy, colA = 0n, loanA = 0n;
+    if (o.pay === "bor") { loanA = amt; buy = amt * O36 / st.P * Lc / 100n; } else { colA = amt; buy = amt * (Lc - 100n) / 100n; }
+    if (buy <= 0n) throw new Error("Cantidad demasiado pequeña.");
+    var dl = Math.floor(Date.now() / 1000) + 3300, q = await zxQuote(c, v.bm, v.cm, buy, o.user, o.slipPpm || 5000, dl);
+    if (q.maxSell <= loanA) throw new Error("Multiplicador demasiado bajo para pagar con " + v.bor + ".");
+    var maxBor = q.maxSell - loanA, colAfter = st.col + colA + buy, debtAfter = st.debt + maxBor + (st.debt + maxBor) / 2000n, colVal = colAfter * st.P / O36;
+    var ltv = colVal > 0n ? debtAfter * WAD / colVal : WAD, lltvW = BigInt(v.mp[4]), safe = lltvW * 995n / 1000n;
+    if (ltv > safe) throw new Error("Con este multiplicador el préstamo quedaría demasiado cerca de la liquidación. Baja el multiplicador.");
+    if (q.maxSell * O36 > buy * st.P * 115n / 100n) throw new Error("El precio del cambio se aleja demasiado del precio de Morpho. Prueba más tarde o con menos cantidad.");
+    var maxLtv = ltv * 10000n / 9900n + 1n; if (maxLtv > safe) maxLtv = safe;
+    var wn = o.native && String(tok).toLowerCase() === WNAT[c] ? WNAT[c] : "0x0000000000000000000000000000000000000000", sw = bytesEnc(q.data), off2 = 480 + sw.length / 2;
+    var data = "0xa4cb68e2" + w(v.mp[0]) + w(v.mp[1]) + w(v.mp[2]) + w(v.mp[3]) + w(v.mp[4]) + w(colA) + w(loanA) + w(buy) + w(maxBor) + w(480) + w(maxLtv) + w(off2) + w(0) + w(dl) + w(wn) + sw + w(0);
+    var txs = [], pull = colA + loanA;
+    if (st.allow < pull) { if (String(tok).toLowerCase() === USDT1 && st.allow > 0n) txs.push(approveTx(tok, B, 0n)); txs.push(approveTx(tok, B, pull)); }
+    if (!st.auth) txs.push({ to: MBLUE, data: "0xeecea000" + w(B) + w(1), lbl: "Permiso a Morpho" });
+    txs.push({ to: B, data: data, value: wn !== "0x0000000000000000000000000000000000000000" ? "0x" + pull.toString(16) : "0x0", lbl: "Multiplicar", gas: "0x" + (1600000).toString(16) });
+    txs.push({ to: MBLUE, data: "0xeecea000" + w(B) + w(0), lbl: "Quitar permiso" });
+    return { txs: txs, buy: buy, maxSell: q.maxSell, est: q.est, maxBor: maxBor, colAfter: colAfter, debtAfter: debtAfter, ltv: Number(ltv) / 1e18, hf: Number(lltvW) / Number(ltv), fee: q.fee, zxFee: q.zxFee };
+  }
+  /* Cerrar un loop entero: vende solo la garantía necesaria para devolver toda la deuda; el resto vuelve a tu wallet */
+  async function mCloseTx(o) {
+    var v = o.v, c = v.chain, B = ZXB[c]; if (!B) throw new Error("Loops no disponibles en esta red.");
+    var st = await mState(v, o.user); if (st.debt <= 0n) throw new Error("Este préstamo no tiene deuda; usa Retirar garantía.");
+    var buf = BigInt(Math.ceil(Number(st.debt) * Math.max(0.02, (v.bApy || 0) / 100) * 4 / 8760)) + st.debt / 100000n + 1n, need = st.debt + buf, dl = Math.floor(Date.now() / 1000) + 3300;
+    var q = await zxQuote(c, v.cm, v.bm, need, o.user, o.slipPpm || 5000, dl);
+    if (q.maxSell > st.col) throw new Error("La garantía no alcanza para cerrar de una vez con este precio. Devuelve una parte primero.");
+    var sw = bytesEnc(q.data), data = "0xfe0b5c21" + w(v.mp[0]) + w(v.mp[1]) + w(v.mp[2]) + w(v.mp[3]) + w(v.mp[4]) + w(q.maxSell) + w(need) + w(288) + w(dl) + sw;
+    var txs = []; if (!st.auth) txs.push({ to: MBLUE, data: "0xeecea000" + w(B) + w(1), lbl: "Permiso a Morpho" });
+    txs.push({ to: B, data: data, lbl: "Cerrar loop", gas: "0x" + (1400000).toString(16) });
+    txs.push({ to: MBLUE, data: "0xeecea000" + w(B) + w(0), lbl: "Quitar permiso" });
+    return { txs: txs, debt: st.debt, col: st.col, maxSell: q.maxSell, est: q.est, fee: q.fee };
+  }
   /* Rendimiento neto anual de un loop a ×L: (rendimiento de la garantía) × L − (interés del préstamo) × (L − 1) */
   function loopApy(v, L) { var y = (v.stk || 0) + (v.sr || 0); return y * L - (v.bApy || 0) * (L - 1); }
   function loopMaxL(v) { return Math.max(1, Math.floor(1 / (1 - v.ltv * 0.92) * 10) / 10); }
 
   G.kzBorrow = { ready: true, version: "1.0.0", CHX: CHX, IDS: IDS, mm: mm, rpc: rpc, raw: raw, MAXU: MAXU, markets: markets, market: market, account: account, userPositions: userPositions,
     balance: balance, allowance: allowance, needApprove: needApprove, approveTx: approveTx, wrapTx: wrapTx, supplyTx: supplyTx, borrowTx: borrowTx, repayTx: repayTx, withdrawTx: withdrawTx,
-    kamino: kamino, jupLend: jupLend, jlPositions: jlPositions, jlOperate: jlOperate, jlTx: jlTx, JMAX: JMAX, loopTx: loopTx, loopOk: loopOk, loopApy: loopApy, loopMaxL: loopMaxL, account4: account4, supply4: supply4, setCol4: setCol4, borrow4: borrow4, repay4: repay4, withdraw4: withdraw4, H7: H7, acct: acct, spender: spender, opSupply: opSupply, opBorrow: opBorrow, opRepay: opRepay, opWithdraw: opWithdraw, forkErr: function () { return FKE.slice(); }, morpho: morpho, morphoErr: function () { return MOC.err || ""; } };
+    kamino: kamino, jupLend: jupLend, jlPositions: jlPositions, jlOperate: jlOperate, jlTx: jlTx, JMAX: JMAX, loopTx: loopTx, loopOk: loopOk, loopApy: loopApy, loopMaxL: loopMaxL, mLoops: mLoops, mMaxL: mMaxL, mLeverTx: mLeverTx, mCloseTx: mCloseTx, mFromMarket: mFromMarket, mState: mState, ZXB: ZXB, lfam: lfam, account4: account4, supply4: supply4, setCol4: setCol4, borrow4: borrow4, repay4: repay4, withdraw4: withdraw4, H7: H7, acct: acct, spender: spender, opSupply: opSupply, opBorrow: opBorrow, opRepay: opRepay, opWithdraw: opWithdraw, forkErr: function () { return FKE.slice(); }, morpho: morpho, morphoErr: function () { return MOC.err || ""; } };
 })(typeof window !== "undefined" ? window : globalThis);
