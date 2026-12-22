@@ -223,11 +223,13 @@
   async function hrpc(chain, body) {
     var L = HR[chain] || [], last;
     for (var i = 0; i < L.length; i++) {
-      try { var r = await fetch(L[i], { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), j = await r.json(); if (!Array.isArray(j) || j.some(function (x) { return x.error; })) throw new Error("rpc"); return j.sort(function (a, b) { return a.id - b.id; }).map(function (x) { return x.result; }); } catch (e) { last = e; }
+      try { var r = await fetch(L[i], { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), j = await r.json(); if (!Array.isArray(j)) throw new Error("rpc");
+        var M = {}; j.forEach(function (x) { M[x.id] = x.error ? null : x.result; }); var o = body.map(function (b) { return M[b.id] === undefined ? null : M[b.id]; });
+        if (o.every(function (x) { return x == null; })) throw new Error("rpc"); return o; } catch (e) { last = e; }
     }
     throw last || new Error("Sin RPC");
   }
-  var AH = {};
+  var AH = {}, BTM = {};
   /* Puntos {t (ms), apy (%)} de la vault en los últimos d días; avg = rendimiento medio del periodo */
   async function apyHist(p, d) {
     var k = (p.pr === "Aave" ? p.chain + ":" + p.market + ":" + p.asset : p.chain + ":" + p.vault) + ":" + d;
@@ -240,9 +242,12 @@
       if (P.length > 60) { var st = Math.ceil(P.length / 60), Q = []; for (var i = 0; i < P.length; i += st) { var g = P.slice(i, i + st); Q.push({ t: g[g.length - 1].t, apy: g.reduce(function (s, x) { return s + x.apy; }, 0) / g.length }); } P = Q; }
       out = { pts: P, avg: P.length ? P.reduce(function (s, x) { return s + x.apy; }, 0) / P.length : null };
     } else if (p.vault && HR[p.chain]) {
-      var n = d <= 7 ? 7 : d <= 30 ? 15 : 18, step = d / n, b = await hrpc(p.chain, [{ jsonrpc: "2.0", id: 0, method: "eth_blockNumber", params: [] }]), B = Number(BigInt(b[0])), now = Date.now(), one = w(10n ** BigInt(p.vdec || 18));
-      var pts = [];
-      for (var j = n; j >= 0; j--) pts.push({ t: now - j * step * 864e5, b: Math.max(1, Math.round(B - j * step * 86400 / BT[p.chain])) });
+      var n = d <= 7 ? 7 : d <= 30 ? 15 : 18, step = d / n, b = await hrpc(p.chain, [{ jsonrpc: "2.0", id: 0, method: "eth_getBlockByNumber", params: ["latest", false] }]), B = Number(BigInt(b[0].number)), T1 = Number(BigInt(b[0].timestamp)), one = w(10n ** 18n);
+      /* segundos por bloque medidos en la propia red (Base y otras han cambiado su tiempo de bloque) */
+      var bt = BTM[p.chain];
+      if (!bt) { var back = Math.round(86400 / BT[p.chain]), b2 = await hrpc(p.chain, [{ jsonrpc: "2.0", id: 0, method: "eth_getBlockByNumber", params: ["0x" + Math.max(1, B - back).toString(16), false] }]); bt = (T1 - Number(BigInt(b2[0].timestamp))) / back; if (!(bt > 0)) bt = BT[p.chain]; BTM[p.chain] = bt; }
+      var pts = [], now = T1 * 1000;
+      for (var j = n; j >= 0; j--) pts.push({ t: now - j * step * 864e5, b: Math.max(1, Math.round(B - j * step * 86400 / bt)) });
       var res = [];
       for (var c = 0; c < pts.length; c += 8) {
         var part = pts.slice(c, c + 8);
