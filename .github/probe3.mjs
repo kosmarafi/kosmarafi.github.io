@@ -4,7 +4,7 @@ const of=globalThis.fetch;let BS=null;
 globalThis.fetch=async(u,o)=>{if(String(u).includes("blockscout")&&String(u).includes("token-transfers")){return new Response(JSON.stringify(BS||{items:[]}),{status:200})}return of(u,o)};
 eval(fs.readFileSync("evm-pos.js","utf8"));eval(fs.readFileSync("evm-vault.js","utf8"));
 const K=kzEvmPos,V=kzVault;
-const rpc=async(u,m,p)=>{const r=await of(u,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:m,params:p})});const j=await r.json();if(j.error)console.log("rpcerr",m,JSON.stringify(j.error).slice(0,200));return j.result};
+const rpc=async(u,m,p)=>{const r=await of(u,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:m,params:p})});const j=await r.json();if(j.error&&!/nonexistent/.test(j.error.message))console.log("rpcerr",m,JSON.stringify(j.error).slice(0,200));return j.result};
 const F="http://127.0.0.1:8546",TR="0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",NPM="0x4857db576ee0e45f10525ec59527bfd10beec60b",p64=x=>BigInt(x).toString(16).padStart(64,"0");
 // reward token on other chains (llama)
 
@@ -22,7 +22,7 @@ for(let b=B;b>B-45000*20&&!cand;b-=45000){const L=await rpc(F,"eth_getLogs",[{ad
 console.log("cand",JSON.stringify(cand,(k,v)=>typeof v==="bigint"?v.toString():v));
 if(cand){K.CH.BASE.rpc=[F];
  const {user,id,g}=cand;
- let P=await K.positions(user);let p=P.find(x=>x.tokenId===id.toString());console.log("before stake:",JSON.stringify({dex:p&&p.dex,pair:p&&p.pair,usd:p&&p.usd,gauge:p&&p.gauge,aero:p&&p.aero,live:p&&p.gaugeLive,rewSym:p&&p.rewSym,staked:p&&p.staked}));
+ let P=await K.positions(user);let p=P.find(x=>x.tokenId===id.toString());console.log("before stake:",JSON.stringify({rewTok:p&&p.rewTok,dex:p&&p.dex,pair:p&&p.pair,usd:p&&p.usd,gauge:p&&p.gauge,aero:p&&p.aero,live:p&&p.gaugeLive,rewSym:p&&p.rewSym,staked:p&&p.staked}));
  await rpc(F,"anvil_setBalance",[user,"0x8AC7230489E80000"]);
  for(const t of K.txStake(p)){const h=await rpc(F,"eth_sendTransaction",[{from:user,to:t.to,data:t.data,gas:"0x7a1200"}]);const rc=await rpc(F,"eth_getTransactionReceipt",[h]);console.log(t.lbl,"status",rc&&rc.status)}
  await rpc(F,"evm_increaseTime",[86400]);await rpc(F,"evm_mine",[]);

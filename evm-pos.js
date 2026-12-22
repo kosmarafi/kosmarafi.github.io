@@ -333,9 +333,9 @@
     var pl2 = []; S0.forEach(function (i) { if (pl2.indexOf(out[i].pool) < 0) pl2.push(out[i].pool); }); pl2.forEach(function (pl) { q.push([pl, SG.stakedLiquidity]); });
     var st = S0.filter(function (i) { return list[i].stk; }); st.forEach(function (i) { var x = list[i]; q.push(x.d.aero ? [x.stk, SG.earnedA + w(owner) + w(64) + w(1) + w(x.id)] : [x.stk, SG.earned + w(owner) + w(x.id)]); });
     var r = await calls(chain, q), k = 0, GI = {}, PL = {};
-    gs.forEach(function (g) { GI[g] = { tok: A(words(r[k++])[0] || "0x"), rate: U(words(r[k++])[0] || "0x"), end: Number(U(words(r[k++])[0] || "0x")) }; if (GI[g].tok === "0x" || GI[g].tok === ZERO) { GI[g].tok = AEROT[chain] || ""; GI[g].aero = true; } });
-    pl2.forEach(function (pl) { PL[pl] = U(words(r[k++])[0] || "0x"); });
-    var EA = {}; st.forEach(function (i) { EA[i] = U(words(r[k++])[0] || "0x"); });
+    gs.forEach(function (g) { GI[g] = { tok: A(words(r[k++])[0]), rate: U(words(r[k++])[0]), end: Number(U(words(r[k++])[0])) }; if (GI[g].tok === "0x" || GI[g].tok === ZERO) { GI[g].tok = AEROT[chain] || ""; GI[g].aero = true; } });
+    pl2.forEach(function (pl) { PL[pl] = U(words(r[k++])[0]); });
+    var EA = {}; st.forEach(function (i) { EA[i] = U(words(r[k++])[0]); });
     var toks = []; gs.forEach(function (g) { var t = GI[g].tok; if (t && !TOK[chain + t] && toks.indexOf(t) < 0) toks.push(t); });
     if (toks.length) { var tr = await calls(chain, toks.map(function (t) { return [t, SEL.symbol]; })); toks.forEach(function (t, i) { TOK[chain + t] = { dec: 18, sym: str(tr[i]) || "AERO" }; }); }
     var PX = await prices(gs.map(function (g) { return CH[chain].llama + ":" + GI[g].tok; }));
