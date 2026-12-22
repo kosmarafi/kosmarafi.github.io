@@ -1,5 +1,29 @@
-A=https://api.v3.aave.com/graphql
-q(){ curl -s -X POST $A -H 'content-type: application/json' -d "$1" | head -c 1500; echo; }
-echo "== supplies"; q '{"query":"query($r:UserSuppliesRequest!){userSupplies(request:$r){market{address chain{chainId}} currency{symbol address} balance{amount{value} usd} apy{value}}}","variables":{"r":{"markets":[{"address":"0xA238Dd80C259a72e81d7e4664a9801593F98d1c5","chainId":8453},{"address":"0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2","chainId":1}],"user":"0x3940E6A962e2712890554d6222996C94Ffa505b7"}}}'
-echo "== state"; q '{"query":"query{a:userMarketState(request:{market:\"0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2\",chainId:1,user:\"0x3940E6A962e2712890554d6222996C94Ffa505b7\"}){healthFactor totalDebtBase netWorth}}"}'
-echo "== markets base"; curl -s -X POST $A -H 'content-type: application/json' -d '{"query":"query{markets(request:{chainIds:[8453]}){address name reserves{underlyingToken{symbol address} supplyInfo{apy{value} total{value}} size{usd}}}}"}' | node -e 'let d="";process.stdin.on("data",x=>d+=x).on("end",()=>{console.log("bytes",d.length);try{const j=JSON.parse(d);if(j.errors)console.log(JSON.stringify(j.errors).slice(0,400));(j.data.markets||[]).forEach(m=>console.log(m.name,m.address,m.reserves.length,JSON.stringify(m.reserves.slice(0,2))))}catch(e){console.log(d.slice(0,500))}})'
+set +e
+Q(){ curl -s -m 25 -X POST https://api.v3.aave.com/graphql -H 'content-type: application/json' -d "$1" | head -c ${2:-1500}; echo; echo ----; }
+echo "== Aave introspect Query fields"
+Q '{"query":"{__schema{queryType{fields{name args{name type{name kind ofType{name}}}}}}}"}' 6000
+echo "== Aave introspect SupplyAPYHistoryRequest / TimeWindow"
+Q '{"query":"{a:__type(name:\"SupplyAPYHistoryRequest\"){inputFields{name type{name kind ofType{name}}}} b:__type(name:\"TimeWindow\"){enumValues{name}} c:__type(name:\"UserTransactionHistoryRequest\"){inputFields{name type{name kind ofType{name}}}}}"}' 3000
+echo "== Aave history try"
+Q '{"query":"{supplyAPYHistory(request:{chainId:8453,market:\"0xA238Dd80C259a72e81d7e4664a9801593F98d1c5\",underlyingToken:\"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913\",window:LAST_MONTH}){date avgRate{value}}}"}' 1500
+M(){ echo "## $1"; curl -s -m 25 "https://api.morpho.org$1" | head -c ${2:-1500}; echo; echo ----; }
+V=8453:0xbeef0e0834849aCC03f0089F01f4F1Eeb06873C9
+M "/v1/vaults-v2/$V/apy-averages?lookback=thirty_days"
+M "/v1/vaults-v2/$V/apy-averages?lookback=ninety_days"
+M "/v1/vaults-v2/$V/apy-history"
+M "/v1/vaults-v2/$V/historical-apy"
+M "/v1/vaults-v2/$V/state"
+M "/v1/vaults-v2/$V"
+M "/openapi.json" 200
+curl -s -m 25 https://api.morpho.org/openapi.json -o /tmp/oa.json; jq -r '.paths|keys[]' /tmp/oa.json | head -120
+curl -s -m 25 https://api.morpho.org/docs/openapi.json -o /tmp/oa2.json; jq -r '.paths|keys[]' /tmp/oa2.json 2>/dev/null| head -120
+curl -s -m 25 https://api.morpho.org/ | head -c 600; echo
+echo "== Morpho user positions sample (Gauntlet/Steakhouse depositor)"
+M "/v0/vaults-v2/users/0x0000000000000000000000000000000000000001/positions?limit=2"
+echo "== Llama yields chart"
+curl -s -m 40 https://yields.llama.fi/pools -o /tmp/pools.json; ls -la /tmp/pools.json
+jq -c '.data[]|select((.project|test("morpho|aave-v3"))and .chain=="Base" and .symbol=="USDC")|{pool,project,symbol,poolMeta,underlyingTokens,tvlUsd,apy}' /tmp/pools.json | head -20
+P=$(jq -r '.data[]|select(.project=="aave-v3" and .chain=="Base" and .symbol=="USDC")|.pool' /tmp/pools.json|head -1)
+curl -s -m 25 https://yields.llama.fi/chart/$P | jq -c '.data[-3:]'
+echo "== Blockscout erc721 transfers format"
+curl -s -m 25 "https://base.blockscout.com/api/v2/tokens/0x827922686190790b37229fd06084350e74485b72/transfers" | head -c 1200; echo
