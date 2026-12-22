@@ -1202,7 +1202,10 @@ function hexU(s){return Array.from(new TextEncoder().encode(s)).map(function(b){
 async function ecall(to,data){return S.ev.request({method:"eth_call",params:[{to:to,data:data},"latest"]})}
 async function esend(tx){if(!tx._ng){try{var cid=parseInt(await S.ev.request({method:"eth_chainId"}),16);await ensureGas(cid,1,function(h){try{toast(String(h).replace(/<[^>]+>/g,""))}catch(z){}},{soft:true})}catch(e){if(/Necesitas un poco|rechaz|reject|denied/i.test(String(e&&e.message)+" "+fe(e)))throw e}}
  var t={};for(var k in tx)if(k!=="_ng"&&k!=="lbl"&&tx[k]!==undefined)t[k]=tx[k];t.from=S.eaddr;return S.ev.request({method:"eth_sendTransaction",params:[t]})}
-async function waitRc(h){for(var i=0;i<90;i++){var r=await S.ev.request({method:"eth_getTransactionReceipt",params:[h]});if(r){if(r.status==="0x0")throw new Error("La transacción falló en la red.");return r}await new Promise(function(z){setTimeout(z,3000)})}throw new Error("La aprobación tarda demasiado; revisa tu wallet.")}
+/* Puntos: cada operación EVM confirmada se avisa al contador, que comprueba en la cadena si pagó la comisión de Kosmara */
+function kzEv(h,c){try{if(!S.eaddr||!h)return;var w=S.eaddr,go=function(c2,n){fetch("https://kosmara-points.kosmarafi.workers.dev/ev",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({w:w,chain:c2,hash:h})}).then(function(r){return r.json()}).then(function(j){if(j&&j.pending&&n<3)setTimeout(function(){go(c2,n+1)},20000)}).catch(function(){})};
+ if(c)go(c,0);else S.ev.request({method:"eth_chainId"}).then(function(x){go(parseInt(x,16),0)}).catch(function(){})}catch(e){}}
+async function waitRc(h){for(var i=0;i<90;i++){var r=await S.ev.request({method:"eth_getTransactionReceipt",params:[h]});if(r){if(r.status==="0x0")throw new Error("La transacción falló en la red.");kzEv(h);return r}await new Promise(function(z){setTimeout(z,3000)})}throw new Error("La aprobación tarda demasiado; revisa tu wallet.")}
 async function xSwap(){
  var fr=xsTok(XS.from),to=XS.AM[XS.to],h,lk;
  try{if(fr.c==="SOL"){if(!(await needSol()))return;if(!(window.kzSdk&&kzSdk.sendJson))throw new Error("El módulo de Solana aún está cargando. Prueba en unos segundos.")}else if(!(await needEvm()))return;
@@ -2330,7 +2333,7 @@ document.addEventListener("click",async function(e){var t=e.target.closest&&e.ta
  try{if(a==="tg"){var j=await alPost("/alerts/start");window.open(j.url,"_blank","noopener");toast("Pulsa «Iniciar» en Telegram.");for(var i=0;i<30;i++){await new Promise(function(z){setTimeout(z,3000)});await alLoad();if(ALS.me&&ALS.me.tg){toast("Telegram conectado.");break}}}
   else if(a==="off"){await alPost("/alerts/off");await alLoad()}
   else if(a==="link2"&&ALS.me2){var w1=alW(),s1=await alSig(w1),s1c={msg:s1.msg,sig:s1.sig},s2=await alSig(ALS.me2.w);var rr=await fetch(AL_API+"/alerts/link2",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({w:w1,msg:s1c.msg,sig:s1c.sig,w2:ALS.me2.w,msg2:s2.msg,sig2:s2.sig})}),jj=await rr.json().catch(function(){return {}});ALSIG=null;if(!rr.ok)throw new Error(jj.error||"No disponible ahora");toast("Listo: también recibirás sus avisos.");await alLoad()}
-  else if(a==="em"){var v=($("alem")||{}).value||"";LS("kz_alem",v);await alPost("/alerts/email",{email:v});toast("Correo guardado.")}}
+  else if(a==="em"){var v=($("alem")||{}).value||"";LS("kz_alem",v);var rr=await alPost("/alerts/email",{email:v});toast(!v?tt("Correo quitado."):rr&&rr.confirm?tt("Te hemos enviado un enlace para confirmar el correo."):tt("Correo guardado. Los avisos por correo llegarán cuando estén activos."))}}
  catch(x){toast(fe(x))}});
 document.addEventListener("change",function(e){var k=e.target.getAttribute&&e.target.getAttribute("data-alp");if(!k)return;var P=alPrefs();P[k]=e.target.checked;LS("kz_alp",JSON.stringify(P));alPost("/alerts/prefs",{prefs:P}).catch(function(){})});
 function mItem(k,label,val,act){return '<button class="mit" data-mv="'+act+'">'+ic(k)+"<span>"+label+'</span><em>'+(val||"")+'</em><i aria-hidden="true">›</i></button>'}
@@ -3181,7 +3184,7 @@ async function evRun(c,txs,r){if(!txs.length)return null;await ensureGas(c,txs.l
   try{id=await S.ev.request({method:"wallet_sendCalls",params:[{version:"2.0.0",chainId:"0x"+Number(c).toString(16),from:S.eaddr,atomicRequired:true,calls:txs.map(function(t){return{to:t.to,data:t.data,value:t.value||"0x0"}})}]});id=id&&id.id||id}
   catch(e){if(e.code===4001||/rechazado/.test(fe(e)))throw e;ATOM[c]=false;id=null}
   if(id){r("Enviado, esperando confirmación…");for(var i=0;i<200;i++){await new Promise(function(z){setTimeout(z,3000)});var s=null;try{s=await S.ev.request({method:"wallet_getCallsStatus",params:[id]})}catch(z){}var st=s&&s.status;
-    if(st===200||st==="CONFIRMED"){var RC=s.receipts||[],rc=RC.slice(-1)[0];if(RC.some(function(x){return x&&(x.status==="0x0"||x.status===0)}))throw new Error("La transacción falló en la red.");return rc&&rc.transactionHash}
+    if(st===200||st==="CONFIRMED"){var RC=s.receipts||[],rc=RC.slice(-1)[0];if(RC.some(function(x){return x&&(x.status==="0x0"||x.status===0)}))throw new Error("La transacción falló en la red.");RC.forEach(function(x){if(x&&x.transactionHash)kzEv(x.transactionHash,c)});return rc&&rc.transactionHash}
     if((typeof st==="number"&&st>=400)||st==="FAILED")throw new Error("La transacción falló en la red.")}throw new Error("La confirmación tarda demasiado; revisa tu wallet antes de repetir.")}}
  var h=null;for(var j=0;j<txs.length;j++){var t=txs[j];r(t.lbl+(txs.length>1?" ("+(j+1)+" de "+txs.length+")":"")+": firma en tu wallet…");var tx={to:t.to,data:t.data,value:t.value||"0x0"};if(t.gas)tx.gas=t.gas;else{try{var eg=await S.ev.request({method:"eth_estimateGas",params:[{from:S.eaddr,to:tx.to,data:tx.data,value:tx.value}]});tx.gas="0x"+(BigInt(eg)*13n/10n+20000n).toString(16)}catch(z){}}h=await esend(tx);
   r(t.lbl+': esperando confirmación… <a class="lk" href="'+C.tx+esc(h)+'" target="_blank" rel="noopener">Ver ↗</a>');await waitRc(h)}return h}
@@ -3683,7 +3686,7 @@ async function jlGo(){var M=JLM,v=M.v,p=M.p,md=M.mode,K=jlCalc(),r=function(t){v
   if(col==="0"&&debt==="0")throw new Error("Introduce una cantidad.");
   var tx=await B.jlTx(solanaWeb3,S.pk,v,p?p.id:0,col,debt,async function(m){var a=await rc("getAccountInfo",[m,{encoding:"base64"}]);return a&&a.value?a.value.owner:"TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"},{owedRaw:p?p.debt*Math.pow(10,v.bd):0});
   var ixs=tx.ixs;if(feeL>=5000&&KS_RCV){var d=new Uint8Array(12),dv=new DataView(d.buffer);dv.setUint32(0,2,true);dv.setBigUint64(4,BigInt(feeL),true);ixs=ixs.concat([{programId:"11111111111111111111111111111111",accounts:[{pubkey:S.pk,isSigner:true,isWritable:true},{pubkey:JFEE_TO,isSigner:false,isWritable:true}],data:u8b(d)}])}
-  r("Firma en tu wallet…");var o=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:ixs,alts:tx.alts,cuLimit:1000000});
+  r("Firma en tu wallet…");var o=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:ixs,alts:tx.alts,cuLimit:1000000,memo:feeL>=5000?"kosmara:v1:borrow":undefined});
   $("ps").innerHTML='<div class="mb"><button class="x" data-act="closeps" aria-label="Cerrar">×</button><div class="vdone"><div class="vdone-i" aria-hidden="true">✅</div><b>'+BMD[md]+'</b><div class="dim">Jupiter Lend · '+esc(v.col)+"/"+esc(v.bor)+'</div><a class="lk" href="https://solscan.io/tx/'+esc(o.signature)+'" target="_blank" rel="noopener">Ver transacción ↗</a><button class="btn p" data-act="closeps">Cerrar</button></div></div>';JLM=null;
   kzCelebrate(1);setTimeout(function(){loadBal();brPos(true)},3000);setTimeout(function(){brPos(true)},12000)}
  catch(e){r('<span class="dn">'+esc(fe(e))+"</span>");if(bt)bt.disabled=false}}
@@ -4320,6 +4323,6 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
 if(KZC.c!=="usd")curRate().then(function(ok){if(ok)kzRedraw()});
 (function(){if(typeof setLang!=="function")return;var o=setLang;setLang=function(c){return o(c).then(function(x){try{rFoot()}catch(e){}return x})}})();
 </script>
-<script src="./puntos.js?v=7" defer></script>
+<script src="./puntos.js?v=8" defer></script>
 </body>
 </html>

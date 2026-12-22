@@ -67,13 +67,15 @@
 
   /* ---------- Puntos ---------- */
   var RULES_HTML = "<details><summary>¿Cómo funciona?</summary><ul>" +
-    "<li><b>Swap</b>: 1 punto por cada dólar (desde 10 $).</li>" +
-    "<li><b>Posición en Orca</b>: 1 punto por cada 10 $ y día. ×2 si está en rango y ×1,5 a partir de 30 días.</li>" +
-    "<li><b>Bóvedas Kosmara: ×2</b>. 1 punto por cada 10 $ y día, multiplicado por 2. Desde 20 $. Ahora en Base; iremos abriendo una en cada red. Conecta tu wallet EVM para que cuente.</li>" +
+    "<li><b>Swap</b> (Solana y redes EVM, también el autoswap): 1 punto por cada dólar (desde 10 $).</li>" +
+    "<li><b>Posiciones de liquidez</b> en Orca, Raydium y Meteora abiertas desde Kosmara: 1 punto por cada 10 $ y día. ×2 si está en rango y ×1,5 a partir de 30 días.</li>" +
+    "<li><b>Bóvedas Kosmara: ×2</b>. 1 punto por cada 10 $ y día, multiplicado por 2. Desde 20 $. Ahora en Base; iremos abriendo una en cada red.</li>" +
+    "<li><b>Otras bóvedas</b> (Aave, Morpho, Jupiter Earn) en las que entres desde Kosmara: 1 punto por cada 10 $ y día mientras sigan dentro. Desde 20 $.</li>" +
+    "<li><b>Préstamos</b> pedidos desde Kosmara (Aave, Spark, Morpho, Jupiter Lend): 1 punto por cada 10 $ prestados y día, solo si la salud del préstamo es 1,3 o más.</li>" +
     "<li><b>Invitar</b>: te llevas el 10 % de los puntos de quien invites, sin quitárselos.</li>" +
     "<li>Tope de 5.000 puntos al día por swaps. Las trampas (cambios de ida y vuelta, wallets duplicadas) se excluyen.</li>" +
-    "<li>Al cerrar la temporada, los puntos se convertirán en tokens KORA de forma proporcional. Las cantidades se anunciarán antes del reparto.</li>" +
-    "</ul><p class='kzp-mut'>Por ahora cuentan Solana, Orca y las Bóvedas Kosmara. Otras bóvedas, préstamos y Raydium llegarán más adelante. Los puntos no se compran ni se venden y no tienen valor económico por sí mismos.</p></details>";
+    "<li>Al cerrar la temporada, los puntos se convertirán en tokens KORA de forma proporcional. Las cantidades se anunciarán antes del reparto. KORA es un token de Solana: si usas una wallet EVM, vincula tu wallet de Solana aquí.</li>" +
+    "</ul><p class='kzp-mut'>Cuenta lo que haces desde Kosmara: lo de otras webs no suma. Si retiras o devuelves, deja de sumar esa parte. Los puntos no se compran ni se venden y no tienen valor económico por sí mismos.</p></details>";
   var ME = { w: "", at: 0, d: null, err: "" }, TOP = { at: 0, d: null }, REG = {};
 
   function refLink(w) { return SITE + "?ref=" + w; }
@@ -117,14 +119,17 @@
       if (!d || ME.err) { card(head + '<p style="margin:8px 0 0">' + esc(ME.err || "No se pudo cargar el contador.") + "</p>"); card(RULES_HTML); return; }
       var pos = d.positions || [], inR = pos.filter(function (p) { return p.in_range; }).length;
       var e2 = ME2.d && ME2.w === evmW() ? ME2.d : null, vt = d.vault || (e2 && e2.vault) || null, extra = e2 ? (+e2.total || 0) : 0;
+      var HK = { je: "Jupiter Earn", jl: "Préstamos (Jupiter Lend)", evv: "Bóvedas (Aave, Morpho)", evb: "Préstamos (Aave, Spark, Morpho)" }, hRows = ((d.holds || []).concat(e2 && e2.holds || [])).filter(function (h) { return h.pts > 0 || h.cap > 0; }).map(function (h) { return '<div class="kzp-row"><span>' + esc(HK[h.kind] || h.kind) + '</span><b>' + nf(h.pts) + "</b></div>"; }).join("");
+      var hPts = ((d.holds || []).concat(e2 && e2.holds || [])).reduce(function (a, h) { return a + (+h.pts || 0); }, 0);
       var vRow = vt ? '<div class="kzp-row"><span>Bóveda Kosmara ×2' + (vt.usd > 0 ? " (" + nf(vt.usd) + " $)" : "") + '</span><b>' + nf(vt.pts) + "</b></div>" : "";
       card(head + '<div class="kzp-big" style="margin-top:8px">' + nf((+d.total || 0) + extra) + ' <span style="font-size:15px;font-weight:600;color:#9fb7b2">puntos</span></div>' +
         '<div class="kzp-mut" style="margin:2px 0 8px">' + (d.rank ? "Puesto #" + nf(d.rank) + (TOP.d ? " de " + nf(TOP.d.wallets) : "") : "Aún sin puntos: haz tu primer swap o abre una posición") + "</div>" +
-        '<div class="kzp-row"><span>Swaps</span><b>' + nf(d.swap) + '</b></div><div class="kzp-row"><span>Posiciones de liquidez</span><b>' + nf((+d.lp || 0) - (d.vault ? +d.vault.pts || 0 : 0)) + '</b></div>' + vRow + '<div class="kzp-row"><span>Invitados (' + nf(d.invited) + ')</span><b>' + nf((+d.ref || 0) + (e2 ? +e2.ref || 0 : 0)) + "</b></div>" +
+        '<div class="kzp-row"><span>Swaps</span><b>' + nf(d.swap) + '</b></div><div class="kzp-row"><span>Posiciones de liquidez</span><b>' + nf(Math.max(0, (+d.lp || 0) + (e2 ? +e2.lp || 0 : 0) - (vt ? +vt.pts || 0 : 0) - hPts)) + '</b></div>' + vRow + hRows + '<div class="kzp-row"><span>Invitados (' + nf(d.invited) + ')</span><b>' + nf((+d.ref || 0) + (e2 ? +e2.ref || 0 : 0)) + "</b></div>" +
         (e2 ? '<p class="kzp-mut" style="margin:6px 0 0">Incluye tu wallet EVM ' + esc(short(evmW())) + " (cuenta aparte en la clasificación).</p>" : "") +
         (pos.length ? '<div class="kzp-row"><span>Posiciones que suman</span><b>' + pos.length + " · " + inR + " en rango</b></div>" : "") +
         (d.flagged ? '<p class="kzp-mut" style="margin:6px 0 0">Esta wallet está en revisión. Si crees que es un error, escríbenos a ' + MAIL + '.</p>' : "") +
-        '<p class="kzp-mut" style="margin:8px 0 0">Los swaps se suman en unas horas; las posiciones y la Bóveda, una vez al día.</p>');
+        '<p class="kzp-mut" style="margin:8px 0 0">Los swaps se suman en unas horas; las posiciones, bóvedas y préstamos, una vez al día.</p>');
+      linkCard(d, e2);
       card('<b style="color:#ffd166">×2 en las Bóvedas Kosmara</b><div class="kzp-mut">Lo que deposites en una Bóveda Kosmara suma el doble de puntos. Ahora en Base; iremos abriendo una en cada red.</div>');
       refCard(w, d);
       if (TOP.d && TOP.d.top && TOP.d.top.length) {
@@ -133,6 +138,29 @@
       card(RULES_HTML);
     });
     void box;
+  }
+  /* Wallet EVM → wallet de Solana donde recibirá el KORA (firman las dos; no cuesta nada) */
+  function linkCard(d, e2) {
+    var ev = (window.S && window.S.eaddr) || "", sp = (window.S && window.S.pk) || "", info = e2 || (ev && !sp ? d : null);
+    if (!ev || !info) return;
+    if (info.sol) return card('<b>KORA de tu wallet EVM</b><div class="kzp-mut">✅ Los KORA de ' + esc(short(ev)) + " llegarán a tu wallet de Solana " + esc(short(info.sol)) + ".</div>" + (sp && sp !== info.sol ? '<button type="button" class="kzp-btn" style="margin-top:8px" data-h="link">Cambiar a ' + esc(short(sp)) + "</button>" : ""));
+    card('<b>Vincula tu wallet de Solana</b><div class="kzp-mut">KORA es un token de Solana. Para recibir los KORA de los puntos de ' + esc(short(ev)) + ", vincula tu wallet de Solana. Firmas un mensaje con cada wallet; no cuesta nada.</div>" +
+      (sp ? '<button type="button" class="kzp-btn" style="margin-top:8px" data-h="link">Vincular ' + esc(short(sp)) + "</button>" : '<div class="kzp-mut" style="margin-top:6px">Conecta también tu wallet de Solana (Phantom) para vincularla.</div>') + '<div class="kzp-mut" id="kzlk" style="margin-top:6px"></div>');
+  }
+  function b64(u) { return btoa(String.fromCharCode.apply(null, Array.from(new Uint8Array(u)))); }
+  async function linkGo(b) {
+    var S = window.S || {}, ev = S.eaddr, sp = S.pk, out = document.getElementById("kzlk") || b;
+    try {
+      if (!ev || !sp || !S.ev || !S.sw || !S.sw.p || !S.sw.p.signMessage) throw new Error("Conecta las dos wallets para vincularlas.");
+      var t = Date.now(), m1 = "Kosmara · puntos\nWallet: " + ev + "\nVincular: " + sp + "\nFecha: " + t, m2 = "Kosmara · puntos\nWallet: " + sp + "\nVincular: " + ev + "\nFecha: " + t;
+      b.disabled = true; out.textContent = "Firma en tu wallet EVM…";
+      var hx = "0x" + Array.from(new TextEncoder().encode(m1)).map(function (x) { return x.toString(16).padStart(2, "0"); }).join(""), s1 = await S.ev.request({ method: "personal_sign", params: [hx, ev] });
+      out.textContent = "Ahora firma en tu wallet de Solana…";
+      var r2 = await S.sw.p.signMessage(new TextEncoder().encode(m2), "utf8"), s2 = b64(r2 && r2.signature ? r2.signature : r2);
+      var r = await fetch(PTS_API + "/link", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ w: ev, sol: sp, msg: m1, sig: s1, msg2: m2, sig2: s2 }) }), j = await r.json().catch(function () { return {}; });
+      if (!r.ok) throw new Error(j.error || "No disponible ahora.");
+      ME2.at = 0; ME.at = 0; points();
+    } catch (e) { b.disabled = false; out.textContent = String((e && e.message) || e).replace(/^Error: /, ""); }
   }
   function refCard(w, d) {
     card("<b>Invita y gana el 10 %</b><div class='kzp-mut'>Comparte tu enlace. Te llevas el 10 % de los puntos de quien entre con él, sin quitarle nada.</div>" +
@@ -146,6 +174,7 @@
   pn.addEventListener("click", function (e) {
     var b = e.target.closest("[data-h]"); if (!b) return; var h = b.getAttribute("data-h");
     if (h === "x") return close();
+    if (h === "link") { linkGo(b); return; }
     if (h === "conn") { close(); var c = document.getElementById("bConn"); if (c) c.click(); return; }
     if (h === "copy") {
       var w = wallet(), t = refLink(w), done = function () { b.textContent = "¡Copiado!"; setTimeout(function () { b.textContent = "Copiar"; }, 1600); };
