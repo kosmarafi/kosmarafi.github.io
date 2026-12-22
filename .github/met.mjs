@@ -15,7 +15,7 @@ const lo=idx*70;for(const k of [act-lo-1,act-lo,act-lo+1]){const o=56+k*144;cons
 // find a position from recent txs of the pair
 const sg=await rpc("getSignaturesForAddress",[PAIR,{limit:40}]);let found=0;
 for(const s of sg){if(found>1)break;const tx=await rpc("getTransaction",[s.signature,{encoding:"json",maxSupportedTransactionVersion:0}]);if(!tx)continue;const keys=tx.transaction.message.accountKeys.concat((tx.meta.loadedAddresses||{}).writable||[]);
- const ai=await rpc("getMultipleAccounts",[keys.slice(0,100),{encoding:"base64",dataSlice:{offset:0,length:0}}]);
- for(let i=0;i<keys.length&&i<100;i++){const a=ai.value[i];if(!a||a.owner!==DL||a.space<8000||a.space>9000)continue;
+ const ai={value:[]};for(let c=0;c<Math.min(keys.length,60);c+=10){const r=await rpc("getMultipleAccounts",[keys.slice(c,c+10),{encoding:"base64",dataSlice:{offset:0,length:0}}]);ai.value=ai.value.concat(r?r.value:keys.slice(c,c+10).map(()=>null))}
+ for(let i=0;i<keys.length&&i<60;i++){const a=ai.value[i];if(!a||a.owner!==DL||a.space<8000||a.space>9000)continue;
   const d=Buffer.from((await rpc("getAccountInfo",[keys[i],{encoding:"base64"}])).value.data[0],"base64");
   console.log("pos",keys[i],"len",d.length,"pair",b58(d.slice(8,40))===PAIR,"owner",b58(d.slice(40,72)),"lower",d.readInt32LE(7912),"upper",d.readInt32LE(7916),"nz shares",[...Array(70).keys()].filter(j=>d.readBigUInt64LE(72+j*16)>0n).length);found++;break}}
