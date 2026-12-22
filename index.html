@@ -1203,6 +1203,8 @@ async function ecall(to,data){return S.ev.request({method:"eth_call",params:[{to
 async function esend(tx){if(!tx._ng){try{var cid=parseInt(await S.ev.request({method:"eth_chainId"}),16);await ensureGas(cid,1,function(h){try{toast(String(h).replace(/<[^>]+>/g,""))}catch(z){}},{soft:true})}catch(e){if(/Necesitas un poco|rechaz|reject|denied/i.test(String(e&&e.message)+" "+fe(e)))throw e}}
  var t={};for(var k in tx)if(k!=="_ng"&&k!=="lbl"&&tx[k]!==undefined)t[k]=tx[k];t.from=S.eaddr;return S.ev.request({method:"eth_sendTransaction",params:[t]})}
 /* Puntos: cada operación EVM confirmada se avisa al contador, que comprueba en la cadena si pagó la comisión de Kosmara */
+/* Puntos de operaciones por Relay: el contador comprueba en Relay que la operación terminó y lleva la comisión de Kosmara */
+function kzRl(id,k){try{if(!id)return;fetch("https://kosmara-points.kosmarafi.workers.dev/rl",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:id,kind:k})}).catch(function(){})}catch(e){}}
 function kzEv(h,c){try{if(!S.eaddr||!h)return;var w=S.eaddr,go=function(c2,n){fetch("https://kosmara-points.kosmarafi.workers.dev/ev",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({w:w,chain:c2,hash:h})}).then(function(r){return r.json()}).then(function(j){if(j&&j.pending&&n<3)setTimeout(function(){go(c2,n+1)},20000)}).catch(function(){})};
  if(c)go(c,0);else S.ev.request({method:"eth_chainId"}).then(function(x){go(parseInt(x,16),0)}).catch(function(){})}catch(e){}}
 async function waitRc(h){for(var i=0;i<90;i++){var r=await S.ev.request({method:"eth_getTransactionReceipt",params:[h]});if(r){if(r.status==="0x0")throw new Error("La transacción falló en la red.");kzEv(h);return r}await new Promise(function(z){setTimeout(z,3000)})}throw new Error("La aprobación tarda demasiado; revisa tu wallet.")}
@@ -3408,7 +3410,7 @@ async function rlGo(o){var sol=o.org==="sol",res=o.res||function(){},dst=o.dst;
   await new Promise(function(z){setTimeout(z,4000)});try{j=await (await fetch(RLY+"/intents/status/v3?requestId="+encodeURIComponent(rid))).json()}catch(z){j=null}if(j&&/^(success|failure|refund)$/.test(j.status))break}
  var src=sol?"Solana":bCn(o.org);
  if(!j||j.status!=="success")throw new Error(j&&j.status==="refund"?"No se pudo completar y Relay te ha devuelto el dinero en "+src+".":j&&j.status==="failure"?"La operación falló. Revisa tu wallet en "+src+"; si no se devolvió, contacta con soporte de Relay con este envío.":"Tarda más de lo normal. Mira tu Portafolio en unos minutos: llega a nombre de "+o.to.slice(0,6)+"…"+o.to.slice(-4)+".");
- return{hash:(j.txHashes||[])[0]||"",sig:sig}}
+ kzRl(rid,o.pts||"vault");return{hash:(j.txHashes||[])[0]||"",sig:sig}}
 async function vtRelay(it,pay,raw,res,to){var c=it.chain,C0=kzEvmPos.CH[kzVault.KEY[c]];
  var r=await rlGo({org:pay.c,tok:pay.m,raw:raw,dst:c,asset:it.asset,to:to,res:res,sent:function(){if(pay.c==="sol")vtRcvSave(to)},
   mk:async function(dep){var fee=vFee(it,dep),d2=dep-fee,t=await kzVault.depositTx(it,to,d2,false),sp=t.spender||t.to,txs=[{to:it.asset,value:"0",data:"0x095ea7b3"+h32(sp)+h32(d2)}];
@@ -3494,11 +3496,11 @@ async function voGo(x,form,el){var r=function(h){if(el)el.innerHTML=h},o=voList(
   r(tt("Retirada hecha. Buscando la mejor ruta…"));try{q=await rlQ(voBody(x,o,got,to));T=await voTxs(x,q)}catch(e){throw new Error(tt("La retirada se hizo y tienes")+" "+sy(x.sym)+" "+tt("en tu wallet, pero el cambio falló:")+" "+fe(e))}
   r(tt("Recibirás unos")+" "+esc(voOutTxt(q,o))+"…");h=await evRun(x.chain,T.L,r)}
  setTimeout(function(){loadVtPos(true);try{loadHold(true)}catch(z){}},3000);
- var j=null,dn=o.c==="sol"?"Solana":VC[o.c];if(o.c===x.chain){r('<span class="up">'+tt("Retirado y cambiado.")+"</span>"+(h?' <a class="lk" href="'+C.tx+esc(h)+'" target="_blank" rel="noopener">'+tt("Ver transacción ↗")+"</a>":""));kzCelebrate(1);return}
+ var j=null,dn=o.c==="sol"?"Solana":VC[o.c];if(o.c===x.chain){kzRl(T.rid,"swap");r('<span class="up">'+tt("Retirado y cambiado.")+"</span>"+(h?' <a class="lk" href="'+C.tx+esc(h)+'" target="_blank" rel="noopener">'+tt("Ver transacción ↗")+"</a>":""));kzCelebrate(1);return}
  for(var i=0;i<150;i++){r(tt("Retirado. Enviando a")+" "+esc(dn)+"… "+tt("(suele tardar menos de 1 minuto)")+(h?' <a class="lk" href="'+C.tx+esc(h)+'" target="_blank" rel="noopener">Ver ↗</a>':""));
   await new Promise(function(z){setTimeout(z,4000)});try{j=await (await fetch(RLY+"/intents/status/v3?requestId="+encodeURIComponent(T.rid))).json()}catch(z){j=null}if(j&&/^(success|failure|refund)$/.test(j.status))break}
  if(!j||j.status!=="success")throw new Error(j&&j.status==="refund"?"No se pudo completar y Relay te ha devuelto el dinero en "+VC[x.chain]+".":j&&j.status==="failure"?"El envío falló. Revisa tu wallet en "+VC[x.chain]+"; si no se devolvió, contacta con soporte de Relay.":"Tarda más de lo normal. Revisa tu wallet de "+dn+" en unos minutos.");
- r('<span class="up">'+tt("Listo: lo tienes en")+" "+esc(dn)+".</span>");kzCelebrate(1)}
+ kzRl(T.rid,"swap");r('<span class="up">'+tt("Listo: lo tienes en")+" "+esc(dn)+".</span>");kzCelebrate(1)}
 /* Retirar (gratis; si eliges otro token o red, el cambio lleva el 0,2 %) */
 async function vtWithdraw(x,el){var r=function(h){if(el)el.innerHTML=h},nat=x.pr==="Aave"&&x.native,canO=!x.v4&&vtRelayOk(x);
  var form=await kzConfirm("Retirar de "+(x.pr==="Aave"?"Aave":x.name),'<div>Tienes <b>'+f(x.amt,6)+" "+esc(sy(x.sym))+"</b> en "+esc(VC[x.chain])+'.</div><div class="srow" style="gap:6px;margin-top:10px">'+[25,50,75,100].map(function(v){return '<button class="btn kzpct'+(v===100?" on":"")+'" type="button" data-o="'+v+'">'+v+"%</button>"}).join("")+"</div>"+
@@ -3828,7 +3830,7 @@ async function bmGo(){var B=window.kzBorrow,md=BM.mode,m=BM.m,c=m.chain,K=bmCalc
   if((md==="new"||md==="add")&&K.ca>0){var cx=K.c,py=bmPay(),pm=bmMode(py,cx),raw=B.raw(BM.ca,py.d),have=B.raw(py.a.toFixed(Math.min(py.d,12)),py.d),sl=Math.round(ST.slip*100);
    if(raw>have)throw new Error("No tienes saldo suficiente de "+py.s+".");
    if(py.far&&bmRelayOk(m)){var bor=md==="new"&&K.ba>0,nb=0n;if(bor){try{nb=await B.balance(c,null,u)}catch(z){}}var gmin=c===1?3000000000000000n:c===137?50000000000000000n:300000000000000n;
-    try{var rr=await rlGo({org:py.c,tok:py.m,raw:raw,dst:c,asset:cx.r.asset,to:u,res:r,topup:bor&&nb<gmin,one:"cambio, envío y garantía",wait:"Depositando la garantía",
+    try{var rr=await rlGo({pts:"borrow",org:py.c,tok:py.m,raw:raw,dst:c,asset:cx.r.asset,to:u,res:r,topup:bor&&nb<gmin,one:"cambio, envío y garantía",wait:"Depositando la garantía",
       mk:async function(dep){var sp=B.spender(m),L=[{to:cx.r.asset,value:"0",data:"0x095ea7b3"+h32(sp)+h32(dep)}];(await B.opSupply(m,cx.r,dep,u)).forEach(function(t){L.push({to:t.to,value:"0",data:t.data})});return L}});
      if(!rr)return;relayed=rr.hash||"-";await evSwitch(c)}catch(e){if(!e.nr||py.c==="sol")throw e;r("Relay no tiene ruta; probando otra…")}}
    if(py.c==="sol"&&!relayed)throw new Error("Este mercado no admite garantía desde Solana; elige un token de una red EVM.");
@@ -4160,9 +4162,9 @@ async function rewGo(p,form,r){var C=kzEvmPos.CH[p.chain],x={chain:C.id,asset:p.
  if(await evAtomic(C.id)){r(tt("Buscando la mejor ruta…"));q=await rlQ(voBody(x,o,BigInt(p.rewRaw||"0")*998n/1000n,to));T=await voTxs(x,q);r(tt("Recibirás unos")+" "+esc(voOutTxt(q,o))+"…");hh=await evRun(C.id,[cl].concat(T.L),r)}
  else{var bal=async function(){var rr=await kzEvmPos._calls(p.chain,[[x.asset,"0x70a08231"+h32(S.eaddr)]]);return BigInt((rr[0]||"0x0").slice(0,66))},a0=await bal();await evRun(C.id,[cl],r);var got=0n;for(var k=0;k<12;k++){got=(await bal())-a0;if(got>0n)break;await new Promise(function(z){setTimeout(z,1500)})}
   if(got<=0n)throw new Error(tt("Cobrado, pero aún no veo")+" "+x.sym+" "+tt("en tu wallet. Cámbialo desde Swap cuando llegue."));q=await rlQ(voBody(x,o,got,to));T=await voTxs(x,q);r(tt("Recibirás unos")+" "+esc(voOutTxt(q,o))+"…");hh=await evRun(C.id,T.L,r)}
- if(o.c===C.id){r('<span class="up">'+tt("Cobrado y cambiado.")+'</span> <a class="lk" href="'+C.tx+esc(hh)+'" target="_blank" rel="noopener">'+tt("Ver transacción ↗")+"</a>");kzCelebrate(1);return}
+ if(o.c===C.id){kzRl(T.rid,"swap");r('<span class="up">'+tt("Cobrado y cambiado.")+'</span> <a class="lk" href="'+C.tx+esc(hh)+'" target="_blank" rel="noopener">'+tt("Ver transacción ↗")+"</a>");kzCelebrate(1);return}
  var j=null,dn=o.c==="sol"?"Solana":VC[o.c];for(var i=0;i<150;i++){r(tt("Cobrado. Enviando a")+" "+esc(dn)+"…");await new Promise(function(z){setTimeout(z,4000)});try{j=await (await fetch(RLY+"/intents/status/v3?requestId="+encodeURIComponent(T.rid))).json()}catch(z){j=null}if(j&&/^(success|failure|refund)$/.test(j.status))break}
- if(!j||j.status!=="success")throw new Error(j&&j.status==="refund"?"No se pudo completar y Relay te ha devuelto el dinero.":"El envío no se ha confirmado aún; revisa tu wallet de "+dn+" en unos minutos.");r('<span class="up">'+tt("Listo: lo tienes en")+" "+esc(dn)+".</span>");kzCelebrate(1)}
+ if(!j||j.status!=="success")throw new Error(j&&j.status==="refund"?"No se pudo completar y Relay te ha devuelto el dinero.":"El envío no se ha confirmado aún; revisa tu wallet de "+dn+" en unos minutos.");kzRl(T.rid,"swap");r('<span class="up">'+tt("Listo: lo tienes en")+" "+esc(dn)+".</span>");kzCelebrate(1)}
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-stk]");if(t&&!t.disabled){e.preventDefault();stkAct(t.getAttribute("data-stk"),t.getAttribute("data-mint"))}});
 async function evmAct(kind,p,form,MSG,r){
  var C=kzEvmPos.CH[p.chain],sl=Math.round(ST.slip*100),ow=p.owner;

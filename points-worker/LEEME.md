@@ -80,3 +80,5 @@ Al guardar un correo en Alertas se envía un enlace de confirmación; solo los c
 - Swaps en redes EVM: la web avisa a POST /ev con cada transacción confirmada y el worker comprueba en la cadena la comisión pagada a 0xFB6d…a154.
 - Wallets EVM: POST /link para vincular la wallet de Solana donde llegará el KORA (firman las dos).
 - Las tablas y columnas nuevas (holds, positions.dex, wallets.sol) se crean solas.
+- Lo que entra por Relay (pagar con cualquier token o red) también suma: la web manda el número de operación a POST /rl y el worker la comprueba en Relay (GET /requests/v3 con RELAY_API_KEY): tiene que haber terminado y llevar la comisión de Kosmara.
+- Posiciones de liquidez EVM (Uniswap v3, PancakeSwap v3, Sushi, Aerodrome, Velodrome y Aero): se apuntan con la transacción que crea el NFT (POST /ev) y suman como las de Solana. Se revisan en el activador de cada 20 minutos.

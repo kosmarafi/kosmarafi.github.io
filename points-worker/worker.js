@@ -355,6 +355,7 @@ async function evCheck(env, w, chain, hash) {
   if (rc.status !== "0x1" || (from !== w && to !== w)) { await env.DB.prepare("INSERT OR IGNORE INTO events (sig, w, kind, usd, pts, ts) VALUES (?1, ?2, 'x', 0, 0, ?3)").bind(k, w, now()).run(); return { ok: false }; }
   const pad = "0x" + EV_RCV.slice(2).padStart(64, "0"), fees = {};
   (rc.logs || []).forEach((l) => { if (l.topics && l.topics[0] === EV_TR && String(l.topics[2] || "").toLowerCase() === pad && l.data && l.data !== "0x") { const a = String(l.address).toLowerCase(); fees[a] = (fees[a] || 0n) + BigInt(l.data.slice(0, 66)); } });
+  const np = await evPosFromReceipt(env, w, chain, rc);
   const toks = Object.keys(fees); let feeUsd = 0;
   if (toks.length && EV_LLAMA[chain]) { const C = (await (await fetch("https://coins.llama.fi/prices/current/" + toks.map((a) => EV_LLAMA[chain] + ":" + a).join(","))).json()).coins || {};
     toks.forEach((a) => { const c = C[EV_LLAMA[chain] + ":" + a]; if (c && c.price && c.decimals != null) feeUsd += Number(fees[a]) / Math.pow(10, c.decimals) * c.price; }); }
@@ -366,7 +367,100 @@ async function evCheck(env, w, chain, hash) {
     else { kind = "swap"; usd = feeUsd / FEE_RATE; pts = await swapAdd(env, w, usd); }
   }
   await env.DB.prepare("INSERT OR IGNORE INTO events (sig, w, kind, usd, pts, ts) VALUES (?1, ?2, ?3, ?4, ?5, ?6)").bind(k, w, kind, usd, pts, now()).run();
-  return { ok: true, kind, usd: Math.round(usd * 100) / 100, pts };
+  return { ok: true, kind, usd: Math.round(usd * 100) / 100, pts, positions: np };
+}
+/* ---------- Operaciones por Relay (pagar con cualquier token y red) ----------
+ * La web avisa con el número de operación de Relay; el contador la consulta en Relay (con la clave de Kosmara) y solo cuenta si terminó
+ * y lleva la comisión de Kosmara. Volumen = comisión de Kosmara / 0,2 %. Bóveda o préstamo: se apunta a la wallet que lo recibe. */
+async function rlCheck(env, id, kind) {
+  const k = "rl:" + id.toLowerCase();
+  if (await env.DB.prepare("SELECT 1 FROM events WHERE sig=?1").bind(k).first()) return { ok: true, seen: true };
+  if (!env.RELAY_API_KEY) return { ok: false };
+  const r = await fetch("https://api.relay.link/requests/v3?id=" + encodeURIComponent(id), { headers: { "x-api-key": String(env.RELAY_API_KEY).trim() } }), j = await r.json().catch(() => ({}));
+  const q = (j.requests || [])[0];
+  if (!q) return { ok: false, pending: true };
+  if (q.status !== "success") return { ok: false, pending: /pending|waiting|delayed|submitted/.test(String(q.status)) };
+  const d = q.data || {}, af = d.appFees || {}, L = [].concat(Array.isArray(af) ? af : af.actual || af.quoted || []);
+  let feeUsd = 0; L.forEach((f) => { if (String(f.recipient || "").toLowerCase() === RELAY_FEE_TO.toLowerCase()) feeUsd += +f.amountUsd || +f.amountUsdCurrent || 0; });
+  const user = normW(String(q.user || "")), rcpt = normW(String(q.recipient || ""));
+  let out = { kind: "tx", usd: 0, pts: 0 };
+  if (feeUsd > 0) {
+    const usd = feeUsd / (RELAY_FEE_BPS / 10000), t = now();
+    if ((kind === "vault" || kind === "borrow") && isEvm(rcpt)) {
+      await env.DB.prepare("INSERT OR IGNORE INTO wallets (w, created) VALUES (?1, ?2)").bind(rcpt, t).run();
+      await holdAdd(env, rcpt, kind === "borrow" ? "evb" : "evv", usd, t); out = { kind, usd, pts: 0, w: rcpt };
+    } else {
+      const w = (await env.DB.prepare("SELECT w FROM wallets WHERE w=?1 AND flagged=0").bind(user).first()) ? user : isAddr(rcpt) ? rcpt : user;
+      if (isAddr(w)) { await env.DB.prepare("INSERT OR IGNORE INTO wallets (w, created) VALUES (?1, ?2)").bind(w, t).run(); out = { kind: "swap", usd, pts: await swapAdd(env, w, usd), w }; }
+    }
+  }
+  await env.DB.prepare("INSERT OR IGNORE INTO events (sig, w, kind, usd, pts, ts) VALUES (?1, ?2, ?3, ?4, ?5, ?6)").bind(k, out.w || user || "", out.kind, out.usd, out.pts, now()).run();
+  return Object.assign({ ok: true }, out);
+}
+/* ---------- Posiciones de liquidez en redes EVM (Uniswap v3, PancakeSwap v3, Sushi, Aerodrome, Velodrome y Aero) ----------
+ * Se apuntan cuando la web avisa de la transacción que crea la posición (NFT nuevo a tu wallet en un gestor conocido) y suman
+ * como las de Solana: 1 punto por cada 10 $ y día, ×2 en rango y ×1,5 a partir de 30 días. */
+const EV_NPM = {
+  1: { "0xc36442b4a4522e871399cd717abdd847ab11fe88": 0, "0x46a15b0b27311cedf172ab29e4f4766fbe7f4364": 0, "0x2214a42d8e2a1d20635c2cb0664422c528b6a432": 0, "0x4857db576ee0e45f10525ec59527bfd10beec60b": 1 },
+  56: { "0x7b8a01b39d58278b5de7e48c8449c9f4f5170613": 0, "0x46a15b0b27311cedf172ab29e4f4766fbe7f4364": 0, "0xf70c086618dcf2b1a461311275e00d6b722ef914": 0 },
+  8453: { "0x03a520b32c04bf3beef7beb72e919cf822ed34f1": 0, "0x46a15b0b27311cedf172ab29e4f4766fbe7f4364": 0, "0x80c7dd17b01855a6d2347444a0fcc36136a314de": 0, "0x827922686190790b37229fd06084350e74485b72": 1, "0xa990c6a764b73bf43cee5bb40339c3322fb9d55f": 1, "0x4857db576ee0e45f10525ec59527bfd10beec60b": 1 },
+  42161: { "0xc36442b4a4522e871399cd717abdd847ab11fe88": 0, "0x46a15b0b27311cedf172ab29e4f4766fbe7f4364": 0, "0xf0cbce1942a68beb3d1b73f0dd86c8dcc363ef49": 0, "0x4857db576ee0e45f10525ec59527bfd10beec60b": 1 },
+  10: { "0xc36442b4a4522e871399cd717abdd847ab11fe88": 0, "0x1af415a1eba07a4986a52b6f2e7de7003d82231e": 0, "0x416b433906b1b72fa758e166e239c43d68dc6f29": 1, "0x4857db576ee0e45f10525ec59527bfd10beec60b": 1 },
+};
+const ZERO32 = "0x" + "0".repeat(64);
+async function evPosFromReceipt(env, w, chain, rc) {
+  const N = EV_NPM[chain] || {}, pad = "0x" + w.slice(2).padStart(64, "0"); let n = 0;
+  for (const l of rc.logs || []) {
+    const a = String(l.address || "").toLowerCase(), tp = l.topics || [];
+    if (N[a] === undefined || tp[0] !== EV_TR || tp.length < 4 || tp[1] !== ZERO32 || String(tp[2]).toLowerCase() !== pad) continue;
+    const id = BigInt(tp[3]).toString();
+    await posCols(env);
+    await env.DB.prepare("INSERT OR IGNORE INTO positions (pos, w, opened, last_acc, dex) VALUES (?1, ?2, ?3, ?3, 'evm')").bind(chain + ":" + a + ":" + id, w, now()).run();
+    n++;
+  }
+  return n;
+}
+const pad64 = (x) => (typeof x === "bigint" ? x.toString(16) : String(x).replace(/^0x/, "").toLowerCase()).padStart(64, "0");
+const sI = (h, bits) => { let v = BigInt("0x" + (h || "0")); const m = 1n << BigInt(bits); v &= m - 1n; return v >= m >> 1n ? v - m : v; };
+async function accrueEvmPos(env, budget) {
+  await posCols(env);
+  const t = now();
+  const { results } = await env.DB.prepare("SELECT p.pos, p.w, p.opened, p.last_acc FROM positions p JOIN wallets w ON w.w=p.w WHERE p.closed=0 AND p.dex='evm' AND w.flagged=0 AND p.last_acc<=?1 ORDER BY p.last_acc LIMIT 40").bind(t - DAY).all();
+  if (!results.length) return { evpos: 0 };
+  let left = budget || 8; const use = () => { if (left <= 0) throw new Error("budget"); left--; };
+  const BYC = {}; results.forEach((r) => { const [c, npm, id] = r.pos.split(":"); (BYC[c] = BYC[c] || []).push({ r, c: +c, npm, id: BigInt(id), slip: (EV_NPM[c] || {})[npm] === 1 }); });
+  let done = 0;
+  for (const c of Object.keys(BYC)) {
+    if (left < 4 || !AL_RPC[c]) break;
+    const L = BYC[c];
+    try {
+      use(); const npms = [...new Set(L.map((x) => x.npm))];
+      const r1 = await evmRaw(AL_RPC[c], L.map((x) => ({ to: x.npm, data: "0x99fbab88" + pad64(x.id) })).concat(npms.map((m) => ({ to: m, data: "0xc45a0155" }))));
+      const FAC = {}; npms.forEach((m, i) => { FAC[m] = "0x" + (wordsOf(r1[L.length + i])[0] || "").slice(24); });
+      const live = [];
+      for (let i = 0; i < L.length; i++) { const Wd = wordsOf(r1[i]), x = L[i];
+        if (Wd.length < 12) { await env.DB.prepare("UPDATE positions SET closed=1 WHERE pos=?1").bind(x.r.pos).run(); continue; }
+        x.t0 = "0x" + Wd[2].slice(24); x.t1 = "0x" + Wd[3].slice(24); x.fs = sI(Wd[4], 24); x.lo = Number(sI(Wd[5], 24)); x.hi = Number(sI(Wd[6], 24)); x.liq = BigInt("0x" + Wd[7]);
+        if (x.liq === 0n) { await env.DB.prepare("UPDATE positions SET closed=1 WHERE pos=?1").bind(x.r.pos).run(); continue; } live.push(x); }
+      if (!live.length) continue;
+      use(); const r2 = await evmRaw(AL_RPC[c], live.map((x) => ({ to: FAC[x.npm], data: (x.slip ? "0x28af8d0b" : "0x1698ee82") + pad64(x.t0) + pad64(x.t1) + pad64(BigInt.asUintN(256, x.fs)) })));
+      live.forEach((x, i) => { x.pool = "0x" + (wordsOf(r2[i])[0] || "").slice(24); });
+      const pools = [...new Set(live.map((x) => x.pool))], toks = [...new Set(live.flatMap((x) => [x.t0, x.t1]))];
+      use(); const r3 = await evmRaw(AL_RPC[c], pools.map((p) => ({ to: p, data: "0x3850c7bd" })).concat(toks.map((tk) => ({ to: tk, data: "0x313ce567" }))));
+      const SP = {}, DC = {}; pools.forEach((p, i) => { const Wd = wordsOf(r3[i]); if (Wd.length >= 2) SP[p] = { sp: Number(BigInt("0x" + Wd[0])) / 2 ** 96, tick: Number(sI(Wd[1], 24)) }; });
+      toks.forEach((tk, i) => { DC[tk] = Number(BigInt(r3[pools.length + i] || "0x12")); });
+      let PX = {}; if (EV_LLAMA[c]) { use(); PX = (await (await fetch("https://coins.llama.fi/prices/current/" + toks.map((a) => EV_LLAMA[c] + ":" + a).join(","))).json()).coins || {}; }
+      for (const x of live) {
+        const s = SP[x.pool], days = Math.floor((t - x.r.last_acc) / DAY); if (!s || days < 1) continue;
+        const [a, b] = clAmounts(Number(x.liq), s.sp, x.lo, x.hi), p0 = (PX[EV_LLAMA[c] + ":" + x.t0] || {}).price || 0, p1 = (PX[EV_LLAMA[c] + ":" + x.t1] || {}).price || 0;
+        const usd = a / 10 ** DC[x.t0] * p0 + b / 10 ** DC[x.t1] * p1, inRange = s.tick >= x.lo && s.tick < x.hi, long = t - x.r.opened >= RULES.lpLongDays * DAY;
+        const pts = usd >= RULES.lpMinUsd ? (usd / RULES.lpUsdPerPoint) * days * (inRange ? RULES.lpInRange : 1) * (long ? RULES.lpLongMult : 1) : 0;
+        await env.DB.prepare("UPDATE positions SET last_acc=last_acc+?1, usd=?2, in_range=?3, pts=pts+?4 WHERE pos=?5").bind(days * DAY, usd, inRange ? 1 : 0, pts, x.r.pos).run();
+        if (pts > 0) await addPoints(env, x.r.w, "lp", pts); done++;
+      }
+    } catch (e) { if (String(e && e.message) === "budget") break; }
+  }
+  return { evpos: done, left };
 }
 /* Mensaje firmado para vincular wallets: "Kosmara · puntos\nWallet: X\nVincular: Y\nFecha: t" (válido 10 min) */
 async function linkSigned(w, msg, sig, other) {
@@ -755,7 +849,7 @@ async function alSol(env, r, P, M, use) {
   }
 }
 /* Llamadas eth_call en lote devolviendo el resultado en hexadecimal (para respuestas de varias palabras) */
-const AL_RPC = { 1: "https://ethereum-rpc.publicnode.com", 8453: "https://mainnet.base.org", 42161: "https://arb1.arbitrum.io/rpc", 10: "https://mainnet.optimism.io", 137: "https://polygon-bor-rpc.publicnode.com" };
+const AL_RPC = { 56: "https://bsc-rpc.publicnode.com", 1: "https://ethereum-rpc.publicnode.com", 8453: "https://mainnet.base.org", 42161: "https://arb1.arbitrum.io/rpc", 10: "https://mainnet.optimism.io", 137: "https://polygon-bor-rpc.publicnode.com" };
 const SPARK_POOL = "0xC13e21B648A5Ee794902342038FF3aDAB66BE987";
 const COMETS = { 1: ["0xc3d688B66703497DAA19211EEdff47f25384cdc3", "0xA17581A9E3356d9A858b789D68B4d866e593aE94", "0x3Afdc9BCA9213A35503b077a6072F3D0d5AB0840"], 8453: ["0xb125E6687d4313864e53df431d5425969c15Eb2F", "0x46e6b214b524310239732D51387075E0e70970bf"], 42161: ["0x9c4ec768c28520B50860ea7a15bd7213a9fF58bf", "0xd98Be00b5D27fc98112BdE293e487f8D4cA57d07"], 10: ["0x2e44e174f7D53F0212823acC11C01A11d58c5bCB"], 137: ["0xF25212E676D1F7F89Cd72fFEe66158f541246445"] };
 const MOF = "marketPositions{healthFactor state{borrowAssetsUsd} market{marketId loanAsset{symbol} collateralAsset{symbol}}}";
@@ -963,6 +1057,12 @@ async function api(req, env) {
     if (fl && fl.flagged) return json({ ok: false });
     return json(await evCheck(env, w, chain, h));
   }
+  if (u.pathname === "/rl" && req.method === "POST") {
+    let b = {}; try { b = await req.json(); } catch (e) {}
+    const id = String(b.id || ""), kind = /^(vault|borrow|swap)$/.test(b.kind) ? b.kind : "swap";
+    if (!/^0x[0-9a-fA-F]{64}$/.test(id)) return json({ error: "Petición no válida" }, 400);
+    return json(await rlCheck(env, id, kind));
+  }
   /* Vincular una wallet de Solana a una wallet EVM (firman las dos): ahí llegará el KORA de los puntos de la wallet EVM */
   if (u.pathname === "/link" && req.method === "POST") {
     let b = {}; try { b = await req.json(); } catch (e) {}
@@ -1026,7 +1126,7 @@ export default {
   },
   async scheduled(ev, env, ctx) {
     // Activador propio para los avisos (Settings → Triggers → Cron cada 20 min): cada ejecución tiene su propio límite de 50 peticiones
-    if (ev && ev.cron === ALERTS_CRON) { ctx.waitUntil((async () => { try { await alertsCron(env, 30); } catch (e) {} try { await accrueHolds(env, 14); } catch (e) {} })()); return; }
+    if (ev && ev.cron === ALERTS_CRON) { ctx.waitUntil((async () => { try { await alertsCron(env, 26); } catch (e) {} try { await accrueHolds(env, 10); } catch (e) {} try { await accrueEvmPos(env, 8); } catch (e) {} })()); return; }
     ctx.waitUntil(cron(env));
   },
 };

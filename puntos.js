@@ -68,9 +68,9 @@
   /* ---------- Puntos ---------- */
   var RULES_HTML = "<details><summary>¿Cómo funciona?</summary><ul>" +
     "<li><b>Swap</b> (Solana y redes EVM, también el autoswap): 1 punto por cada dólar (desde 10 $).</li>" +
-    "<li><b>Posiciones de liquidez</b> en Orca, Raydium y Meteora abiertas desde Kosmara: 1 punto por cada 10 $ y día. ×2 si está en rango y ×1,5 a partir de 30 días.</li>" +
+    "<li><b>Posiciones de liquidez</b> abiertas desde Kosmara (Orca, Raydium, Meteora y redes EVM: Uniswap, PancakeSwap, Sushi, Aerodrome, Velodrome y Aero): 1 punto por cada 10 $ y día. ×2 si está en rango y ×1,5 a partir de 30 días.</li>" +
     "<li><b>Bóvedas Kosmara: ×2</b>. 1 punto por cada 10 $ y día, multiplicado por 2. Desde 20 $. Ahora en Base; iremos abriendo una en cada red.</li>" +
-    "<li><b>Otras bóvedas</b> (Aave, Morpho, Jupiter Earn) en las que entres desde Kosmara: 1 punto por cada 10 $ y día mientras sigan dentro. Desde 20 $.</li>" +
+    "<li><b>Otras bóvedas</b> (Aave, Morpho, Jupiter Earn) en las que entres desde Kosmara, también pagando con otro token o red: 1 punto por cada 10 $ y día mientras sigan dentro. Desde 20 $.</li>" +
     "<li><b>Préstamos</b> pedidos desde Kosmara (Aave, Spark, Morpho, Jupiter Lend): 1 punto por cada 10 $ prestados y día, solo si la salud del préstamo es 1,3 o más.</li>" +
     "<li><b>Invitar</b>: te llevas el 10 % de los puntos de quien invites, sin quitárselos.</li>" +
     "<li>Tope de 5.000 puntos al día por swaps. Las trampas (cambios de ida y vuelta, wallets duplicadas) se excluyen.</li>" +
