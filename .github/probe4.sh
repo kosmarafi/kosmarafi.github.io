@@ -1,7 +1,10 @@
 #!/bin/bash
-D=$(( $(date +%s)+3600 ))
-for c in 8453 1; do
- if [ $c = 1 ]; then s=0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48; b=0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2; else s=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913; b=0x4200000000000000000000000000000000000006; fi
- echo "== $c"
- curl -s "https://kosmara-points.kosmarafi.workers.dev/zx/quote?chainId=$c&sellToken=$s&buyToken=$b&buyAmount=10000000000000000&txOrigin=0xFB6db00f8Dc3909C11aE836e7D8d249869d4a154&slippagePpm=5000&deadline=$D" | python3 -c "import sys,json;d=json.load(sys.stdin);print({k:d.get(k) for k in ['liquidityAvailable','mode','buyAmount','maxSellAmount','message','fees']});print('to',(d.get('transaction')or{}).get('to'))"
-done
+cat > /tmp/q.mjs <<'J'
+const q=`{markets(first:300,where:{chainId_in:[1,8453],listed:true},orderBy:BorrowAssetsUsd,orderDirection:Desc){items{marketId lltv oracleAddress irmAddress loanAsset{address symbol decimals yield{apr}} collateralAsset{address symbol decimals yield{apr}} state{borrowApy liquidityAssetsUsd borrowAssetsUsd} morphoBlue{chain{id}}}}}`;
+const r=await fetch("https://blue-api.morpho.org/graphql",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({query:q})});const j=await r.json();
+if(j.errors){console.log(JSON.stringify(j.errors).slice(0,600));process.exit()}
+const fam=s=>/ETH/i.test(s)?"ETH":/USD|DAI/i.test(s)?"USD":/BTC/i.test(s)?"BTC":s;
+for(const m of j.data.markets.items){const c=m.collateralAsset;if(!c)continue;if(fam(c.symbol)!==fam(m.loanAsset.symbol))continue;if(+m.state.liquidityAssetsUsd<50000)continue;
+console.log(m.morphoBlue.chain.id,c.symbol,"/",m.loanAsset.symbol,"lltv",Number(m.lltv)/1e18,"colY",c.yield&&c.yield.apr,"bor",(+m.state.borrowApy).toFixed(4),"liq",Math.round(m.state.liquidityAssetsUsd),m.marketId.slice(0,10))}
+J
+node /tmp/q.mjs
