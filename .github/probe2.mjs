@@ -1,6 +1,6 @@
 import fs from "fs";import { chromium, devices } from "playwright";
 const log=(...a)=>console.log(...a);fs.writeFileSync("_t.html",fs.readFileSync("index.html","utf8"));
-const br=await chromium.launch();const ctx=await br.newContext({...devices["Pixel 7"],locale:"es-ES"});const pg=await ctx.newPage();pg.on("pageerror",e=>log("PAGEERR",e.message));
+const br=await chromium.launch();const ctx=await br.newContext({...devices["Pixel 7"],locale:"es-ES"});const pg=await ctx.newPage();pg.on("pageerror",e=>log("PAGEERR",e.message));pg.on("console",m=>{if(m.type()==="error")log("CONSOLE",m.text())});
 const EV="0x3940aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa05b7",SP="8AMfcuQj8vqZq3dg3XPNzVxL9cwNfCGkJgWTqtqohQ21";let linked=null,posted=null;
 await pg.route("**/kosmara-points.kosmarafi.workers.dev/**",r=>{const u=r.request().url();
  if(u.includes("/register"))return r.fulfill({status:200,contentType:"application/json",body:'{"ok":true}'});
@@ -9,6 +9,7 @@ await pg.route("**/kosmara-points.kosmarafi.workers.dev/**",r=>{const u=r.reques
  if(u.includes("/me?w="+SP))return r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({registered:true,total:120,swap:100,lp:20,ref:0,rank:3,invited:0,positions:[{dex:"ray",in_range:1}],holds:[{kind:"je",cap:50,usd:50,pts:15}]})});
  if(u.includes("/me?w="))return r.fulfill({status:200,contentType:"application/json",body:JSON.stringify({registered:true,total:60,swap:10,lp:50,ref:0,rank:4,invited:0,positions:[],vault:{usd:100,pts:20},sol:linked,holds:[{kind:"evb",cap:500,usd:500,pts:30}]})});
  return r.fulfill({status:200,contentType:"application/json",body:"{}"})});
+await pg.addInitScript(()=>window.addEventListener("unhandledrejection",e=>console.error("UNH",e.reason&&e.reason.stack)));
 await pg.goto("http://127.0.0.1:8080/_t.html");await pg.waitForTimeout(4000);
 await pg.evaluate(([e,s])=>{S.eaddr=e;S.pk=s;S.ev={request:async(q)=>q.method==="personal_sign"?"0xsig":null};S.sw={p:{signMessage:async()=>({signature:new Uint8Array([1,2,3])})}}},[EV,SP]);
 await pg.waitForTimeout(1500);await pg.click(".kzp-btn, button[aria-label*='untos']").catch(()=>{});
