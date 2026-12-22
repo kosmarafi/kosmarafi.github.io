@@ -215,8 +215,109 @@
     if (pct >= 100) return [{ to: p.vault, data: SEL.redeem4626 + w(sh) + w(owner) + w(owner), value: "0x0" }];
     return [{ to: p.vault, data: SEL.redeem4626 + w(sh * BigInt(pct) / 100n) + w(owner) + w(owner), value: "0x0" }];
   }
+
+  /* ---------- Historial de APY (7, 30 o 90 días) y lo ganado por el usuario ---------- */
+  /* RPC con estado histórico (los públicos de publicnode no lo dan en todas las redes) y segundos por bloque */
+  var HR = { 1: ["https://mainnet.gateway.tenderly.co", "https://eth.drpc.org", "https://rpc.mevblocker.io"], 8453: ["https://base.gateway.tenderly.co", "https://mainnet.base.org", "https://base.drpc.org"], 10: ["https://mainnet.optimism.io", "https://optimism.gateway.tenderly.co", "https://optimism.drpc.org"], 42161: ["https://arbitrum.gateway.tenderly.co", "https://arbitrum-one.public.blastapi.io"] };
+  var BT = { 1: 12, 8453: 0.2, 10: 2, 42161: 0.29 }, BS = { 1: "https://eth.blockscout.com", 8453: "https://base.blockscout.com", 10: "https://optimism.blockscout.com", 42161: "https://arbitrum.blockscout.com" };
+  async function hrpc(chain, body) {
+    var CK = chain === 1 ? 3 : 8; if (body.length > CK) { var acc = []; for (var c0 = 0; c0 < body.length; c0 += CK) acc = acc.concat(await hrpc(chain, body.slice(c0, c0 + CK)).catch(function () { return body.slice(c0, c0 + CK).map(function () { return null; }); })); if (acc.every(function (x) { return x == null; })) throw new Error("Sin RPC"); return acc; }
+    var L = HR[chain] || [], o = body.map(function () { return null; }), got = false;
+    for (var i = 0; i < L.length; i++) {
+      var miss = body.filter(function (b, k) { return o[k] == null; }); if (!miss.length) break;
+      try { var r = await fetch(L[i], { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(miss) }), j = await r.json(); if (!Array.isArray(j)) continue;
+        j.forEach(function (x) { if (x && !x.error && x.result != null) { var k = body.findIndex(function (b) { return b.id === x.id; }); if (k >= 0) { o[k] = x.result; got = true; } } }); } catch (e) {}
+    }
+    if (!got) throw new Error("Sin RPC");
+    return o;
+  }
+  var AH = {}, BTM = {};
+  /* Puntos {t (ms), apy (%)} de la vault en los últimos d días; avg = rendimiento medio del periodo */
+  async function apyHist(p, d) {
+    var k = (p.pr === "Aave" ? p.chain + ":" + p.market + ":" + p.asset : p.chain + ":" + p.vault) + ":" + d;
+    if (AH[k] && Date.now() - AH[k].t < 1800000) return AH[k].v;
+    var out = null;
+    if (p.pr === "Aave" && !p.v4) {
+      var win = d <= 7 ? "LAST_WEEK" : d <= 30 ? "LAST_MONTH" : "LAST_SIX_MONTHS", cut = Date.now() - d * 864e5;
+      var r = await gql("query($r:SupplyAPYHistoryRequest!){supplyAPYHistory(request:$r){date avgRate{value}}}", { r: { chainId: p.chain, market: p.market, underlyingToken: p.asset, window: win } });
+      var P = (r.supplyAPYHistory || []).map(function (x) { return { t: Date.parse(x.date), apy: +x.avgRate.value * 100 }; }).filter(function (x) { return x.t >= cut && isFinite(x.apy); }).sort(function (a, b) { return a.t - b.t; });
+      if (P.length > 60) { var st = Math.ceil(P.length / 60), Q = []; for (var i = 0; i < P.length; i += st) { var g = P.slice(i, i + st); Q.push({ t: g[g.length - 1].t, apy: g.reduce(function (s, x) { return s + x.apy; }, 0) / g.length }); } P = Q; }
+      out = { pts: P, avg: P.length ? P.reduce(function (s, x) { return s + x.apy; }, 0) / P.length : null };
+    } else if (p.vault && HR[p.chain]) {
+      var n = d <= 7 ? 7 : d <= 30 ? 15 : 18, step = d / n, b = await hrpc(p.chain, [{ jsonrpc: "2.0", id: 0, method: "eth_getBlockByNumber", params: ["latest", false] }]), B = Number(BigInt(b[0].number)), T1 = Number(BigInt(b[0].timestamp)), one = w(10n ** 18n);
+      /* segundos por bloque medidos en la propia red (Base y otras han cambiado su tiempo de bloque) */
+      var bt = BTM[p.chain];
+      if (!bt) { var back = Math.round(86400 / BT[p.chain]), b2 = await hrpc(p.chain, [{ jsonrpc: "2.0", id: 0, method: "eth_getBlockByNumber", params: ["0x" + Math.max(1, B - back).toString(16), false] }]); bt = (T1 - Number(BigInt(b2[0].timestamp))) / back; if (!(bt > 0)) bt = BT[p.chain]; BTM[p.chain] = bt; }
+      var pts = [], now = T1 * 1000;
+      for (var j = n; j >= 0; j--) pts.push({ t: now - j * step * 864e5, b: Math.max(1, Math.round(B - j * step * 86400 / bt)), lo: [0, 0], hi: [B, T1] });
+      /* El tiempo de bloque cambia con los años: cada punto se ajusta a su fecha con falsa posición entre dos bloques conocidos */
+      for (var it2 = 0; it2 < 7; it2++) {
+        var bb = await hrpc(p.chain, pts.map(function (x, i) { return { jsonrpc: "2.0", id: i, method: "eth_getBlockByNumber", params: ["0x" + x.b.toString(16), false] }; })), moved = false;
+        pts.forEach(function (x, i) { if (!bb[i]) return; var ts = Number(BigInt(bb[i].timestamp)), tg = x.t / 1000; x.ts = ts; if (Math.abs(ts - tg) < 3 * 3600) { x.ok = true; return; }
+          if (ts < tg) x.lo = [x.b, ts]; else x.hi = [x.b, ts];
+          var nb = x.lo[1] ? Math.round(x.lo[0] + (tg - x.lo[1]) * (x.hi[0] - x.lo[0]) / ((x.hi[1] - x.lo[1]) || 1)) : Math.round(x.b + (tg - ts) / bt);
+          if (x.lo[1] && (nb <= x.lo[0] || nb >= x.hi[0])) nb = Math.round((x.lo[0] + x.hi[0]) / 2);
+          nb = Math.max(1, Math.min(B, nb)); if (nb !== x.b) { x.b = nb; moved = true; } });
+        if (!moved) break;
+      }
+      pts = pts.filter(function (x) { return x.ok; });
+      pts.forEach(function (x) { if (x.ts) x.t = x.ts * 1000; });
+      var res = [];
+      for (var c = 0; c < pts.length; c += 8) {
+        var part = pts.slice(c, c + 8);
+        res = res.concat(await hrpc(p.chain, part.map(function (x, i) { return { jsonrpc: "2.0", id: i, method: "eth_call", params: [{ to: p.vault, data: SEL.convertToAssets + one }, "0x" + x.b.toString(16)] }; })));
+      }
+      var pp = pts.map(function (x, i) { return { t: x.t, v: Number(U(res[i])) }; }).filter(function (x) { return x.v > 0; }), P2 = [];
+      for (var q = 1; q < pp.length; q++) { var dd = (pp[q].t - pp[q - 1].t) / 864e5, g2 = pp[q].v / pp[q - 1].v; if (dd < step * 0.4) continue; P2.push({ t: pp[q].t, apy: (Math.pow(g2, 365 / dd) - 1) * 100 }); }
+      var tot = pp.length > 1 ? (Math.pow(pp[pp.length - 1].v / pp[0].v, 365 / ((pp[pp.length - 1].t - pp[0].t) / 864e5)) - 1) * 100 : null;
+      out = { pts: P2, avg: tot };
+    }
+    if (out) AH[k] = { t: Date.now(), v: out };
+    return out;
+  }
+  async function bsj(chain, path) { var r = await fetch(BS[chain] + path, { headers: { accept: "application/json" } }); if (!r.ok) throw new Error("Blockscout " + r.status); return r.json(); }
+  var ER = {};
+  /* Lo ganado en la vault: valor actual − (depositado − retirado), en unidades del token. null si no se puede saber con seguridad */
+  async function earned(p, owner) {
+    owner = String(owner).toLowerCase();
+    var k = owner + ":" + (p.pr === "Aave" ? p.chain + ":" + p.market + ":" + p.asset : p.chain + ":" + p.vault);
+    if (ER[k] && Date.now() - ER[k].t < 600000) return ER[k].v;
+    var dep = 0, wd = 0, first = 0, v = null;
+    if (p.pr === "Aave" && !p.v4) {
+      var cur = null, a = String(p.asset).toLowerCase(), more = true, pages = 0;
+      while (more && pages < 4) {
+        var r = await gql("query($r:UserTransactionHistoryRequest!){userTransactionHistory(request:$r){items{__typename ... on UserSupplyTransaction{amount{amount{value}} reserve{underlyingToken{address}} timestamp} ... on UserWithdrawTransaction{amount{amount{value}} reserve{underlyingToken{address}} timestamp}} pageInfo{next}}}",
+          { r: { market: p.market, chainId: p.chain, user: owner, filter: ["SUPPLY", "WITHDRAW"], orderBy: { date: "ASC" }, pageSize: "FIFTY", cursor: cur } });
+        var h = r.userTransactionHistory || {};
+        (h.items || []).forEach(function (x) { if (!x.reserve || String(x.reserve.underlyingToken.address).toLowerCase() !== a) return; var am = +x.amount.amount.value || 0, t = Date.parse(x.timestamp) || 0;
+          if (x.__typename === "UserSupplyTransaction") { dep += am; if (!first || t < first) first = t; } else wd += am; });
+        cur = h.pageInfo && h.pageInfo.next; more = !!cur; pages++;
+      }
+      if (dep > 0 && !more && p.amt - (dep - wd) > -0.005 * dep) v = { earn: p.amt - (dep - wd), dep: dep, wd: wd, since: first };
+    } else if (p.vault && BS[p.chain]) {
+      var vt = String(p.vault).toLowerCase(), as = String(p.asset).toLowerCase(), Z = "0x0000000000000000000000000000000000000000";
+      var j = await bsj(p.chain, "/api/v2/addresses/" + owner + "/token-transfers?type=ERC-20&token=" + vt), T = j.items || [], ok = !j.next_page_params, txs = {};
+      T.forEach(function (x) { var f = String((x.from || {}).hash).toLowerCase(), to = String((x.to || {}).hash).toLowerCase(), h = x.transaction_hash || x.tx_hash;
+        if (f === Z && to === owner) txs[h] = "in"; else if (to === Z && f === owner) txs[h] = "out"; else ok = false;
+        var t = Date.parse(x.timestamp) || 0; if (t && (!first || t < first)) first = t; });
+      var H = Object.keys(txs);
+      if (ok && H.length && H.length <= 30) {
+        for (var i = 0; i < H.length; i++) {
+          var tt = (await bsj(p.chain, "/api/v2/transactions/" + H[i] + "/token-transfers?type=ERC-20")).items || [], s = 0;
+          tt.forEach(function (x) { var ta = String((x.token || {}).address_hash || (x.token || {}).address || "").toLowerCase(); if (ta !== as) return;
+            var f = String((x.from || {}).hash).toLowerCase(), to = String((x.to || {}).hash).toLowerCase(), am = Number((x.total || {}).value || 0) / Math.pow(10, p.dec);
+            if (txs[H[i]] === "in" && to === vt) s += am; if (txs[H[i]] === "out" && f === vt) s += am; });
+          if (!(s > 0)) { ok = false; break; }
+          if (txs[H[i]] === "in") dep += s; else wd += s;
+        }
+        if (ok && dep > 0 && p.amt - (dep - wd) > -0.005 * dep) v = { earn: p.amt - (dep - wd), dep: dep, wd: wd, since: first };
+      }
+    }
+    ER[k] = { t: Date.now(), v: v };
+    return v;
+  }
   function wrapTx(chain, raw) { return { to: WETH[chain], data: SEL.wrap, value: hx(raw) }; }
 
   G.kzVault = { ready: true, version: "1.0.0", KEY: KEY, NET: NET, WETH: WETH, MV: MV, KZ: KZ, aaveMarkets: aaveMarkets, morphoVaults: morphoVaults, tvlOf: tvlOf, positions: positions,
-    depositTx: depositTx, withdrawTxs: withdrawTxs, wrapTx: wrapTx, approveData: approveData, allowance: allowance, balance: balance, dstr: dstr, price: price, aave: function () { return AM; } };
+    depositTx: depositTx, withdrawTxs: withdrawTxs, apyHist: apyHist, earned: earned, wrapTx: wrapTx, approveData: approveData, allowance: allowance, balance: balance, dstr: dstr, price: price, aave: function () { return AM; } };
 })(typeof window !== "undefined" ? window : globalThis);

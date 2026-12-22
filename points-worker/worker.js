@@ -412,6 +412,12 @@ async function alertsApi(req, env, u) {
     const r = await env.DB.prepare("SELECT tg_chat, email, prefs FROM alerts WHERE w=?1").bind(w).first();
     return json({ ready: !!(env.TG_BOT_TOKEN && env.TG_BOT_NAME), bot: env.TG_BOT_NAME || null, tg: !!(r && r.tg_chat), email: maskMail(r && r.email), prefs: r && r.prefs ? JSON.parse(r.prefs) : null });
   }
+  if (u.pathname === "/alerts/emailok") {
+    const w = u.searchParams.get("w") || "", e = String(u.searchParams.get("e") || "").toLowerCase(), t = u.searchParams.get("t") || "";
+    const ok = isW(w) && e && t === (await alMailTok(env, w, e));
+    if (ok) { await alMailCols(env); await env.DB.prepare("UPDATE alerts SET email_ok=1 WHERE w=?1 AND email=?2").bind(w, e).run(); }
+    return new Response("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><body style='font-family:system-ui;padding:24px'>" + (ok ? "<h2>✅ Correo confirmado</h2><p>Recibirás aquí los avisos de Kosmara.</p>" : "<h2>Enlace no válido</h2><p>Vuelve a guardar tu correo en Kosmara → Alertas.</p>") + "</body>", { headers: { "content-type": "text/html; charset=utf-8" } });
+  }
   if (req.method !== "POST") return null;
   let b = {};
   try { b = await req.json(); } catch (e) {}
@@ -457,8 +463,12 @@ async function alertsApi(req, env, u) {
   if (u.pathname === "/alerts/email") {
     const e = String(b.email || "").trim().toLowerCase();
     if (e && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return json({ error: "Correo no válido" }, 400);
-    await env.DB.prepare("INSERT INTO alerts (w, email, created) VALUES (?1, ?2, ?3) ON CONFLICT(w) DO UPDATE SET email=?2").bind(b.w, e || null, now()).run();
-    return json({ ok: true });
+    await alMailCols(env);
+    await env.DB.prepare("INSERT INTO alerts (w, email, email_ok, created) VALUES (?1, ?2, 0, ?3) ON CONFLICT(w) DO UPDATE SET email=?2, email_ok=0").bind(b.w, e || null, now()).run();
+    /* El correo solo recibe avisos después de confirmarlo desde el enlace que se le envía (cuando el envío de correo esté activo) */
+    let sent = false;
+    if (e && env.RESEND_API_KEY && env.MAIL_FROM) { try { const t = await alMailTok(env, b.w, e); await alMail(env, e, "Confirma tu correo para los avisos de Kosmara", "Pulsa este enlace para recibir en este correo los avisos de tu wallet " + shortW(b.w) + ":\n\n" + u.origin + "/alerts/emailok?w=" + encodeURIComponent(b.w) + "&e=" + encodeURIComponent(e) + "&t=" + t + "\n\nSi no lo has pedido tú, ignora este mensaje."); sent = true; } catch (x) {} }
+    return json({ ok: true, confirm: sent, mail: !!(env.RESEND_API_KEY && env.MAIL_FROM) });
   }
   /* Añadir otra wallet tuya (Solana o EVM) al mismo chat de Telegram: firman las dos */
   if (u.pathname === "/alerts/link2") {
@@ -497,14 +507,15 @@ async function alertsApi(req, env, u) {
 }
 /* ---------- Avisos automáticos por Telegram (cada hora, dentro del cron) ----------
  * Para quien ha vinculado Telegram en Kosmara → menú → Alertas, según los avisos que tenga marcados:
- *  range: posición de Orca que sale de rango (y cuando vuelve)      · Solana
- *  hf:    salud de préstamo en Aave v3/V4 por debajo de 1,5 (y 1,2)  · EVM
+ *  range: posición de Orca, Raydium o Meteora que sale de rango (y cuando vuelve) · Solana
+ *  hf:    salud de préstamo (Aave v3/V4, Spark, Compound, Morpho, Kamino, Jupiter Lend) por debajo de 1,5 (y 1,2)
  *  apy:   bajada fuerte del APY de tus depósitos (Aave y Bóvedas Kosmara)
  *  liq:   poca liquidez para retirar de una Bóveda Kosmara
  *  better: otra opción del mismo token y red paga bastante más (máx. 1 aviso por semana)
  *  depeg: una stablecoin se aleja de 1 $ (y cuando vuelve)
  * Plan gratuito de Cloudflare: 50 peticiones por ejecución. Los avisos usan como mucho AL_BUDGET y revisan primero
  * las wallets que hace más tiempo que no se miran (unas 4 por hora). Con el plan de 5 $/mes se puede subir AL_BUDGET. */
+const ALERTS_CRON = "*/20 * * * *";
 const AL_BUDGET = 15, AAVE3 = "https://api.v3.aave.com/graphql", AAVE4 = "https://api.v4.aave.com/graphql", AL_CHAINS = [1, 8453, 42161, 10, 137, 56, 43114];
 const AL_CN = { 1: "Ethereum", 8453: "Base", 42161: "Arbitrum", 10: "Optimism", 137: "Polygon", 56: "BNB Chain", 43114: "Avalanche" };
 const AL_STB = { "coingecko:usd-coin": "USDC", "coingecko:tether": "USDT", "coingecko:dai": "DAI", "coingecko:usds": "USDS", "coingecko:ethena-usde": "USDe", "coingecko:paypal-usd": "PYUSD", "coingecko:first-digital-usd": "FDUSD" };
@@ -514,7 +525,7 @@ const alPct = (x) => (x * 100).toFixed(2).replace(".", ",") + " %", alUsd = (x) 
 /* Dirección de la posición de Orca a partir de su NFT (PDA ["position", mint]): sha256 y comprobación de que no está en la curva ed25519 */
 const P25519 = (1n << 255n) - 19n;
 const D25519 = ((P25519 - 121665n) * mpow(121666n, P25519 - 2n, P25519)) % P25519;
-function onCurve(h) { let y = 0n; for (let i = 31; i >= 0; i--) y = (y << 8n) | BigInt(i === 31 ? h[i] & 127 : h[i]); y %= P25519; const y2 = (y * y) % P25519, u = (y2 - 1n + P25519) % P25519, v = (D25519 * y2 + 1n) % P25519, w = (u * mpow(v, P25519 - 2n, P25519)) % P25519; return w === 0n || mpow(w, (P25519 - 1n) / 2n, P25519) === 1n; }
+function onCurve(h) { let y = 0n; for (let i = 31; i >= 0; i--) y = (y << 8n) | BigInt(i === 31 ? h[i] & 127 : h[i]); y %= P25519; const y2 = (y * y) % P25519, u = (y2 - 1n + P25519) % P25519, v = (D25519 * y2 + 1n) % P25519, uv = (u * v) % P25519; /* x² = u/v tiene raíz si u·v es residuo cuadrático (una sola potencia) */ return uv === 0n || mpow(uv, (P25519 - 1n) / 2n, P25519) === 1n; }
 async function pda(seeds, prog) {
   const pb = b58dec(prog), tail = new TextEncoder().encode("ProgramDerivedAddress");
   for (let b = 255; b >= 0; b--) {
@@ -525,37 +536,98 @@ async function pda(seeds, prog) {
   }
   return null;
 }
-async function orcaPositions(env, w, use) {
+/* Posiciones de liquidez de una wallet de Solana: Orca y Raydium CLMM (NFT de posición) y Meteora DLMM (cuentas de posición).
+   Tres peticiones al RPC: saldos de NFT + posiciones de Meteora en lote, cuentas de posición, y pools. */
+const RAYCL = "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK", DLMM = "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo";
+let DLMM_DISC = null;
+async function dlmmDisc() { if (!DLMM_DISC) DLMM_DISC = b58(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("account:PositionV2"))).slice(0, 8)); return DLMM_DISC; }
+async function solPositions(env, w, use, st) {
   use();
-  const R = await rpcBatch(env, [["getTokenAccountsByOwner", [w, { programId: TOKEN_PROG }, { encoding: "jsonParsed" }]], ["getTokenAccountsByOwner", [w, { programId: TOKEN22 }, { encoding: "jsonParsed" }]]]);
+  const R = await rpcBatch(env, [["getTokenAccountsByOwner", [w, { programId: TOKEN_PROG }, { encoding: "jsonParsed" }]], ["getTokenAccountsByOwner", [w, { programId: TOKEN22 }, { encoding: "jsonParsed" }]],
+    ["getProgramAccounts", [DLMM, { encoding: "base64", filters: [{ memcmp: { offset: 0, bytes: await dlmmDisc() } }, { memcmp: { offset: 40, bytes: w } }] }]]]);
   const mints = [];
-  R.forEach((r) => ((r && r.value) || []).forEach((a) => { const i = a.account.data.parsed.info; if (i.tokenAmount && i.tokenAmount.decimals === 0 && i.tokenAmount.amount === "1") mints.push(i.mint); }));
-  if (!mints.length) return [];
-  const pos = [];
-  for (const m of mints.slice(0, 40)) pos.push(await pda([new TextEncoder().encode("position"), b58dec(m)], WHIRLPOOL));
-  use();
-  const pa = (await rpc(env, "getMultipleAccounts", [pos, { encoding: "base64" }])).value || [];
+  [R[0], R[1]].forEach((r) => ((r && r.value) || []).forEach((a) => { const i = a.account.data.parsed.info; if (i.tokenAmount && i.tokenAmount.decimals === 0 && i.tokenAmount.amount === "1") mints.push(i.mint); }));
   const P = [];
-  pa.forEach((a, i) => { if (!a || a.owner !== WHIRLPOOL) return; const d = b64(a.data[0]); if (d.length < 96) return; const liq = u128(d, 72); if (liq === 0n) return; P.push({ pos: pos[i], pool: b58(d.slice(8, 40)), lo: i32(d, 88), hi: i32(d, 92) }); });
+  if (mints.length) {
+    /* Las direcciones de posición se calculan una vez por NFT y se guardan (cuesta CPU) */
+    const M = mints.slice(0, 45), keys = [], C = (st && (st.pd || (st.pd = {}))) || {}, K2 = {};
+    for (const m of M) { if (!C[m]) C[m] = [await pda([new TextEncoder().encode("position"), b58dec(m)], WHIRLPOOL), await pda([new TextEncoder().encode("position"), b58dec(m)], RAYCL)]; K2[m] = C[m]; }
+    if (st) st.pd = K2;
+    M.forEach((m) => keys.push(K2[m][0])); M.forEach((m) => keys.push(K2[m][1]));
+    use();
+    const pa = (await rpc(env, "getMultipleAccounts", [keys, { encoding: "base64" }])).value || [];
+    pa.forEach((a, i) => { if (!a) return; const d = b64(a.data[0]);
+      if (a.owner === WHIRLPOOL && d.length >= 96) { if (u128(d, 72) === 0n) return; P.push({ dex: "Orca", pos: keys[i], pool: b58(d.slice(8, 40)), lo: i32(d, 88), hi: i32(d, 92) }); }
+      else if (a.owner === RAYCL && d.length >= 97) { if (u128(d, 81) === 0n) return; P.push({ dex: "Raydium", pos: keys[i], pool: b58(d.slice(41, 73)), lo: i32(d, 73), hi: i32(d, 77) }); } });
+  }
+  (Array.isArray(R[2]) ? R[2] : []).slice(0, 40).forEach((a) => { const d = b64(a.account.data[0]); if (d.length < 7920) return; let has = false; for (let o = 72; o < 1192 && !has; o++) if (d[o]) has = true; if (!has) return;
+    P.push({ dex: "Meteora", pos: a.pubkey, pool: b58(d.slice(8, 40)), lo: i32(d, 7912), hi: i32(d, 7916), dl: true }); });
   if (!P.length) return [];
-  const pools = [...new Set(P.map((x) => x.pool))];
+  const pools = [...new Set(P.map((x) => x.pool))].slice(0, 100);
   use();
   const wa = (await rpc(env, "getMultipleAccounts", [pools, { encoding: "base64" }])).value || [];
   const W = {};
-  pools.forEach((k, i) => { if (!wa[i]) return; const d = b64(wa[i].data[0]); W[k] = { tick: i32(d, 81), a: b58(d.slice(101, 133)), b: b58(d.slice(181, 213)) }; });
-  return P.filter((x) => W[x.pool]).map((x) => { const p = W[x.pool]; return Object.assign(x, { tick: p.tick, name: (AL_SYM[p.a] || p.a.slice(0, 4) + "…") + "/" + (AL_SYM[p.b] || p.b.slice(0, 4) + "…"), inr: p.tick >= x.lo && p.tick < x.hi, side: p.tick < x.lo ? "por debajo" : "por encima" }); });
+  pools.forEach((k, i) => { const a = wa[i]; if (!a) return; const d = b64(a.data[0]);
+    if (a.owner === WHIRLPOOL) W[k] = { tick: i32(d, 81), a: b58(d.slice(101, 133)), b: b58(d.slice(181, 213)) };
+    else if (a.owner === RAYCL) W[k] = { tick: i32(d, 269), a: b58(d.slice(73, 105)), b: b58(d.slice(105, 137)) };
+    else if (a.owner === DLMM) W[k] = { tick: i32(d, 76), a: b58(d.slice(88, 120)), b: b58(d.slice(120, 152)) }; });
+  return P.filter((x) => W[x.pool]).map((x) => { const p = W[x.pool], inr = x.dl ? p.tick >= x.lo && p.tick <= x.hi : p.tick >= x.lo && p.tick < x.hi;
+    return Object.assign(x, { tick: p.tick, name: (AL_SYM[p.a] || p.a.slice(0, 4) + "…") + "/" + (AL_SYM[p.b] || p.b.slice(0, 4) + "…"), inr, side: p.tick < x.lo ? "por debajo" : "por encima" }); });
 }
+/* Salud de un préstamo: nivel 2 (<1,2), 1 (<1,5) o 0; avisa al empeorar, repite el urgente cada 12 h y avisa cuando se recupera (≥1,6) */
+function alHf(st, M, k, hf, label, t) {
+  const H = st.hf || (st.hf = {}), lvl = hf < 1.2 ? 2 : hf < 1.5 ? 1 : 0, prev = H[k] || { l: 0, t: 0 }, v = hf.toFixed(2).replace(".", ",");
+  if (lvl > prev.l || (lvl === 2 && t - prev.t > 12 * 3600)) { M.push((lvl === 2 ? "🚨" : "⚠️") + " La salud de tu préstamo en " + label + " es " + v + (lvl === 2 ? ": hay riesgo de liquidación. Añade garantía o devuelve parte de la deuda." : ". Por debajo de 1 te liquidan: vigílalo en Kosmara → Préstamos.")); H[k] = { l: lvl, t: t }; }
+  else if (lvl === 0 && prev.l > 0 && hf >= 1.6) { M.push("🟢 La salud de tu préstamo en " + label + " ha vuelto a " + v + "."); delete H[k]; }
+  else if (lvl < prev.l) H[k] = { l: lvl, t: prev.t };
+}
+const KAMINO_MAIN = "7u3HeHxYDLhnCoErrtycNokbQYbWGzLs6JSDqGAv5PfF";
 async function alSol(env, r, P, M, use) {
-  if (!P.range) return;
-  const L = await orcaPositions(env, r.w, use), st = r.st.rg || (r.st.rg = {}), seen = {};
-  L.forEach((x) => {
-    seen[x.pos] = 1;
-    const prev = st[x.pos];
-    if (!x.inr && prev !== "out") M.push("🔴 Tu posición " + x.name + " en Orca ha salido de rango: el precio está " + x.side + " de tu rango. Mientras esté fuera no genera comisiones. Revísala en Kosmara → Portafolio.");
-    if (x.inr && prev === "out") M.push("🟢 Tu posición " + x.name + " en Orca vuelve a estar en rango y genera comisiones otra vez.");
-    st[x.pos] = x.inr ? "in" : "out";
-  });
-  Object.keys(st).forEach((k) => { if (!seen[k]) delete st[k]; });
+  const t = now(), st = r.st;
+  if (P.range) {
+    const L = await solPositions(env, r.w, use, st), rg = st.rg || (st.rg = {}), seen = {};
+    L.forEach((x) => {
+      seen[x.pos] = 1;
+      const prev = rg[x.pos];
+      if (!x.inr && prev !== "out") M.push("🔴 Tu posición " + x.name + " en " + x.dex + " ha salido de rango: el precio está " + x.side + " de tu rango. Mientras esté fuera no genera comisiones. Revísala en Kosmara → Portafolio.");
+      if (x.inr && prev === "out") M.push("🟢 Tu posición " + x.name + " en " + x.dex + " vuelve a estar en rango y genera comisiones otra vez.");
+      rg[x.pos] = x.inr ? "in" : "out";
+    });
+    Object.keys(rg).forEach((k) => { if (!seen[k]) delete rg[k]; });
+  }
+  if (P.hf) {
+    const H = st.hf || (st.hf = {}), live = {};
+    /* Kamino (mercado principal) */
+    try { use(); const O = await (await fetch("https://api.kamino.finance/kamino-market/" + KAMINO_MAIN + "/users/" + r.w + "/obligations")).json();
+      (Array.isArray(O) ? O : []).forEach((o) => { const s = o.refreshedStats || {}, ltv = +s.loanToValue || 0, lq = +s.liquidationLtv || 0, k = "km:" + (o.obligationAddress || o.address || "");
+        if (!(+s.userTotalBorrow > 0) || !(ltv > 0) || !(lq > 0)) return; live[k] = 1; alHf(st, M, k, lq / ltv, "Kamino", t); }); } catch (e) { if (String(e && e.message) === "budget") throw e; }
+    /* Jupiter Lend */
+    try { use(); const L = await (await fetch("https://lite-api.jup.ag/lend/v1/borrow/positions?users=" + r.w)).json();
+      (Array.isArray(L) ? L : []).forEach((p) => { if (p.isLiquidated) return; const v = p.vault || {}, s = v.supplyToken || {}, b = v.borrowToken || {}, lt = (+v.liquidationThreshold || 0) / 1000;
+        const cu = (+p.supply || 0) / Math.pow(10, +s.decimals || 0) * (+s.price || 0), du = (+p.borrow || 0) / Math.pow(10, +b.decimals || 0) * (+b.price || 0), k = "jl:" + (p.id != null ? p.vaultId + ":" + p.id : p.address || "");
+        if (!(du > 0) || !(cu > 0) || !(lt > 0)) return; live[k] = 1; alHf(st, M, k, cu * lt / du, "Jupiter Lend (" + (s.uiSymbol || s.symbol || "") + "/" + (b.uiSymbol || b.symbol || "") + ")", t); }); } catch (e) { if (String(e && e.message) === "budget") throw e; }
+    Object.keys(H).forEach((k) => { if (/^(km|jl):/.test(k) && !live[k]) delete H[k]; });
+  }
+  /* Bóvedas de Solana (Jupiter Earn): bajada fuerte del APY de un día para otro */
+  if (P.apy) {
+    try { use(); const L = await (await fetch("https://lite-api.jup.ag/lend/v1/earn/positions?users=" + r.w)).json(), A = st.ab || (st.ab = {});
+      (Array.isArray(L) ? L : []).forEach((p) => { const tk = p.token || {}, as = tk.asset || {}, dec = +tk.decimals || +as.decimals || 6, amt = (+p.underlyingAssets || +p.underlyingBalance || 0) / Math.pow(10, dec), usd = amt * (+as.price || 0), apy = (+tk.totalRate || 0) / 10000, k = "je:" + (tk.address || tk.assetAddress || "");
+        if (!(usd >= 10) || !(apy > 0)) return;
+        const b0 = A[k]; if (!b0) A[k] = { a: apy, t: t };
+        else if (t - b0.t >= DAY) { if (apy < b0.a * 0.7 && b0.a - apy >= 0.01) M.push("📉 El APY de tu depósito de " + (as.uiSymbol || as.symbol || "") + " en Jupiter Earn ha bajado de " + alPct(b0.a) + " a " + alPct(apy) + "."); A[k] = { a: apy, t: t }; } }); } catch (e) { if (String(e && e.message) === "budget") throw e; }
+  }
+}
+/* Llamadas eth_call en lote devolviendo el resultado en hexadecimal (para respuestas de varias palabras) */
+const AL_RPC = { 1: "https://ethereum-rpc.publicnode.com", 8453: "https://mainnet.base.org", 42161: "https://arb1.arbitrum.io/rpc", 10: "https://mainnet.optimism.io", 137: "https://polygon-bor-rpc.publicnode.com" };
+const SPARK_POOL = "0xC13e21B648A5Ee794902342038FF3aDAB66BE987";
+const COMETS = { 1: ["0xc3d688B66703497DAA19211EEdff47f25384cdc3", "0xA17581A9E3356d9A858b789D68B4d866e593aE94", "0x3Afdc9BCA9213A35503b077a6072F3D0d5AB0840"], 8453: ["0xb125E6687d4313864e53df431d5425969c15Eb2F", "0x46e6b214b524310239732D51387075E0e70970bf"], 42161: ["0x9c4ec768c28520B50860ea7a15bd7213a9fF58bf", "0xd98Be00b5D27fc98112BdE293e487f8D4cA57d07"], 10: ["0x2e44e174f7D53F0212823acC11C01A11d58c5bCB"], 137: ["0xF25212E676D1F7F89Cd72fFEe66158f541246445"] };
+const MOF = "marketPositions{healthFactor state{borrowAssetsUsd} market{marketId loanAsset{symbol} collateralAsset{symbol}}}";
+function wordsOf(h) { h = String(h || "0x").replace(/^0x/, ""); const o = []; for (let i = 0; i + 64 <= h.length; i += 64) o.push(h.slice(i, i + 64)); return o; }
+async function evmRaw(url, calls) {
+  const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(calls.map((c, i) => ({ jsonrpc: "2.0", id: i, method: "eth_call", params: [c, "latest"] }))) });
+  const j = await r.json(), out = calls.map(() => null);
+  (Array.isArray(j) ? j : []).forEach((x) => { if (x && !x.error && x.result && x.result !== "0x") out[x.id] = x.result; });
+  return out;
 }
 async function gql(url, query) { const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query }) }); const j = await r.json(); if (!j.data) throw new Error("gql " + r.status + " " + JSON.stringify(j.errors || j).slice(0, 160)); return j.data; }
 async function alEvm(env, r, P, M, G, use) {
@@ -599,6 +671,36 @@ async function alEvm(env, r, P, M, G, use) {
         else if (lvl === 0 && prev.l > 0 && hf >= 1.6) { M.push("🟢 La salud de tu préstamo en Aave V4 ha vuelto a " + hf.toFixed(2).replace(".", ",") + "."); delete H[k]; } else if (lvl < prev.l) H[k] = { l: lvl, t: prev.t }; });
     } catch (e) {}
   }
+  /* Spark, Compound v3 y Morpho: salud de los préstamos (lectura directa de la red y API de Morpho) */
+  if (P.hf) {
+    const H = st.hf || (st.hf = {}), live = {};
+    /* Spark (Ethereum): getUserAccountData */
+    try { use(); const h = (await evmRaw(AL_RPC[1], [{ to: SPARK_POOL, data: "0xbf92857c" + w.slice(2).toLowerCase().padStart(64, "0") }]))[0];
+      const W = wordsOf(h); if (W.length >= 6 && BigInt("0x" + W[1]) > 0n) { const hf = Number(BigInt("0x" + W[5])) / 1e18; live["sp:1"] = 1; alHf(st, M, "sp:1", hf, "Spark", t); } } catch (e) { if (String(e && e.message) === "budget") throw e; }
+    /* Compound v3: deuda en cada mercado; si la hay, garantías, precios y factores de liquidación */
+    for (const c of Object.keys(COMETS)) {
+      try {
+        const L = COMETS[c], pad = (a) => a.slice(2).toLowerCase().padStart(64, "0"); use();
+        const d0 = await evmRaw(AL_RPC[c], L.map((cm) => ({ to: cm, data: "0x374c49b4" + pad(w) }))), D = L.filter((cm, i) => d0[i] && BigInt(d0[i] === "0x" ? "0" : d0[i]) > 0n).map((cm) => ({ cm, debt: BigInt(d0[L.indexOf(cm)]) }));
+        for (const x of D) {
+          use(); const q1 = [{ to: x.cm, data: "0xc55dae63" }, { to: x.cm, data: "0xe7dad6bd" }, { to: x.cm, data: "0xa46fe83b" }]; for (let i = 0; i < 12; i++) q1.push({ to: x.cm, data: "0xc8c7fe6b" + i.toString(16).padStart(64, "0") });
+          const r1 = await evmRaw(AL_RPC[c], q1), base = "0x" + wordsOf(r1[0])[0].slice(24), bfeed = "0x" + wordsOf(r1[1])[0].slice(24), n = Number(BigInt("0x" + (wordsOf(r1[2])[0] || "0"))), AS = [];
+          for (let i = 0; i < Math.min(n, 12); i++) { const Wd = wordsOf(r1[3 + i]); if (Wd.length < 6) continue; AS.push({ a: "0x" + Wd[1].slice(24), f: "0x" + Wd[2].slice(24), sc: Number(BigInt("0x" + Wd[3])), lcf: Number(BigInt("0x" + Wd[5])) / 1e18 }); }
+          use(); const q2 = [{ to: base, data: "0x313ce567" }, { to: x.cm, data: "0x41976e09" + pad(bfeed) }]; AS.forEach((s) => { q2.push({ to: x.cm, data: "0x5c2549ee" + pad(w) + pad(s.a) }, { to: x.cm, data: "0x41976e09" + pad(s.f) }); });
+          const r2 = await evmRaw(AL_RPC[c], q2), bdec = Number(BigInt(r2[0] || "0x0")), bpx = Number(BigInt(r2[1] || "0x0")) / 1e8, du = Number(x.debt) / Math.pow(10, bdec) * bpx;
+          let lim = 0; AS.forEach((s, i) => { const bal = Number(BigInt(r2[2 + i * 2] || "0x0")), px = Number(BigInt(r2[3 + i * 2] || "0x0")) / 1e8; lim += bal / s.sc * px * s.lcf; });
+          if (du > 0 && lim > 0) { const k = "cp:" + c + ":" + x.cm.toLowerCase(); live[k] = 1; alHf(st, M, k, lim / du, "Compound (" + (AL_CN[c] || "") + ")", t); }
+        }
+      } catch (e) { if (String(e && e.message) === "budget") throw e; }
+    }
+    /* Morpho (Ethereum y Base): factor de salud de cada mercado desde su API */
+    try { use(); const q = "query{a:userByAddress(address:\"" + w + "\",chainId:1){" + MOF + "} b:userByAddress(address:\"" + w + "\",chainId:8453){" + MOF + "}}";
+      const j = await (await fetch("https://blue-api.morpho.org/graphql", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: q }) })).json(), Dm = j.data || {};
+      [["a", 1], ["b", 8453]].forEach(([al, c]) => { ((Dm[al] || {}).marketPositions || []).forEach((p) => { const hf = p.healthFactor == null ? null : +p.healthFactor, bu = +((p.state || {}).borrowAssetsUsd || 0), m = p.market || {};
+        if (!(bu > 0.5) || hf == null || !isFinite(hf)) return; const k = "mo:" + c + ":" + String(m.marketId || "").slice(0, 18); live[k] = 1;
+        alHf(st, M, k, hf, "Morpho (" + ((m.collateralAsset || {}).symbol || "") + "/" + ((m.loanAsset || {}).symbol || "") + ", " + (AL_CN[c] || "") + ")", t); }); }); } catch (e) { if (String(e && e.message) === "budget") throw e; }
+    Object.keys(H).forEach((k) => { if (/^(sp|cp|mo):/.test(k) && !live[k]) delete H[k]; });
+  }
   /* Bóvedas Kosmara: lo que tienes, lo que puedes retirar ahora y el precio por participación (para el APY) */
   if (P.apy || P.liq || P.better) {
     if (!G.kz) { use(); G.kz = await kzVaults(env); }
@@ -637,14 +739,16 @@ function alBetter(st, M, k, sym, asset, chain, apy, here, G, skipMarket) {
   Object.keys(G).forEach((gk) => { if (!/^pps:/.test(gk)) return; const [, c, va] = gk.split(":"); if (+c !== chain || ("kz:" + c + ":" + va) === k) return; });
   if (best && best.a >= apy + 0.015) { M.push("💡 Tu " + sym + " en " + here + " rinde " + alPct(apy) + ". En " + best.name + " está al " + alPct(best.a) + ". Puedes moverlo en Kosmara → Portafolio → Mover."); B[k] = t; }
 }
-async function alertsCron(env) {
+async function alertsCron(env, budget) {
   if (!env.TG_BOT_TOKEN) return { skipped: "sin bot" };
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS al_state (k TEXT PRIMARY KEY, v TEXT)").run();
-  const { results } = await env.DB.prepare("SELECT w, tg_chat, prefs, last FROM alerts WHERE tg_chat IS NOT NULL").all();
+  await alMailCols(env);
+  const mailOn = !!(env.RESEND_API_KEY && env.MAIL_FROM);
+  const { results } = await env.DB.prepare("SELECT w, tg_chat, email, email_ok, prefs, last FROM alerts WHERE tg_chat IS NOT NULL" + (mailOn ? " OR (email IS NOT NULL AND email_ok=1)" : "")).all();
   if (!results.length) return { wallets: 0 };
-  let left = AL_BUDGET;
+  let left = budget || AL_BUDGET;
   const use = () => { if (left <= 0) throw new Error("budget"); left--; }, G = {}, out = { wallets: 0, sent: 0 };
-  const L = results.map((r) => { let st = {}; try { st = JSON.parse(r.last || "{}") || {}; } catch (e) {} let p = null; try { p = JSON.parse(r.prefs || "null"); } catch (e) {} const P = {}; AL_KEYS.forEach((k) => { P[k] = !p || p[k] !== false; }); return { w: r.w, chat: r.tg_chat, st, P }; }).sort((a, b) => (a.st.t || 0) - (b.st.t || 0));
+  const L = results.map((r) => { let st = {}; try { st = JSON.parse(r.last || "{}") || {}; } catch (e) {} let p = null; try { p = JSON.parse(r.prefs || "null"); } catch (e) {} const P = {}; AL_KEYS.forEach((k) => { P[k] = !p || p[k] !== false; }); return { w: r.w, chat: r.tg_chat, mail: mailOn && r.email_ok ? r.email : null, st, P }; }).sort((a, b) => (a.st.t || 0) - (b.st.t || 0));
   /* stablecoins: una consulta por ejecución para todos */
   let DP = null;
   if (L.some((r) => r.P.depeg)) { try { use(); const j = await (await fetch("https://coins.llama.fi/prices/current/" + Object.keys(AL_STB).join(","))).json(); DP = {}; Object.keys(AL_STB).forEach((k) => { const c = (j.coins || {})[k]; if (c && c.price) DP[AL_STB[k]] = c.price; }); } catch (e) {} }
@@ -657,12 +761,26 @@ async function alertsCron(env) {
         if (off >= 0.015 && !S[s]) { M.push("⚠️ " + s + " cotiza a " + p.toFixed(3).replace(".", ",") + " $ (" + (p < 1 ? "−" : "+") + (off * 100).toFixed(1).replace(".", ",") + " %). Si tienes " + s + " en pools, bóvedas o préstamos, revísalo en Kosmara."); S[s] = 1; }
         else if (off <= 0.005 && S[s]) { M.push("🟢 " + s + " ha vuelto a cotizar a 1 $."); delete S[s]; } }); }
     r.st.t = now();
-    if (M.length) { try { use(); await tg(env, "sendMessage", { chat_id: r.chat, text: "Kosmara · avisos para " + shortW(r.w) + "\n\n" + M.join("\n\n"), disable_web_page_preview: true }); out.sent++; } catch (e) {} }
+    if (M.length && r.chat) { try { use(); await tg(env, "sendMessage", { chat_id: r.chat, text: "Kosmara · avisos para " + shortW(r.w) + "\n\n" + M.join("\n\n"), disable_web_page_preview: true }); out.sent++; } catch (e) {} }
+    if (M.length && r.mail && left > 0) { try { use(); await alMail(env, r.mail, "Kosmara · avisos para " + shortW(r.w), M.join("\n\n") + "\n\n— Kosmara. Puedes cambiar o quitar estos avisos en Kosmara → Alertas."); out.mailed = (out.mailed || 0) + 1; } catch (e) {} }
     await env.DB.prepare("UPDATE alerts SET last=?1 WHERE w=?2").bind(JSON.stringify(r.st), r.w).run();
     out.wallets++;
   }
   out.left = left;
   return out;
+}
+/* Correo (preparado; se activa con los secretos RESEND_API_KEY y MAIL_FROM cuando haya dominio propio) */
+let MAILCOLS = false;
+async function alMailCols(env) { if (MAILCOLS) return; try { await env.DB.prepare("ALTER TABLE alerts ADD COLUMN email_ok INTEGER DEFAULT 0").run(); } catch (e) {} MAILCOLS = true; }
+async function alMailTok(env, w, e) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(String(env.TG_SECRET || env.ADMIN_KEY || "kz")), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sg = new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode("mail:" + w + ":" + e)));
+  return Array.from(sg.slice(0, 16)).map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+async function alMail(env, to, subject, text) {
+  if (!env.RESEND_API_KEY || !env.MAIL_FROM) throw new Error("correo no activo");
+  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + String(env.RESEND_API_KEY).trim() }, body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject, text }) });
+  if (!r.ok) throw new Error("correo " + r.status);
 }
 /* ---------- API para la web ---------- */
 const TOTAL = "(swap+lp+refp)";
@@ -691,7 +809,7 @@ async function api(req, env) {
   }
   if (u.pathname === "/admin/alerts") {
     if (!env.ADMIN_KEY || (u.searchParams.get("key") || req.headers.get("x-admin-key")) !== env.ADMIN_KEY) return json({ error: "No autorizado" }, 401);
-    return json(await alertsCron(env));
+    return json(await alertsCron(env, 44));
   }
   if (u.pathname === "/admin/tgsetup") {
     if (!env.ADMIN_KEY || (u.searchParams.get("key") || req.headers.get("x-admin-key")) !== env.ADMIN_KEY) return json({ error: "No autorizado" }, 401);
@@ -745,6 +863,8 @@ export default {
     }
   },
   async scheduled(ev, env, ctx) {
+    // Activador propio para los avisos (Settings → Triggers → Cron cada 20 min): cada ejecución tiene su propio límite de 50 peticiones
+    if (ev && ev.cron === ALERTS_CRON) { ctx.waitUntil(alertsCron(env, 44).catch(() => {})); return; }
     ctx.waitUntil(cron(env));
   },
 };

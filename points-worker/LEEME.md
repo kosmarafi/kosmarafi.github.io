@@ -56,14 +56,20 @@ Pendiente: otras bóvedas, préstamos, Raydium/Meteora.
 ## Archivos de Movimientos por Telegram
 Dentro de la app de una wallet (Phantom…), que no deja descargar, Excel/CSV/PDF de «Movimientos» se envían al chat de Telegram vinculado a la wallet (menú Alertas) con `POST /alerts/doc` (firma de la wallet, máx. 8 MB y 20 envíos por hora). Necesita el bot activo (TG_BOT_TOKEN). La tabla `tgdoc` se crea sola. Si el bot no está o la wallet no está vinculada, la web abre el navegador del móvil, que descarga el archivo solo.
 
-## Avisos automáticos (cada hora)
-Con el bot activo, el cron revisa a quien ha vinculado Telegram (menú Alertas) según los avisos marcados:
-- **Pool fuera de rango**: posiciones de Orca de la wallet de Solana (avisa al salir y al volver).
-- **Salud del préstamo**: Aave v3 (todas las redes) y Aave V4; avisa por debajo de 1,5 y, con riesgo de liquidación, por debajo de 1,2 (repite cada 12 h si sigue así).
-- **Bajada del APY**: depósitos en Aave (día a día, si cae un 30 % y al menos 1 punto) y Bóvedas Kosmara (últimas 24 h frente a la semana).
+## Avisos automáticos
+Con el bot activo, se revisa a quien ha vinculado Telegram (menú Alertas) según los avisos marcados:
+- **Pool fuera de rango**: Orca, Raydium (CLMM) y Meteora (DLMM) de la wallet de Solana (avisa al salir y al volver).
+- **Salud del préstamo**: Aave v3 (todas las redes), Aave V4, Spark, Compound v3 (Ethereum, Base, Arbitrum, Optimism, Polygon), Morpho (Ethereum y Base), Kamino y Jupiter Lend. Avisa por debajo de 1,5 y, con riesgo de liquidación, por debajo de 1,2 (repite cada 12 h si sigue así); y cuando vuelve a 1,6.
+- **Bajada del APY**: depósitos en Aave y en Jupiter Earn (día a día, si cae un 30 % y al menos 1 punto) y Bóvedas Kosmara (últimas 24 h frente a la semana).
 - **Poca liquidez**: si de una Bóveda Kosmara no puedes retirar al menos el 90 % de lo tuyo.
 - **Hay algo mejor**: misma moneda y red, al menos 5 M$ depositados y 1,5 puntos más (como mucho 1 aviso por semana).
 - **Stablecoin desanclada**: USDC, USDT, DAI, USDS, USDe, PYUSD o FDUSD a más de un 1,5 % de 1 $ (y cuando vuelve).
-Límite del plan gratuito: 15 peticiones por hora para avisos (unas 4 wallets por hora, empezando por las que hace más que no se miran). Con el plan de 5 $/mes se puede subir `AL_BUDGET`.
+
+**Activador propio (recomendado):** en Cloudflare → el worker → Settings → Triggers → Cron Triggers → **Add** → escribe exactamente `*/20 * * * *` → Guardar.
+Cada 20 minutos revisa avisos con su propio límite (44 peticiones, unas 3–4 wallets por vez, empezando por las que hace más que no se miran). Sin él, la tarea horaria los revisa con 15 peticiones.
 Lanzarlo a mano: `/admin/alerts?key=ADMIN_KEY` (devuelve cuántas wallets ha mirado y cuántos mensajes ha enviado).
-Aún no cubre: rangos de Raydium y Meteora; préstamos de Spark, Morpho, Compound, Kamino y Jupiter Lend; bóvedas de Solana.
+
+## Avisos por correo (preparado, apagado)
+Cuando haya dominio propio: crea cuenta en Resend, verifica el dominio y añade en el worker
+- `RESEND_API_KEY` (secreto) y `MAIL_FROM` (variable, p. ej. `Kosmara <avisos@tudominio.com>`).
+Al guardar un correo en Alertas se envía un enlace de confirmación; solo los correos confirmados reciben avisos.
