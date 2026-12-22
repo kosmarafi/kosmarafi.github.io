@@ -15,6 +15,6 @@ await pg.waitForTimeout(1500);await pg.click(".kzp-btn, button[aria-label*='unto
 const b=await pg.$("button.kzh, #kzh, [aria-controls]");log("btns",await pg.$$eval("button",x=>x.filter(b=>/puntos/i.test(b.getAttribute("aria-label")||"")).length));
 await pg.evaluate(()=>{const b=[...document.querySelectorAll("button")].find(b=>/puntos/i.test(b.getAttribute("aria-label")||""));b&&b.click()});await pg.waitForTimeout(2500);
 log("panel:",(await pg.textContent("#kzhb")).replace(/\s+/g," ").slice(0,700));
-await pg.click('[data-h="link"]');await pg.waitForTimeout(2500);log("posted:",JSON.stringify(posted).slice(0,300));
+await pg.evaluate(()=>document.querySelector('[data-h="link"]').click());await pg.waitForTimeout(2500);log("posted:",JSON.stringify(posted).slice(0,300));
 log("panel2:",(await pg.textContent("#kzhb")).replace(/\s+/g," ").match(/KORA de tu wallet EVM[^.]*\./));
 await br.close();
