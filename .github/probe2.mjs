@@ -17,5 +17,5 @@ const b=await pg.$("button.kzh, #kzh, [aria-controls]");log("btns",await pg.$$ev
 await pg.evaluate(()=>{const b=[...document.querySelectorAll("button")].find(b=>/puntos/i.test(b.getAttribute("aria-label")||""));b&&b.click()});await pg.waitForTimeout(2500);
 log("panel:",(await pg.textContent("#kzhb")).replace(/\s+/g," ").slice(0,700));
 await pg.evaluate(()=>document.querySelector('[data-h="link"]').click());await pg.waitForTimeout(2500);log("posted:",JSON.stringify(posted).slice(0,300));
-await pg.waitForTimeout(2000);log("panel2:",(await pg.textContent("#kzhb")).replace(/\s+/g," ").slice(0,900));
+await pg.waitForTimeout(6000);log("hidden",await pg.evaluate(()=>document.getElementById("kzhb").closest("[hidden]")!==null));log("panel2:",(await pg.textContent("#kzhb")).replace(/\s+/g," ").slice(0,900));
 await br.close();
