@@ -8,19 +8,17 @@ const rpc=async(u,m,p)=>{const r=await of(u,{method:"POST",headers:{"content-typ
 const R="https://base-rpc.publicnode.com";
 // ===== T3: Aerodrome staked position
 const B=parseInt(await rpc(R,"eth_blockNumber",[]),16),TR="0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
-let done=false;const W="0x4200000000000000000000000000000000000006",USDC="0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
-for(const npm of ["0x827922686190790b37229fd06084350e74485b72","0xa990c6a764b73bf43cee5bb40339c3322fb9d55f"]){if(done)break;
- const fac="0x"+(await rpc(R,"eth_call",[{to:npm,data:"0xc45a0155"},"latest"])).slice(26);
- for(const ts of [100,1,50,200]){if(done)break;const pl="0x"+(await rpc(R,"eth_call",[{to:fac,data:"0x28af8d0b"+W.slice(2).padStart(64,"0")+USDC.slice(2).padStart(64,"0")+ts.toString(16).padStart(64,"0")},"latest"])||"0x").slice(26);if(/^0x0*$/.test(pl))continue;
-  const g="0x"+((await rpc(R,"eth_call",[{to:pl,data:"0xa6f19c84"},"latest"]))||"0x").slice(26);console.log("npm",npm,"ts",ts,"pool",pl,"gauge",g);if(/^0x0*$/.test(g))continue;
-  for(let b=B;b>B-45000*30&&!done;b-=45000){const L=await rpc(R,"eth_getLogs",[{address:npm,fromBlock:"0x"+(b-45000).toString(16),toBlock:"0x"+b.toString(16),topics:[TR,null,"0x"+g.slice(2).padStart(64,"0")]}]);if(!Array.isArray(L)){console.log("logs err",JSON.stringify(L).slice(0,100));continue}
-   for(const lg of L.reverse()){const from="0x"+lg.topics[1].slice(26),id=BigInt(lg.topics[3]);
-    const sc=await rpc(R,"eth_call",[{to:g,data:"0xc69deec5"+from.slice(2).padStart(64,"0")+id.toString(16).padStart(64,"0")},"latest"]);if(!sc||sc.length<66||BigInt(sc)!==1n)continue;
-    BS={items:[{from:{hash:from},to:{hash:g},total:{token_id:id.toString()}}]};
-    const P=await K.positions(from);const st=P.filter(p=>p.staked);console.log("user",from,"id",id.toString(),"positions",P.length,"staked",st.length,"withGauge",P.filter(p=>p.gauge).length);
-    st.slice(0,2).forEach(p=>console.log(JSON.stringify({pair:p.pair,dex:p.dex,tokenId:p.tokenId,usd:+p.usd.toFixed(2),gauge:p.gauge,rewSym:p.rewSym,rewAmt:p.rewAmt,rewUsd:p.rewUsd,rewApr:p.rewApr,live:p.gaugeLive,inR:p.price>=p.lo&&p.price<=p.hi})));
-    P.filter(p=>!p.staked&&p.gauge).slice(0,1).forEach(p=>console.log("unstaked w/ gauge",JSON.stringify({pair:p.pair,rewApr:p.rewApr,live:p.gaugeLive})));
-    if(st[0]){console.log("txStake",JSON.stringify(K.txStake(st[0])));console.log("txUnstake",JSON.stringify(K.txUnstake(st[0])));console.log("txClaim",JSON.stringify(K.txClaim(st[0])));done=true;break}}}}}
+let done=false,seen=0;
+for(const npm of ["0xa990c6a764b73bf43cee5bb40339c3322fb9d55f","0x827922686190790b37229fd06084350e74485b72"]){if(done)break;
+ for(let b=B;b>B-45000*80&&!done&&seen<150;b-=45000){const L=await rpc(R,"eth_getLogs",[{address:npm,fromBlock:"0x"+(b-45000).toString(16),toBlock:"0x"+b.toString(16),topics:[TR]}]);if(!Array.isArray(L))continue;
+  for(const lg of L.reverse()){if(lg.topics.length<4)continue;const from="0x"+lg.topics[1].slice(26),to="0x"+lg.topics[2].slice(26),id=BigInt(lg.topics[3]);if(/^0x0+$/.test(from)||/^0x0+$/.test(to))continue;seen++;
+   const sc=await rpc(R,"eth_call",[{to,data:"0xc69deec5"+from.slice(2).padStart(64,"0")+id.toString(16).padStart(64,"0")},"latest"]);if(!sc||sc.length<66||BigInt(sc)!==1n)continue;
+   BS={items:[{from:{hash:from},to:{hash:to},total:{token_id:id.toString()}}]};
+   const P=await K.positions(from);const st=P.filter(p=>p.staked);console.log("user",from,"id",id.toString(),"positions",P.length,"staked",st.length,"withGauge",P.filter(p=>p.gauge).length);
+   st.slice(0,2).forEach(p=>console.log(JSON.stringify({pair:p.pair,dex:p.dex,tokenId:p.tokenId,usd:+p.usd.toFixed(2),gauge:p.gauge,rewSym:p.rewSym,rewAmt:p.rewAmt,rewUsd:p.rewUsd,rewApr:p.rewApr,live:p.gaugeLive,inR:p.price>=p.lo&&p.price<=p.hi})));
+   P.filter(p=>!p.staked&&p.gauge).slice(0,1).forEach(p=>console.log("unstaked w/ gauge",JSON.stringify({pair:p.pair,rewApr:p.rewApr,live:p.gaugeLive})));
+   if(st[0]){console.log("txStake",JSON.stringify(K.txStake(st[0])));console.log("txUnstake",JSON.stringify(K.txUnstake(st[0])));console.log("txClaim",JSON.stringify(K.txClaim(st[0])));done=true;break}}}}
+console.log("seen non-mint transfers",seen);
 console.log("T3 staked found:",done);
 // unstaked aerodrome owner with gauge info: take an NFT minted recently? use tokenOfOwnerByIndex of a known holder skipped
 // ===== T2: APY history
@@ -38,3 +36,13 @@ console.log("supply logs",Array.isArray(sl)?sl.length:sl);
 if(Array.isArray(sl))for(const lg of sl.slice(0,6)){const u="0x"+lg.topics[2].slice(26);const pos=(await V.positions(u)).filter(p=>p.pr==="Aave"&&!p.v4&&p.chain===8453&&p.asset.toLowerCase()===it.asset.toLowerCase());if(!pos[0])continue;
  const e=await V.earned(pos[0],u);console.log("earned",u,"amt",pos[0].amt.toFixed(2),JSON.stringify(e));if(e)break}
 // earned ERC4626 with mocked blockscout (synthetic)
+
+// synthetic ERC4626 earned via mocked blockscout
+{const user="0x1111111111111111111111111111111111111111",vt="0x6C10bf4e658C1e247f84d2190Ee59f26e9723919",U="0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",Z="0x0000000000000000000000000000000000000000";
+ const old=globalThis.fetch;globalThis.fetch=async(u,o)=>{u=String(u);
+  if(u.includes("/addresses/"+user+"/token-transfers"))return new Response(JSON.stringify({items:[{from:{hash:Z},to:{hash:user},transaction_hash:"0xa",timestamp:"2026-12-10T10:00:00Z"},{from:{hash:Z},to:{hash:user},transaction_hash:"0xb",timestamp:"2026-12-12T10:00:00Z"},{from:{hash:user},to:{hash:Z},transaction_hash:"0xc",timestamp:"2026-12-15T10:00:00Z"}],next_page_params:null}));
+  if(u.includes("/transactions/0xa/"))return new Response(JSON.stringify({items:[{token:{address_hash:U},from:{hash:"0x2222222222222222222222222222222222222222"},to:{hash:vt.toLowerCase()},total:{value:"100000000"}},{token:{address_hash:U},from:{hash:vt.toLowerCase()},to:{hash:"0xbeef"},total:{value:"100000000"}}]}));
+  if(u.includes("/transactions/0xb/"))return new Response(JSON.stringify({items:[{token:{address_hash:U},from:{hash:user},to:{hash:vt.toLowerCase()},total:{value:"50000000"}}]}));
+  if(u.includes("/transactions/0xc/"))return new Response(JSON.stringify({items:[{token:{address_hash:U},from:{hash:"0xbeef"},to:{hash:vt.toLowerCase()},total:{value:"30000000"}},{token:{address_hash:U},from:{hash:vt.toLowerCase()},to:{hash:user},total:{value:"30000000"}}]}));
+  return old(u,o)};
+ const e=await V.earned({pr:"Kosmara",chain:8453,vault:vt,asset:U,dec:6,amt:121.5},user);console.log("synthetic earned (expect 1.5, dep 150, wd 30):",JSON.stringify(e));globalThis.fetch=old}

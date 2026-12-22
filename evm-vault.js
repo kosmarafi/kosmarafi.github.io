@@ -248,7 +248,16 @@
       var bt = BTM[p.chain];
       if (!bt) { var back = Math.round(86400 / BT[p.chain]), b2 = await hrpc(p.chain, [{ jsonrpc: "2.0", id: 0, method: "eth_getBlockByNumber", params: ["0x" + Math.max(1, B - back).toString(16), false] }]); bt = (T1 - Number(BigInt(b2[0].timestamp))) / back; if (!(bt > 0)) bt = BT[p.chain]; BTM[p.chain] = bt; }
       var pts = [], now = T1 * 1000;
-      for (var j = n; j >= 0; j--) pts.push({ t: now - j * step * 864e5, b: Math.max(1, Math.round(B - j * step * 86400 / bt)) });
+      for (var j = n; j >= 0; j--) pts.push({ t: now - j * step * 864e5, b: Math.max(1, Math.round(B - j * step * 86400 / bt)), b0: B, t0: T1 });
+      /* El tiempo de bloque cambia con los años: se corrige cada punto con su marca de tiempo real (método de la secante, 3 pasadas) */
+      for (var it2 = 0; it2 < 3; it2++) {
+        var bb = await hrpc(p.chain, pts.map(function (x, i) { return { jsonrpc: "2.0", id: i, method: "eth_getBlockByNumber", params: ["0x" + x.b.toString(16), false] }; }));
+        var moved = false;
+        pts.forEach(function (x, i) { if (!bb[i]) return; var ts = Number(BigInt(bb[i].timestamp)), tg = x.t / 1000; x.ts = ts; if (Math.abs(ts - tg) < 3600) return;
+          var sl = (x.b - x.b0) / ((ts - x.t0) || 1); if (!(sl > 0)) sl = 1 / bt; var nb = Math.max(1, Math.round(x.b + (tg - ts) * sl)); x.b0 = x.b; x.t0 = ts; if (nb !== x.b) { x.b = nb; moved = true; } });
+        if (!moved) break;
+      }
+      pts.forEach(function (x) { if (x.ts) x.t = x.ts * 1000; });
       var res = [];
       for (var c = 0; c < pts.length; c += 8) {
         var part = pts.slice(c, c + 8);
@@ -280,7 +289,7 @@
           if (x.__typename === "UserSupplyTransaction") { dep += am; if (!first || t < first) first = t; } else wd += am; });
         cur = h.pageInfo && h.pageInfo.next; more = !!cur; pages++;
       }
-      if (dep > 0) v = { earn: p.amt - (dep - wd), dep: dep, wd: wd, since: first };
+      if (dep > 0 && !more && p.amt - (dep - wd) > -0.005 * dep) v = { earn: p.amt - (dep - wd), dep: dep, wd: wd, since: first };
     } else if (p.vault && BS[p.chain]) {
       var vt = String(p.vault).toLowerCase(), as = String(p.asset).toLowerCase(), Z = "0x0000000000000000000000000000000000000000";
       var j = await bsj(p.chain, "/api/v2/addresses/" + owner + "/token-transfers?type=ERC-20&token=" + vt), T = j.items || [], ok = !j.next_page_params, txs = {};
@@ -297,7 +306,7 @@
           if (!(s > 0)) { ok = false; break; }
           if (txs[H[i]] === "in") dep += s; else wd += s;
         }
-        if (ok && dep > 0) v = { earn: p.amt - (dep - wd), dep: dep, wd: wd, since: first };
+        if (ok && dep > 0 && p.amt - (dep - wd) > -0.005 * dep) v = { earn: p.amt - (dep - wd), dep: dep, wd: wd, since: first };
       }
     }
     ER[k] = { t: Date.now(), v: v };
