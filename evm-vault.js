@@ -97,6 +97,20 @@
   }
   /* TVL leído directamente de la red (totalAssets), para actualizarlo justo después de un depósito o retirada */
   async function tvlOf(v) { var ta = Number(U((await calls(v.chain, [[v.vault, "0x01e1d114"]]))[0])) / Math.pow(10, v.dec), px = v.px || await price(v.chain, v.asset); return ta * (px || 0); }
+  /* Fluid (Instadapp) Lending: sus fTokens son vaults ERC-4626 normales (depositar, retirar, historial y ganancias igual que Morpho) */
+  var FLC = null;
+  async function fluidVaults() {
+    if (FLC && Date.now() - FLC.t < 300000) return FLC.L;
+    var out = [];
+    await Promise.all([1, 8453, 42161, 56].filter(function (c) { return KEY[c]; }).map(async function (c) {
+      try { var r = await fetch("https://api.fluid.instadapp.io/v2/lending/" + c + "/tokens"), j = await r.json(), L = Array.isArray(j) ? j : (j && j.data) || [];
+        L.forEach(function (t) { var a = t.asset || {}, dec = +a.decimals || +t.decimals || 18, px = +a.price || 0, tvl = Number(t.totalAssets || 0) / Math.pow(10, dec) * px, apy = (+t.totalRate || (+t.supplyRate || 0) + (+t.rewardsRate || 0)) / 100;
+          if (t.isNativeUnderlying || !t.address || !t.assetAddress || tvl < 1e6 || !(apy >= 0.3)) return;
+          out.push({ pr: "Fluid", chain: c, vault: t.address, name: "Fluid " + (a.symbol || ""), sym: a.symbol || "", dec: dec, asset: t.assetAddress, img: a.logoUrl || "", apy: apy, tvl: tvl, px: px, cfee: 0 }); });
+      } catch (e) {}
+    }));
+    FLC = { t: Date.now(), L: out }; return out;
+  }
   async function morphoVaults() { return (await Promise.all(MV.concat(KZ).map(function (v) { return vaultStat(v).catch(function () { return null; }); }))).filter(function (x) { return x && x.apy != null && x.apy > 0; }); }
 
   /* ---------- Posiciones del usuario ---------- */
@@ -177,7 +191,15 @@
         var k = (c.chain && c.chain.id) + ":" + t.address, o = T[k] || (T[k] = { sym: t.symbol, chain: c.chain && c.chain.id, amt: 0, pend: 0, px: +t.price || 0 }); o.amt += cl; o.pend += pe; }); });
       out.mk = Object.keys(T).map(function (k) { var o = T[k]; o.usd = o.amt * o.px; o.pusd = o.pend * o.px; return o; }).filter(function (o) { return o.usd >= 0.01 || o.pusd >= 0.01; }).sort(function (a, b) { return b.usd - a.usd; });
     })().catch(function () {});
-    await Promise.all([A, A4, M, K, MK]);
+    /* Fluid: se lee de la red cuánto tiene el usuario en cada fToken */
+    var FP = (async function () {
+      var L = await fluidVaults(), by = {}; L.forEach(function (v) { (by[v.chain] = by[v.chain] || []).push(v); });
+      await Promise.all(Object.keys(by).map(async function (c) { c = +c; var vs = by[c], r = await calls(c, vs.map(function (v) { return [v.vault, SEL.balanceOf + w(owner)]; }));
+        var has = vs.map(function (v, i) { return { v: v, sh: U(r[i]) }; }).filter(function (x) { return x.sh > 0n; }); if (!has.length) return;
+        var a = await calls(c, has.map(function (x) { return [x.v.vault, SEL.convertToAssets + w(x.sh)]; }));
+        has.forEach(function (x, i) { var amt = Number(U(a[i])) / Math.pow(10, x.v.dec); out.push(Object.assign({}, x.v, { shares: x.sh.toString(), amt: amt, usd: amt * (x.v.px || 0) })); }); }));
+    })().catch(function () { out.err = (out.err || []).concat(["Fluid"]); });
+    await Promise.all([A, A4, M, K, MK, FP]);
     return out;
   }
 
@@ -318,6 +340,6 @@
   }
   function wrapTx(chain, raw) { return { to: WETH[chain], data: SEL.wrap, value: hx(raw) }; }
 
-  G.kzVault = { ready: true, version: "1.0.0", KEY: KEY, NET: NET, WETH: WETH, MV: MV, KZ: KZ, aaveMarkets: aaveMarkets, morphoVaults: morphoVaults, tvlOf: tvlOf, positions: positions,
+  G.kzVault = { ready: true, version: "1.0.0", KEY: KEY, NET: NET, WETH: WETH, MV: MV, KZ: KZ, aaveMarkets: aaveMarkets, morphoVaults: morphoVaults, fluidVaults: fluidVaults, tvlOf: tvlOf, positions: positions,
     depositTx: depositTx, withdrawTxs: withdrawTxs, apyHist: apyHist, earned: earned, wrapTx: wrapTx, approveData: approveData, allowance: allowance, balance: balance, dstr: dstr, price: price, aave: function () { return AM; } };
 })(typeof window !== "undefined" ? window : globalThis);

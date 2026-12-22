@@ -2793,7 +2793,7 @@ function rWallet(){if(!$("wlMain"))return;
  }
  $("wlMain").innerHTML=h;
 }
-var VF=[["all","Todos"],["Aave","Aave"],["Morpho","Morpho"],["Jupiter","Jupiter"],["Kamino","Kamino"],["loop","Multiplicar ×"]],VS=[["all","Todos"],["tvl","Más usados"],["apy","Mayor rendimiento"]],VTK=[["all","Todos"],["USDC","USDC"],["USDT","USDT"],["DAI","DAI / USDS"],["EUR","EURC"],["ETH","ETH"],["ETH*","ETH en staking"],["BTC","BTC"],["SOL","SOL"],["SOL*","SOL en staking"]],VFT={pf:"Protocolo",net:"Red",tok:"Token",so:"Ordenar"};
+var VF=[["all","Todos"],["Aave","Aave"],["Morpho","Morpho"],["Jupiter","Jupiter"],["Kamino","Kamino"],["Fluid","Fluid"],["loop","Multiplicar ×"]],VS=[["all","Todos"],["tvl","Más usados"],["apy","Mayor rendimiento"]],VTK=[["all","Todos"],["USDC","USDC"],["USDT","USDT"],["DAI","DAI / USDS"],["EUR","EURC"],["ETH","ETH"],["ETH*","ETH en staking"],["BTC","BTC"],["SOL","SOL"],["SOL*","SOL en staking"]],VFT={pf:"Protocolo",net:"Red",tok:"Token",so:"Ordenar"};
 function vNet(p){return p.vt?(VC[p.vt.chain]||"EVM"):"Solana"}
 function vfOpts(k){if(k==="pf")return VF;if(k==="so")return VS;if(k==="tok")return VTK;return [["all","Todas las redes"]].concat((S.vf==="loop"?["Solana","Ethereum","Base"]:(S.vnets||[])).map(function(n){return [n,n]}))}
 function vfCur(k){return k==="pf"?S.vf:k==="so"?S.vs:k==="tok"?(S.vtok||"all"):(S.vnet||"all")}
@@ -3173,7 +3173,7 @@ document.addEventListener("change",function(e){if(e.target.id==="jepay"){JE.pay=
    Depositar y retirar es gratis. El autoswap cobra el 0,2 % de Kosmara: KyberSwap dentro de la misma red y LI.FI entre redes.
    Kosmara elige el camino con menos firmas: si la wallet admite agrupar operaciones (EIP-5792), todo va en una sola confirmación. */
 var VC={1:"Ethereum",56:"BNB Chain",8453:"Base",42161:"Arbitrum",10:"Optimism",sol:"Solana"},VTC={1:"ETH",56:"BSC",8453:"BASE"},VX=null,VT={},NAT0="0x0000000000000000000000000000000000000000",UMAX=(1n<<256n)-1n,ATOM={};
-function vtLoad(){if(window.kzVault)return Promise.resolve(kzVault);if(!VX)VX=new Promise(function(ok,ko){var s=document.createElement("script");s.src="./evm-vault.js?v=11";s.onload=function(){ok(window.kzVault)};s.onerror=function(){VX=null;ko(new Error("No se pudo cargar el módulo de vaults."))};document.head.appendChild(s)});return VX}
+function vtLoad(){if(window.kzVault)return Promise.resolve(kzVault);if(!VX)VX=new Promise(function(ok,ko){var s=document.createElement("script");s.src="./evm-vault.js?v=12";s.onload=function(){ok(window.kzVault)};s.onerror=function(){VX=null;ko(new Error("No se pudo cargar el módulo de vaults."))};document.head.appendChild(s)});return VX}
 function vRaw(v,d){v=String(v).replace(",",".").trim();if(!/^\d*\.?\d*$/.test(v)||v===""||v===".")return 0n;var p=v.split("."),fr=(p[1]||"").slice(0,d).padEnd(d,"0");return BigInt(p[0]||"0")*(10n**BigInt(d))+BigInt(fr||"0")}
 function vNat(c){return c===56?"BNB":"ETH"}
 /* ¿La wallet puede agrupar varias operaciones en una sola confirmación en esta red? */
@@ -3192,9 +3192,9 @@ async function evRun(c,txs,r){if(!txs.length)return null;await ensureGas(c,txs.l
   r(t.lbl+': esperando confirmación… <a class="lk" href="'+C.tx+esc(h)+'" target="_blank" rel="noopener">Ver ↗</a>');await waitRc(h)}return h}
 /* Rendimientos: Aave v3 (5 redes) y vaults de Morpho, en la pestaña Vault y en Pools */
 async function loadAave(){
- try{var V=await vtLoad(),aE="",R=await Promise.all([V.aaveMarkets().catch(function(e){aE=fe(e);return[]}),V.morphoVaults().catch(function(){return[]})]),n=0;
+ try{var V=await vtLoad(),aE="",R=await Promise.all([V.aaveMarkets().catch(function(e){aE=fe(e);return[]}),V.morphoVaults().catch(function(){return[]}),V.fluidVaults?V.fluidVaults().catch(function(){return[]}):[]]),n=0;
   Object.keys(S.pools).forEach(function(k){if(k.indexOf("vt:")===0||k.indexOf("aave:")===0)delete S.pools[k]});
-  R[0].concat(R[1]).forEach(function(it){var id=it.pr==="Aave"?(it.key||it.asset):it.vault,o=mk(it.pr,id,{m:it.asset,s:sy(it.sym),d:it.dec,i:it.img||""},{m:"-",s:"",d:0,i:""},0,it.tvl,0,vNetApy(it),null,"");
+  R[0].concat(R[1],R[2]).forEach(function(it){var id=it.pr==="Aave"?(it.key||it.asset):it.vault,o=mk(it.pr,id,{m:it.asset,s:sy(it.sym),d:it.dec,i:it.img||""},{m:"-",s:"",d:0,i:""},0,it.tvl,0,vNetApy(it),null,"");
    o.k="vt:"+it.chain+":"+String(id).toLowerCase();o.net=V.NET[it.chain];o.kind=(it.pr==="Aave"?(it.sub||"Depósito"):it.name.replace(it.sym,"").replace(/\s+/g," ").trim())+" · "+VC[it.chain];o.vt=it;S.pools[o.k]=o;n++});
   S.aaveErr=aE&&!n?1:0;S.aaveSt=aE&&!n?"Aave y Morpho: "+aE:""}catch(e){S.aaveSt="Vaults: "+fe(e);S.aaveErr=1}
  if(S.view==="lottery")rLot();if(S.view==="home")rHome();if(S.view==="portfolio"&&S.pfTab==="vault")rPf()}
@@ -3241,7 +3241,7 @@ function vtRcvBox(it,pay){if(pay&&pay.c!=="sol"&&pay.c!==it.chain&&vtRelayOk(it)
  return '<div class="box" style="margin:8px 0"><div class="dim" style="font-size:12px;margin-bottom:6px">Tu dirección de '+n+' (0x…), donde recibirás la posición</div><input id="vtrcv" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(VT.rcv||"")+'" placeholder="0x…" style="width:100%;font-size:14px">'+
   (VT.rcv&&!ok?'<div style="color:var(--red,#f66);font-size:12px;margin-top:4px">Dirección no válida.</div>':"")+(ph?'<a href="#" class="lk" data-act="vtrph" style="display:inline-block;margin-top:6px;font-size:13px">Usar mi cuenta EVM de Phantom</a>':"")+
   '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:12px"><input type="checkbox" id="vtrok"'+(VT.rok?" checked":"")+'><span>Es mi dirección y puedo firmar con ella en '+n+' (no es la de un exchange). Para retirar necesitarás esa wallet.</span></label>'+one+'</div>'}
-function rVt(el){el=el||$("ps");var p=VT.p;if(!el||!p)return;var it=p.vt,L=vtPays(it),pay=vtPay(),md=vtMode(it,pay),who=it.pr==="Aave"?(it.name||"Aave v3"):it.pr==="Kosmara"?"Vault Kosmara":"Morpho · "+it.name;
+function rVt(el){el=el||$("ps");var p=VT.p;if(!el||!p)return;var it=p.vt,L=vtPays(it),pay=vtPay(),md=vtMode(it,pay),who=it.pr==="Aave"?(it.name||"Aave v3"):it.pr==="Kosmara"?"Vault Kosmara":it.pr==="Fluid"?it.name:"Morpho · "+it.name;
  el.innerHTML='<div class="mb"><button class="x" data-act="closeps" aria-label="Cerrar">×</button><b style="font-size:20px">Depositar '+esc(sy(it.sym))+'</b><div class="dim">'+esc(who)+" · "+esc(VC[it.chain])+" · rendimiento anual "+(it.apy!=null?f(it.apy,2)+"%":"—")+" · variable</div>"+ahBox(it,30)+
   '<div style="margin-top:12px"></div>'+(md!=="direct"&&md!=="wrap"?'<div class="dim" style="font-size:12px;margin:2px 0 6px">Kosmara cambia '+esc(pay.s)+(pay.far?" de "+esc(VC[pay.c]):"")+" a "+esc(sy(it.sym))+(md!=="swap"?", lo pasa a "+esc(VC[it.chain]):"")+" y lo deposita en el vault. Todo desde tu wallet, sin custodia.</div>":"")+'<div class="box"><div class="srow"><button class="tkb" type="button" data-vpk aria-label="Elegir con qué pagas">'+vpIco(pay)+"<b>"+esc(pay.s)+"</b>"+(pay.far?'<small class="dim" style="margin-left:2px">'+esc(VC[pay.c])+"</small>":"")+'<i aria-hidden="true">▾</i></button><input id="vtamt" class="num" type="text" inputmode="decimal" value="'+esc(VT.amt)+'" placeholder="0.0"></div>'+
   '<div class="dim" style="margin-top:6px">'+((pay.c==="sol"?(!hSol()?"Conecta tu wallet de Solana para ver tu saldo.":null):!hEvm()?"Conecta tu wallet de Ethereum para ver tu saldo.":!HD.evm?"Leyendo saldo…":null)||("Saldo: "+f(pay.a,6)+" "+esc(pay.s)+(pay.far?" en "+esc(VC[pay.c]):"")+' · <a href="#" class="lk" data-act="vtmax">Máx</a>'))+"</div></div>"+
@@ -3256,7 +3256,7 @@ function vtSum(){var it=VT.p.vt,pay=vtPay(),a=+String(VT.amt).replace(",",".")||
 function vtTvl(w){var go=async function(){try{if(w.pr==="Aave")return loadAave();var t=await kzVault.tvlOf(w);if(!(t>=0))return;w.tvl=t;var o=S.pools["vt:"+w.chain+":"+String(w.vault).toLowerCase()];if(o){o.tvl=t;if(o.vt)o.vt.tvl=t}
  if(S.view==="lottery")rLot();if(S.view==="pools")rPools();if(S.view==="home")rHome()}catch(e){}};setTimeout(go,2500);setTimeout(go,9000)}
 /* Depósito hecho: el formulario se cambia por una confirmación sencilla con el enlace a la transacción */
-function vtDone(it,C0,h,tit){var el=$("ps");if(!el)return;var w=tit?it:(VT.p&&VT.p.vt)||it,who=w.pr==="Aave"?(w.name||"Aave"):w.pr==="Kosmara"?"Vault Kosmara":"Morpho · "+w.name;
+function vtDone(it,C0,h,tit){var el=$("ps");if(!el)return;var w=tit?it:(VT.p&&VT.p.vt)||it,who=w.pr==="Aave"?(w.name||"Aave"):w.pr==="Kosmara"?"Vault Kosmara":w.pr==="Fluid"?w.name:"Morpho · "+w.name;
  vtTvl(w);el.innerHTML='<div class="mb"><button class="x" data-act="closeps" aria-label="Cerrar">×</button><div class="vdone"><div class="vdone-i" aria-hidden="true">✅</div><b>'+esc(tit||"Depósito realizado")+'</b><div class="dim">'+esc(who)+" · "+esc(VC[it.chain]||"")+"</div>"+(h?'<a class="lk" href="'+C0.tx+esc(h)+'" target="_blank" rel="noopener">Ver transacción en '+esc(VC[it.chain]||C0.name)+" ↗</a>":"")+'<button class="btn p" data-act="closeps">Cerrar</button></div></div>';el.hidden=false}
 /* Cuántas firmas hacen falta (se avisa antes de empezar) */
 var VTS=0;
@@ -3956,7 +3956,7 @@ function vtHtml(){if(!hEvm())return "";if(!S.vte||VTP.key!==hEvm()){loadVtPos();
   '<div class="dim" style="font-size:12px;margin-top:8px">Por reclamar. Merkl actualiza las recompensas cada ~8 h; se reclaman en la app del protocolo (Aave Pro) o en merkl.xyz.</div></div>';
  return H+S.vte.map(function(x,i){if(x.kind==="borrow")return "";var k="vt:"+x.chain+":"+String(x.pr==="Aave"?(x.key||x.asset):x.vault).toLowerCase(),pl=S.pools[k],ap=x.apy!=null?x.apy:pl&&pl.apr;
   var bw=x.kind==="borrow";
-  return '<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:17px">'+esc(sy(x.sym))+'</b><span class="tag o">'+esc(x.pr==="Aave"?(bw?"Aave · préstamo":"Aave"):x.pr==="Kosmara"?"Vault Kosmara":"Morpho")+'</span></div><div class="dim" style="font-size:13px;margin-top:2px">'+esc(x.pr==="Aave"?(x.name||"Aave v3"):x.name)+" · "+esc(VC[x.chain]||CHF[x.chain]||x.cn||"")+"</div>"+
+  return '<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:17px">'+esc(sy(x.sym))+'</b><span class="tag o">'+esc(x.pr==="Aave"?(bw?"Aave · préstamo":"Aave"):x.pr==="Kosmara"?"Vault Kosmara":x.pr==="Fluid"?"Fluid":"Morpho")+'</span></div><div class="dim" style="font-size:13px;margin-top:2px">'+esc(x.pr==="Aave"?(x.name||"Aave v3"):x.name)+" · "+esc(VC[x.chain]||CHF[x.chain]||x.cn||"")+"</div>"+
    '<div class="row" style="margin-top:8px"><span class="dim" style="font-size:13px">'+(bw?"Prestado":"Depositado")+'</span><span class="v"><b>'+f(x.amt,6)+" "+esc(sy(x.sym))+"</b></span></div>"+
    '<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">'+(bw?"Deuda":"Valor")+'</span><span class="v"><b'+(bw?' class="dn"':"")+">"+(bw?"−":"")+usd(x.usd)+"</b></span></div>"+
    (x.int!=null&&x.int>0?RW(bw?"Intereses pagados":"Intereses ganados",bw?"−"+usd(x.int):"+"+usd(x.int),bw?"dn":"up"):veRow(x))+
