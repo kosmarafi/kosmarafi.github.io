@@ -1,29 +1,15 @@
 set +e
-Q(){ curl -s -m 25 -X POST https://api.v3.aave.com/graphql -H 'content-type: application/json' -d "$1" | head -c ${2:-1500}; echo; echo ----; }
-echo "== Aave introspect Query fields"
-Q '{"query":"{__schema{queryType{fields{name args{name type{name kind ofType{name}}}}}}}"}' 6000
-echo "== Aave introspect SupplyAPYHistoryRequest / TimeWindow"
-Q '{"query":"{a:__type(name:\"SupplyAPYHistoryRequest\"){inputFields{name type{name kind ofType{name}}}} b:__type(name:\"TimeWindow\"){enumValues{name}} c:__type(name:\"UserTransactionHistoryRequest\"){inputFields{name type{name kind ofType{name}}}}}"}' 3000
-echo "== Aave history try"
-Q '{"query":"{supplyAPYHistory(request:{chainId:8453,market:\"0xA238Dd80C259a72e81d7e4664a9801593F98d1c5\",underlyingToken:\"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913\",window:LAST_MONTH}){date avgRate{value}}}"}' 1500
-M(){ echo "## $1"; curl -s -m 25 "https://api.morpho.org$1" | head -c ${2:-1500}; echo; echo ----; }
+M(){ echo "## $1"; curl -s -m 25 "https://api.morpho.org$1" | head -c ${2:-700}; echo; }
 V=8453:0xbeef0e0834849aCC03f0089F01f4F1Eeb06873C9
-M "/v1/vaults-v2/$V/apy-averages?lookback=thirty_days"
-M "/v1/vaults-v2/$V/apy-averages?lookback=ninety_days"
-M "/v1/vaults-v2/$V/apy-history"
-M "/v1/vaults-v2/$V/historical-apy"
-M "/v1/vaults-v2/$V/state"
-M "/v1/vaults-v2/$V"
-M "/openapi.json" 200
-curl -s -m 25 https://api.morpho.org/openapi.json -o /tmp/oa.json; jq -r '.paths|keys[]' /tmp/oa.json | head -120
-curl -s -m 25 https://api.morpho.org/docs/openapi.json -o /tmp/oa2.json; jq -r '.paths|keys[]' /tmp/oa2.json 2>/dev/null| head -120
-curl -s -m 25 https://api.morpho.org/ | head -c 600; echo
-echo "== Morpho user positions sample (Gauntlet/Steakhouse depositor)"
-M "/v0/vaults-v2/users/0x0000000000000000000000000000000000000001/positions?limit=2"
-echo "== Llama yields chart"
-curl -s -m 40 https://yields.llama.fi/pools -o /tmp/pools.json; ls -la /tmp/pools.json
-jq -c '.data[]|select((.project|test("morpho|aave-v3"))and .chain=="Base" and .symbol=="USDC")|{pool,project,symbol,poolMeta,underlyingTokens,tvlUsd,apy}' /tmp/pools.json | head -20
-P=$(jq -r '.data[]|select(.project=="aave-v3" and .chain=="Base" and .symbol=="USDC")|.pool' /tmp/pools.json|head -1)
-curl -s -m 25 https://yields.llama.fi/chart/$P | jq -c '.data[-3:]'
-echo "== Blockscout erc721 transfers format"
-curl -s -m 25 "https://base.blockscout.com/api/v2/tokens/0x827922686190790b37229fd06084350e74485b72/transfers" | head -c 1200; echo
+for l in one_day three_days fourteen_days one_year all_time; do M "/v1/vaults-v2/$V/apy-averages?lookback=$l" 300; done
+for p in "/v0/vaults-v2/$V/transactions" "/v1/vaults-v2/$V/transactions" "/v0/vaults-v2/$V/history" "/v1/vaults-v2/$V/share-price-history" "/v1/vaults-v2/$V/share-prices" "/v1/vaults-v2/$V/apy-averages" "/v0/users/0x0000000000000000000000000000000000000001/transactions" "/v0/vaults-v2/users/0x0000000000000000000000000000000000000001/transactions" "/v0/vaults-v2/$V/users" "/v1/vaults-v2/$V/state-history" "/v1/vaults-v2/$V/snapshots" "/v1/vaults-v2/$V/timeseries" "/v1/vaults-v2/$V/state?block=70000000" "/v1/vaults-v2/$V/state?timestamp=1795000000"; do M "$p" 400; done
+curl -s -m 40 https://yields.llama.fi/pools -o /tmp/pools.json
+jq -c '.data[]|select(.pool|test("beef0e08|bEEf0e08";"i"))|{pool,project,symbol,poolMeta,tvlUsd,apy}' /tmp/pools.json | head
+jq -c '.data[]|select(.project=="morpho-v1" or .project=="morpho-blue" or .project=="morpho-v2")|select(.chain=="Base" and .tvlUsd>50000000)|{pool,project,symbol,poolMeta,tvlUsd,apy}' /tmp/pools.json | head
+jq -r '[.data[].project]|unique|map(select(test("morpho|aero|velo|kamino|jupiter")))|.[]' /tmp/pools.json
+echo "== historical eth_call share price"
+for R in https://mainnet.base.org https://base.llamarpc.com https://base-rpc.publicnode.com https://base.drpc.org https://1rpc.io/base; do
+ B=$(curl -s -m 15 -X POST $R -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}' | jq -r .result); 
+ O=$(printf '0x%x' $(( B - 43200*30 )))
+ echo "$R $B -> $(curl -s -m 15 -X POST $R -H 'content-type: application/json' -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"eth_call\",\"params\":[{\"to\":\"0xbeef0e0834849aCC03f0089F01f4F1Eeb06873C9\",\"data\":\"0x07a2d13a0000000000000000000000000000000000000000000000000de0b6b3a7640000\"},\"$O\"]}" | head -c 200)"
+done
