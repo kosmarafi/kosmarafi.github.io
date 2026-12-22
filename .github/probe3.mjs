@@ -34,3 +34,4 @@ try{const v=L.filter(x=>x.chain===8453&&/wstETH|cbETH|weETH/.test(x.col)&&x.bor=
 // Ethereum: pay wstETH (stake ETH -> wstETH)
 try{await test(1,v=>v.col==="wstETH"&&v.bor==="WETH","col",10n**18n,5,async v=>{await run(1,[{to:v.cm,data:"0x",value:"0x"+(2n*10n**18n).toString(16),lbl:"get wstETH",gas:"0x"+(300000).toString(16)}]);console.log("  wstETH bal",await bal(1,v.cm,U))})}catch(e){console.log("ERR eth",e.message)}
 // Ethereum stable: sUSDS/USDT pay USDT? needs USDT; skip
+//r2

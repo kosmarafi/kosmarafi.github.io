@@ -441,9 +441,12 @@
   var MLC = null;
   async function mLoops() {
     if (MLC && Date.now() - MLC.t < 300000) return MLC.L;
-    var q = "{markets(first:300,where:{chainId_in:[1,8453],listed:true},orderBy:BorrowAssetsUsd,orderDirection:Desc){items{marketId lltv loanAsset{address symbol decimals priceUsd logoURI} collateralAsset{address symbol decimals priceUsd logoURI yield{apr}} state{borrowApy liquidityAssetsUsd supplyAssetsUsd} morphoBlue{chain{id}}}}}";
-    var r = await fetch("https://blue-api.morpho.org/graphql", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q }) }), j = await r.json();
+    var q = "{markets(first:300,where:{chainId_in:[1,8453],listed:true},orderBy:BorrowAssetsUsd,orderDirection:Desc){items{marketId lltv loanAsset{address symbol decimals PX logoURI} collateralAsset{address symbol decimals PX logoURI yield{apr}} state{borrowApy liquidityAssetsUsd supplyAssetsUsd} morphoBlue{chain{id}}}}}";
+    var j = null, r = null, PXs = ["price{usd}", "priceUsd", "price"];
+    for (var t = 0; t < PXs.length; t++) { r = await fetch("https://blue-api.morpho.org/graphql", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q.split("PX").join(PXs[t]) }) }); j = await r.json(); if (!j.errors && j.data) break; }
     if (j.errors || !j.data) throw new Error("Morpho: " + JSON.stringify(j.errors || r.status).slice(0, 160));
+    var pu = function (a) { var v = a.priceUsd != null ? a.priceUsd : a.price; if (v && typeof v === "object") v = v.usd; a.priceUsd = +v || 0; return a; };
+    ((j.data.markets || {}).items || []).forEach(function (m) { if (m.loanAsset) pu(m.loanAsset); if (m.collateralAsset) pu(m.collateralAsset); });
     var I = ((j.data.markets || {}).items || []).filter(function (m) { return m.collateralAsset && m.loanAsset && m.state && ZXB[m.morphoBlue.chain.id]; }), Y = {};
     I.forEach(function (m) { var c = m.collateralAsset; if (c.yield && +c.yield.apr > 0) Y[c.symbol] = Math.max(Y[c.symbol] || 0, +c.yield.apr); });
     var C = I.filter(function (m) { var c = m.collateralAsset, l = m.loanAsset; return lfam(c.symbol) === lfam(l.symbol) && Y[c.symbol] > 0 && !/^PT-/i.test(c.symbol) && +m.state.liquidityAssetsUsd >= 50000 && +l.priceUsd > 0 && +c.priceUsd > 0; }), by = {}, out = [];
