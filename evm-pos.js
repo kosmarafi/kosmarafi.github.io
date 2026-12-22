@@ -23,12 +23,16 @@
     { k: "sushi", name: "Sushi v3", chain: "BASE", npm: "0x80c7dd17b01855a6d2347444a0fcc36136a314de" },
     { k: "aero", name: "Aerodrome", chain: "BASE", npm: "0x827922686190790b37229fd06084350e74485b72", slip: true },
     { k: "aero2", name: "Aerodrome", chain: "BASE", npm: "0xa990c6a764b73bf43cee5bb40339c3322fb9d55f", slip: true },
+    { k: "aero3", name: "Aero", chain: "BASE", npm: "0x4857db576ee0e45f10525ec59527bfd10beec60b", slip: true, aero: true },
     { k: "uni", name: "Uniswap v3", chain: "ARB", npm: "0xc36442b4a4522e871399cd717abdd847ab11fe88" },
     { k: "pcs", name: "PancakeSwap v3", chain: "ARB", npm: "0x46a15b0b27311cedf172ab29e4f4766fbe7f4364" },
     { k: "sushi", name: "Sushi v3", chain: "ARB", npm: "0xf0cbce1942a68beb3d1b73f0dd86c8dcc363ef49" },
     { k: "uni", name: "Uniswap v3", chain: "OP", npm: "0xc36442b4a4522e871399cd717abdd847ab11fe88" },
     { k: "sushi", name: "Sushi v3", chain: "OP", npm: "0x1af415a1eba07a4986a52b6f2e7de7003d82231e" },
     { k: "velo", name: "Velodrome", chain: "OP", npm: "0x416b433906b1b72fa758e166e239c43d68dc6f29", slip: true },
+    { k: "aero3", name: "Aero", chain: "OP", npm: "0x4857db576ee0e45f10525ec59527bfd10beec60b", slip: true, aero: true },
+    { k: "aero3", name: "Aero", chain: "ETH", npm: "0x4857db576ee0e45f10525ec59527bfd10beec60b", slip: true, aero: true },
+    { k: "aero3", name: "Aero", chain: "ARB", npm: "0x4857db576ee0e45f10525ec59527bfd10beec60b", slip: true, aero: true },
   ];
   var STABLE = /^(USDC|USDT|DAI|BUSD|FDUSD|USD1|USDE|PYUSD|TUSD|USDS|LUSD|FRAX|USDC\.E|BSC-USD)$/i;
   var MAX128 = (1n << 128n) - 1n;
@@ -293,6 +297,9 @@
      (Blockscout, y los que pusiste en staking desde Kosmara) y se confirma en el gauge con stakedContains. */
   var SG = { gauge: "0xa6f19c84", deposit: "0xb6b55f25", withdraw: "0x2e1a7d4d", getReward: "0x1c4b774b", earned: "0x3e491d47", rewardToken: "0xf7c618c1", rewardRate: "0x7b0a47ee",
     stakedContains: "0xc69deec5", stakedLiquidity: "0x3ab04b20", ownerOf: "0x6352211e", periodFinish: "0xebe2b12b" };
+  SG.earnedA = "0xd942be03"; SG.claimA = "0x09902477";
+  /* Aero (Aerodrome + Velodrome unidos, oct. 2026): token de recompensas por red */
+  var AEROT = { BASE: "0x3f5bf3edac59d650d8fdf9657a71f2f904a3a4ee" };
   var SGC = {}, GA = {};
   function stkLocal() { try { return JSON.parse(localStorage.getItem("kz_stk") || "[]"); } catch (e) { return []; } }
   function stkRemember(p) { try { var L = stkLocal(), k = p.chain + ":" + p.npm + ":" + p.tokenId; if (L.indexOf(k) < 0) { L.push(k); localStorage.setItem("kz_stk", JSON.stringify(L.slice(-60))); } } catch (e) {} SGC = {}; }
@@ -324,9 +331,9 @@
     var gs = []; S0.forEach(function (i) { var g = list[i].stk || GA[chain + out[i].pool]; if (g && g !== ZERO && gs.indexOf(g) < 0) gs.push(g); }); if (!gs.length) return;
     var q = []; gs.forEach(function (g) { q.push([g, SG.rewardToken], [g, SG.rewardRate], [g, SG.periodFinish]); });
     var pl2 = []; S0.forEach(function (i) { if (pl2.indexOf(out[i].pool) < 0) pl2.push(out[i].pool); }); pl2.forEach(function (pl) { q.push([pl, SG.stakedLiquidity]); });
-    var st = S0.filter(function (i) { return list[i].stk; }); st.forEach(function (i) { q.push([list[i].stk, SG.earned + w(owner) + w(list[i].id)]); });
+    var st = S0.filter(function (i) { return list[i].stk; }); st.forEach(function (i) { var x = list[i]; q.push(x.d.aero ? [x.stk, SG.earnedA + w(owner) + w(64) + w(1) + w(x.id)] : [x.stk, SG.earned + w(owner) + w(x.id)]); });
     var r = await calls(chain, q), k = 0, GI = {}, PL = {};
-    gs.forEach(function (g) { GI[g] = { tok: A(words(r[k++])[0] || "0x"), rate: U(words(r[k++])[0] || "0x"), end: Number(U(words(r[k++])[0] || "0x")) }; });
+    gs.forEach(function (g) { GI[g] = { tok: A(words(r[k++])[0] || "0x"), rate: U(words(r[k++])[0] || "0x"), end: Number(U(words(r[k++])[0] || "0x")) }; if (GI[g].tok === "0x" || GI[g].tok === ZERO) { GI[g].tok = AEROT[chain] || ""; GI[g].aero = true; } });
     pl2.forEach(function (pl) { PL[pl] = U(words(r[k++])[0] || "0x"); });
     var EA = {}; st.forEach(function (i) { EA[i] = U(words(r[k++])[0] || "0x"); });
     var toks = []; gs.forEach(function (g) { var t = GI[g].tok; if (t && !TOK[chain + t] && toks.indexOf(t) < 0) toks.push(t); });
@@ -334,15 +341,16 @@
     var PX = await prices(gs.map(function (g) { return CH[chain].llama + ":" + GI[g].tok; }));
     S0.forEach(function (i) {
       var x = list[i], p = out[i], g = x.stk || GA[chain + p.pool]; if (!g || g === ZERO || !GI[g]) return; var gi = GI[g], tk = TOK[chain + gi.tok] || { sym: "AERO", dec: 18 }, px = PX[(CH[chain].llama + ":" + gi.tok).toLowerCase()] || 0;
-      var inR = p.price >= p.lo && p.price <= p.hi, live = gi.end * 1000 > Date.now() && gi.rate > 0n, sl = Number(PL[p.pool] || 0n), lq = Number(x.liq), share = x.stk ? (sl > 0 ? lq / sl : 0) : (lq / (sl + lq || 1));
+      if (!gi.tok) return;
+      var inR = p.price >= p.lo && p.price <= p.hi, live = gi.aero ? true : gi.end * 1000 > Date.now() && gi.rate > 0n, sl = Number(PL[p.pool] || 0n), lq = Number(x.liq), share = x.stk ? (sl > 0 ? lq / sl : 0) : (lq / (sl + lq || 1));
       var yr = live && inR ? Number(gi.rate) / 1e18 * 31536000 * share * px : 0;
-      p.gauge = g; p.rewTok = gi.tok; p.rewSym = tk.sym; p.rewPx = px; p.rewApr = p.usd > 0 ? yr / p.usd * 100 : 0; p.gaugeLive = live;
+      p.gauge = g; p.aero = !!x.d.aero; p.rewTok = gi.tok; p.rewSym = tk.sym; p.rewPx = px; p.rewApr = p.usd > 0 ? yr / p.usd * 100 : 0; p.gaugeLive = live;
       if (x.stk) { p.staked = true; p.rewAmt = Number(EA[i] || 0n) / 1e18; p.rewRaw = (EA[i] || 0n).toString(); p.rewUsd = p.rewAmt * px; p.pend = 0; p.pendA = 0; p.pendB = 0; }
     });
   }
   function txStake(p) { return [{ to: p.npm, data: "0x095ea7b3" + w(p.gauge) + w(BigInt(p.tokenId)), value: "0x0", lbl: "Permiso del NFT" }, { to: p.gauge, data: SG.deposit + w(BigInt(p.tokenId)), value: "0x0", lbl: "Poner en staking" }]; }
   function txUnstake(p) { return { to: p.gauge, data: SG.withdraw + w(BigInt(p.tokenId)), value: "0x0", lbl: "Sacar del staking" }; }
-  function txClaim(p) { return { to: p.gauge, data: SG.getReward + w(BigInt(p.tokenId)), value: "0x0", lbl: "Cobrar " + (p.rewSym || "AERO") }; }
+  function txClaim(p) { return { to: p.gauge, data: p.aero ? SG.claimA + w(p.owner) + w(p.owner) + w(96) + w(1) + w(BigInt(p.tokenId)) : SG.getReward + w(BigInt(p.tokenId)), value: "0x0", lbl: "Cobrar " + (p.rewSym || "AERO") }; }
 
   function build(chain, x, sp, pool, PX, owner) {
     var a = TOK[chain + x.t0], b = TOK[chain + x.t1], wn = WN[chain + x.d.npm];

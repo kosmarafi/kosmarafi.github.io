@@ -221,6 +221,7 @@
   var HR = { 1: ["https://mainnet.gateway.tenderly.co", "https://eth.drpc.org", "https://rpc.mevblocker.io"], 8453: ["https://base.gateway.tenderly.co", "https://mainnet.base.org", "https://base.drpc.org"], 10: ["https://mainnet.optimism.io", "https://optimism.gateway.tenderly.co", "https://optimism.drpc.org"], 42161: ["https://arbitrum.gateway.tenderly.co", "https://arbitrum-one.public.blastapi.io"] };
   var BT = { 1: 12, 8453: 0.2, 10: 2, 42161: 0.29 }, BS = { 1: "https://eth.blockscout.com", 8453: "https://base.blockscout.com", 10: "https://optimism.blockscout.com", 42161: "https://arbitrum.blockscout.com" };
   async function hrpc(chain, body) {
+    if (body.length > 8) { var acc = []; for (var c0 = 0; c0 < body.length; c0 += 8) acc = acc.concat(await hrpc(chain, body.slice(c0, c0 + 8)).catch(function () { return body.slice(c0, c0 + 8).map(function () { return null; }); })); if (acc.every(function (x) { return x == null; })) throw new Error("Sin RPC"); return acc; }
     var L = HR[chain] || [], o = body.map(function () { return null; }), got = false;
     for (var i = 0; i < L.length; i++) {
       var miss = body.filter(function (b, k) { return o[k] == null; }); if (!miss.length) break;
