@@ -299,7 +299,7 @@
     stakedContains: "0xc69deec5", stakedLiquidity: "0x3ab04b20", ownerOf: "0x6352211e", periodFinish: "0xebe2b12b" };
   SG.earnedA = "0xd942be03"; SG.claimA = "0x09902477";
   /* Aero (Aerodrome + Velodrome unidos, oct. 2026): token de recompensas por red */
-  var AEROT = { BASE: "0x3f5bf3edac59d650d8fdf9657a71f2f904a3a4ee" };
+  var AEROT = { BASE: "0x3f5bf3edac59d650d8fdf9657a71f2f904a3a4ee", ETH: "0x9e148c5716b5aadcfd3b71ceae9ee7a9e22c29e2", ARB: "0x436a085b2751cb87db270ffa66f8d698f87bec82", OP: "0xbdeaea5205d16f34cb40038052d91235d87b4c54" };
   var SGC = {}, GA = {};
   function stkLocal() { try { return JSON.parse(localStorage.getItem("kz_stk") || "[]"); } catch (e) { return []; } }
   function stkRemember(p) { try { var L = stkLocal(), k = p.chain + ":" + p.npm + ":" + p.tokenId; if (L.indexOf(k) < 0) { L.push(k); localStorage.setItem("kz_stk", JSON.stringify(L.slice(-60))); } } catch (e) {} SGC = {}; }

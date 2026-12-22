@@ -7,7 +7,7 @@ const K=kzEvmPos,V=kzVault;
 const rpc=async(u,m,p)=>{const r=await of(u,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:m,params:p})});const j=await r.json();if(j.error)console.log("rpcerr",m,JSON.stringify(j.error).slice(0,200));return j.result};
 const F="http://127.0.0.1:8546",TR="0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",NPM="0x4857db576ee0e45f10525ec59527bfd10beec60b",p64=x=>BigInt(x).toString(16).padStart(64,"0");
 // reward token on other chains (llama)
-try{const P=(await (await of("https://yields.llama.fi/pools")).json()).data.filter(x=>x.project==="aero-slipstream");const by={};P.forEach(x=>{(x.rewardTokens||[]).forEach(t=>{by[x.chain]=by[x.chain]||{};by[x.chain][t]=(by[x.chain][t]||0)+1})});console.log("aero reward tokens by chain",JSON.stringify(by))}catch(e){console.log("llama err",e.message)}
+
 const B=parseInt(await rpc(F,"eth_blockNumber",[]),16);
 // find recent Aero mints with live gauge
 let cand=null;
@@ -20,7 +20,7 @@ for(let b=B;b>B-45000*20&&!cand;b-=45000){const L=await rpc(F,"eth_getLogs",[{ad
   const g="0x"+((await rpc(F,"eth_call",[{to:pl,data:"0xa6f19c84"},"latest"]))||"0x").slice(26);if(/^0x0*$/.test(g))continue;
   cand={user:to,id,pl,g};break}}
 console.log("cand",JSON.stringify(cand,(k,v)=>typeof v==="bigint"?v.toString():v));
-if(cand){CH.BASE.rpc=[F];
+if(cand){K.CH.BASE.rpc=[F];
  const {user,id,g}=cand;
  let P=await K.positions(user);let p=P.find(x=>x.tokenId===id.toString());console.log("before stake:",JSON.stringify({dex:p&&p.dex,pair:p&&p.pair,usd:p&&p.usd,gauge:p&&p.gauge,aero:p&&p.aero,live:p&&p.gaugeLive,rewSym:p&&p.rewSym,staked:p&&p.staked}));
  await rpc(F,"anvil_setBalance",[user,"0x8AC7230489E80000"]);
