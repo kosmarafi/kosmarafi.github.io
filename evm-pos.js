@@ -242,10 +242,11 @@
     // 2) ids de los NFT
     var q = [];
     dexes.forEach(function (d) { for (var i = 0; i < Math.min(d.n, 100); i++) q.push([d, [d.npm, SEL.tokenOfOwnerByIndex + w(owner) + w(i)]]); });
-    if (!q.length) return [];
-    var ir = await calls(chain, q.map(function (x) { return x[1]; }));
+    var ir = q.length ? await calls(chain, q.map(function (x) { return x[1]; })) : [];
     q.forEach(function (x, i) { if (ir[i]) ids.push({ d: x[0], id: U(words(ir[i])[0]) }); });
+    try { (await slipStaked(chain, owner, dexes)).forEach(function (x) { if (!ids.some(function (y) { return y.d === x.d && y.id === x.id; })) ids.push(x); }); } catch (e) {}
     // 3) datos de cada posición y rendimiento pendiente (simulando collect desde el dueño)
+    if (!ids.length) return [];
     var pr = await calls(chain, ids.map(function (x) { return [x.d.npm, SEL.positions + w(x.id)]; }));
     var cr = await calls(chain, ids.map(function (x) { return [x.d.npm, SEL.collect + w(x.id) + w(owner) + w(MAX128) + w(MAX128), owner]; }));
     var list = [];
@@ -255,7 +256,7 @@
       var liq = U(p[7]), c = words(cr[i]), f0 = c.length >= 2 ? U(c[0]) : U(p[10]), f1 = c.length >= 2 ? U(c[1]) : U(p[11]);
       if (liq === 0n && f0 === 0n && f1 === 0n && !opts.all) return; // cerrada y vacía
       var f4 = Number(I(p[4], 24));
-      list.push({ d: x.d, id: x.id, t0: A(p[2]), t1: A(p[3]), fee: x.d.slip ? null : f4, ts: x.d.slip ? f4 : null, tl: Number(I(p[5], 24)), tu: Number(I(p[6], 24)), liq: liq, f0: f0, f1: f1 });
+      list.push({ stk: x.gauge || "", d: x.d, id: x.id, t0: A(p[2]), t1: A(p[3]), fee: x.d.slip ? null : f4, ts: x.d.slip ? f4 : null, tl: Number(I(p[5], 24)), tu: Number(I(p[6], 24)), liq: liq, f0: f0, f1: f1 });
     });
     if (!list.length) return [];
     // 4) tokens y pools (con caché)
@@ -282,8 +283,66 @@
     var keys = [];
     list.forEach(function (x) { [x.t0, x.t1].forEach(function (t) { var kk = CH[chain].llama + ":" + t; if (keys.indexOf(kk) < 0) keys.push(kk); }); });
     var PX = await prices(keys);
-    return list.map(function (x) { return build(chain, x, SP[POOL[x.pkey]], POOL[x.pkey], PX, owner); });
+    var out = list.map(function (x) { return build(chain, x, SP[POOL[x.pkey]], POOL[x.pkey], PX, owner); });
+    try { await slipGauges(chain, owner, list, out); } catch (e) {}
+    return out;
   }
+
+  /* ---------- Aerodrome / Velodrome (Slipstream): staking en gauge ----------
+     Una posición en staking es propiedad del gauge (no aparece con balanceOf): se buscan los NFT que salieron de tu wallet
+     (Blockscout, y los que pusiste en staking desde Kosmara) y se confirma en el gauge con stakedContains. */
+  var SG = { gauge: "0xa6f19c84", deposit: "0xb6b55f25", withdraw: "0x2e1a7d4d", getReward: "0x1c4b774b", earned: "0x3e491d47", rewardToken: "0xf7c618c1", rewardRate: "0x7b0a47ee",
+    stakedContains: "0xc69deec5", stakedLiquidity: "0x3ab04b20", ownerOf: "0x6352211e", periodFinish: "0xebe2b12b" };
+  var SGC = {}, GA = {};
+  function stkLocal() { try { return JSON.parse(localStorage.getItem("kz_stk") || "[]"); } catch (e) { return []; } }
+  function stkRemember(p) { try { var L = stkLocal(), k = p.chain + ":" + p.npm + ":" + p.tokenId; if (L.indexOf(k) < 0) { L.push(k); localStorage.setItem("kz_stk", JSON.stringify(L.slice(-60))); } } catch (e) {} SGC = {}; }
+  async function slipStaked(chain, owner, dexes) {
+    var sd = dexes.filter(function (d) { return d.slip; }); if (!sd.length) return [];
+    var ck = chain + owner, cand = {}, Z = ZERO;
+    if (!SGC[ck] || Date.now() - SGC[ck].t > 300000) {
+      var got = [];
+      if (V4[chain] && V4[chain].bs) await Promise.all(sd.map(async function (d) {
+        try { var j = await (await fetch(V4[chain].bs + "/api/v2/addresses/" + owner + "/token-transfers?type=ERC-721&token=" + d.npm, { headers: { accept: "application/json" } })).json();
+          (j.items || []).forEach(function (x) { var f = String((x.from || {}).hash).toLowerCase(), to = String((x.to || {}).hash).toLowerCase(), id = (x.total || {}).token_id;
+            if (f === owner && to !== Z && id != null) got.push(d.npm + ":" + id); }); } catch (e) {}
+      }));
+      SGC[ck] = { t: Date.now(), L: got };
+    }
+    SGC[ck].L.concat(stkLocal().filter(function (k) { return k.indexOf(chain + ":") === 0; }).map(function (k) { return k.slice(chain.length + 1); })).forEach(function (k) {
+      var a = k.split(":"), d = sd.filter(function (x) { return x.npm === a[0]; })[0]; if (d && !cand[k]) cand[k] = { d: d, id: BigInt(a[1]) }; });
+    var C = Object.keys(cand).slice(0, 60).map(function (k) { return cand[k]; }); if (!C.length) return [];
+    var ow = await calls(chain, C.map(function (x) { return [x.d.npm, SG.ownerOf + w(x.id)]; }));
+    C.forEach(function (x, i) { x.gauge = ow[i] ? A(words(ow[i])[0]) : ""; });
+    C = C.filter(function (x) { return x.gauge && x.gauge !== owner && x.gauge !== Z; }); if (!C.length) return [];
+    var sc = await calls(chain, C.map(function (x) { return [x.gauge, SG.stakedContains + w(owner) + w(x.id)]; }));
+    return C.filter(function (x, i) { return sc[i] && U(words(sc[i])[0]) === 1n; });
+  }
+  async function slipGauges(chain, owner, list, out) {
+    var S0 = []; list.forEach(function (x, i) { if (x.d.slip) S0.push(i); }); if (!S0.length) return;
+    var pools = []; S0.forEach(function (i) { var pl = out[i].pool; if (GA[chain + pl] == null && pools.indexOf(pl) < 0) pools.push(pl); });
+    if (pools.length) { var gr = await calls(chain, pools.map(function (pl) { return [pl, SG.gauge]; })); pools.forEach(function (pl, i) { GA[chain + pl] = gr[i] ? A(words(gr[i])[0]) : ""; }); }
+    var gs = []; S0.forEach(function (i) { var g = list[i].stk || GA[chain + out[i].pool]; if (g && g !== ZERO && gs.indexOf(g) < 0) gs.push(g); }); if (!gs.length) return;
+    var q = []; gs.forEach(function (g) { q.push([g, SG.rewardToken], [g, SG.rewardRate], [g, SG.periodFinish]); });
+    var pl2 = []; S0.forEach(function (i) { if (pl2.indexOf(out[i].pool) < 0) pl2.push(out[i].pool); }); pl2.forEach(function (pl) { q.push([pl, SG.stakedLiquidity]); });
+    var st = S0.filter(function (i) { return list[i].stk; }); st.forEach(function (i) { q.push([list[i].stk, SG.earned + w(owner) + w(list[i].id)]); });
+    var r = await calls(chain, q), k = 0, GI = {}, PL = {};
+    gs.forEach(function (g) { GI[g] = { tok: A(words(r[k++])[0] || "0x"), rate: U(words(r[k++])[0] || "0x"), end: Number(U(words(r[k++])[0] || "0x")) }; });
+    pl2.forEach(function (pl) { PL[pl] = U(words(r[k++])[0] || "0x"); });
+    var EA = {}; st.forEach(function (i) { EA[i] = U(words(r[k++])[0] || "0x"); });
+    var toks = []; gs.forEach(function (g) { var t = GI[g].tok; if (t && !TOK[chain + t] && toks.indexOf(t) < 0) toks.push(t); });
+    if (toks.length) { var tr = await calls(chain, toks.map(function (t) { return [t, SEL.symbol]; })); toks.forEach(function (t, i) { TOK[chain + t] = { dec: 18, sym: str(tr[i]) || "AERO" }; }); }
+    var PX = await prices(gs.map(function (g) { return CH[chain].llama + ":" + GI[g].tok; }));
+    S0.forEach(function (i) {
+      var x = list[i], p = out[i], g = x.stk || GA[chain + p.pool]; if (!g || g === ZERO || !GI[g]) return; var gi = GI[g], tk = TOK[chain + gi.tok] || { sym: "AERO", dec: 18 }, px = PX[(CH[chain].llama + ":" + gi.tok).toLowerCase()] || 0;
+      var inR = p.price >= p.lo && p.price <= p.hi, live = gi.end * 1000 > Date.now() && gi.rate > 0n, sl = Number(PL[p.pool] || 0n), lq = Number(x.liq), share = x.stk ? (sl > 0 ? lq / sl : 0) : (lq / (sl + lq || 1));
+      var yr = live && inR ? Number(gi.rate) / 1e18 * 31536000 * share * px : 0;
+      p.gauge = g; p.rewTok = gi.tok; p.rewSym = tk.sym; p.rewPx = px; p.rewApr = p.usd > 0 ? yr / p.usd * 100 : 0; p.gaugeLive = live;
+      if (x.stk) { p.staked = true; p.rewAmt = Number(EA[i] || 0n) / 1e18; p.rewRaw = (EA[i] || 0n).toString(); p.rewUsd = p.rewAmt * px; p.pend = 0; p.pendA = 0; p.pendB = 0; }
+    });
+  }
+  function txStake(p) { return [{ to: p.npm, data: "0x095ea7b3" + w(p.gauge) + w(BigInt(p.tokenId)), value: "0x0", lbl: "Permiso del NFT" }, { to: p.gauge, data: SG.deposit + w(BigInt(p.tokenId)), value: "0x0", lbl: "Poner en staking" }]; }
+  function txUnstake(p) { return { to: p.gauge, data: SG.withdraw + w(BigInt(p.tokenId)), value: "0x0", lbl: "Sacar del staking" }; }
+  function txClaim(p) { return { to: p.gauge, data: SG.getReward + w(BigInt(p.tokenId)), value: "0x0", lbl: "Cobrar " + (p.rewSym || "AERO") }; }
 
   function build(chain, x, sp, pool, PX, owner) {
     var a = TOK[chain + x.t0], b = TOK[chain + x.t1], wn = WN[chain + x.d.npm];
@@ -737,5 +796,5 @@ function keccakHex(hex){hex=String(hex).replace(/^0x/,"");var b=[],i;for(i=0;i<h
     return { L: Number(L), pts: out };
   }
 
-  G.kzEvmPos = { ready: true, version: "2.5.0", balInfo: balInfo, balQuoteIn: balQuoteIn, txBalAdd: txBalAdd, balQuoteOut: balQuoteOut, txBalRemove: txBalRemove, txBalUnstake: txBalUnstake, balUser: balUser, curveInfo: curveInfo, curveQuoteIn: curveQuoteIn, txCurveAdd: txCurveAdd, curveQuoteOut: curveQuoteOut, txCurveRemove: txCurveRemove, txGaugeOut: txGaugeOut, curveUser: curveUser, EEE: EEE, liqLine: liqLine, needTxs: needTxs, v4Track: v4Track, v4Positions: v4Positions, V4: V4, keccak: keccakHex, CH: CH, DEX: DEX, NETK: NETK, positions: positions, poolInfo: poolInfo, ticks: ticks, split: split, ratio: ratio, txMint: txMint, txHarvest: txHarvest, txDecrease: txDecrease, txClose: txClose, txIncrease: txIncrease, allowance: allowance, balances: balances, approveData: approveData, _calls: calls, _multicall: multicall };
+  G.kzEvmPos = { ready: true, version: "2.6.0", txStake: txStake, txUnstake: txUnstake, txClaim: txClaim, stkRemember: stkRemember, balInfo: balInfo, balQuoteIn: balQuoteIn, txBalAdd: txBalAdd, balQuoteOut: balQuoteOut, txBalRemove: txBalRemove, txBalUnstake: txBalUnstake, balUser: balUser, curveInfo: curveInfo, curveQuoteIn: curveQuoteIn, txCurveAdd: txCurveAdd, curveQuoteOut: curveQuoteOut, txCurveRemove: txCurveRemove, txGaugeOut: txGaugeOut, curveUser: curveUser, EEE: EEE, liqLine: liqLine, needTxs: needTxs, v4Track: v4Track, v4Positions: v4Positions, V4: V4, keccak: keccakHex, CH: CH, DEX: DEX, NETK: NETK, positions: positions, poolInfo: poolInfo, ticks: ticks, split: split, ratio: ratio, txMint: txMint, txHarvest: txHarvest, txDecrease: txDecrease, txClose: txClose, txIncrease: txIncrease, allowance: allowance, balances: balances, approveData: approveData, _calls: calls, _multicall: multicall };
 })(typeof window !== "undefined" ? window : globalThis);
