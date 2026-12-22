@@ -1,16 +1,16 @@
 set +e
-Q(){ curl -s -m 25 -X POST https://api.v3.aave.com/graphql -H 'content-type: application/json' -d "$1" | head -c ${2:-2500}; echo; echo ----; }
-Q '{"query":"{a:__type(name:\"UserTransactionHistoryRequestFilter\"){inputFields{name type{name kind ofType{name kind}}}} e:__type(name:\"UserTransactionType\"){enumValues{name}} o:__type(name:\"UserTransactionHistoryRequestOrderBy\"){inputFields{name type{name kind ofType{name}}}} t:__type(name:\"UserTransactionItem\"){kind possibleTypes{name}} s:__type(name:\"UserSupplyTransaction\"){fields{name type{name kind ofType{name}}}} p:__type(name:\"PaginatedUserTransactionHistoryResult\"){fields{name}}}"}' 4000
-# Aave Base market, find a recent supplier via Supply event logs (topic0 Supply on Pool)
-POOL=0xA238Dd80C259a72e81d7e4664a9801593F98d1c5
-B=$(curl -s -X POST https://mainnet.base.org -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}'|jq -r .result)
-F=$(printf '0x%x' $((B-2000)))
-U=$(curl -s -X POST https://mainnet.base.org -H 'content-type: application/json' -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"eth_getLogs\",\"params\":[{\"address\":\"$POOL\",\"fromBlock\":\"$F\",\"toBlock\":\"latest\",\"topics\":[\"0x2b627736bca15cd5381dcf80b0bf11fd197d01a037c52b927a881a10fb73ba61\"]}]}" | jq -r '.result[0].topics[2]' | sed 's/0x000000000000000000000000/0x/')
-echo "user $U"
-Q "{\"query\":\"{userTransactionHistory(request:{market:\\\"$POOL\\\",chainId:8453,user:\\\"$U\\\",filter:[SUPPLY,WITHDRAW],orderBy:{date:DESC},pageSize:FIFTY}){items{__typename ... on UserSupplyTransaction{amount{amount{value}} reserve{underlyingToken{address symbol}} timestamp} ... on UserWithdrawTransaction{amount{amount{value}} reserve{underlyingToken{address symbol}} timestamp}} pageInfo{next}}}\"}" 2500
-echo "== blockscout etherscan-like getLogs (Kosmara vault deposits)"
-curl -s -m 25 "https://base.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=latest&address=0x6C10bf4e658C1e247f84d2190Ee59f26e9723919&topic0=0xdcbc1c05240f31ff3ad067ef1ee35ce4997762752e3a095284754544f4c709d7" | head -c 800; echo
-echo "== RPC getLogs full range with topics (Kosmara vault deposits)"
-for R in https://mainnet.base.org https://base-rpc.publicnode.com https://base.drpc.org https://1rpc.io/base; do echo "$R: $(curl -s -m 25 -X POST $R -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_getLogs","params":[{"address":"0x6C10bf4e658C1e247f84d2190Ee59f26e9723919","fromBlock":"0x2000000","toBlock":"latest","topics":["0xdcbc1c05240f31ff3ad067ef1ee35ce4997762752e3a095284754544f4c709d7"]}]}' | head -c 600)"; done
-echo "== Steakhouse depositor logs range test publicnode 1M blocks"
-curl -s -m 25 -X POST https://base-rpc.publicnode.com -H 'content-type: application/json' -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"eth_getLogs\",\"params\":[{\"address\":\"0xbeef0e0834849aCC03f0089F01f4F1Eeb06873C9\",\"fromBlock\":\"$(printf '0x%x' $((B-1000000)))\",\"toBlock\":\"latest\",\"topics\":[\"0xdcbc1c05240f31ff3ad067ef1ee35ce4997762752e3a095284754544f4c709d7\",null,\"0x000000000000000000000000$(echo $U|cut -c3-)\"]}]}" | head -c 400; echo
+t(){ R=$1; BT=$2; V=$3; D=$4
+ B=$(curl -s -m 15 -X POST $R -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}' | jq -r .result 2>/dev/null)
+ [ -z "$B" -o "$B" = null ] && { echo "$R noblock"; return; }
+ O=$(printf '0x%x' $(( B - 86400*D/BT )))
+ echo "$R d=$D -> $(curl -s -m 15 -X POST $R -H 'content-type: application/json' -d "[{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"eth_call\",\"params\":[{\"to\":\"$V\",\"data\":\"0x07a2d13a0000000000000000000000000000000000000000000000000de0b6b3a7640000\"},\"$O\"]},{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"eth_getBlockByNumber\",\"params\":[\"$O\",false]}]" | jq -c '[.[0].result // .[0].error.message, (.[1].result.timestamp // "x")]' 2>/dev/null)"; }
+for D in 7 30 95; do
+ for R in https://base-rpc.publicnode.com https://mainnet.base.org https://base.drpc.org https://1rpc.io/base; do t $R 2 0xbeef0e0834849aCC03f0089F01f4F1Eeb06873C9 $D; done
+ for R in https://ethereum-rpc.publicnode.com https://eth.drpc.org https://1rpc.io/eth https://eth.llamarpc.com; do t $R 12 0xbeef088055857739C12CD3765F20b7679Def0f51 $D; done
+ for R in https://arbitrum-one-rpc.publicnode.com https://arb1.arbitrum.io/rpc https://arbitrum.drpc.org; do t $R 0.25 0x7c574174DA4b2be3f705c6244B4BfA0815a8B3Ed $D; done
+ for R in https://optimism-rpc.publicnode.com https://mainnet.optimism.io https://optimism.drpc.org; do t $R 2 0x3d63934715b6D4c4DFbBC1a00Fe2A2145079DD76 $D; done
+done
+echo "batch size test mainnet.base.org 32 calls"
+B=$(curl -s -X POST https://mainnet.base.org -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}' | jq -r .result)
+BODY="["; for i in $(seq 0 31); do O=$(printf '0x%x' $((B-43200*i*3))); BODY="$BODY{\"jsonrpc\":\"2.0\",\"id\":$i,\"method\":\"eth_call\",\"params\":[{\"to\":\"0xbeef0e0834849aCC03f0089F01f4F1Eeb06873C9\",\"data\":\"0x07a2d13a0000000000000000000000000000000000000000000000000de0b6b3a7640000\"},\"$O\"]}"; [ $i -lt 31 ] && BODY="$BODY,"; done; BODY="$BODY]"
+curl -s -m 25 -X POST https://mainnet.base.org -H 'content-type: application/json' -d "$BODY" | jq -c '[.[]|(.result//.error.message)]' | head -c 1500; echo
