@@ -1,37 +1,21 @@
-import fs from "fs";
-globalThis.window=globalThis;globalThis.localStorage={_s:{},getItem(k){return this._s[k]||null},setItem(k,v){this._s[k]=v}};
-const of=globalThis.fetch;let BS=null;
-globalThis.fetch=async(u,o)=>{if(String(u).includes("blockscout")&&String(u).includes("token-transfers")){console.log("BS",String(u).slice(0,120));return new Response(JSON.stringify(BS||{items:[]}),{status:200})}return of(u,o)};
-eval(fs.readFileSync("evm-pos.js","utf8"));eval(fs.readFileSync("evm-vault.js","utf8"));
-const K=kzEvmPos,V=kzVault,k=s=>String(K.keccak(Buffer.from(s).toString("hex")));
-const rpc=async(u,m,p)=>{const r=await of(u,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:m,params:p})});return (await r.json()).result};
-const R="https://base-rpc.publicnode.com";
-// ===== T3: Aerodrome staked position
-const B=parseInt(await rpc(R,"eth_blockNumber",[]),16),TR="0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
-let done=false,seen=0;
-for(const npm of ["0xa990c6a764b73bf43cee5bb40339c3322fb9d55f","0x827922686190790b37229fd06084350e74485b72"]){if(done)break;
- for(let b=B;b>B-450000&&!done;b-=45000){const L=await rpc(R,"eth_getLogs",[{address:npm,fromBlock:"0x"+(b-45000).toString(16),toBlock:"0x"+b.toString(16),topics:[TR]}]);if(!Array.isArray(L)){console.log("logs err",JSON.stringify(L).slice(0,100));continue}
-  for(const lg of L.reverse()){if(lg.topics.length<4)continue;const from="0x"+lg.topics[1].slice(26),to="0x"+lg.topics[2].slice(26),id=BigInt(lg.topics[3]);if(/^0x0+$/.test(from)||/^0x0+$/.test(to))continue;seen++;if(seen>60)break;
-   const sc=await rpc(R,"eth_call",[{to,data:"0xc69deec5"+from.slice(2).padStart(64,"0")+id.toString(16).padStart(64,"0")},"latest"]);if(!sc||sc.length<66||BigInt(sc)!==1n)continue;
-   BS={items:[{from:{hash:from},to:{hash:to},total:{token_id:id.toString()}}]};
-   const P=await K.positions(from);const st=P.filter(p=>p.staked);console.log("user",from,"id",id.toString(),"positions",P.length,"staked",st.length,"withGauge",P.filter(p=>p.gauge).length);
-   st.slice(0,2).forEach(p=>console.log(JSON.stringify({pair:p.pair,dex:p.dex,tokenId:p.tokenId,usd:+p.usd.toFixed(2),gauge:p.gauge,rewSym:p.rewSym,rewAmt:p.rewAmt,rewUsd:p.rewUsd,rewApr:p.rewApr,live:p.gaugeLive,inR:p.price>=p.lo&&p.price<=p.hi})));
-   P.filter(p=>!p.staked&&p.gauge).slice(0,1).forEach(p=>console.log("unstaked w/ gauge",JSON.stringify({pair:p.pair,rewApr:p.rewApr,live:p.gaugeLive})));
-   if(st[0]){console.log("txStake",JSON.stringify(K.txStake(st[0])));console.log("txUnstake",JSON.stringify(K.txUnstake(st[0])));console.log("txClaim",JSON.stringify(K.txClaim(st[0])));done=true;break}}}}
-console.log("T3 staked found:",done);
-// unstaked aerodrome owner with gauge info: take an NFT minted recently? use tokenOfOwnerByIndex of a known holder skipped
-// ===== T2: APY history
-const it={pr:"Aave",chain:8453,market:"0xA238Dd80C259a72e81d7e4664a9801593F98d1c5",asset:"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",dec:6,amt:0};
-for(const d of [7,30,90]){const h=await V.apyHist(it,d);console.log("aave",d,"pts",h.pts.length,"avg",h.avg&&h.avg.toFixed(3),"first",new Date(h.pts[0].t).toISOString().slice(0,10),"last",h.pts.at(-1).apy.toFixed(3))}
-const mv={pr:"Morpho",chain:8453,vault:"0xbeef0e0834849aCC03f0089F01f4F1Eeb06873C9",asset:it.asset,dec:6};
-for(const d of [7,30,90]){const h=await V.apyHist(mv,d);console.log("morpho",d,"pts",h.pts.length,"avg",h.avg&&h.avg.toFixed(3),"sample",h.pts.slice(0,3).map(x=>x.apy.toFixed(2)).join(","))}
-const kz={pr:"Kosmara",chain:8453,vault:"0x6C10bf4e658C1e247f84d2190Ee59f26e9723919",asset:it.asset,dec:6};
-for(const d of [7,30]){try{const h=await V.apyHist(kz,d);console.log("kosmara",d,"pts",h.pts.length,"avg",h.avg&&h.avg.toFixed(3))}catch(e){console.log("kosmara err",e.message)}}
-const eth={pr:"Morpho",chain:1,vault:"0xbeef088055857739C12CD3765F20b7679Def0f51",asset:"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",dec:6};
-try{const h=await V.apyHist(eth,30);console.log("eth morpho 30 pts",h.pts.length,"avg",h.avg.toFixed(3))}catch(e){console.log("eth err",e.message)}
-// earned Aave: find supplier from Supply logs
-const sl=await rpc(R,"eth_getLogs",[{address:it.market,fromBlock:"0x"+(B-30000).toString(16),toBlock:"latest",topics:["0x2b627736bca15cd5381dcf80b0bf11fd197d01a037c52b927a881a10fb73ba61","0x000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda02913"]}]);
-console.log("supply logs",Array.isArray(sl)?sl.length:sl);
-if(Array.isArray(sl))for(const lg of sl.slice(0,6)){const u="0x"+lg.topics[2].slice(26);const pos=(await V.positions(u)).filter(p=>p.pr==="Aave"&&!p.v4&&p.chain===8453&&p.asset.toLowerCase()===it.asset.toLowerCase());if(!pos[0])continue;
- const e=await V.earned(pos[0],u);console.log("earned",u,"amt",pos[0].amt.toFixed(2),JSON.stringify(e));if(e)break}
-// earned ERC4626 with mocked blockscout (synthetic)
+const rpc=async(u,m,p)=>{const r=await fetch(u,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:m,params:p})});return (await r.json())};
+const R="https://base-rpc.publicnode.com",TR="0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+const B=parseInt((await rpc(R,"eth_blockNumber",[])).result,16);
+for(const npm of ["0xa990c6a764b73bf43cee5bb40339c3322fb9d55f","0x827922686190790b37229fd06084350e74485b72"]){
+ const j=await rpc(R,"eth_getLogs",[{address:npm,fromBlock:"0x"+(B-40000).toString(16),toBlock:"latest",topics:[TR]}]);const L=j.result||[];console.log(npm,"logs",L.length,j.error&&j.error.message);
+ const tos={};L.forEach(l=>{if(l.topics.length<4)return;const f="0x"+l.topics[1].slice(26),t="0x"+l.topics[2].slice(26);if(/^0x0+$/.test(f)||/^0x0+$/.test(t))return;tos[t]=(tos[t]||0)+1});console.log("top to",Object.entries(tos).sort((a,b)=>b[1]-a[1]).slice(0,5));
+ const l=L.find(l=>l.topics.length==4&&!/^0x0+$/.test("0x"+l.topics[1].slice(26))&&!/^0x0+$/.test("0x"+l.topics[2].slice(26)));
+ if(l){const f="0x"+l.topics[1].slice(26),t="0x"+l.topics[2].slice(26),id=BigInt(l.topics[3]);
+  for(const [n,d] of [["stakedContains",`0xc69deec5${f.slice(2).padStart(64,"0")}${id.toString(16).padStart(64,"0")}`],["stakedLength","0xae775c32"+f.slice(2).padStart(64,"0")],["rewardToken","0xf7c618c1"],["nft","0x47ccca02"],["owner of id","x"]]){
+   const r=n==="owner of id"?await rpc(R,"eth_call",[{to:npm,data:"0x6352211e"+id.toString(16).padStart(64,"0")},"latest"]):await rpc(R,"eth_call",[{to:t,data:d},"latest"]);console.log(n,t,JSON.stringify(r.result||r.error).slice(0,140))}}
+}
+// Historical RPC depth test with real timestamps
+const tests={8453:["https://mainnet.base.org","https://base.drpc.org","https://base-rpc.publicnode.com","https://base.meowrpc.com","https://base-mainnet.public.blastapi.io","https://base.gateway.tenderly.co","https://developer-access-mainnet.base.org","https://1rpc.io/base"],
+ 1:["https://eth.drpc.org","https://1rpc.io/eth","https://eth.meowrpc.com","https://eth-mainnet.public.blastapi.io","https://mainnet.gateway.tenderly.co","https://rpc.mevblocker.io"],
+ 10:["https://mainnet.optimism.io","https://optimism.drpc.org","https://optimism.gateway.tenderly.co","https://optimism-mainnet.public.blastapi.io"],
+ 42161:["https://arb1.arbitrum.io/rpc","https://arbitrum.drpc.org","https://arbitrum.gateway.tenderly.co","https://arbitrum-one.public.blastapi.io"]};
+const V={8453:"0xbeef0e0834849aCC03f0089F01f4F1Eeb06873C9",1:"0xbeef088055857739C12CD3765F20b7679Def0f51",10:"0x3d63934715b6D4c4DFbBC1a00Fe2A2145079DD76",42161:"0x7c574174DA4b2be3f705c6244B4BfA0815a8B3Ed"};
+for(const c of Object.keys(tests)){const U=tests[c];
+ let bt=null,B0=null,T0=null;for(const u of U){try{const a=(await rpc(u,"eth_getBlockByNumber",["latest",false])).result;B0=parseInt(a.number,16);T0=parseInt(a.timestamp,16);const b=(await rpc(u,"eth_getBlockByNumber",["0x"+(B0-100000).toString(16),false])).result;bt=(T0-parseInt(b.timestamp,16))/100000;break}catch(e){}}
+ console.log("chain",c,"bt",bt);
+ for(const u of U){const out=[];for(const d of [7,30,60,92]){const blk="0x"+Math.round(B0-d*86400/bt).toString(16);try{const r=await rpc(u,"eth_call",[{to:V[c],data:"0x07a2d13a0000000000000000000000000000000000000000000000000de0b6b3a7640000"},blk]);out.push(d+":"+(r.result?"ok":String((r.error||{}).message).slice(0,40)))}catch(e){out.push(d+":X")}}console.log(" ",u,out.join(" | "))}}
