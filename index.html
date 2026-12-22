@@ -3934,7 +3934,7 @@ function rayLoad(){if(window.kzRay&&kzRay.ready)return Promise.resolve(kzRay);if
   document.head.appendChild(s);var n=0,iv=setInterval(function(){if(window.kzRay&&kzRay.ready){clearInterval(iv);ok(kzRay)}else if(++n>150){clearInterval(iv);RAYP=null;ko(new Error("El módulo de Raydium tarda demasiado en cargar"))}},100)});return RAYP}
 var METP=null;
 function metLoad(){if(window.kzMet&&kzMet.ready)return Promise.resolve(kzMet);if(METP)return METP;
- METP=new Promise(function(ok,ko){var s=document.createElement("script");s.type="module";s.src="./sdk/kz-met.js?v=2";s.onerror=function(){METP=null;ko(new Error("No se pudo cargar el módulo de Meteora"))};
+ METP=new Promise(function(ok,ko){var s=document.createElement("script");s.type="module";s.src="./sdk/kz-met.js?v=3";s.onerror=function(){METP=null;ko(new Error("No se pudo cargar el módulo de Meteora"))};
   document.head.appendChild(s);var n=0,iv=setInterval(function(){if(window.kzMet&&kzMet.ready){clearInterval(iv);ok(kzMet)}else if(++n>200){clearInterval(iv);METP=null;ko(new Error("El módulo de Meteora tarda demasiado en cargar"))}},100)});return METP}
 function metKeep(){return (S.positions||[]).filter(function(x){return x.met})}
 async function metDec(p){if(p.dok)return;var r=await rc("getMultipleAccounts",[[p.A.m,p.B.m],{encoding:"jsonParsed"}]),v=(r&&r.value)||[];
