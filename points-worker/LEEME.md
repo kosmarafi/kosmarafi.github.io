@@ -73,3 +73,10 @@ Lanzarlo a mano: `/admin/alerts?key=ADMIN_KEY` (devuelve cuántas wallets ha mir
 Cuando haya dominio propio: crea cuenta en Resend, verifica el dominio y añade en el worker
 - `RESEND_API_KEY` (secreto) y `MAIL_FROM` (variable, p. ej. `Kosmara <avisos@tudominio.com>`).
 Al guardar un correo en Alertas se envía un enlace de confirmación; solo los correos confirmados reciben avisos.
+
+## Puntos v2 (22-12-2026)
+- Posiciones de Orca, Raydium y Meteora abiertas desde Kosmara (marca Memo): 1 punto por 10 $ y día, ×2 en rango, ×1,5 desde 30 días.
+- Bóvedas de otros y préstamos hechos desde Kosmara: 1 punto por 10 $ y día sobre lo que entró desde Kosmara (calculado por la comisión) y sigue dentro; préstamos solo con salud ≥ 1,3. Solana: Jupiter Earn y Jupiter Lend. EVM: Aave, Morpho y Spark.
+- Swaps en redes EVM: la web avisa a POST /ev con cada transacción confirmada y el worker comprueba en la cadena la comisión pagada a 0xFB6d…a154.
+- Wallets EVM: POST /link para vincular la wallet de Solana donde llegará el KORA (firman las dos).
+- Las tablas y columnas nuevas (holds, positions.dex, wallets.sol) se crean solas.

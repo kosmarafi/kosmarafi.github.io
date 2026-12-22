@@ -2,7 +2,7 @@
 // Se compila aparte (../sdk/kz-met.js) y la web solo lo carga cuando hace falta. Devuelve transacciones v0 serializadas
 // para que la web las simule, las firme con la wallet y las envíe, igual que con Raydium.
 import "./buffer-shim.js";
-import { Connection, PublicKey, Keypair, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
+import { Connection, PublicKey, Keypair, TransactionMessage, VersionedTransaction, TransactionInstruction } from "@solana/web3.js";
 import * as M from "@meteora-ag/dlmm";
 import BN from "bn.js";
 
@@ -74,11 +74,18 @@ async function positions(o) {
   return out;
 }
 
-async function toV0(c, owner, txs, signers) {
+// Marca de Kosmara (Memo) para los puntos: se añade a la primera transacción si cabe.
+const MEMO = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
+async function toV0(c, owner, txs, signers, tag) {
   const L = [].concat(txs || []).filter(Boolean);
   const { blockhash } = await c.getLatestBlockhash("confirmed");
-  return L.map((t) => {
-    const msg = new TransactionMessage({ payerKey: new PublicKey(owner), recentBlockhash: blockhash, instructions: t.instructions }).compileToV0Message();
+  return L.map((t, i) => {
+    let ixs = t.instructions;
+    if (tag && i === 0) {
+      const withMemo = ixs.concat([new TransactionInstruction({ programId: new PublicKey(MEMO), keys: [], data: Buffer.from(tag, "utf8") })]);
+      try { const m2 = new TransactionMessage({ payerKey: new PublicKey(owner), recentBlockhash: blockhash, instructions: withMemo }).compileToV0Message(); if (new VersionedTransaction(m2).serialize().length <= 1232) ixs = withMemo; } catch (e) {}
+    }
+    const msg = new TransactionMessage({ payerKey: new PublicKey(owner), recentBlockhash: blockhash, instructions: ixs }).compileToV0Message();
     const v = new VersionedTransaction(msg);
     const need = (signers || []).filter((k) => msg.staticAccountKeys.some((x) => x.equals(k.publicKey)));
     if (need.length) v.sign(need);
@@ -122,7 +129,7 @@ async function buildOpen(o) {
     positionPubKey: kp.publicKey, user: owner, totalXAmount: units(o.amountA, dx), totalYAmount: units(o.amountB, dy),
     strategy: { minBinId: lo, maxBinId: hi, strategyType: StrategyType.Spot }, slippage: (o.slipBps || 100) / 100,
   });
-  const txs = await toV0(c, o.owner, tx, [kp]);
+  const txs = await toV0(c, o.owner, tx, [kp], "kosmara:v1:lp:open:met");
   return { txs, position: kp.publicKey.toBase58(), lowerBin: lo, upperBin: hi, lowerPrice: binPrice(lo, step, dx, dy), upperPrice: binPrice(hi + 1, step, dx, dy) };
 }
 

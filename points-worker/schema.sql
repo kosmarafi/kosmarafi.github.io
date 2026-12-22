@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS positions (
   closed INTEGER DEFAULT 0,
   usd REAL DEFAULT 0,
   in_range INTEGER DEFAULT 0,
-  pts REAL DEFAULT 0
+  pts REAL DEFAULT 0,
+  dex TEXT DEFAULT 'orca'       -- orca, ray (Raydium) o met (Meteora)
 );
 CREATE TABLE IF NOT EXISTS events (
   sig TEXT PRIMARY KEY,        -- firma de la transacción (cada una cuenta una sola vez)
@@ -52,4 +53,12 @@ CREATE TABLE IF NOT EXISTS vault (
   last_acc INTEGER,            -- hasta cuándo se han contado los días
   usd REAL DEFAULT 0,          -- saldo en la última lectura
   pts REAL DEFAULT 0
+);
+
+-- Puntos v2: bóvedas de otros y préstamos hechos desde Kosmara (se crean solas al usarse)
+CREATE TABLE IF NOT EXISTS holds (
+  k TEXT PRIMARY KEY,          -- tipo:wallet (je Jupiter Earn, jl Jupiter Lend, evv bóvedas EVM, evb préstamos EVM)
+  w TEXT, kind TEXT,
+  cap REAL DEFAULT 0,          -- lo que entró desde Kosmara y sigue dentro ($)
+  opened INTEGER, last_acc INTEGER, usd REAL DEFAULT 0, pts REAL DEFAULT 0
 );
