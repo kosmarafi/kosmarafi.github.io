@@ -221,7 +221,7 @@
   var HR = { 1: ["https://mainnet.gateway.tenderly.co", "https://eth.drpc.org", "https://rpc.mevblocker.io"], 8453: ["https://base.gateway.tenderly.co", "https://mainnet.base.org", "https://base.drpc.org"], 10: ["https://mainnet.optimism.io", "https://optimism.gateway.tenderly.co", "https://optimism.drpc.org"], 42161: ["https://arbitrum.gateway.tenderly.co", "https://arbitrum-one.public.blastapi.io"] };
   var BT = { 1: 12, 8453: 0.2, 10: 2, 42161: 0.29 }, BS = { 1: "https://eth.blockscout.com", 8453: "https://base.blockscout.com", 10: "https://optimism.blockscout.com", 42161: "https://arbitrum.blockscout.com" };
   async function hrpc(chain, body) {
-    if (body.length > 8) { var acc = []; for (var c0 = 0; c0 < body.length; c0 += 8) acc = acc.concat(await hrpc(chain, body.slice(c0, c0 + 8)).catch(function () { return body.slice(c0, c0 + 8).map(function () { return null; }); })); if (acc.every(function (x) { return x == null; })) throw new Error("Sin RPC"); return acc; }
+    var CK = chain === 1 ? 3 : 8; if (body.length > CK) { var acc = []; for (var c0 = 0; c0 < body.length; c0 += CK) acc = acc.concat(await hrpc(chain, body.slice(c0, c0 + CK)).catch(function () { return body.slice(c0, c0 + CK).map(function () { return null; }); })); if (acc.every(function (x) { return x == null; })) throw new Error("Sin RPC"); return acc; }
     var L = HR[chain] || [], o = body.map(function () { return null; }), got = false;
     for (var i = 0; i < L.length; i++) {
       var miss = body.filter(function (b, k) { return o[k] == null; }); if (!miss.length) break;
@@ -249,15 +249,18 @@
       var bt = BTM[p.chain];
       if (!bt) { var back = Math.round(86400 / BT[p.chain]), b2 = await hrpc(p.chain, [{ jsonrpc: "2.0", id: 0, method: "eth_getBlockByNumber", params: ["0x" + Math.max(1, B - back).toString(16), false] }]); bt = (T1 - Number(BigInt(b2[0].timestamp))) / back; if (!(bt > 0)) bt = BT[p.chain]; BTM[p.chain] = bt; }
       var pts = [], now = T1 * 1000;
-      for (var j = n; j >= 0; j--) pts.push({ t: now - j * step * 864e5, b: Math.max(1, Math.round(B - j * step * 86400 / bt)), b0: B, t0: T1 });
-      /* El tiempo de bloque cambia con los años: se corrige cada punto con su marca de tiempo real (método de la secante, 3 pasadas) */
-      for (var it2 = 0; it2 < 3; it2++) {
-        var bb = await hrpc(p.chain, pts.map(function (x, i) { return { jsonrpc: "2.0", id: i, method: "eth_getBlockByNumber", params: ["0x" + x.b.toString(16), false] }; }));
-        var moved = false;
-        pts.forEach(function (x, i) { if (!bb[i]) return; var ts = Number(BigInt(bb[i].timestamp)), tg = x.t / 1000; x.ts = ts; if (Math.abs(ts - tg) < 3600) return;
-          var sl = (x.b - x.b0) / ((ts - x.t0) || 1); if (!(sl > 0)) sl = 1 / bt; var nb = Math.max(1, Math.round(x.b + (tg - ts) * sl)); x.b0 = x.b; x.t0 = ts; if (nb !== x.b) { x.b = nb; moved = true; } });
+      for (var j = n; j >= 0; j--) pts.push({ t: now - j * step * 864e5, b: Math.max(1, Math.round(B - j * step * 86400 / bt)), lo: [0, 0], hi: [B, T1] });
+      /* El tiempo de bloque cambia con los años: cada punto se ajusta a su fecha con falsa posición entre dos bloques conocidos */
+      for (var it2 = 0; it2 < 7; it2++) {
+        var bb = await hrpc(p.chain, pts.map(function (x, i) { return { jsonrpc: "2.0", id: i, method: "eth_getBlockByNumber", params: ["0x" + x.b.toString(16), false] }; })), moved = false;
+        pts.forEach(function (x, i) { if (!bb[i]) return; var ts = Number(BigInt(bb[i].timestamp)), tg = x.t / 1000; x.ts = ts; if (Math.abs(ts - tg) < 3 * 3600) { x.ok = true; return; }
+          if (ts < tg) x.lo = [x.b, ts]; else x.hi = [x.b, ts];
+          var nb = x.lo[1] ? Math.round(x.lo[0] + (tg - x.lo[1]) * (x.hi[0] - x.lo[0]) / ((x.hi[1] - x.lo[1]) || 1)) : Math.round(x.b + (tg - ts) / bt);
+          if (x.lo[1] && (nb <= x.lo[0] || nb >= x.hi[0])) nb = Math.round((x.lo[0] + x.hi[0]) / 2);
+          nb = Math.max(1, Math.min(B, nb)); if (nb !== x.b) { x.b = nb; moved = true; } });
         if (!moved) break;
       }
+      pts = pts.filter(function (x) { return x.ok; });
       pts.forEach(function (x) { if (x.ts) x.t = x.ts * 1000; });
       var res = [];
       for (var c = 0; c < pts.length; c += 8) {
@@ -265,7 +268,7 @@
         res = res.concat(await hrpc(p.chain, part.map(function (x, i) { return { jsonrpc: "2.0", id: i, method: "eth_call", params: [{ to: p.vault, data: SEL.convertToAssets + one }, "0x" + x.b.toString(16)] }; })));
       }
       var pp = pts.map(function (x, i) { return { t: x.t, v: Number(U(res[i])) }; }).filter(function (x) { return x.v > 0; }), P2 = [];
-      for (var q = 1; q < pp.length; q++) { var dd = (pp[q].t - pp[q - 1].t) / 864e5, g2 = pp[q].v / pp[q - 1].v; P2.push({ t: pp[q].t, apy: (Math.pow(g2, 365 / dd) - 1) * 100 }); }
+      for (var q = 1; q < pp.length; q++) { var dd = (pp[q].t - pp[q - 1].t) / 864e5, g2 = pp[q].v / pp[q - 1].v; if (dd < step * 0.4) continue; P2.push({ t: pp[q].t, apy: (Math.pow(g2, 365 / dd) - 1) * 100 }); }
       var tot = pp.length > 1 ? (Math.pow(pp[pp.length - 1].v / pp[0].v, 365 / ((pp[pp.length - 1].t - pp[0].t) / 864e5)) - 1) * 100 : null;
       out = { pts: P2, avg: tot };
     }
