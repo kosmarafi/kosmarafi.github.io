@@ -1365,6 +1365,8 @@ async function kzRefreshAll(){if(RF_ON)return;RF_ON=true;RF_AT=Date.now();
 setInterval(function(){if(document.hidden)return;loadPools().catch(function(){});kzNets()},300000);
 /* Tirar para recargar: lo hace el bloque del logo de Kosmara (más abajo); aquí solo se dice cuándo no debe actuar. */
 window.kzPtrBlk=function(t){if(t&&t.closest&&t.closest("#kmenu,#vpk,#tkp,#xpk,#ps,.tkp-p,.mb"))return true;if(typeof MN!=="undefined"&&MN.open)return true;if(document.querySelector("#vpk.on,#tkp.on,#xpk.on"))return true;return document.querySelector(".kzc,.pmenu")||(function(){var ps=$("ps");return ps&&!ps.hidden})()};
+/* Protocolos con los que trabaja Kosmara (para el contador «En vivo»): pools, vaults y préstamos, swaps y puentes */
+var KZ_PR=["Orca","Raydium","Meteora","Uniswap","PancakeSwap","Curve","Balancer","Aerodrome","Velodrome","Sushi","Jupiter","Kamino","Aave","Morpho","Fluid","Spark","Compound","KyberSwap","0x","Relay","LI.FI","THORChain"];
 var STB=/usd|dai|eur|frax|gho|usx/i;
 /* Acciones tokenizadas: xStocks (NVDAx, TSLAx, SPCXx…), Ondo (TSLAon…) y pre-IPO (Anthropic, SpaceX…). Los memecoins con el mismo nombre (pump/bonk) quedan fuera. */
 var STKP=/^(ANTHROPIC|SPACEX|OPENAI|XAI|ANDURIL|STRIPE|DATABRICKS|NEURALINK|PERPLEXITY|KRAKEN|RIPPLE)$/i;
@@ -2191,7 +2193,7 @@ function rHome(){
  $("hTop").innerHTML='<div class="k">Pools destacados</div>'+(L.length?'<div class="plist">'+L.map(function(x){return '<div class="hbest">'+esc(x[0])+"</div>"+poolRow(x[1])}).join("")+"</div>":'<div class="dim">Cargando pools…</div>');
  if(!A.length)return;
  var tvl=0,pr={},nets={sol:1};A.forEach(function(p){if(!p.kind)tvl+=p.tvl||0;pr[p.pr]=1;if(p.net)nets[p.net]=1});
- var nN=Math.max(Object.keys(nets).length,typeof NETL!=="undefined"?NETL.length:0),nP=Object.keys(pr).length;
+ var nN=Math.max(Object.keys(nets).length,typeof NETL!=="undefined"?NETL.length:0),nP=Math.max(Object.keys(pr).length,KZ_PR.length);
  $("hLive").innerHTML='<span class="hl-h"><span class="dot"></span><span class="lv">En vivo</span></span><span class="hl-g"><span><b data-cu="pools" data-v="'+A.length+'">'+cuFmt("pools",A.length)+'</b><small>pools</small></span><span><b data-cu="tvl" data-v="'+tvl+'">'+cuFmt("tvl",tvl)+'</b><small>liquidez</small></span><span><b data-cu="pr" data-v="'+nP+'">'+nP+'</b><small>protocolos</small></span><span><b data-cu="nets" data-v="'+nN+'">'+nN+"</b><small>redes</small></span></span>";cuRun($("hLive"));
  /* Cinta: las 10 pools más usadas (más volumen en 24 h, con al menos 1 M$ de liquidez), una por par */
  var seen={},MAJ=/^(SOL|WSOL|JitoSOL|mSOL|jupSOL|bSOL|INF|JUP|RAY|ORCA|JTO|BONK|WETH|ETH|wstETH|weETH|stETH|rETH|cbETH|WBTC|cbBTC|BTCB|BTC|tBTC|zBTC|WBNB|BNB|LINK|AAVE|UNI|ARB|OP|CAKE|HYPE|AVAX|POL|PENDLE|ENA|ANT)$/,STB=/^(USDC|USDT|USDS|DAI|PYUSD|USD1|USDe|FDUSD|USDG|RLUSD|GHO|frxUSD|crvUSD|USDC\.e|USDbC|TUSD|LUSD|sUSD|USDtb)$/i,T=A.filter(function(p){return !p.kind&&(+p.vol||0)>0&&p.tvl>=1e6&&p.apr>0&&p.apr<1000&&!(STB.test(p.A.s)&&STB.test(p.B.s))&&[p.A,p.B].every(function(t){return STB.test(t.s)||MAJ.test(t.s)||t.m===ANT_MINT})}).sort(function(a,b){return (+b.vol||0)-(+a.vol||0)}).filter(function(p){var nz=function(x){return String(x).replace(/^W(ETH|SOL|BNB)$/,"$1")},k=[nz(p.A.s),nz(p.B.s)].sort().join("/");if(seen[k])return false;seen[k]=1;return true}).slice(0,10),sig=T.map(function(p){return p.k}).join();
