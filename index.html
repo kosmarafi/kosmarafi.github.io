@@ -594,7 +594,7 @@ Se detecta de dos formas: la marca kzdl=ph del enlace, o que la página ocupe ca
 
 <h2 class="all hd">Deposita en una vault en tres pasos</h2>
 <div class="all steps"><i class="st-line" aria-hidden="true"><i></i></i>
-<div class="step"><b>Elige la vault</b><span>Aave, Morpho, Jupiter o Kamino. Compara el rendimiento anual y elige dónde quieres que trabajen tus activos.</span></div>
+<div class="step"><b>Elige la vault</b><span>Aave, Morpho, Jupiter y Kamino, entre otros. Compáralos por su rendimiento anual y elige dónde quieres que generen rendimiento tus activos.</span></div>
 <div class="step"><b>Accede con el token que tengas</b><span>¿La vault es de USDC y tú tienes ETH, SOL u otro token? No hace falta cambiarlo antes, el autoswap de Kosmara lo convierte por ti, incluso desde otra red.</span></div>
 <div class="step"><b>Empieza a obtener beneficios</b><span>Tu depósito va directo de tu wallet al protocolo y lo retiras cuando quieras. Kosmara nunca custodia ni tiene acceso a tus activos.</span></div>
 </div>
@@ -2173,12 +2173,16 @@ async function hxLoad(){if(hxAnt.done)return;hxAnt.done=true;for(var i=0;i<ANT_P
 function rHome(){
  (hxAnt.p||[]).forEach(function(q){if(!S.pools[q.k])S.pools[q.k]=q});
  var A=Object.keys(S.pools).map(function(k){return S.pools[k]}),P=A.filter(function(p){return !p.kind}),used={},L=[];
- /* Destacados fijos: activos sólidos y muy usados. De cada par sale la pool con más volumen en 24 h (con liquidez mínima). */
+ /* Destacados que rotan: solo pares de activos conocidos. Cada 3 h (8 veces al día) cambia el grupo que se muestra; de cada par sale la pool con más volumen en 24 h, con liquidez mínima y APR razonable (nada por encima del 60 %). */
  function pr2(p,a,b){var x=p.A||{},y=p.B||{};return (a(x)&&b(y))||(a(y)&&b(x))}
- var isS=function(t){return t.s==="SOL"},isU=function(t){return /^USDC$/.test(t.s)},isAnt=function(t){return t.m===ANT_MINT},isB=function(t){return /^(WBTC|cbBTC|BTCB|tBTC|BTC|zBTC)$/i.test(t.s)},isE=function(t){return /^(WETH|ETH)$/i.test(t.s)};
- [["SOL/USDC con más volumen",function(p){return !p.net&&pr2(p,isS,isU)&&p.tvl>=100000}],["ANTHROPIC/USDC con más volumen",function(p){return !p.net&&pr2(p,isAnt,isU)&&p.tvl>=10000}],["BTC/ETH con más volumen",function(p){return pr2(p,isB,isE)&&p.tvl>=250000}],["ETH/USDC con más volumen",function(p){return pr2(p,isE,isU)&&p.tvl>=250000}]].forEach(function(c){
-  if(L.length>=3)return;var b=P.filter(function(p){return !used[p.k]&&c[1](p)}).sort(function(x,y){return (y.vol-x.vol)||(y.tvl-x.tvl)})[0];if(b){used[b.k]=1;L.push([c[0],b])}});
- if(!L.some(function(x){return /^ANTHROPIC/.test(x[0])})&&!hxAnt.done)hxLoad();
+ function sy(re){return function(t){return re.test(t.s||"")}}
+ var isS=sy(/^(SOL|WSOL)$/),isU=sy(/^USDC$/),isT=sy(/^USDT$/),isAnt=function(t){return t.m===ANT_MINT},isB=sy(/^(WBTC|cbBTC|BTCB|tBTC|BTC|zBTC)$/i),isE=sy(/^(WETH|ETH)$/i),isJs=sy(/^JitoSOL$/),isWs=sy(/^wstETH$/),isJup=sy(/^JUP$/);
+ var HC=[["SOL/USDC",isS,isU,100000,1],["ANTHROPIC/USDC",isAnt,isU,10000,1],["BTC/ETH",isB,isE,250000],["ETH/USDC",isE,isU,250000],["BTC/USDC",isB,isU,250000],["SOL/USDT",isS,isT,100000,1],["JitoSOL/SOL",isJs,isS,250000,1],["wstETH/ETH",isWs,isE,250000],["USDC/USDT",isU,isT,500000],["JUP/SOL",isJup,isS,100000,1],["BTC/SOL",isB,isS,100000,1],["ETH/SOL",isE,isS,100000,1]];
+ var slot=Math.floor(Date.now()/108e5),st=(slot*3)%HC.length;
+ for(var hi=0;hi<HC.length&&L.length<3;hi++){var c=HC[(st+hi)%HC.length];
+  var bb=P.filter(function(p){var ap=+p.apr||0;return !used[p.k]&&(!c[4]||!p.net)&&pr2(p,c[1],c[2])&&p.tvl>=c[3]&&ap>0&&ap<=60}).sort(function(x,y){return (y.vol-x.vol)||(y.tvl-x.tvl)})[0];
+  if(bb){used[bb.k]=1;L.push([c[0]+" con más volumen",bb])}}
+ if(!hxAnt.done)hxLoad();
  $("hTop").innerHTML='<div class="k">Pools destacados</div>'+(L.length?'<div class="plist">'+L.map(function(x){return '<div class="hbest">'+esc(x[0])+"</div>"+poolRow(x[1])}).join("")+"</div>":'<div class="dim">Cargando pools…</div>');
  if(!A.length)return;
  var tvl=0,pr={},nets={sol:1};A.forEach(function(p){if(!p.kind)tvl+=p.tvl||0;pr[p.pr]=1;if(p.net)nets[p.net]=1});
