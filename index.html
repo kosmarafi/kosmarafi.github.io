@@ -2173,15 +2173,16 @@ async function hxLoad(){if(hxAnt.done)return;hxAnt.done=true;for(var i=0;i<ANT_P
 function rHome(){
  (hxAnt.p||[]).forEach(function(q){if(!S.pools[q.k])S.pools[q.k]=q});
  var A=Object.keys(S.pools).map(function(k){return S.pools[k]}),P=A.filter(function(p){return !p.kind}),used={},L=[];
- /* Destacados que rotan: solo pares de activos conocidos. Cada 3 h (8 veces al día) cambia el grupo que se muestra; de cada par sale la pool con más volumen en 24 h, con liquidez mínima y APR razonable (nada por encima del 60 %). */
+ /* Destacados que rotan: solo pares de activos conocidos. Cada 3 h (8 veces al día) cambia el grupo que se muestra; de cada par sale la pool con más volumen en 24 h o con mejor APR (se alternan), con liquidez mínima y APR razonable (nada por encima del 60 %). */
  function pr2(p,a,b){var x=p.A||{},y=p.B||{};return (a(x)&&b(y))||(a(y)&&b(x))}
  function sy(re){return function(t){return re.test(t.s||"")}}
  var isS=sy(/^(SOL|WSOL)$/),isU=sy(/^USDC$/),isT=sy(/^USDT$/),isAnt=function(t){return t.m===ANT_MINT},isB=sy(/^(WBTC|cbBTC|BTCB|tBTC|BTC|zBTC)$/i),isE=sy(/^(WETH|ETH)$/i),isJs=sy(/^JitoSOL$/),isWs=sy(/^wstETH$/),isJup=sy(/^JUP$/);
  var HC=[["SOL/USDC",isS,isU,100000,1],["ANTHROPIC/USDC",isAnt,isU,10000,1],["BTC/ETH",isB,isE,250000],["ETH/USDC",isE,isU,250000],["BTC/USDC",isB,isU,250000],["SOL/USDT",isS,isT,100000,1],["JitoSOL/SOL",isJs,isS,250000,1],["wstETH/ETH",isWs,isE,250000],["USDC/USDT",isU,isT,500000],["JUP/SOL",isJup,isS,100000,1],["BTC/SOL",isB,isS,100000,1],["ETH/SOL",isE,isS,100000,1]];
  var slot=Math.floor(Date.now()/108e5),st=(slot*3)%HC.length;
  for(var hi=0;hi<HC.length&&L.length<3;hi++){var c=HC[(st+hi)%HC.length];
-  var bb=P.filter(function(p){var ap=+p.apr||0;return !used[p.k]&&(!c[4]||!p.net)&&pr2(p,c[1],c[2])&&p.tvl>=c[3]&&ap>0&&ap<=60}).sort(function(x,y){return (y.vol-x.vol)||(y.tvl-x.tvl)})[0];
-  if(bb){used[bb.k]=1;L.push([c[0]+" con más volumen",bb])}}
+  var byA=(slot+L.length)%2===1;
+  var bb=P.filter(function(p){var ap=+p.apr||0;return !used[p.k]&&(!c[4]||!p.net)&&pr2(p,c[1],c[2])&&p.tvl>=c[3]&&ap>0&&ap<=60}).sort(byA?function(x,y){return (y.apr-x.apr)||(y.tvl-x.tvl)}:function(x,y){return (y.vol-x.vol)||(y.tvl-x.tvl)})[0];
+  if(bb){used[bb.k]=1;L.push([c[0]+(byA?" con mejor APR":" con más volumen"),bb])}}
  if(!hxAnt.done)hxLoad();
  $("hTop").innerHTML='<div class="k">Pools destacados</div>'+(L.length?'<div class="plist">'+L.map(function(x){return '<div class="hbest">'+esc(x[0])+"</div>"+poolRow(x[1])}).join("")+"</div>":'<div class="dim">Cargando pools…</div>');
  if(!A.length)return;
