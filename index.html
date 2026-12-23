@@ -575,7 +575,7 @@ Se detecta de dos formas: la marca kzdl=ph del enlace, o que la página ocupe ca
 <div id="kmenu" hidden role="dialog" aria-modal="true" aria-label="Menú"><div class="mpan"></div></div>
 <div class="view on" data-view="home">
 <header class="all hz">
-<canvas id="door" role="img" aria-label="Orca, Raydium, Jupiter, Kamino, Uniswap, Curve y PancakeSwap entran en el portal de Kosmara, y desde su fondo salen las 14 redes: Solana, Ethereum, BNB Chain, Base, Arbitrum, Avalanche, HyperEVM, Robinhood Chain, Polygon, Optimism, Unichain, Monad, Sonic y Linea, además de Bitcoin vía THORChain"></canvas>
+<canvas id="door" role="img" aria-label="Los 22 protocolos de Kosmara (Orca, Raydium, Meteora, Uniswap, PancakeSwap, Jupiter, Kamino, Aave, Morpho y más) entran en el portal de Kosmara, y desde su fondo salen las 14 redes: Solana, Ethereum, BNB Chain, Base, Arbitrum, Avalanche, HyperEVM, Robinhood Chain, Polygon, Optimism, Unichain, Monad, Sonic y Linea, además de Bitcoin vía THORChain"></canvas>
 <div><h1><span><i>Lo sencillo</i></span><span><i>de un único</i></span><span><i>universo</i></span></h1>
 <p class="lead">Una interfaz para la unión de los mejores protocolos DeFi. Pools de liquidez, vaults y swaps en más de 10 redes, incluyendo THORChain como puente entre ellas. Accede con el token que quieras a Kosmara, el autoswap te permite entrar con libertad total a todos los servicios ofrecidos de forma sencilla.<br>Sin custodia, sin cuenta ni KYC.<br>Tus fondos nunca salen de tu wallet.</p>
 <div class="hz-cta"><button class="btn hz-go" data-v="pools">Explorar pools</button><button class="btn hz-alt" data-v="swap">Swap</button></div>
@@ -2211,7 +2211,13 @@ function tickRun(){if(tkOn||!window.requestAnimationFrame)return;tkOn=true;var b
    De vez en cuando sale Bitcoin, que llega por THORChain. */
 (function(){
  var cv=$("door");if(!cv||!cv.getContext)return;var LOW=matchMedia("(pointer:coarse)").matches,x=cv.getContext("2d"),W=0,H=0,D=1,raf=0,t0=0,still=false,G=0,F=[];
- var SR=[["Orca","176,112,255"],["Raydium","176,112,255"],["Jupiter","176,112,255"],["Kamino","176,112,255"],["Uniswap","70,150,255"],["Curve","70,150,255"],["PancakeSwap","255,196,46"]],P=[];
+ /* Los 22 protocolos de Kosmara entran por 7 líneas (3 de pools, 2 de vaults y préstamos, 2 de swaps) y van rotando: cada uno con su logo, su nombre y su color de marca, que se funde en el tono del portal. */
+ var PRX=[["Orca","orca","255,209,92"],["Raydium","raydium","194,0,251"],["Meteora","meteora","255,90,31"],["Uniswap","uniswap","255,0,122"],["PancakeSwap","pancakeswap","31,199,212"],["Curve","curve-dex","59,130,246"],["Balancer","balancer","154,164,178"],["Aerodrome","aerodrome","4,51,255"],["Velodrome","velodrome","255,17,0"],["Sushi","sushi","224,93,170"],
+  ["Jupiter","jupiter","199,242,132"],["Kamino","kamino","46,107,255"],["Aave","aave","182,80,158"],["Morpho","morpho","36,112,255"],["Fluid","fluid","0,194,255"],["Spark","spark","255,138,61"],["Compound","compound-finance","0,211,149"],
+  ["KyberSwap","kyberswap","49,203,158"],["0x","0x","237,237,237"],["Relay","relay","110,86,207"],["LI.FI","li.fi","245,181,255"],["THORChain","thorchain","51,255,153"]].map(function(p){var im=new Image();im.src="https://icons.llamao.fi/icons/protocols/"+p[1]+"?w=64&h=64";return{n:p[0],c:p[2],im:im}});
+ function deal(a,n){var L=[];for(var i=0;i<n;i++)L.push([]);a.forEach(function(p,i){L[i%n].push(p)});return L}
+ var SR=[].concat(deal(PRX.slice(0,10),3),deal(PRX.slice(10,17),2),deal(PRX.slice(17),2)),P=[],PER=3.2,FD=.45,TB=performance.now();
+ function ent(i,now){var l=SR[i],tt=(now-TB)/1000+i*.55,m=l.length,k=Math.floor(tt/PER),ph=tt-k*PER,a=1;if(ph<FD)a=ph/FD;else if(ph>PER-FD)a=(PER-ph)/FD;return{e:l[k%m],a:Math.max(0,Math.min(1,a))}}
  var NW=[["solana","Solana"],["ethereum","Ethereum"],["bsc","BNB Chain"],["base","Base"],["arbitrum","Arbitrum"],["avalanche","Avalanche"],["hyperevm","HyperEVM"],["robinhood","Robinhood Chain"],["polygon","Polygon"],["optimism","Optimism"],["unichain","Unichain"],["monad","Monad"],["sonic","Sonic"],["linea","Linea"]].map(function(n){var im=new Image();im.src="./chains/"+n[0]+".svg";return{im:im,n:n[1]}});
  var BTC=new Image();BTC.src="./chains/bitcoin.svg";
  var R=[],L=[],nk=0,bt=4;for(var r=0;r<7;r++)R.push(r/7);
@@ -2220,7 +2226,7 @@ function tickRun(){if(tkOn||!window.requestAnimationFrame)return;tkOn=true;var b
  function size(){D=Math.min(LOW?1.5:2,window.devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*D;cv.height=H*D;x.setTransform(D,0,0,D,0,0)}
  function geo(){var S=Math.min(W*.34,H*.48);return{cx:Math.min(W*.66,W-S*.75),cy:H*.5,S:S}}
  /* inicio de las corrientes: deja sitio al nombre más largo (PancakeSwap) para que nunca se corte por la izquierda */
- var LW=0;function lw(){if(LW)return LW;x.save();x.font='600 11.5px "Space Grotesk",system-ui,sans-serif';SR.forEach(function(s){LW=Math.max(LW,x.measureText(s[0]).width)});x.restore();return LW}
+ var LW=0;function lw(){if(LW)return LW;x.save();x.font='600 11.5px "Space Grotesk",system-ui,sans-serif';PRX.forEach(function(p){LW=Math.max(LW,x.measureText(p.n).width)});x.restore();LW+=22;return LW}
  function pt(g,i,t){var n=SR.length,x0=Math.max(Math.min(96,W*.27),lw()+24),y0=H*.09+(H*.82)*(i/(n-1)),c=x0+(g.cx-x0)*.5,u=1-t;
   return[u*u*u*x0+3*u*u*t*c+3*u*t*t*c+t*t*t*g.cx,u*u*u*y0+3*u*u*t*y0+3*u*t*t*g.cy+t*t*t*g.cy]}
  function logo(im,cx,cy,rr,al,ring){x.save();x.globalAlpha=al;x.fillStyle="#0d1424";x.beginPath();x.arc(cx,cy,rr+1.5,0,6.3);x.fill();x.strokeStyle=ring||"rgba(255,255,255,.55)";x.lineWidth=1;x.stroke();
@@ -2238,10 +2244,13 @@ function tickRun(){if(tkOn||!window.requestAnimationFrame)return;tkOn=true;var b
   var gl=x.createRadialGradient(cx,cy,0,cx,cy,S*(.35+.12*gk));gl.addColorStop(0,"rgba(255,255,255,.92)");gl.addColorStop(.4,"rgba(170,150,255,"+(.35+.25*gk)+")");gl.addColorStop(1,"rgba(170,150,255,0)");x.fillStyle=gl;x.beginPath();x.arc(cx,cy,S*(.35+.12*gk),0,6.3);x.fill();
   /* corrientes de los protocolos */
   x.font='600 11.5px "Space Grotesk",system-ui,sans-serif';x.textBaseline="middle";var n=SR.length;
-  for(var k=0;k<n;k++){var c=SR[k][1],a=pt(g,k,0),e=pt(g,k,1),sg=x.createLinearGradient(a[0],a[1],e[0],e[1]);sg.addColorStop(0,"rgba("+c+",.95)");sg.addColorStop(.7,"rgba("+c+",.6)");sg.addColorStop(1,"rgba("+c+",.12)");
-   x.beginPath();x.moveTo(a[0],a[1]);for(var q=1;q<=28;q++){var pp=pt(g,k,q/28);x.lineTo(pp[0],pp[1])}x.strokeStyle=sg;x.lineWidth=2;x.lineCap="round";x.stroke();
-   x.fillStyle="rgb("+c+")";x.beginPath();x.arc(a[0]-7,a[1],2.6,0,6.3);x.fill();x.fillStyle="#c9cadb";x.textAlign="right";x.fillText(SR[k][0],a[0]-15,a[1])}
-  P.forEach(function(p){p.t+=p.v*dt*(.6+1.6*p.t);if(p.t>1){p.t-=1;G+=.18}var h=pt(g,p.s,p.t),c2=SR[p.s][1],f=p.t>.9?(1-p.t)/.1:Math.min(1,p.t/.06);
+  var CU=[];for(var k=0;k<n;k++){var q=ent(k,ts),c=q.e.c,a=pt(g,k,0),e=pt(g,k,1),sg=x.createLinearGradient(a[0],a[1],e[0],e[1]);CU.push(c);sg.addColorStop(0,"rgba("+c+",.95)");sg.addColorStop(.55,"rgba("+c+",.45)");sg.addColorStop(1,"rgba(208,170,255,.25)");
+   x.beginPath();x.moveTo(a[0],a[1]);for(var q2=1;q2<=28;q2++){var pp=pt(g,k,q2/28);x.lineTo(pp[0],pp[1])}x.strokeStyle=sg;x.lineWidth=2;x.lineCap="round";x.stroke();
+   x.fillStyle="rgb("+c+")";x.beginPath();x.arc(a[0]-7,a[1],2.6,0,6.3);x.fill();
+   x.save();x.globalAlpha=q.a;x.fillStyle="#0d1424";x.beginPath();x.arc(a[0]-22,a[1],9.5,0,6.3);x.fill();x.strokeStyle="rgba("+c+",.95)";x.lineWidth=1;x.stroke();x.beginPath();x.arc(a[0]-22,a[1],8,0,6.3);x.clip();
+   if(q.e.im.complete&&q.e.im.naturalWidth)x.drawImage(q.e.im,a[0]-30,a[1]-8,16,16);else{x.fillStyle="rgb("+c+")";x.font="700 9px "+FN;x.textAlign="center";x.fillText(q.e.n.charAt(0),a[0]-22,a[1]+.5)}
+   x.restore();x.save();x.globalAlpha=q.a;x.font='600 11.5px "Space Grotesk",system-ui,sans-serif';x.fillStyle="#c9cadb";x.textAlign="right";x.fillText(q.e.n,a[0]-36,a[1]);x.restore()}
+  P.forEach(function(p){p.t+=p.v*dt*(.6+1.6*p.t);if(p.t>1){p.t-=1;G+=.18}var h=pt(g,p.s,p.t),c2=CU[p.s],f=p.t>.9?(1-p.t)/.1:Math.min(1,p.t/.06);
    x.fillStyle="rgba(255,255,255,"+f.toFixed(2)+")";x.shadowColor="rgba("+c2+",1)";x.shadowBlur=LOW?0:6;x.beginPath();x.arc(h[0],h[1],1.6+1.3*p.t,0,6.3);x.fill();x.shadowBlur=0});
   /* redes saliendo del fondo hacia ti */
   if(L.length<6&&Math.random()<dt*2.2){L.push({k:nk%NW.length,a:-1.75+((nk++*.618034)%1)*3.5/* repartidas por ángulo áureo para que no se pisen; hacia arriba, abajo y la derecha: no pasan por encima de los protocolos */,z:0})}
