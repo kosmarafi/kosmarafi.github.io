@@ -87,8 +87,23 @@
     { id: "ph", n: "Phantom", get: function () { var p = G.phantom && G.phantom.bitcoin; return p && p.isPhantom !== false && p.requestAccounts ? p : null; } },
     { id: "xv", n: "Xverse", get: function () { return (G.XverseProviders && G.XverseProviders.BitcoinProvider) || (G.BitcoinProvider && G.BitcoinProvider.request ? G.BitcoinProvider : null); } },
     { id: "us", n: "UniSat", get: function () { return G.unisat && G.unisat.requestAccounts ? G.unisat : null; } },
-    { id: "okx", n: "OKX Wallet", get: function () { return G.okxwallet && G.okxwallet.bitcoin ? G.okxwallet.bitcoin : null; } }
+    { id: "okx", n: "OKX Wallet", get: function () { return G.okxwallet && G.okxwallet.bitcoin ? G.okxwallet.bitcoin : null; } },
+    { id: "lt", n: "Leather", get: function () { return G.LeatherProvider && G.LeatherProvider.request ? G.LeatherProvider : null; } },
+    { id: "me", n: "Magic Eden", get: function () { var p = G.magicEden && G.magicEden.bitcoin; return p && p.isMagicEden !== false && p.connect ? p : null; } },
+    { id: "bg", n: "Bitget Wallet", get: function () { return G.bitkeep && G.bitkeep.unisat && G.bitkeep.unisat.requestAccounts ? G.bitkeep.unisat : null; } },
+    { id: "wc", n: "WalletConnect", get: function () { return G.KZ_WC_PID ? { wc: true } : null; } }
   ];
+  /* Magic Eden usa el formato antiguo de Sats Connect: la petición va en un JWT sin firmar */
+  function jwt(o) { var b = function (x) { return btoa(unescape(encodeURIComponent(JSON.stringify(x)))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_"); }; return b({ typ: "JWT", alg: "none" }) + "." + b(o) + "."; }
+  /* WalletConnect (Bitcoin): necesita el ID de proyecto de Reown en window.KZ_WC_PID */
+  var WC = { p: null, acct: "" }, WCC = "bip122:000000000019d6689c085ae165831e93";
+  async function wcProv() {
+    if (WC.p) return WC.p;
+    var M = await import("https://cdn.jsdelivr.net/npm/@walletconnect/universal-provider@2/+esm"), UP = M.default || M.UniversalProvider;
+    WC.p = await UP.init({ projectId: G.KZ_WC_PID, metadata: { name: "Kosmara", description: "DeFi sin custodia", url: location.origin, icons: [location.origin + "/icons/icon-192.png"] } });
+    WC.p.on("display_uri", function (u) { try { if (G.kzBtcWcUri) G.kzBtcWcUri(u); } catch (e) {} });
+    return WC.p;
+  }
   function wallet(id) { return W.filter(function (w) { return w.id === id; })[0] || null; }
   function list() { return W.map(function (w) { return { id: w.id, n: w.n, on: !!w.get() }; }); }
   function okAddr(a) { a = String(a || "").trim(); return /^bc1[02-9ac-hj-np-z]{11,71}$/.test(a) || /^[13][1-9A-HJ-NP-Za-km-z]{25,34}$/.test(a); }
@@ -111,6 +126,22 @@
       try { var net = await p.getNetwork(); if (net && net !== "livenet") throw new Error("Pon UniSat en la red principal de Bitcoin (livenet)."); } catch (e) { if (/livenet/.test(e.message)) throw e; }
     } else if (id === "okx") {
       var o = await p.connect(); a = (o && o.address) || ""; pub = (o && o.publicKey) || "";
+    } else if (id === "bg") {
+      var Bg = await p.requestAccounts(); a = (Bg || [])[0] || ""; try { pub = await p.getPublicKey(); } catch (e) {}
+    } else if (id === "lt") {
+      var lr = await xvReq(p, "getAddresses"), LA = (lr && lr.addresses) || [], la = LA.filter(function (q) { return q.symbol === "BTC" && q.type === "p2wpkh"; })[0] || LA.filter(function (q) { return q.symbol === "BTC"; })[0];
+      if (la) { a = la.address; pub = la.publicKey || ""; ty = la.type || ""; }
+    } else if (id === "me") {
+      var mr = await p.connect(jwt({ purposes: ["payment", "ordinals"], message: "Kosmara quiere ver tu dirección de Bitcoin para usarla en DeFi.", network: { type: "Mainnet" } }));
+      var MA = (mr && mr.addresses) || [], ma = MA.filter(function (q) { return q.purpose === "payment"; })[0] || MA[0];
+      if (ma) { a = ma.address; pub = ma.publicKey || ""; }
+    } else if (id === "wc") {
+      var P = await wcProv(), ses = P.session;
+      if (!ses) ses = await P.connect({ optionalNamespaces: { bip122: { methods: ["getAccountAddresses", "signPsbt", "sendTransfer"], chains: [WCC], events: [] } } });
+      try { if (G.kzBtcWcUri) G.kzBtcWcUri(""); } catch (e) {}
+      var ac = ((((ses || {}).namespaces || {}).bip122 || {}).accounts || [])[0] || ""; WC.acct = ac.split(":").pop();
+      try { var gr = await P.request({ method: "getAccountAddresses", params: { account: WC.acct, intentions: ["payment"] } }, WCC); var g0 = (gr || []).filter(function (q) { return !q.intention || q.intention === "payment"; })[0]; if (g0) { a = g0.address; pub = g0.publicKey || ""; } } catch (e) {}
+      if (!a) a = WC.acct;
     }
     if (!okAddr(a)) throw new Error("La wallet no devolvió una dirección de Bitcoin de la red principal.");
     return { id: id, n: w.n, a: a, pub: pub, ty: ty };
@@ -130,7 +161,7 @@
     P.ins.forEach(function (M, i) { idx.push(i); });
     if (!idx.length) throw new Error("La transacción no tiene entradas.");
     var hex = u2h(u), b64 = u2b(u);
-    if (id === "us" || id === "okx") {
+    if (id === "us" || id === "okx" || id === "bg") {
       var s = await p.signPsbt(hex, { autoFinalized: true, toSignInputs: idx.map(function (i) { return { index: i, address: addr }; }) });
       var tid = await p.pushPsbt(s); return String(tid && tid.txid || tid);
     }
@@ -145,16 +176,32 @@
       var sg = await p.signPSBT(u, { inputsToSign: [{ address: addr, signingIndexes: idx }] });
       return await broadcast(finalize(sg));
     }
+    if (id === "lt") {
+      var lr = await xvReq(p, "signPsbt", { hex: hex, network: "mainnet", broadcast: false });
+      return await broadcast(finalize((lr && lr.hex) || lr));
+    }
+    if (id === "me") {
+      var mr = await p.signTransaction(jwt({ network: { type: "Mainnet" }, message: "Kosmara: firma el envío", psbtBase64: b64, broadcast: true, inputsToSign: [{ address: addr, signingIndexes: idx }] }));
+      if (mr && (mr.txId || mr.txid)) return mr.txId || mr.txid;
+      if (mr && mr.psbtBase64) return await broadcast(finalize(mr.psbtBase64));
+      throw new Error("Magic Eden no devolvió la transacción.");
+    }
+    if (id === "wc") {
+      var P = await wcProv(), wr = await P.request({ method: "signPsbt", params: { account: WC.acct || addr, psbt: b64, signInputs: idx.map(function (i) { return { address: addr, index: i, sighashTypes: [1] }; }), broadcast: true } }, WCC);
+      if (wr && wr.txid) return wr.txid;
+      if (wr && wr.psbt) return await broadcast(finalize(wr.psbt));
+      throw new Error("La wallet no devolvió la transacción.");
+    }
     throw new Error("Wallet de Bitcoin no admitida.");
   }
 
   /* Envío simple con memo (OP_RETURN), para THORChain: solo UniSat y OKX lo hacen directamente */
-  function canMemo(id) { return id === "us" || id === "okx"; }
+  function canMemo(id) { return id === "us" || id === "okx" || id === "bg"; }
   async function sendMemo(id, to, sats, memo) {
     var w = wallet(id), p = w && w.get(); if (!p || !canMemo(id)) throw new Error("Tu wallet de Bitcoin no admite esta ruta.");
     var r = await p.sendBitcoin(to, Number(sats), { memo: memo }); return String(r && r.txid || r);
   }
 
-  G.kzBtc = { ready: true, version: "1.0.0", list: list, connect: connect, balance: balance, price: price, signSend: signSend, finalize: finalize, broadcast: broadcast, okAddr: okAddr, canMemo: canMemo, sendMemo: sendMemo,
+  G.kzBtc = { ready: true, version: "1.1.0", list: list, connect: connect, balance: balance, price: price, signSend: signSend, finalize: finalize, broadcast: broadcast, okAddr: okAddr, canMemo: canMemo, sendMemo: sendMemo,
     CHAIN: 8253038, CUR: "bc1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqmql8k8", tx: "https://mempool.space/tx/", addr: "https://mempool.space/address/" };
 })(typeof window !== "undefined" ? window : globalThis);

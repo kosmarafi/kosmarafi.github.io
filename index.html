@@ -752,13 +752,23 @@ function LS(k,v){try{if(v===undefined)return localStorage.getItem(k)||"";localSt
 function fp(n){return !isFinite(n)?"—":n>=1?f(n,n>=100?2:4):f(n,6)}
 function short(a){return a&&a.length>12?a.slice(0,5)+"…"+a.slice(-4):a||""}
 /* ---------- Bitcoin: wallet (Phantom, Xverse, UniSat, OKX), saldo y uso en toda la interfaz vía Relay (y THORChain con UniSat/OKX) ---------- */
-var RLY_BTC=8253038,RLY_BTCC="bc1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqmql8k8",BTCW={ph:{n:"Phantom",site:"https://phantom.com"},xv:{n:"Xverse",site:"https://www.xverse.app"},us:{n:"UniSat",site:"https://unisat.io"},okx:{n:"OKX Wallet",site:"https://www.okx.com/web3"}};
+var RLY_BTC=8253038,RLY_BTCC="bc1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqmql8k8",BTCW={ph:{n:"Phantom",site:"https://phantom.com"},xv:{n:"Xverse",site:"https://www.xverse.app"},us:{n:"UniSat",site:"https://unisat.io"},okx:{n:"OKX Wallet",site:"https://www.okx.com/web3"},lt:{n:"Leather",site:"https://leather.io"},me:{n:"Magic Eden",site:"https://wallet.magiceden.io"},bg:{n:"Bitget Wallet",site:"https://web3.bitget.com"},wc:{n:"WalletConnect",site:""}};
+/* ID de proyecto de Reown (WalletConnect). Vacío = WalletConnect desactivado. Se pone aquí cuando Cristian lo cree en cloud.reown.com */
+window.KZ_WC_PID=window.KZ_WC_PID||"";
+var BTCI={xv:"./wallets/xverse.png",us:"./wallets/unisat.png",lt:"./wallets/leather.png",me:"./wallets/magiceden.svg",bg:"./wallets/bitget.svg",wc:"./wallets/walletconnect.svg"};
 function btcLoad(){try{var o=JSON.parse(localStorage.getItem("kz_btc")||"null");if(o&&o.a){S.baddr=o.a;S.bid=o.id;S.bname=o.n}}catch(e){}}
 function btcBtns(){var L=window.kzBtc?kzBtc.list():Object.keys(BTCW).map(function(k){return{id:k,n:BTCW[k].n,on:false}});
- return L.map(function(w){var ic=w.id==="xv"?'<span class="wl"><img alt="" src="./wallets/xverse.png"></span>':w.id==="us"?'<span class="wl" style="background:#000"><img alt="" src="./wallets/unisat.png" style="transform:scale(.8)"></span>':wIcon(WID(w.id));
+ return L.filter(function(w){return w.id!=="wc"||window.KZ_WC_PID}).map(function(w){var ic=BTCI[w.id]?'<span class="wl"'+(w.id==="us"?' style="background:#000"':"")+'><img alt="" src="'+BTCI[w.id]+'"'+(w.id==="us"?' style="transform:scale(.8)"':"")+"></span>":wIcon(WID(w.id));
   return w.on?'<button class="wt" data-btw="'+w.id+'" aria-label="'+esc(w.n)+', detectada"><span class="wt-i det">'+ic+"</span><span>"+esc(w.n)+"</span></button>":'<a class="wt off" href="'+esc(BTCW[w.id].site)+'" target="_blank" rel="noopener" aria-label="'+esc(w.n)+', instalar"><span class="wt-i">'+ic+"</span><span>"+esc(w.n)+"</span></a>"}).join("")}
 async function btcConnect(id){try{if(!window.kzBtc)throw new Error("El módulo de Bitcoin aún está cargando. Prueba en unos segundos.");var r=await kzBtc.connect(id);S.baddr=r.a;S.bid=r.id;S.bname=r.n;S.bbal=null;LS("kz_btc",JSON.stringify({a:r.a,id:r.id,n:r.n}));
   S.wv="main";rSheet();toast(r.n+" conectada en Bitcoin.");await btcBal(true);try{loadHold(true)}catch(z){}btcRe()}catch(e){toast(fe(e))}}
+/* WalletConnect: Kosmara enseña un QR (ordenador) o abre la wallet (móvil) con el enlace de conexión */
+window.kzBtcWcUri=function(u){var el=$("btcwc");if(!el)return;if(!u){el.innerHTML="";return}
+ el.innerHTML='<div class="box" style="margin-top:12px;text-align:center"><div class="dim" style="font-size:13px">'+(MOB?"Abre tu wallet para aprobar la conexión.":"Escanea el código con tu wallet del móvil.")+'</div><div id="btcqr" style="margin:10px auto;width:220px;max-width:100%;background:#fff;padding:8px;border-radius:12px"></div><a class="btn p" href="'+esc(u)+'">Abrir en mi wallet</a> <button class="btn" type="button" data-wccopy>Copiar enlace</button></div>';
+ el.querySelector("[data-wccopy]").onclick=function(){try{navigator.clipboard.writeText(u);toast("Copiado.")}catch(e){}};
+ if(MOB){try{location.href=u}catch(e){}}
+ var draw=function(){try{var q=qrcode(0,"M");q.addData(u);q.make();$("btcqr").innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){}};
+ if(window.qrcode)draw();else{var sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";sc.onload=draw;document.head.appendChild(sc)}};
 function btcOut(){S.baddr=S.bid=S.bname="";S.bbal=null;LS("kz_btc","");HD.btc=null;rSheet();btcRe();try{rHold()}catch(z){}}
 function btcRe(){try{if(S.view==="swap")rSwap();if(VT.p&&$("ps")&&!$("ps").hidden)rVt();if(S.view==="borrow")rBrMain()}catch(z){}}
 async function btcBal(force){if(!S.baddr||!window.kzBtc)return null;if(!force&&S.bbal!=null&&Date.now()-(S.bbt||0)<60000)return S.bbal;
@@ -1124,7 +1134,9 @@ function xuDest(){var c=XU.to.c;if(!XU.auto)return;XU.dest=c==="sol"?(S.pk||""):
 function xuIco(t){if(!t)return "";if((!t.m||t.m===NAT||t.m===LIFI_SOLN)&&!t.i){var su=symIco(t.s);return '<span class="ico">'+esc(String(t.s||"?").slice(0,1))+(su?'<img src="'+esc(su)+'" alt="" loading="lazy" onerror="this.remove()">':"")+chIco(t.c==="sol"?"sol":xuLi(t.c)?t.c:t.c,"")+"</span>"}return ico({s:t.s,m:t.m,i:t.i})}
 function rX(){swTint();xuDef();if(!XS.ld&&!XS.err)loadTC();xuDest();
  var fr=XU.from,to=XU.to,b=xuBal(fr),el=$("swap");
- el.innerHTML=swTabs()+'<div class="k">Swap entre redes <small>THORChain, LI.FI y Relay</small></div>'+(fr.c==="BTC"&&!S.baddr?'<div class="box" style="margin-bottom:8px"><div class="dim" style="font-size:13px">Para cambiar desde Bitcoin, conecta tu wallet de Bitcoin.</div><button class="btn p" data-act="btcon" style="margin-top:8px">Conectar wallet de Bitcoin</button></div>':"")+''+
+ el.innerHTML=swTabs()+'<div class="k">Swap entre redes <small>THORChain, LI.FI y Relay</small></div>'+(fr.c==="BTC"?'<div class="chips" style="margin-bottom:8px"><button class="btn chip'+(!XU.bdep?" on":"")+'" data-xbd="0">Con mi wallet de Bitcoin</button><button class="btn chip'+(XU.bdep?" on":"")+'" data-xbd="1">Desde otra wallet o exchange</button></div>'+
+  (XU.bdep?'<div class="box" style="margin-bottom:8px"><label for="xbref" class="dim" style="font-size:13px;display:block">Tu dirección de Bitcoin para devoluciones (si algo falla, el BTC vuelve aquí)</label><input id="xbref" class="xdest" type="text" autocomplete="off" spellcheck="false" value="'+esc(XU.bref||S.baddr||"")+'" placeholder="bc1…" style="margin-top:6px"><div class="dim" style="font-size:12px;margin-top:6px">Kosmara te dará una dirección y la cantidad exacta. Envíala desde cualquier wallet (Ledger Live, Trezor Suite…) o desde un exchange. Usa aquí una dirección tuya, no la del exchange.</div></div>':
+  !S.baddr?'<div class="box" style="margin-bottom:8px"><div class="dim" style="font-size:13px">Para cambiar desde Bitcoin, conecta tu wallet de Bitcoin.</div><button class="btn p" data-act="btcon" style="margin-top:8px">Conectar wallet de Bitcoin</button></div>':""):"")+''+
  '<div class="box"><label class="lbi">'+chIco(fr.c)+"Das, desde tu wallet de "+esc(xuCN(fr.c))+(b!=null?" · saldo "+f(b,6)+" "+esc(fr.s):"")+'</label><div class="srow"><button class="tkb" data-xp="from" aria-label="Elegir lo que das">'+xuIco(fr)+"<b>"+esc(fr.s)+'</b><i aria-hidden="true">▾</i></button><input id="xamt" class="num" type="text" inputmode="decimal" value="'+esc(XU.amt)+'" placeholder="0.0"></div>'+
  '<div class="chips"><button class="btn" data-act="xflip" '+(xuLi(to.c)||to.c==="BTC"?"":"disabled ")+'title="Invertir">⇅ Invertir</button></div></div>'+
  '<div class="box" style="margin-top:8px"><label class="lbi">'+chIco(to.c)+"Recibir en "+esc(xuCN(to.c))+'</label><div class="srow"><button class="tkb" data-xp="to" aria-label="Elegir lo que recibes">'+xuIco(to)+"<b>"+esc(to.s)+'</b><i aria-hidden="true">▾</i></button><span class="dim" id="xout">'+(XU.R.length&&!XU.R[0].err?fs(XU.R[0].out):"")+"</span></div>"+
@@ -1157,8 +1169,9 @@ async function xuQ(){var n=++QSEQ;xres("Buscando el mejor precio…");var o0=$("
 /* Relay: desde y hacia Bitcoin (BTC nativo ⇄ cualquier token de Solana o de una red EVM, incluidos WBTC y cbBTC) */
 function xuRc(t){return t.c==="BTC"?RLY_BTC:t.c==="sol"?RLY_SOL:t.c}
 function xuRcur(t){return t.c==="BTC"?RLY_BTCC:t.c==="sol"?(t.m===SOLM?LIFI_SOLN:t.m):t.m}
+var BTC_HB="bc1qgdjqv0av3q56jvd82tkdjpy7gdp9ut8tlqmgrpmv24sq90ecnvqqjwvw97"; /* dirección con mucho saldo, solo para cotizar (Relay lo recomienda para precios orientativos) */
 async function xuQRelay(){var fr=XU.from,to=XU.to;if(!(xuLi(fr.c)||fr.c==="BTC")||!(xuLi(to.c)||to.c==="BTC"))throw new Error("no cubre esta red");
- var raw=toU(XU.amt,fr.d),user=fr.c==="BTC"?S.baddr:fr.c==="sol"?(S.pk||"8AMfcuNiwoQH8xKiytkujH5JVjiskER8eRTK7XAfhQ21"):(S.eaddr||"0x0000000000000000000000000000000000000001");
+ var raw=toU(XU.amt,fr.d),user=fr.c==="BTC"?(XU.bdep?BTC_HB:S.baddr):fr.c==="sol"?(S.pk||"8AMfcuNiwoQH8xKiytkujH5JVjiskER8eRTK7XAfhQ21"):(S.eaddr||"0x0000000000000000000000000000000000000001");
  if(!user)throw new Error("conecta tu wallet de Bitcoin");var rcp=(XU.dest||"").trim();if(!rcp)throw new Error("pega tu dirección de destino");
  if(to.c==="BTC"&&!(window.kzBtc&&kzBtc.okAddr(rcp)))throw new Error("la dirección de Bitcoin no es válida");
  var q=await rlQ({user:user,originChainId:xuRc(fr),destinationChainId:xuRc(to),originCurrency:xuRcur(fr),destinationCurrency:xuRcur(to),recipient:rcp,amount:raw.toString(),tradeType:"EXACT_INPUT"});
@@ -1173,6 +1186,30 @@ async function xuRelayRun(){var fr=XU.from,to=XU.to;
  else if(j&&j.status==="refund")throw new Error("No se pudo completar y Relay te ha devuelto el dinero en "+xuCN(fr.c)+".");
  else if(j&&j.status==="failure")throw new Error("El envío falló. Revisa tu wallet; si no se devolvió, contacta con soporte de Relay.");
  else xres('Sigue en camino; puede tardar un poco más. '+(E.lk?'<a class="lk" href="'+esc(safeU(E.lk))+'" target="_blank" rel="noopener">Ver transacción ↗</a>':""))}
+/* Desde cualquier wallet o exchange: Relay da una dirección de depósito de un solo uso; envías la cantidad exacta y llega cambiado a tu dirección */
+async function xuDepRun(){var to=XU.to,rf=String(XU.bref||S.baddr||"").trim(),rcp=(XU.dest||"").trim(),raw=toU(XU.amt,8);
+ if(!(raw>0n))throw new Error("Introduce una cantidad.");if(!window.kzBtc||!kzBtc.okAddr(rf))throw new Error("Pon tu dirección de Bitcoin para devoluciones (una tuya, no la de un exchange).");
+ if(!rcp)throw new Error("Pega tu dirección de "+xuCN(to.c)+" para recibir.");if(to.c==="BTC")throw new Error("Elige otro token de destino.");
+ xres("Preparando tu dirección de depósito…");
+ var b={user:rf,originChainId:RLY_BTC,destinationChainId:xuRc(to),originCurrency:RLY_BTCC,destinationCurrency:xuRcur(to),recipient:rcp,amount:raw.toString(),tradeType:"EXACT_INPUT",useDepositAddress:true,refundTo:rf},q;
+ try{q=await rlQ(b)}catch(e){b.user=BTC_HB;q=await rlQ(b)}
+ var st=(q.steps||[])[0]||{},da=st.depositAddress&&st.depositAddress.address,ain=((q.details||{}).currencyIn||{}).amount||raw.toString(),rid=q.requestId||st.requestId,co=(q.details||{}).currencyOut||{},out=Number(co.amount||0)/Math.pow(10,(co.currency||{}).decimals!=null?co.currency.decimals:to.d);
+ if(!da||!kzBtc.okAddr(da)||!rid)throw new Error("Relay no devolvió una dirección de depósito. Prueba otra vez.");
+ var amt=(Number(ain)/1e8).toFixed(8).replace(/0+$/,"").replace(/\.$/,"");
+ var box=function(stt){return '<div class="box" style="margin-top:8px;text-align:left"><div><b>Envía exactamente '+esc(amt)+' BTC</b></div><div class="dim" style="font-size:12px;margin-top:4px">a esta dirección (solo para este cambio):</div><div class="num" style="word-break:break-all;margin-top:6px;font-size:14px"><b>'+esc(da)+'</b></div>'+
+  '<div class="chips" style="margin-top:8px"><button class="btn" type="button" data-cpy="'+esc(da)+'">Copiar dirección</button><button class="btn" type="button" data-cpy="'+esc(amt)+'">Copiar cantidad</button></div>'+
+  '<div class="dim" style="font-size:12px;margin-top:8px"><span>Recibirás unos</span> '+fs(out)+" "+esc(to.s)+" <span>en</span> "+esc(xuCN(to.c))+'. <span>Envíalo en un solo envío, desde la red de Bitcoin y en los próximos minutos. Si algo falla, Relay te devuelve el BTC a tu dirección de devoluciones.</span></div>'+
+  '<div class="stat" style="margin-top:8px">'+stt+"</div></div>"};
+ xres(box("Esperando tu envío…"));
+ var j=await rlWait(rid,function(i){var t=i<2?"Esperando tu envío…":"Esperando tu envío… (cuando lo veamos en la red de Bitcoin, tarda lo que tarde en confirmarse: normalmente 10-30 min). Puedes cerrar Kosmara; llegará igual.";xres(box(t))},true);
+ if(j&&j.status==="success"){kzRl(rid,"swap");xres(box('<span class="up">Hecho: ya lo tienes en '+esc(xuCN(to.c))+".</span>"));kzCelebrate(1);setTimeout(function(){try{loadHold(true)}catch(z){}},4000)}
+ else if(j&&j.status==="refund")xres(box('<span class="dn">No se pudo completar y Relay te ha devuelto el BTC a tu dirección de devoluciones.</span>'));
+ else if(j&&j.status==="failure")xres(box('<span class="dn">El cambio falló. Si enviaste BTC y no vuelve, contacta con soporte de Relay con tu envío.</span>'));
+ else xres(box("Sigue pendiente. Si ya lo enviaste, llegará cuando se confirme en Bitcoin."))}
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-cpy],[data-xbd]");if(!t)return;
+ if(t.hasAttribute("data-xbd")){XU.bdep=t.getAttribute("data-xbd")==="1";XU.R=[];rSwap();return}
+ try{navigator.clipboard.writeText(t.getAttribute("data-cpy"));toast(tt("Copiado."))}catch(z){}});
+document.addEventListener("input",function(e){if(e.target.id==="xbref")XU.bref=e.target.value.trim()});
 /* Ejecución por LI.FI (desde Solana o desde cualquier red EVM) */
 async function xuLifiRun(){var fr=XU.from,to=XU.to,q,h,lk;
  if(fr.c==="sol"){if(!(await needSol()))return;if(!window.solanaWeb3)throw new Error("No se cargó la librería de Solana.")}else if(!(await needEvm()))return;
@@ -1191,7 +1228,7 @@ async function xuLifiRun(){var fr=XU.from,to=XU.to,q,h,lk;
  else if(st&&st.status==="FAILED")throw new Error("El envío entre redes falló. Si se devolvió, tendrás el token de origen en tu wallet.");
  else xres('Sigue en camino; puede tardar un poco más. <a class="lk" href="'+esc(safeU(lk))+'" target="_blank" rel="noopener">Ver transacción ↗</a>')}
 async function xuSwap(){if(XU.busy)return;XU.busy=1;try{if(!XU.R.length||XU.R[0].err){await xuQ();if(!XU.R.length||XU.R[0].err)return}
-  var p=XU.sel||XU.R[0].p;if(p==="THORChain"){await xuQThor();return await xSwap()}if(p==="Relay")return await xuRelayRun();await xuLifiRun()}
+  var p=XU.sel||XU.R[0].p;if(XU.from.c==="BTC"&&XU.bdep)return await xuDepRun();if(p==="THORChain"){await xuQThor();return await xSwap()}if(p==="Relay")return await xuRelayRun();await xuLifiRun()}
  catch(e){xres('<span class="dn">'+esc(fe(e))+"</span>")}finally{XU.busy=0}}
 /* Selector: redes arriba y sus tokens debajo, con buscador */
 var XP={o:0,side:"",q:"",c:null,L:[]};
@@ -1750,8 +1787,8 @@ function rSheet(){
   else if(MOB)h+='<p class="dim" style="margin:20px 0 0;font-size:12.5px;text-align:center">En el móvil, tocar una wallet abre Kosmara dentro de su app.</p>';
  }else if(v==="btc"){
   h='<div class="wvh">'+B("main")+"<b>Bitcoin</b>"+X+"</div>"+(S.baddr?'<div class="wcon"><div class="row"><span><span class="dot" style="background:var(--up)"></span>'+esc(S.bname||"Bitcoin")+' <small class="dim">Bitcoin</small></span><span class="v num">'+esc(short(S.baddr))+' <button class="wx" data-bout aria-label="Desconectar Bitcoin">×</button></span></div></div>':"")+
-   '<div class="wgrid">'+btcBtns()+"</div>"+
-   '<p class="dim" style="margin:18px 0 0;font-size:12.5px;line-height:1.5"><span>Con tu BTC puedes cambiar a cualquier token y red, depositar en bóvedas o usarlo de garantía en préstamos, y retirar en BTC. Firmas tú en tu wallet de Bitcoin; Kosmara no toca tus fondos. Los envíos desde Bitcoin tardan lo que tarde en confirmarse el bloque (normalmente 10-30 min).</span> <span>'+(MOB?"En el móvil, abre Kosmara dentro de la app de tu wallet (Phantom o Xverse).":"Con Ledger: añádela en Xverse y confirma en el dispositivo.")+"</span></p>";
+   '<div class="wgrid">'+btcBtns()+'</div><div id="btcwc"></div>'+
+   '<p class="dim" style="margin:18px 0 0;font-size:12.5px;line-height:1.5"><span>Con tu BTC puedes cambiar a cualquier token y red, depositar en bóvedas o usarlo de garantía en préstamos, y retirar en BTC. Firmas tú en tu wallet de Bitcoin; Kosmara no toca tus fondos. Los envíos desde Bitcoin tardan lo que tarde en confirmarse el bloque (normalmente 10-30 min).</span> <span>'+(MOB?"En el móvil, abre Kosmara dentro de la app de tu wallet (Phantom o Xverse).":"Con Ledger: añádela en Xverse o Leather y confirma en el dispositivo.")+"</span></p>";
  }else if(v==="all"){
   var L=WL.filter(function(w){return w.id!=="ph"&&w.id!=="mm"}).concat(HWL).sort(function(a,b){return (a.sn||a.n).localeCompare(b.sn||b.n)});
   h='<div class="wvh">'+B("main")+"<b>Elige wallet</b>"+X+'</div><div class="wgrid">'+L.map(function(w){return wTile(w)}).join("")+"</div>"+
@@ -4506,7 +4543,7 @@ async function loadPos(){var ow=hSol();if(!ow||!(window.kzSdk&&kzSdk.ready))retu
 })();
 window.addEventListener("kzsdk",function(){loadPos();if(S.sel&&!$("ps").hidden)rPs()});
 try{var kzM=document.createElement("script");kzM.type="module";kzM.src="./sdk/kz-sdk.js?v=16";document.head.appendChild(kzM)}catch(e){}
-try{var kzB=document.createElement("script");kzB.src="./kz-btc.js?v=1";kzB.onload=function(){if(S.baddr){btcBal(true).then(function(){try{loadHold(true)}catch(z){}})}};document.head.appendChild(kzB)}catch(e){}
+try{var kzB=document.createElement("script");kzB.src="./kz-btc.js?v=2";kzB.onload=function(){if(S.baddr){btcBal(true).then(function(){try{loadHold(true)}catch(z){}})}};document.head.appendChild(kzB)}catch(e){}
 try{var kzE=document.createElement("script");kzE.src="./evm-pos.js?v=9";kzE.onload=function(){loadEvmPos(true);loadAave()};document.head.appendChild(kzE)}catch(e){}
 
 window.kzP=400;

@@ -17,7 +17,7 @@
  *  ALLOWED_ORIGIN  https://kosmarafi.github.io
  *  ADMIN_KEY       (secreto) clave larga para /admin/flag
  *  SEASON_START    fecha de inicio de la temporada, p. ej. 2026-12-09
- *  RELAY_API_KEY   (secreto) clave de Relay para POST /relay/quote (depósitos desde Solana en una firma)
+ *  RELAY_API_KEY   (secreto) clave de Relay para POST /relay/quote (depósitos desde Solana o Bitcoin en una firma y direcciones de depósito de BTC)
  *  ZEROX_API_KEY   (secreto) clave de 0x para GET /zx/quote (loops de Morpho en redes EVM)
  *  POST /kam/{deposit|borrow|repay|withdraw} y /kam/kv/{deposit|withdraw}: transacciones de Kamino Lend y Kamino Earn (la API de Kamino no admite llamadas desde el navegador)
  * Enlace a la base de datos D1 con el nombre DB (ver schema.sql y LEEME.md).
@@ -1068,11 +1068,13 @@ async function api(req, env) {
     if (!env.RELAY_API_KEY) return json({ message: "Falta RELAY_API_KEY" }, 503);
     let b = {};
     try { b = await req.json(); } catch (e) {}
-    const K = ["user", "originChainId", "destinationChainId", "originCurrency", "destinationCurrency", "amount", "tradeType", "recipient", "txs", "slippageTolerance", "refundTo", "topupGas", "topupGasAmount"], q = {};
+    const K = ["user", "originChainId", "destinationChainId", "originCurrency", "destinationCurrency", "amount", "tradeType", "recipient", "txs", "slippageTolerance", "refundTo", "topupGas", "topupGasAmount", "useDepositAddress"], q = {};
     K.forEach((k) => { if (b[k] != null) q[k] = b[k]; });
     if (!q.user || !q.originChainId || !q.destinationChainId || !/^\d+$/.test(String(q.amount || "")) || !/^(EXACT_INPUT|EXACT_OUTPUT)$/.test(String(q.tradeType || ""))) return json({ message: "Petición no válida" }, 400);
     if (q.txs && (!Array.isArray(q.txs) || q.txs.length > 6)) return json({ message: "Petición no válida" }, 400);
     if (q.topupGas != null) q.topupGas = q.topupGas === true;
+    if (q.useDepositAddress != null) q.useDepositAddress = q.useDepositAddress === true;
+    if (q.refundTo != null && (typeof q.refundTo !== "string" || q.refundTo.length > 100)) return json({ message: "Petición no válida" }, 400);
     if (q.topupGasAmount != null && !(/^\d+$/.test(String(q.topupGasAmount)) && +q.topupGasAmount <= 3000000)) return json({ message: "Petición no válida" }, 400);
     q.appFees = [{ recipient: RELAY_FEE_TO, fee: String(RELAY_FEE_BPS) }];
     const r = await fetch("https://api.relay.link/quote/v3", { method: "POST", headers: { "content-type": "application/json", "x-api-key": String(env.RELAY_API_KEY).trim() }, body: JSON.stringify(q) });
