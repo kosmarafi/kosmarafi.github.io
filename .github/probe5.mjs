@@ -6,8 +6,9 @@ const R=(await j(K+"/kamino-market/"+MAIN+"/reserves/metrics")).b;
 console.log("RESERVES",R.length,R.slice(0,40).map(r=>r.liquidityToken+":"+r.reserve.slice(0,6)+":"+Math.round(+r.totalSupplyUsd)).join(" "));
 const sigs=await rpc("getSignaturesForAddress",["D6q6wuQSrifJKZYpR1M8R4YawnLDtDsMmWM1NbBmgJ59",{limit:100}]);let shown=0;
 const seen=new Set();let found=null;
-for(const s of sigs){if(found)break;try{const t=await rpc("getTransaction",[s.signature,{encoding:"json",maxSupportedTransactionVersion:0}]);const w=t.transaction.message.accountKeys[0];if(seen.has(w))continue;seen.add(w);
- const o=(await j(K+"/kamino-market/"+MAIN+"/users/"+w+"/obligations")).b;if(shown<2&&Array.isArray(o)&&o.length){shown++;console.log("OBLRAW",w,JSON.stringify(o[0]).slice(0,1500))}if(Array.isArray(o)&&o.length){const ob=o.find(x=>x.refreshedStats&&+x.refreshedStats.userTotalBorrow>1&&+x.refreshedStats.userTotalDeposit>1);if(ob){found={w,ob};}}}catch(e){}}
+for(const s of sigs){if(found)break;try{const t=await rpc("getTransaction",[s.signature,{encoding:"json",maxSupportedTransactionVersion:0}]);if(!t){console.log("NOTX");await new Promise(r=>setTimeout(r,400));continue}const w=t.transaction.message.accountKeys[0];if(seen.has(w))continue;seen.add(w);
+ const o=(await j(K+"/kamino-market/"+MAIN+"/users/"+w+"/obligations")).b;if(seen.size<4)console.log("O",w,JSON.stringify(o).slice(0,200));if(shown<2&&Array.isArray(o)&&o.length){shown++;console.log("OBLRAW",w,JSON.stringify(o[0]).slice(0,1500))}if(Array.isArray(o)&&o.length){const ob=o.find(x=>x.refreshedStats&&+x.refreshedStats.userTotalBorrow>1&&+x.refreshedStats.userTotalDeposit>1);if(ob){found={w,ob};}}}catch(e){if(seen.size<3)console.log("ERR",e.message)}}
+console.log("SIGS",sigs&&sigs.length,"seen",seen.size);
 if(!found){console.log("no borrower found");process.exit(0)}
 const {w,ob}=found;console.log("WALLET",w);console.log("OBL",JSON.stringify(ob).slice(0,3500));
 const s=ob.state||{};const dep=(s.deposits||[]).find(d=>d.depositReserve&&d.depositReserve!=="11111111111111111111111111111111"),bor=(s.borrows||[]).find(b=>b.borrowReserve&&b.borrowReserve!=="11111111111111111111111111111111");
