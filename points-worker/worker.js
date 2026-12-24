@@ -380,7 +380,7 @@ async function accrueHolds(env, budget) {
 /* Comprobación de una operación EVM hecha desde Kosmara: la comisión de Kosmara tiene que estar en la propia transacción */
 /* Contrato oficial de Morpho para loops con 0x (ZeroExLeverageBundlesV1), por red */
 const ZX_BUNDLE = { 1: "0x6E9Ad40D9340B6115354b219eB77e438B9F48D60", 8453: "0xb693602B277174b5D5808395820885d4C5Ae75FB", 42161: "0xe9c4452E0714e59bdDC0474fF81794187c21c898", 10: "0xf5Ca1102fd22114880A1aF3f4232965202deb69a", 137: "0x91F08A83ED2797a7b13a9bDb3Ad78E736f9e2B01" };
-const EV_RCV = "0xfb6db00f8dc3909c11ae836e7d8d249869d4a154", EV_LLAMA = { 1: "ethereum", 8453: "base", 42161: "arbitrum", 10: "optimism", 56: "bsc", 137: "polygon" };
+const EV_RCV = "0xfb6db00f8dc3909c11ae836e7d8d249869d4a154", EV_LLAMA = { 1: "ethereum", 8453: "base", 42161: "arbitrum", 10: "optimism", 56: "bsc", 137: "polygon", 9745: "plasma" };
 const EV_BORROW = ["0xb3d084820fb1a9decffb176436bd02558d15fac9b0ddfed8c465bc7359d7dce0", "0x9b1bfa7fa9ee420a16e124f794c35ac9f90472acc99140eb2f6447c714cad8eb", "0x570954540bed6b1304a87dfe815a5eda4a648f7097a16240dcd85c9b5fd42a43"];
 const EV_VAULT = ["0x2b627736bca15cd5381dcf80b0bf11fd197d01a037c52b927a881a10fb73ba61", "0xdcbc1c05240f31ff3ad067ef1ee35ce4997762752e3a095284754544f4c709d7"];
 const EV_TR = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
@@ -787,8 +787,8 @@ async function alertsApi(req, env, u) {
  * Plan gratuito de Cloudflare: 50 peticiones por ejecución. Los avisos usan como mucho AL_BUDGET y revisan primero
  * las wallets que hace más tiempo que no se miran (unas 4 por hora). Con el plan de 5 $/mes se puede subir AL_BUDGET. */
 const ALERTS_CRON = "*/20 * * * *";
-const AL_BUDGET = 15, AAVE3 = "https://api.v3.aave.com/graphql", AAVE4 = "https://api.v4.aave.com/graphql", AL_CHAINS = [1, 8453, 42161, 10, 137, 56, 43114];
-const AL_CN = { 1: "Ethereum", 8453: "Base", 42161: "Arbitrum", 10: "Optimism", 137: "Polygon", 56: "BNB Chain", 43114: "Avalanche" };
+const AL_BUDGET = 15, AAVE3 = "https://api.v3.aave.com/graphql", AAVE4 = "https://api.v4.aave.com/graphql", AL_CHAINS = [1, 8453, 42161, 10, 137, 56, 43114, 9745];
+const AL_CN = { 1: "Ethereum", 8453: "Base", 42161: "Arbitrum", 10: "Optimism", 137: "Polygon", 56: "BNB Chain", 43114: "Avalanche", 9745: "Plasma" };
 const AL_STB = { "coingecko:usd-coin": "USDC", "coingecko:tether": "USDT", "coingecko:dai": "DAI", "coingecko:usds": "USDS", "coingecko:ethena-usde": "USDe", "coingecko:paypal-usd": "PYUSD", "coingecko:first-digital-usd": "FDUSD" };
 const AL_SYM = { So11111111111111111111111111111111111111112: "SOL", EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v: "USDC", Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB: "USDT", JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN: "JUP", mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So: "mSOL", J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn: "JitoSOL", "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs": "ETH", "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh": "WBTC", cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij: "cbBTC", DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263: "BONK", "27G8MtK7VtTcCHkpASjSDdkWWYfoqT6ggEuKidVJidD4": "JLP" };
 const TOKEN_PROG = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", TOKEN22 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PE9n8x43ns4kYTd";
@@ -889,7 +889,7 @@ async function alSol(env, r, P, M, use) {
   }
 }
 /* Llamadas eth_call en lote devolviendo el resultado en hexadecimal (para respuestas de varias palabras) */
-const AL_RPC = { 56: "https://bsc-rpc.publicnode.com", 1: "https://ethereum-rpc.publicnode.com", 8453: "https://mainnet.base.org", 42161: "https://arb1.arbitrum.io/rpc", 10: "https://mainnet.optimism.io", 137: "https://polygon-bor-rpc.publicnode.com" };
+const AL_RPC = { 56: "https://bsc-rpc.publicnode.com", 1: "https://ethereum-rpc.publicnode.com", 8453: "https://mainnet.base.org", 42161: "https://arb1.arbitrum.io/rpc", 10: "https://mainnet.optimism.io", 137: "https://polygon-bor-rpc.publicnode.com", 9745: "https://rpc.plasma.to" };
 const SPARK_POOL = "0xC13e21B648A5Ee794902342038FF3aDAB66BE987";
 const COMETS = { 1: ["0xc3d688B66703497DAA19211EEdff47f25384cdc3", "0xA17581A9E3356d9A858b789D68B4d866e593aE94", "0x3Afdc9BCA9213A35503b077a6072F3D0d5AB0840"], 8453: ["0xb125E6687d4313864e53df431d5425969c15Eb2F", "0x46e6b214b524310239732D51387075E0e70970bf"], 42161: ["0x9c4ec768c28520B50860ea7a15bd7213a9fF58bf", "0xd98Be00b5D27fc98112BdE293e487f8D4cA57d07"], 10: ["0x2e44e174f7D53F0212823acC11C01A11d58c5bCB"], 137: ["0xF25212E676D1F7F89Cd72fFEe66158f541246445"] };
 const MOF = "marketPositions{healthFactor state{borrowAssetsUsd} market{marketId loanAsset{symbol} collateralAsset{symbol}}}";

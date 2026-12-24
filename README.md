@@ -2,7 +2,7 @@
 
 **La sencillez de un único universo.**
 
-Interfaz DeFi sin custodia: pools de liquidez, swaps en 14 redes y swaps entre redes, con tu wallet (Phantom, MetaMask, Ledger…). Cada operación la firmas tú; Kosmara nunca toca tus fondos.
+Interfaz DeFi sin custodia: pools de liquidez, swaps en 15 redes y swaps entre redes, con tu wallet (Phantom, MetaMask, Ledger…). Cada operación la firmas tú; Kosmara nunca toca tus fondos.
 
 - Web: https://kosmarafi.github.io/
 - Soporte: kosmara.soporte@gmail.com

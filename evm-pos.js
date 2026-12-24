@@ -8,6 +8,8 @@
     BSC: { name: "BNB Chain", id: 56, rpc: ["https://bsc-rpc.publicnode.com", "https://bsc-dataseed.binance.org"], llama: "bsc", tx: "https://bscscan.com/tx/", nft: "https://bscscan.com/token/", acct: "https://bscscan.com/address/", native: "BNB", gas: 0.002 },
     BASE: { name: "Base", id: 8453, rpc: ["https://base-rpc.publicnode.com", "https://mainnet.base.org"], llama: "base", tx: "https://basescan.org/tx/", nft: "https://basescan.org/token/", acct: "https://basescan.org/address/", native: "ETH", gas: 0.0004 },
     ARB: { name: "Arbitrum", id: 42161, rpc: ["https://arbitrum-one-rpc.publicnode.com", "https://arb1.arbitrum.io/rpc"], llama: "arbitrum", tx: "https://arbiscan.io/tx/", nft: "https://arbiscan.io/token/", acct: "https://arbiscan.io/address/", native: "ETH", gas: 0.0004 },
+    POL: { name: "Polygon", id: 137, rpc: ["https://polygon-bor-rpc.publicnode.com", "https://polygon-rpc.com"], llama: "polygon", tx: "https://polygonscan.com/tx/", nft: "https://polygonscan.com/token/", acct: "https://polygonscan.com/address/", native: "POL", gas: 0.1 },
+    PLASMA: { name: "Plasma", id: 9745, rpc: ["https://rpc.plasma.to"], llama: "plasma", tx: "https://plasmascan.to/tx/", nft: "https://plasmascan.to/token/", acct: "https://plasmascan.to/address/", native: "XPL", gas: 0.1 },
     OP: { name: "Optimism", id: 10, rpc: ["https://optimism-rpc.publicnode.com", "https://mainnet.optimism.io"], llama: "optimism", tx: "https://optimistic.etherscan.io/tx/", nft: "https://optimistic.etherscan.io/token/", acct: "https://optimistic.etherscan.io/address/", native: "ETH", gas: 0.0004 },
   };
   // Gestores de posiciones verificados en la blockchain (nombre del NFT, fábrica y WETH9). slip: Aerodrome/Velodrome (Slipstream).
@@ -28,6 +30,7 @@
     { k: "pcs", name: "PancakeSwap v3", chain: "ARB", npm: "0x46a15b0b27311cedf172ab29e4f4766fbe7f4364" },
     { k: "sushi", name: "Sushi v3", chain: "ARB", npm: "0xf0cbce1942a68beb3d1b73f0dd86c8dcc363ef49" },
     { k: "uni", name: "Uniswap v3", chain: "OP", npm: "0xc36442b4a4522e871399cd717abdd847ab11fe88" },
+    { k: "uni", name: "Uniswap v3", chain: "POL", npm: "0xc36442b4a4522e871399cd717abdd847ab11fe88" },
     { k: "sushi", name: "Sushi v3", chain: "OP", npm: "0x1af415a1eba07a4986a52b6f2e7de7003d82231e" },
     { k: "velo", name: "Velodrome", chain: "OP", npm: "0x416b433906b1b72fa758e166e239c43d68dc6f29", slip: true },
     { k: "aero3", name: "Aero", chain: "OP", npm: "0x4857db576ee0e45f10525ec59527bfd10beec60b", slip: true, aero: true },
@@ -399,7 +402,7 @@ function keccakHex(hex){hex=String(hex).replace(/^0x/,"");var b=[],i;for(i=0;i<h
     BSC: { pm: "0x7a4a5c919ae2541aed11041a1aeee68f1287f95b", sv: "0xd13dd3d6e93f276fafc9db9e6bb47c1180aee0c4", bs: "" },
   };
   var P2 = "0x000000000022d473030f116ddee9f6b43ac78ba3", ZERO = "0x0000000000000000000000000000000000000000", MAX160 = (1n << 160n) - 1n;
-  var NATPX = { ETH: "coingecko:ethereum", BASE: "coingecko:ethereum", ARB: "coingecko:ethereum", OP: "coingecko:ethereum", BSC: "coingecko:binancecoin" };
+  var NATPX = { ETH: "coingecko:ethereum", BASE: "coingecko:ethereum", ARB: "coingecko:ethereum", OP: "coingecko:ethereum", BSC: "coingecko:binancecoin", POL: "coingecko:polygon-ecosystem-token", PLASMA: "coingecko:plasma" };
   function hexb(d) { var h = String(d || "").replace(/^0x/, ""); return w(h.length / 2) + h.padEnd(Math.ceil(h.length / 64) * 64, "0"); } // bytes dinámicos (longitud + datos)
   function encBytesArr(arr) { // bytes[]: longitud, offsets, elementos
     var n = arr.length, head = w(n), offs = "", tail = "", pos = n * 32;
@@ -692,7 +695,7 @@ function keccakHex(hex){hex=String(hex).replace(/^0x/,"");var b=[],i;for(i=0;i<h
   function approveData(spender, amt) { return SEL.approve + w(spender) + w(amt); }
 
   /* ---------- crear posiciones ---------- */
-  var NETK = { eth: "ETH", bsc: "BSC", base: "BASE", arbitrum: "ARB", optimism: "OP" };
+  var NETK = { eth: "ETH", bsc: "BSC", base: "BASE", arbitrum: "ARB", optimism: "OP", polygon_pos: "POL", plasma: "PLASMA" };
   /** Datos de una pool concentrada y el gestor de posiciones que le corresponde (por su fábrica). null si no es compatible. */
   async function poolInfo(chain, pool) {
     pool = String(pool).toLowerCase();
@@ -807,8 +810,8 @@ function keccakHex(hex){hex=String(hex).replace(/^0x/,"");var b=[],i;for(i=0;i<h
 
 
   /* ---------- Fluid DEX (garantía inteligente): aportar liquidez a una pool de Fluid con una posición NFT de vault (tipos 2 y 4, sin pedir prestado) ---------- */
-  var FDX_ID = { ETH: 1, ARB: 42161, BASE: 8453, BSC: 56 }, FDX_VR = { ETH: "0x6943ed9e53e3713bf24a92016984254311772f1a" }, FDX_VR2 = "0xa5c3e16523eeeddcc34706b0e6be88b4c6ea95cc",
-    FDX_DR = { BSC: "0xaf572efc84d905926f7b05c1b7be04e4e89542b0" }, FDX_DR2 = "0x11d80cff056cef4f9e6d23da8672fe9873e5cc07", FDX_VPR = "0xaa21a86030eaa16546a759d2d10fd3bf9d053bc7", FDXC = {};
+  var FDX_ID = { ETH: 1, ARB: 42161, BASE: 8453, BSC: 56, POL: 137, PLASMA: 9745 }, FDX_VR = { ETH: "0x6943ed9e53e3713bf24a92016984254311772f1a" }, FDX_VR2 = "0xa5c3e16523eeeddcc34706b0e6be88b4c6ea95cc",
+    FDX_DR = { BSC: "0xaf572efc84d905926f7b05c1b7be04e4e89542b0", PLASMA: "0xaf572efc84d905926f7b05c1b7be04e4e89542b0" }, FDX_DR2 = "0x11d80cff056cef4f9e6d23da8672fe9873e5cc07", FDX_VPR = "0xaa21a86030eaa16546a759d2d10fd3bf9d053bc7", FDXC = {};
   var INTMIN = -(1n << 255n);
   async function fdxVaults(chain) {
     var c = FDXC[chain]; if (c && Date.now() - c.at < 300000) return c.L;
@@ -824,7 +827,14 @@ function keccakHex(hex){hex=String(hex).replace(/^0x/,"");var b=[],i;for(i=0;i<h
         var sr = v.supplyRate || {}, l = sr.liquidity || {}, tr = +((sr.dex || {}).trading) || 0, wt = r0 + r1 > 0 ? r0 / (r0 + r1) : 0.5;
         var apr = ((+l.token0 || 0) * wt + (+l.token1 || 0) * (1 - wt) + tr) / 100;
         var sv = Number(BigInt(dx.token0PerShare || "0")) / Math.pow(10, d0) * p0 + Number(BigInt(dx.token1PerShare || "0")) / Math.pow(10, d1) * p1; /* valor de 1 participación (1e18) */
-        L.push({ fdx: true, chain: chain, pool: String(v.address).toLowerCase(), vault: String(v.address).toLowerCase(), type: +v.type, vid: +v.id, dex: dex,
+        var br = null; /* pedir prestado contra la posición: solo vaults tipo 2 (garantía inteligente, deuda normal) */
+        if (v.type === "2" && v.borrowToken && v.borrowToken.token0) {
+          var bt = v.borrowToken.token0, ba = String(bt.address || "").toLowerCase(), pc = function (x) { var n = +x; if (!(n > 0)) return 0; if (n > 100) n /= 100; return n / 100; };
+          var bro = v.borrowRate || {}, brr = [bro.vault && bro.vault.rate, bro.vault && bro.vault.borrowRate, bro.liquidity && bro.liquidity.token0, bro.liquidity && bro.liquidity.borrowRate, bro.liquidity].map(Number).filter(function (x) { return isFinite(x) && x > 0; })[0];
+          var cf = pc(v.collateralFactor), lt = pc(v.liquidationThreshold);
+          if (ba && cf > 0 && lt > 0) br = { a: ba === EEE ? EEE : ba, dec: +bt.decimals || 18, sym: bt.symbol || "", px: +bt.price || 0, cf: cf, lt: lt, apr: brr != null ? brr / 100 : null };
+        }
+        L.push({ fdx: true, br: br, chain: chain, pool: String(v.address).toLowerCase(), vault: String(v.address).toLowerCase(), type: +v.type, vid: +v.id, dex: dex,
           coins: [{ a: a0 === EEE ? EEE : a0, dec: d0, sym: t0.symbol, px: p0 }, { a: a1 === EEE ? EEE : a1, dec: d1, sym: t1.symbol, px: p1 }],
           tvl: r0 + r1, apr: apr, full: dx.maxShares && dx.totalShares ? Number(BigInt(dx.totalShares)) >= Number(BigInt(dx.maxShares)) * 0.995 : false, shareUsd: sv, usdTotal: sv, supply: 10n ** 18n, pegged: !!((dx.metadata || {}).pegged) });
       });
@@ -863,15 +873,23 @@ function keccakHex(hex){hex=String(hex).replace(/^0x/,"");var b=[],i;for(i=0;i<h
     var rr = await calls(chain, q), pw = words(rr[ids.length] || "0x"), out = [];
     ids.forEach(function (id, k) {
       var vw = words(rr[k] || "0x"), vault = vw.length ? "0x" + vw[0].slice(24) : "", base = 2 + k * 4; /* UserPosition: nftId, owner, supply, borrow */
-      var shares = pw.length > base + 2 ? U(pw[base + 2]) : 0n;
-      if (vault && shares > 0n) out.push({ nft: id, vault: vault.toLowerCase(), shares: shares });
+      var shares = pw.length > base + 2 ? U(pw[base + 2]) : 0n, debt = pw.length > base + 3 ? U(pw[base + 3]) : 0n;
+      if (vault && shares > 0n) out.push({ nft: id, vault: vault.toLowerCase(), shares: shares, debt: debt });
     });
     return out;
   }
   async function fdxUser(I, owner) {
     var L = (await fdxNfts(I.chain, owner)).filter(function (x) { return x.vault === I.vault; }).sort(function (a, b) { return a.shares > b.shares ? -1 : 1; });
-    var p = L[0]; if (!p) return { lp: 0n, staked: 0n, usd: 0, nft: 0n };
-    return { lp: p.shares, staked: 0n, usd: Number(p.shares) / 1e18 * I.shareUsd, nft: p.nft };
+    var p = L[0]; if (!p) return { lp: 0n, staked: 0n, usd: 0, nft: 0n, debt: 0n, debtUsd: 0 };
+    var col = Number(p.shares) / 1e18 * I.shareUsd, debtUsd = I.br ? Number(p.debt || 0n) / Math.pow(10, I.br.dec) * I.br.px : 0;
+    return { lp: p.shares, staked: 0n, usd: col, colUsd: col, nft: p.nft, debt: p.debt || 0n, debtUsd: debtUsd };
+  }
+  function txFdxBorrow(I, owner, nft, amt) { /* pide prestado el token de deuda contra la posición (solo tipo 2) */
+    return { to: I.vault, data: "0x10259f26" + w(nft) + w(0) + w(0) + w(0) + w(amt) + w(owner), value: "0x0", need: [] };
+  }
+  function txFdxRepay(I, owner, nft, amt, all, debt) { /* devuelve deuda; con all salda todo (Fluid cobra solo lo que se debe) */
+    var b = I.br, pay = all ? debt + debt / 1000n + 1n : amt, nd = all ? INTMIN : -amt, nat = b.a === EEE;
+    return { to: I.vault, data: "0x10259f26" + w(nft) + w(0) + w(0) + w(0) + w(nd) + w(owner), value: "0x" + (nat ? pay : 0n).toString(16), spender: I.vault, need: nat ? [] : [{ t: b.a, amt: pay }] };
   }
   async function fdxPositions(chain, owner) {
     if (!FDX_ID[chain]) return [];
@@ -879,11 +897,11 @@ function keccakHex(hex){hex=String(hex).replace(/^0x/,"");var b=[],i;for(i=0;i<h
     var L = await fdxVaults(chain), out = [];
     P.forEach(function (p) {
       var I = L.filter(function (x) { return x.vault === p.vault; })[0]; if (!I) return;
-      var usd = Number(p.shares) / 1e18 * I.shareUsd; if (usd < 0.01) return;
+      var col = Number(p.shares) / 1e18 * I.shareUsd, dU = I.br ? Number(p.debt || 0n) / Math.pow(10, I.br.dec) * I.br.px : 0, usd = col - dU; if (col < 0.01) return;
       out.push({ evm: true, lp: true, fdxVault: I.vault, chain: chain, chainName: CH[chain].name, dex: "Fluid", owner: owner, mint: "lp_fdx_" + chain + "_" + I.vault + "_" + p.nft,
-        pair: I.coins.map(function (c) { return c.sym; }).join("/"), usd: usd, stakedUsd: 0, apr: I.apr, url: "https://fluid.io/stats/" + FDX_ID[chain] + "/vaults/" + I.vid, pend: 0 });
+        pair: I.coins.map(function (c) { return c.sym; }).join("/"), usd: usd, debtUsd: dU, debtSym: dU > 0 ? I.br.sym : "", stakedUsd: 0, apr: I.apr, url: "https://fluid.io/stats/" + FDX_ID[chain] + "/vaults/" + I.vid, pend: 0 });
     });
     return out;
   }
-  G.kzEvmPos = { ready: true, version: "2.7.0", fdxVaults: fdxVaults, fdxInfo: fdxInfo, fdxQuoteIn: fdxQuoteIn, fdxQuoteOut: fdxQuoteOut, txFdxAdd: txFdxAdd, txFdxRemove: txFdxRemove, fdxUser: fdxUser, fdxPositions: fdxPositions, FDX_ID: FDX_ID, txStake: txStake, txUnstake: txUnstake, txClaim: txClaim, stkRemember: stkRemember, balInfo: balInfo, balQuoteIn: balQuoteIn, txBalAdd: txBalAdd, balQuoteOut: balQuoteOut, txBalRemove: txBalRemove, txBalUnstake: txBalUnstake, balUser: balUser, curveInfo: curveInfo, curveQuoteIn: curveQuoteIn, txCurveAdd: txCurveAdd, curveQuoteOut: curveQuoteOut, txCurveRemove: txCurveRemove, txGaugeOut: txGaugeOut, curveUser: curveUser, EEE: EEE, liqLine: liqLine, needTxs: needTxs, v4Track: v4Track, v4Positions: v4Positions, V4: V4, keccak: keccakHex, CH: CH, DEX: DEX, NETK: NETK, positions: positions, poolInfo: poolInfo, ticks: ticks, split: split, ratio: ratio, txMint: txMint, txHarvest: txHarvest, txDecrease: txDecrease, txClose: txClose, txIncrease: txIncrease, allowance: allowance, balances: balances, approveData: approveData, _calls: calls, _multicall: multicall };
+  G.kzEvmPos = { ready: true, version: "2.8.0", fdxVaults: fdxVaults, txFdxBorrow: txFdxBorrow, txFdxRepay: txFdxRepay, fdxInfo: fdxInfo, fdxQuoteIn: fdxQuoteIn, fdxQuoteOut: fdxQuoteOut, txFdxAdd: txFdxAdd, txFdxRemove: txFdxRemove, fdxUser: fdxUser, fdxPositions: fdxPositions, FDX_ID: FDX_ID, txStake: txStake, txUnstake: txUnstake, txClaim: txClaim, stkRemember: stkRemember, balInfo: balInfo, balQuoteIn: balQuoteIn, txBalAdd: txBalAdd, balQuoteOut: balQuoteOut, txBalRemove: txBalRemove, txBalUnstake: txBalUnstake, balUser: balUser, curveInfo: curveInfo, curveQuoteIn: curveQuoteIn, txCurveAdd: txCurveAdd, curveQuoteOut: curveQuoteOut, txCurveRemove: txCurveRemove, txGaugeOut: txGaugeOut, curveUser: curveUser, EEE: EEE, liqLine: liqLine, needTxs: needTxs, v4Track: v4Track, v4Positions: v4Positions, V4: V4, keccak: keccakHex, CH: CH, DEX: DEX, NETK: NETK, positions: positions, poolInfo: poolInfo, ticks: ticks, split: split, ratio: ratio, txMint: txMint, txHarvest: txHarvest, txDecrease: txDecrease, txClose: txClose, txIncrease: txIncrease, allowance: allowance, balances: balances, approveData: approveData, _calls: calls, _multicall: multicall };
 })(typeof window !== "undefined" ? window : globalThis);

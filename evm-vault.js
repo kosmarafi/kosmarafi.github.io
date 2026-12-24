@@ -4,12 +4,12 @@
 (function (G) {
   "use strict";
   var AAVE = "https://api.v3.aave.com/graphql", MORPHO = "https://api.morpho.org";
-  var KEY = { 1: "ETH", 56: "BSC", 8453: "BASE", 42161: "ARB", 10: "OP" };
-  var NET = { 1: "eth", 56: "bsc", 8453: "base", 42161: "arbitrum", 10: "optimism" };
-  var WETH = { 1: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", 8453: "0x4200000000000000000000000000000000000006", 10: "0x4200000000000000000000000000000000000006", 42161: "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1", 56: "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c" };
+  var KEY = { 1: "ETH", 56: "BSC", 8453: "BASE", 42161: "ARB", 10: "OP", 137: "POL", 9745: "PLASMA" };
+  var NET = { 1: "eth", 56: "bsc", 8453: "base", 42161: "arbitrum", 10: "optimism", 137: "polygon_pos", 9745: "plasma" };
+  var WETH = { 1: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", 8453: "0x4200000000000000000000000000000000000006", 10: "0x4200000000000000000000000000000000000006", 42161: "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1", 56: "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", 137: "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270", 9745: "0x6100E367285b01F48D07953803A2d8dCA5D19873" };
   var CHN = { 1: "Ethereum", 8453: "Base", 42161: "Arbitrum", 10: "Optimism", 56: "BNB Chain", 137: "Polygon", 43114: "Avalanche", 100: "Gnosis", 59144: "Linea", 534352: "Scroll", 146: "Sonic", 324: "zkSync", 9745: "Plasma", 57073: "Ink", 5000: "Mantle", 1868: "Soneium", 143: "Monad", 42220: "Celo", 1088: "Metis", 196: "X Layer", 4326: "MegaETH" };
   var AMM = {}, A4C = null, AMK = null, AAVE_CH = [1, 8453, 42161, 10, 56, 137, 43114, 100, 59144, 534352, 146, 324, 9745, 57073, 5000, 1868, 143, 42220, 1088, 196];
-  var AAVE_MK = { AaveV3Ethereum: 1, AaveV3Base: 8453, AaveV3Arbitrum: 42161, AaveV3Optimism: 10, AaveV3BNB: 56 };
+  var AAVE_MK = { AaveV3Ethereum: 1, AaveV3Base: 8453, AaveV3Arbitrum: 42161, AaveV3Optimism: 10, AaveV3BNB: 56, AaveV3Polygon: 137, AaveV3Plasma: 9745 };
   /* Vaults de Morpho elegidas (curadores Steakhouse, Gauntlet y Re7; más de ~1 M$ depositados). fee = comisión del curador en %. */
   var MV = [
     [8453, 2, "0xbeef0e0834849aCC03f0089F01f4F1Eeb06873C9", "Steakhouse Prime USDC", "USDC", 6, "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", 0],
@@ -53,7 +53,7 @@
     var d = await gql("{markets(request:{chainIds:[1,8453,42161,10,56]}){name address chain{chainId} reserves(request:{reserveType:SUPPLY}){underlyingToken{symbol address decimals imageUrl} aToken{address} acceptsNative{symbol} permitSupported isFrozen isPaused size{usd} usdExchangeRate supplyInfo{apy{value} supplyCapReached}}}}");
     var M = {}, out = [];
     (d.markets || []).forEach(function (m) {
-      var c = m.chain.chainId; if (!KEY[c]) return; var core = AAVE_MK[m.name] === c, x = /^AaveV3(?:Ethereum|Base|Arbitrum|Optimism|BNB)?(.*)$/.exec(m.name || ""), sub = core ? "" : (x && x[1] ? x[1] : m.name);
+      var c = m.chain.chainId; if (!KEY[c]) return; var core = AAVE_MK[m.name] === c, x = /^AaveV3(?:Ethereum|Base|Arbitrum|Optimism|BNB|Polygon|Plasma)?(.*)$/.exec(m.name || ""), sub = core ? "" : (x && x[1] ? x[1] : m.name);
       var R0 = { market: m.address, reserves: {} }; if (core) M[c] = R0; AMM[String(m.address).toLowerCase()] = R0;
       (m.reserves || []).forEach(function (r) {
         var t = r.underlyingToken || {}, it = { pr: "Aave", chain: c, market: m.address, asset: t.address, sym: t.symbol, dec: t.decimals, img: t.imageUrl || "", aToken: r.aToken && r.aToken.address,
@@ -102,7 +102,7 @@
   async function fluidVaults() {
     if (FLC && Date.now() - FLC.t < 300000) return FLC.L;
     var out = [];
-    await Promise.all([1, 8453, 42161, 56].filter(function (c) { return KEY[c]; }).map(async function (c) {
+    await Promise.all([1, 8453, 42161, 56, 137, 9745].filter(function (c) { return KEY[c]; }).map(async function (c) {
       try { var r = await fetch("https://api.fluid.instadapp.io/v2/lending/" + c + "/tokens"), j = await r.json(), L = Array.isArray(j) ? j : (j && j.data) || [];
         L.forEach(function (t) { var a = t.asset || {}, dec = +a.decimals || +t.decimals || 18, px = +a.price || 0, tvl = Number(t.totalAssets || 0) / Math.pow(10, dec) * px, apy = (+t.totalRate || (+t.supplyRate || 0) + (+t.rewardsRate || 0)) / 100;
           if (t.isNativeUnderlying || !t.address || !t.assetAddress || tvl < 1e6 || !(apy >= 0.3)) return;
