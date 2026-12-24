@@ -21,6 +21,7 @@ for(const want of [["USDe","USDT"]]){
  console.log("DATA",tx.data.slice(0,10),tx.value);
  await send(tx,"deposit");
  const r1=await K._calls("ARB",[["0xa5c3e16523eeeddcc34706b0e6be88b4c6ea95cc","0xc67b5093"+user.slice(2).padStart(64,"0")]]);console.log("RAWNFT",JSON.stringify(r1).slice(0,400));
+ try{const id=BigInt("0x"+r1[0].slice(-64));const r3=await K._calls("ARB",[["0xa5c3e16523eeeddcc34706b0e6be88b4c6ea95cc","0x1949138e"+id.toString(16).padStart(64,"0")],["0xaa21a86030eaa16546a759d2d10fd3bf9d053bc7","0x5bbf0e14"+(32).toString(16).padStart(64,"0")+"1".padStart(64,"0")+id.toString(16).padStart(64,"0")]]);console.log("RAW3",JSON.stringify(r3).slice(0,1200))}catch(e){console.log("ERR3",e.message)}
  try{const fac="0x324c5dc1fc42c7a4d43d92df1eba58a54d13bf2d";const r2=await K._calls("ARB",[[fac,"0x70a08231"+user.slice(2).padStart(64,"0")]]);console.log("FACBAL",r2)}catch(e){console.log("FACERR",e.message)}
  const u=await K.fdxUser(I,user);console.log("USER nft",u.nft.toString(),"shares",u.lp.toString(),"usd",u.usd);
  const P=await K.fdxPositions("ARB",user);console.log("POS",JSON.stringify(P.map(p=>[p.pair,p.usd.toFixed(2),p.mint])));
