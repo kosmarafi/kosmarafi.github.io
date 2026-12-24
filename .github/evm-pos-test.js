@@ -826,7 +826,7 @@ function keccakHex(hex){hex=String(hex).replace(/^0x/,"");var b=[],i;for(i=0;i<h
         var sv = Number(BigInt(dx.token0PerShare || "0")) / Math.pow(10, d0) * p0 + Number(BigInt(dx.token1PerShare || "0")) / Math.pow(10, d1) * p1; /* valor de 1 participación (1e18) */
         L.push({ fdx: true, chain: chain, pool: String(v.address).toLowerCase(), vault: String(v.address).toLowerCase(), type: +v.type, vid: +v.id, dex: dex,
           coins: [{ a: a0 === EEE ? EEE : a0, dec: d0, sym: t0.symbol, px: p0 }, { a: a1 === EEE ? EEE : a1, dec: d1, sym: t1.symbol, px: p1 }],
-          tvl: r0 + r1, apr: apr, shareUsd: sv, usdTotal: sv, supply: 10n ** 18n, pegged: !!((dx.metadata || {}).pegged) });
+          tvl: r0 + r1, apr: apr, full: dx.maxShares && dx.totalShares ? Number(BigInt(dx.totalShares)) >= Number(BigInt(dx.maxShares)) * 0.995 : false, shareUsd: sv, usdTotal: sv, supply: 10n ** 18n, pegged: !!((dx.metadata || {}).pegged) });
       });
     FDXC[chain] = { at: Date.now(), L: L }; return L;
   }
@@ -862,8 +862,8 @@ function keccakHex(hex){hex=String(hex).replace(/^0x/,"");var b=[],i;for(i=0;i<h
     q.push([FDX_VPR, "0x5bbf0e14" + w(32) + w(ids.length) + ids.map(function (x) { return w(x); }).join("")]);
     var rr = await calls(chain, q), pw = words(rr[ids.length] || "0x"), out = [];
     ids.forEach(function (id, k) {
-      var vw = words(rr[k] || "0x"), vault = vw.length ? "0x" + vw[0].slice(24) : "", base = 2 + k * 12; /* UserPosition: 12 palabras; supply = palabra 9 */
-      var shares = pw.length > base + 9 ? U(pw[base + 9]) : 0n;
+      var vw = words(rr[k] || "0x"), vault = vw.length ? "0x" + vw[0].slice(24) : "", base = 2 + k * 4; /* UserPosition: nftId, owner, supply, borrow */
+      var shares = pw.length > base + 2 ? U(pw[base + 2]) : 0n;
       if (vault && shares > 0n) out.push({ nft: id, vault: vault.toLowerCase(), shares: shares });
     });
     return out;
