@@ -5,7 +5,7 @@ const rpc=async(m,p)=>{const r=await (await fetch(R,{method:"POST",headers:{"con
 const L=await K.fdxVaults("ARB");console.log("VAULTS",L.length,L.map(x=>x.coins.map(c=>c.sym).join("/")+"#"+x.vid+"(t"+x.type+") apr="+x.apr.toFixed(2)+" tvl="+Math.round(x.tvl)).join(" | "));
 const user="0x1111111111111111111111111111111111111234";await rpc("anvil_setBalance",[user,"0x"+(10n**19n).toString(16)]);
 const send=async(tx,lbl)=>{const h=await rpc("eth_sendTransaction",[{from:user,to:tx.to,data:tx.data,value:tx.value||"0x0",gas:"0x2dc6c0"}]);let rc=null;for(let i=0;i<20&&!rc;i++){rc=await rpc("eth_getTransactionReceipt",[h]);if(!rc)await new Promise(r=>setTimeout(r,500))}console.log("TX",lbl,rc.status,"gas",parseInt(rc.gasUsed,16));return rc};
-for(const want of [["weETH","ETH"],["USDe","USDT0"]]){
+for(const want of [["weETH","ETH"],["USDe","USDT"]]){
  const I=L.find(x=>x.coins[0].sym===want[0]&&x.coins[1].sym===want[1])||L.find(x=>x.coins.some(c=>c.sym===want[1]));if(!I){console.log("NOVAULT",want);continue}
  console.log("I",I.vault,I.type,I.dex,I.coins.map(c=>c.sym+":"+c.a).join(" "),"shareUsd",I.shareUsd);
  const ethIdx=I.coins.findIndex(c=>c.a===K.EEE);
@@ -16,6 +16,9 @@ for(const want of [["weETH","ETH"],["USDe","USDT0"]]){
    amts=[0n,1000n*10n**BigInt(c.dec)]}
  const sh=await K.fdxQuoteIn(I,amts);console.log("QUOTEIN shares",sh.toString(),"usd≈",Number(sh)/1e18*I.shareUsd);
  const tx=K.txFdxAdd(I,amts,sh*99n/100n,0);const need=await K.needTxs("ARB",user,tx,tx.spender,()=>"");for(const n of need)await send(n,n.lbl);
+ try{await rpc("eth_call",[{from:user,to:tx.to,data:tx.data,value:tx.value,gas:"0x2dc6c0"},"latest"])}catch(e){console.log("CALLERR",e.message.slice(0,400))}
+ for(const ms of [0n,sh*99n/100n]){const t2=K.txFdxAdd(I,amts,ms,0);try{await rpc("eth_call",[{from:user,to:t2.to,data:t2.data,value:t2.value,gas:"0x2dc6c0"},"latest"]);console.log("CALLOK min",ms.toString())}catch(e){console.log("CALLERR2 min",ms.toString(),e.message.slice(0,300))}}
+ console.log("DATA",tx.data.slice(0,10),tx.value);
  await send(tx,"deposit");
  const u=await K.fdxUser(I,user);console.log("USER nft",u.nft.toString(),"shares",u.lp.toString(),"usd",u.usd);
  const P=await K.fdxPositions("ARB",user);console.log("POS",JSON.stringify(P.map(p=>[p.pair,p.usd.toFixed(2),p.mint])));
