@@ -329,9 +329,21 @@
     mk = (mk || []).filter(function (m) { return m.isVisibleInUi !== false; }).slice(0, 10);
     await Promise.all(mk.map(async function (m) {
       try { var R = await (await fetch(B + "/kamino-market/" + m.lendingMarket + "/reserves/metrics")).json();
-        (R || []).forEach(function (r) { out.push({ mk: m.name, market: m.lendingMarket, sym: r.liquidityToken, mint: r.liquidityTokenMint, bApy: +r.borrowApy * 100, ltv: +r.maxLtv, liq: (+r.totalSupplyUsd || 0) - (+r.totalBorrowUsd || 0), tvl: +r.totalSupplyUsd || null }); }); } catch (e) {}
+        /* Un mismo token puede tener varias reservas en un mercado: nos quedamos con la de más depósitos */
+        var best = {};
+        (R || []).forEach(function (r) { var t = +r.totalSupplyUsd || 0, k = r.liquidityTokenMint; if (!best[k] || t > (+best[k].totalSupplyUsd || 0)) best[k] = r; });
+        Object.keys(best).forEach(function (k) { var r = best[k], ts = +r.totalSupply || 0, tu = +r.totalSupplyUsd || 0;
+          out.push({ mk: m.name, market: m.lendingMarket, reserve: r.reserve, sym: r.liquidityToken, mint: r.liquidityTokenMint, bApy: +r.borrowApy * 100, sApy: +r.supplyApy * 100, ltv: +r.maxLtv, px: ts > 0 ? tu / ts : 0, liq: tu - (+r.totalBorrowUsd || 0), tvl: tu || null }); }); } catch (e) {}
     }));
     KMC = { at: Date.now(), L: out }; return out;
+  }
+  /* Reservas de un mercado de Kamino (para gestionar préstamos de cualquier mercado) */
+  var KMR = {};
+  async function kamReserves(market) {
+    var c = KMR[market]; if (c && Date.now() - c.at < 120000) return c.R;
+    var R = await (await fetch("https://api.kamino.finance/kamino-market/" + market + "/reserves/metrics")).json(), M = {};
+    (R || []).forEach(function (r) { var ts = +r.totalSupply || 0, tu = +r.totalSupplyUsd || 0; M[r.reserve] = { reserve: r.reserve, sym: r.liquidityToken, mint: r.liquidityTokenMint, bApy: +r.borrowApy * 100, ltv: +r.maxLtv, px: ts > 0 ? tu / ts : 0, liq: tu - (+r.totalBorrowUsd || 0), tvl: tu }; });
+    KMR[market] = { at: Date.now(), R: M }; return M;
   }
   async function jupLend() {
     if (Date.now() - JLC.at < 300000 && JLC.L.length) return JLC.L;
@@ -519,5 +531,5 @@
 
   G.kzBorrow = { ready: true, version: "1.0.0", CHX: CHX, IDS: IDS, mm: mm, rpc: rpc, raw: raw, MAXU: MAXU, markets: markets, market: market, account: account, userPositions: userPositions,
     balance: balance, allowance: allowance, needApprove: needApprove, approveTx: approveTx, wrapTx: wrapTx, supplyTx: supplyTx, borrowTx: borrowTx, repayTx: repayTx, withdrawTx: withdrawTx,
-    kamino: kamino, jupLend: jupLend, jlPositions: jlPositions, jlOperate: jlOperate, jlTx: jlTx, JMAX: JMAX, loopTx: loopTx, loopOk: loopOk, loopApy: loopApy, loopMaxL: loopMaxL, mLoops: mLoops, mMaxL: mMaxL, mLeverTx: mLeverTx, mCloseTx: mCloseTx, mFromMarket: mFromMarket, mState: mState, ZXB: ZXB, lfam: lfam, account4: account4, supply4: supply4, setCol4: setCol4, borrow4: borrow4, repay4: repay4, withdraw4: withdraw4, H7: H7, acct: acct, spender: spender, opSupply: opSupply, opBorrow: opBorrow, opRepay: opRepay, opWithdraw: opWithdraw, forkErr: function () { return FKE.slice(); }, morpho: morpho, morphoErr: function () { return MOC.err || ""; } };
+    kamino: kamino, kamReserves: kamReserves, jupLend: jupLend, jlPositions: jlPositions, jlOperate: jlOperate, jlTx: jlTx, JMAX: JMAX, loopTx: loopTx, loopOk: loopOk, loopApy: loopApy, loopMaxL: loopMaxL, mLoops: mLoops, mMaxL: mMaxL, mLeverTx: mLeverTx, mCloseTx: mCloseTx, mFromMarket: mFromMarket, mState: mState, ZXB: ZXB, lfam: lfam, account4: account4, supply4: supply4, setCol4: setCol4, borrow4: borrow4, repay4: repay4, withdraw4: withdraw4, H7: H7, acct: acct, spender: spender, opSupply: opSupply, opBorrow: opBorrow, opRepay: opRepay, opWithdraw: opWithdraw, forkErr: function () { return FKE.slice(); }, morpho: morpho, morphoErr: function () { return MOC.err || ""; } };
 })(typeof window !== "undefined" ? window : globalThis);

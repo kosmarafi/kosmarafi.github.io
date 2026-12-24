@@ -3152,15 +3152,20 @@ async function loadKamino(force){var ow=hSol();if(!ow){KM.L=[];return}if(KM.busy
    await Promise.all(P.map(async function(x){var v=(KM.vs||[]).filter(function(y){return y.address===x.vaultAddress})[0]||{},st=v.state||{},m=await g("/kvaults/"+x.vaultAddress+"/metrics").catch(function(){return {}}),sh=+x.totalShares;
     out.push({kind:"vault",name:st.name||"Kamino Earn",sym:KMS[st.tokenMint]||"",amt:sh*(+m.tokensPerShare||0),usd:sh*(+m.sharePrice||0),apy:m.apy!=null?+m.apy*100:null})}))});
   var P2=Promise.all((KM.mk||[]).map(async function(m){var O=await g("/kamino-market/"+m.lendingMarket+"/users/"+ow+"/obligations").catch(function(){return []});
-   (O||[]).forEach(function(o){var r=o.refreshedStats||{},d=+r.userTotalDeposit||0,b=+r.userTotalBorrow||0;if(d<=0.01&&b<=0.01)return;out.push({kind:"lend",name:m.name||"Kamino Lend",dep:d,bor:b,usd:r.netAccountValue!=null?+r.netAccountValue:d-b,ltv:r.loanToValue!=null?+r.loanToValue*100:null})})}));
+   (O||[]).forEach(function(o){var r=o.refreshedStats||{},d=+r.userTotalDeposit||0,b=+r.userTotalBorrow||0,st=o.state||{},Z="11111111111111111111111111111111";if(d<=0.01&&b<=0.01)return;
+    var ba=+r.userTotalBorrowBorrowFactorAdjusted||b,ll=+r.borrowLiquidationLimit||0;
+    out.push({kind:"lend",name:m.name||"Kamino Lend",market:m.lendingMarket,dep:d,bor:b,usd:r.netAccountValue!=null?+r.netAccountValue:d-b,ltv:r.loanToValue!=null?+r.loanToValue*100:null,lim:+r.borrowLimit||0,liqLim:ll,hf:ba>0.01&&ll>0?ll/ba:Infinity,
+     deps:(st.deposits||[]).filter(function(x){return x.depositReserve&&x.depositReserve!==Z}).map(function(x){return{r:x.depositReserve,usd:kSf(x.marketValueSf)}}),
+     bors:(st.borrows||[]).filter(function(x){return x.borrowReserve&&x.borrowReserve!==Z}).map(function(x){return{r:x.borrowReserve,usd:kSf(x.marketValueSf)}})})})}));
   await Promise.all([P1,P2]);if(ow!==hSol())return;KM.L=out.sort(function(a,b){return (b.usd||0)-(a.usd||0)});KM.at=Date.now();KM.key=ow;KM.err=""}
  catch(e){KM.err=fe(e);KM.L=KM.L||[];KM.key=ow}finally{KM.busy=false}if(S.view==="portfolio")rPf()}
 function kamHtml(){if(!hSol())return "";if(!KM.L||KM.key!==hSol()){loadKamino();return ""}
  var R=function(l,v,c){return '<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">'+l+'</span><span class="v"><b'+(c?' class="'+c+'"':"")+">"+v+"</b></span></div>"};
- return KM.L.map(function(x){return '<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:17px">'+esc(x.kind==="vault"?(x.sym||x.name):x.name)+'</b><span class="tag o">'+(x.kind==="vault"?"Kamino Earn":"Kamino Lend")+'</span></div><div class="dim" style="font-size:13px;margin-top:2px">'+esc(x.kind==="vault"?x.name:"Préstamos")+" · Solana</div>"+
+ return KM.L.map(function(x,i){return '<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:17px">'+esc(x.kind==="vault"?(x.sym||x.name):x.name)+'</b><span class="tag o">'+(x.kind==="vault"?"Kamino Earn":"Kamino Lend")+'</span></div><div class="dim" style="font-size:13px;margin-top:2px">'+esc(x.kind==="vault"?x.name:"Préstamos")+" · Solana</div>"+
   (x.kind==="vault"?(x.amt?R("Depositado",f(x.amt,6)+" "+esc(x.sym)):"")+R("Valor",usd(x.usd))+(x.apy!=null?R("Rendimiento anual",p2(x.apy)+"%"):"")
    :R("Depositado",usd(x.dep))+(x.bor>0?R("Prestado","−"+usd(x.bor),"dn"):"")+R("Valor neto",usd(x.usd))+(x.bor>0&&x.ltv!=null?R("Préstamo sobre garantía",f(x.ltv,1)+"%"):""))+
-  '<div class="dim" style="font-size:12px;margin-top:8px">Para gestionarlo, usa la <a href="https://app.kamino.finance/" target="_blank" rel="noopener">app de Kamino ↗</a>.</div></div>'}).join("")}
+  (x.kind==="lend"?'<div class="brb"><button class="btn chip" data-kml="add" data-kmi="'+i+'">Añadir garantía</button><button class="btn chip" data-kml="borrow" data-kmi="'+i+'">Pedir</button>'+(x.bor>0?'<button class="btn chip" data-kml="repay" data-kmi="'+i+'">Devolver</button>':"")+'<button class="btn chip" data-kml="withdraw" data-kmi="'+i+'">Retirar garantía</button></div></div>':'<div class="dim" style="font-size:12px;margin-top:8px">Para gestionarlo, usa la <a href="https://app.kamino.finance/" target="_blank" rel="noopener">app de Kamino ↗</a>.</div></div>')}).join("")}
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-kml]");if(!t)return;e.preventDefault();var g=(KM.L||[])[+t.getAttribute("data-kmi")];if(g&&g.market)kmOpen(t.getAttribute("data-kml"),{market:g.market,mk:g.name,o:g})});
 /* Número de depósitos y préstamos en vaults (Jupiter, Kamino, Aave, Morpho, Kosmara) para la pestaña; se cargan en segundo plano. */
 /* Tiempo real: mientras miras la pestaña Vaults, los datos se refrescan cada 30 s */
 /* Saldos de la wallet: se refrescan solos cada 30 s mientras miras el Portafolio (ya no hay botón) */
@@ -3580,7 +3585,7 @@ var VTP={at:0,busy:false,err:"",key:""};
 /* Comisión de Kosmara al pedir prestado en Aave (en %; 0 = desactivada). Va en la misma firma que el préstamo, como el autoswap. */
 var BR_FEE=0.1;
 var BX=null,BR={want:"USDC",col:"ETH",lim:L0(),pos:null,posErr:"",posKey:"",posAt:0,posBusy:false,src:null,cmpErr:"",cmpBusy:false},BM=null;
-function brLoad(){if(window.kzBorrow)return Promise.resolve(kzBorrow);if(!BX)BX=new Promise(function(ok,ko){var s=document.createElement("script");s.src="./borrow.js?v=7";s.onload=function(){ok(window.kzBorrow)};s.onerror=function(){BX=null;ko(new Error("No se pudo cargar el módulo de préstamos."))};document.head.appendChild(s)});return BX}
+function brLoad(){if(window.kzBorrow)return Promise.resolve(kzBorrow);if(!BX)BX=new Promise(function(ok,ko){var s=document.createElement("script");s.src="./borrow.js?v=8";s.onload=function(){ok(window.kzBorrow)};s.onerror=function(){BX=null;ko(new Error("No se pudo cargar el módulo de préstamos."))};document.head.appendChild(s)});return BX}
 function bFam(s){s=String(s||"").toUpperCase().replace(/₮/g,"T");
  if(/^W?ETH$/.test(s))return"ETH";if(/^(WSTETH|STETH|WEETH|RETH|CBETH|EZETH|RSETH|WRSETH|OSETH|ETHX|METH|CMETH|SFRXETH|EETH)$/.test(s))return"ETH*";
  if(/^(WBTC|CBBTC|TBTC|BTCB|LBTC|BTC\.B|SOLVBTC|FBTC|BTC|ZBTC|XBTC)$/.test(s))return"BTC";if(/^(USDC|USDC\.E|USDBC)$/.test(s))return"USDC";if(/^(USDT|USDT0|USDT\.E)$/.test(s))return"USDT";
@@ -3617,13 +3622,18 @@ function brCards(){var e=hEvm(),s=hSol(),el={innerHTML:""};
    '<div class="brl"><span class="dim">Garantía</span><span><b>'+f(x.col,6)+" "+esc(x.csym)+"</b> "+usd(x.cu)+"</span></div>"+(x.debt>0?'<div class="brl"><span class="dim">Puedes pedir aún</span><span>'+usd(x.acc.avail)+"</span></div>":"")+
    (x.debt>0&&lpFam(x.csym)===lpFam(x.bsym)&&x.cu>x.du?'<div class="brl"><span class="dim">Loop</span><span><b>×'+f(x.cu/(x.cu-x.du),1)+'</b> <button class="btn chip" data-lpc="'+i+'" style="margin-left:6px">Cerrar loop</button></span></div><div class="stat" id="jlr_'+i+'"></div>':"")+
    (S.wch&&S.wch.a?'<div class="brb" hidden>':'<div class="brb">')+'<button class="btn chip" data-brj="repay" data-bri="'+i+'">Devolver</button><button class="btn chip" data-brj="add" data-bri="'+i+'">Añadir garantía</button><button class="btn chip" data-brj="borrow" data-bri="'+i+'">Pedir más</button><button class="btn chip" data-brj="withdraw" data-bri="'+i+'">Retirar garantía</button></div></div>'});
- (P.kam||[]).forEach(function(x){if(!pfOk("sol"))return;n++;h+='<div class="brp"><div class="brh"><b>Kamino · '+esc(x.name||"Lend")+'</b>'+(x.ltv!=null?'<span class="brhf '+(x.ltv>80?"dn":x.ltv>65?"wa":"up")+'">LTV '+f(x.ltv,1)+" %</span>":"")+'</div><div class="brl"><span class="dim">Debes</span><span><b>'+usd(x.bor)+'</b></span></div><div class="brl"><span class="dim">Garantía</span><span>'+usd(x.dep)+'</span></div><div class="brb"><a class="btn chip" href="https://app.kamino.finance/" target="_blank" rel="noopener">Gestionar en Kamino ↗</a></div></div>'});
+ (P.kam||[]).forEach(function(x,i){if(!pfOk("sol"))return;n++;var RM=KMRS[x.market];if(!RM&&x.market)kmMeta(x.market);var sy2=function(r){return RM&&RM[r]?RM[r]:null};
+  h+='<div class="brp"><div class="brh"><b>Kamino · '+esc(x.name||"Lend")+" · Solana</b>"+(x.hf<Infinity?'<span class="brhf '+hfCls(x.hf)+'"><span>Salud</span> '+hfTxt(x.hf)+"</span>":"")+"</div>"+
+   (x.bors&&x.bors.length?x.bors.map(function(d){var m=sy2(d.r);return '<div class="brl"><span class="dim">Debes</span><span>'+(m&&m.px?"<b>"+f(d.usd/m.px,6)+" "+esc(m.sym)+"</b> ":"")+usd(d.usd)+(m?' <small class="dim">· '+f(m.bApy,2)+" % anual</small>":"")+"</span></div>"}).join(""):'<div class="brl"><span class="dim">Debes</span><span><b>'+usd(x.bor)+"</b></span></div>")+
+   (x.deps&&x.deps.length?x.deps.map(function(d){var m=sy2(d.r);return '<div class="brl"><span class="dim">Garantía</span><span>'+(m&&m.px?"<b>"+f(d.usd/m.px,6)+" "+esc(m.sym)+"</b> ":"")+usd(d.usd)+"</span></div>"}).join(""):'<div class="brl"><span class="dim">Garantía</span><span>'+usd(x.dep)+"</span></div>")+
+   (x.lim>0?'<div class="brl"><span class="dim">Puedes pedir aún</span><span>'+usd(Math.max(0,x.lim-x.bor))+"</span></div>":"")+
+   (S.wch&&S.wch.a?'<div class="brb" hidden>':'<div class="brb">')+'<button class="btn chip" data-brk="repay" data-bri="'+i+'">Devolver</button><button class="btn chip" data-brk="add" data-bri="'+i+'">Añadir garantía</button><button class="btn chip" data-brk="borrow" data-bri="'+i+'">Pedir más</button><button class="btn chip" data-brk="withdraw" data-bri="'+i+'">Retirar garantía</button></div></div>'});
  if(!n)h+='<div class="dim" style="font-size:14px;line-height:1.6">No tienes préstamos abiertos. Puedes pedir uno desde Borrow.</div>';
  if(BR.posErr)h+='<div class="stat">'+esc(BR.posErr)+'</div>';
  h+='<div class="dim" style="margin-top:10px;font-size:12px">La salud indica lo lejos que estás de la liquidación: por debajo de 1 el protocolo vende parte de tu garantía. Mejor mantenerla por encima de 1,5.</div>';
  return{h:h,n:n}}
 /* Resumen de tus préstamos en Borrow: el detalle vive en Portafolio → Préstamos */
-function brSum(pf){var P=BR.pos,L=[],ok=function(k){return !pf||pfOk(k)};if(!P)return null;(P.aave||[]).forEach(function(g){if(!ok("evm"))return;var a=g.acc||{};L.push({d:a.debt||0,c:a.col||0,hf:a.hf})});(P.jl||[]).forEach(function(x){if(ok("sol"))L.push({d:x.du,c:x.cu,hf:x.acc.hf})});(P.kam||[]).forEach(function(x){if(ok("sol"))L.push({d:x.bor||0,c:x.dep||0,hf:null})});
+function brSum(pf){var P=BR.pos,L=[],ok=function(k){return !pf||pfOk(k)};if(!P)return null;(P.aave||[]).forEach(function(g){if(!ok("evm"))return;var a=g.acc||{};L.push({d:a.debt||0,c:a.col||0,hf:a.hf})});(P.jl||[]).forEach(function(x){if(ok("sol"))L.push({d:x.du,c:x.cu,hf:x.acc.hf})});(P.kam||[]).forEach(function(x){if(ok("sol"))L.push({d:x.bor||0,c:x.dep||0,hf:x.hf<Infinity?x.hf:null})});
  return{n:L.length,debt:L.reduce(function(a,x){return a+x.d},0),col:L.reduce(function(a,x){return a+x.c},0),hf:L.reduce(function(m,x){return x.hf!=null&&x.d>0&&x.hf<m?x.hf:m},Infinity)}}
 function rBrMain(){var el=$("brMain");if(!el)return;el.hidden=true;return;var e=hEvm(),s=hSol();
  if(!e&&!s){el.innerHTML='<div class="k">Tus préstamos</div><div class="dim" style="font-size:14px;line-height:1.6">Conecta tu wallet para ver tus préstamos abiertos y su salud. Puedes comparar tipos abajo sin conectarla.</div><button class="btn p" data-br="conn" style="margin-top:12px">Conectar wallet</button>';return}
@@ -3645,7 +3655,7 @@ function brRows(){var S0=BR.src;if(!S0)return[];var W=BR.want,C=BR.col,P=BR.pf||
  if(P==="all"||P==="Kamino"){var km={};(S0.kam||[]).forEach(function(r){(km[r.market]=km[r.market]||{n:r.mk,L:[]}).L.push(r)});
   Object.keys(km).forEach(function(k){var L=km[k].L,Bs=L.filter(function(r){return (W==="all"||bFam(r.sym)===W)&&r.bApy>0}).sort(function(x,y){return x.bApy-y.bApy});if(W!=="all")Bs=Bs.slice(0,1);
    Bs.forEach(function(b){var c=L.filter(function(r){return (C==="all"||bFam(r.sym)===C)&&r.ltv>0&&r.mint!==b.mint}).sort(function(x,y){return y.ltv-x.ltv})[0];
-   if(c)out.push({pr:"Kamino",sub:km[k].n,net:"Solana",apy:b.bApy,ltv:pc(c.ltv),liq:b.liq,tvl:b.tvl,B:{s:sy(b.sym),m:b.mint},C:{s:sy(c.sym),m:c.mint},url:"https://app.kamino.finance/"})})})}
+   if(c)out.push({pr:"Kamino",sub:km[k].n,net:"Solana",apy:b.bApy+BR_FEE,ltv:pc(c.ltv),liq:b.liq,tvl:b.tvl,B:{s:sy(b.sym),m:b.mint},C:{s:sy(c.sym),m:c.mint},kgo:{market:k,mk:km[k].n,cr:c.reserve,br:b.reserve}})})})}
  if(P==="all"||P==="Jupiter")(S0.jup||[]).forEach(function(v){if((W==="all"||bFam(v.bor)===W)&&(C==="all"||bFam(v.col)===C))out.push({pr:"Jupiter",sub:"Lend",net:"Solana",apy:v.bApy,ltv:pc(v.ltv),liq:v.liq,B:{s:v.bor,m:v.bm,i:v.bi},C:{s:v.col,m:v.cm,i:v.ci},tvl:v.tvl,jgo:v.id})});
  out=out.filter(function(r){return r.liq==null||r.liq>=100});
  var nc={};out.forEach(function(r){var k=r.net;if(!nc[k])nc[k]={n:k,c:0,id:r.go?S0.aave[r.go.mi].chain:"sol"};nc[k].c++});if(BR.net&&BR.net!=="all"&&!nc[BR.net])BR.net="all";BR.nets=Object.keys(nc).map(function(k){return nc[k]}).sort(function(a,b){return b.c-a.c});
@@ -3670,7 +3680,7 @@ function rBrCmp(){var el=$("brCmp");if(!el)return;var ch=function(L,v,at){return
  var h='<div class="k">Comparar préstamos</div><div class="brf">'+bf("want")+bf("col")+bf("net")+bf("pf")+"</div>";
  if(!BR.src){el.innerHTML=h+'<div class="dim" style="margin-top:10px">Cargando tipos de Aave, Kamino y Jupiter…</div>';brCmp();return}
  var L=brRows();
- h+=L.length?'<div class="plist">'+L.slice(0,BR.lim).map(function(r,i){var a=!!(r.go||r.jgo);return (a?'<div class="row pick prow" role="button" tabindex="0" data-brgo="'+i+'">':'<a class="row pick prow brr" href="'+esc(safeU(r.url))+'" target="_blank" rel="noopener">')+
+ h+=L.length?'<div class="plist">'+L.slice(0,BR.lim).map(function(r,i){var a=!!(r.go||r.jgo||r.kgo);return (a?'<div class="row pick prow" role="button" tabindex="0" data-brgo="'+i+'">':'<a class="row pick prow brr" href="'+esc(safeU(r.url))+'" target="_blank" rel="noopener">')+
   '<div class="a"><span class="icos">'+ico(r.B)+ico(r.C)+"</span><b>"+esc(r.B.s)+"/"+esc(r.C.s)+'</b><span class="tag o">'+esc(r.pr)+'</span></div><div class="r up"><b>'+(r.apy!=null?f(r.apy,2)+"%":"—")+"</b></div>"+
   '<small class="dim">'+esc(r.net)+(r.sub?" · "+esc(r.sub):"")+" · <span>LTV máx.</span> "+f(r.ltv,0)+"%"+(r.tvl?'<br><span style="white-space:nowrap">TVL '+cuFmt("tvl",r.tvl)+"</span>":r.liq!=null?'<br><span style="white-space:nowrap"><span>Disponible</span> '+cuFmt("tvl",r.liq)+"</span>":"")+'</small><small class="dim" style="text-align:right">'+(a?"Pedir":"Abrir ↗")+"</small>"+(a?"</div>":"</a>")}).join("")+"</div>"
   :'<div class="dim" style="margin-top:10px">'+(BR.cmpBusy?"Cargando…":"No hay préstamos con esa combinación ahora mismo.")+"</div>";
@@ -3719,6 +3729,78 @@ document.addEventListener("click",function(e){var t=e.target.closest&&e.target.c
  if(a==="cmax"){if(M.mode==="withdraw"){var p=M.p;M.all=true;M.ca=String(p?p.col:0);if(p&&p.debt>0){var mw=Math.max(0,p.col-(p.debt*M.v.bpx*1.6/M.v.lt)/M.v.cpx);M.ca=String(Math.floor(mw*1e6)/1e6);M.all=false}}else{var b=jlBal(M.v.cm)||0;if(M.v.cm===SOLM)b=Math.max(0,b-.01);M.ca=String(Math.floor(b*1e6)/1e6)}rJl()}
  if(a==="bmax"){if(M.mode==="repay"){M.ba=String(M.p?M.p.debt:0);M.all=true}else{M.ba="";var K=jlCalc(),tg=Math.min(K.cu*M.v.lt/1.6-K.du,K.max*.98);M.ba=tg>0?String(Math.floor(tg/M.v.bpx*1e6)/1e6):"0"}rJl()}});
 document.addEventListener("input",function(e){var id=e.target.id;if(!JLM||(id!=="jlca"&&id!=="jlba"))return;if(id==="jlca")JLM.ca=e.target.value;else JLM.ba=e.target.value;JLM.all=false;var pos=e.target.selectionStart;rJl();var n=$(id);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(z){}}});
+/* ---------- Kamino Lend dentro de Kosmara: la API de Kamino prepara la transacción, Kosmara añade su 0,1 % al pedir y el usuario firma ---------- */
+var KMRS={},KMRB={};function kmMeta(mk){if(KMRB[mk])return;KMRB[mk]=1;brLoad().then(function(B){return B.kamReserves(mk)}).then(function(R){KMRS[mk]=R;if(S.view==="borrow"||S.view==="portfolio"){try{if(S.view==="portfolio")rPf();else rBrMain()}catch(e){}}}).catch(function(){KMRB[mk]=0})}
+var KMM=null,KTX="https://kosmara-points.kosmarafi.workers.dev/kam/";
+function kSf(s){try{var b=BigInt(String(s||"0"));return Number(b>>40n)/1048576}catch(e){return 0}}
+function kAmt(x){var s=(+x||0).toFixed(9).replace(/0+$/,"").replace(/\.$/,"");return s==="0"?"":s}
+async function kamTx(ep,body){var r;try{r=await fetch(KTX+ep,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})}catch(e){throw new Error("Kamino no responde ahora. Prueba en un momento.")}
+ var j=await r.json().catch(function(){return {}});if(!r.ok||!j.transaction){var c=j.code||"",m=j.message||("HTTP "+r.status);
+  if(c==="KLEND_OBLIGATION_NOT_FOUND")m="Aún no tienes préstamo en este mercado de Kamino: primero añade garantía.";if(r.status===404&&!j.code)m="falta actualizar el worker de Kosmara.";throw new Error("Kamino: "+m)}
+ var tx=solanaWeb3.VersionedTransaction.deserialize(Uint8Array.from(atob(j.transaction),function(c){return c.charCodeAt(0)})),m2=tx.message,alts=[];
+ for(var i=0;i<m2.addressTableLookups.length;i++){var k=m2.addressTableLookups[i].accountKey,a=await rc("getAccountInfo",[k.toBase58(),{encoding:"base64"}]);if(!a||!a.value)throw new Error("No se pudo leer la tabla de direcciones de Kamino.");
+  var raw=Uint8Array.from(atob(a.value.data[0]),function(c){return c.charCodeAt(0)}),ad=[];for(var p=56;p+32<=raw.length;p+=32)ad.push(new solanaWeb3.PublicKey(raw.slice(p,p+32)));
+  alts.push(new solanaWeb3.AddressLookupTableAccount({key:k,state:{deactivationSlot:BigInt("18446744073709551615"),lastExtendedSlot:0,lastExtendedSlotStartIndex:0,authority:undefined,addresses:ad}}))}
+ var L=solanaWeb3.TransactionMessage.decompile(m2,{addressLookupTableAccounts:alts}).instructions.filter(function(ix){return ix.programId.toBase58()!=="ComputeBudget111111111111111111111111111111"});
+ return{ixs:L.map(function(ix){return{programId:ix.programId.toBase58(),accounts:ix.keys.map(function(x){return{pubkey:x.pubkey.toBase58(),isSigner:x.isSigner,isWritable:x.isWritable}}),data:u8b(ix.data)}}),alts:alts.map(function(a){return a.key.toBase58()})}}
+/* posición de Kamino (de loadKamino) con sus reservas */
+function kmDeps(o){return o?o.deps:[]}function kmBors(o){return o?o.bors:[]}
+function kmOpen(mode,ctx){KMM={mode:mode,market:ctx.market,mk:ctx.mk||"Kamino",o:ctx.o||null,R:null,cr:ctx.cr||"",br:ctx.br||"",ca:"",ba:"",all:false};
+ if(hSol())loadBal().then(function(){if(KMM)rKm()});
+ brLoad().then(function(B){return B.kamReserves(ctx.market)}).then(function(R){KMRS[ctx.market]=R;if(!KMM)return;KMM.R=R;var o=KMM.o;
+  if(!KMM.cr){var d=kmDeps(o).slice().sort(function(a,b){return b.usd-a.usd})[0];KMM.cr=d?d.r:""}
+  if(!KMM.br){var b=kmBors(o).slice().sort(function(a,b){return b.usd-a.usd})[0];if(b)KMM.br=b.r;else{var u=Object.keys(R).map(function(k){return R[k]}).filter(function(r){return /^USDC$/.test(r.sym)}).sort(function(a,b){return b.tvl-a.tvl})[0];KMM.br=u?u.reserve:""}}
+  rKm()}).catch(function(e){var x=$("kmres");if(x)x.innerHTML='<span class="dn">'+esc(fe(e))+"</span>"});rKm()}
+function kmCalc(){var M=KMM,R=M.R||{},o=M.o,ca=+String(M.ca).replace(",",".")||0,ba=+String(M.ba).replace(",",".")||0,md=M.mode,D={},Bo={};
+ kmDeps(o).forEach(function(d){D[d.r]=(D[d.r]||0)+d.usd});kmBors(o).forEach(function(b){Bo[b.r]=(Bo[b.r]||0)+b.usd});
+ var c=R[M.cr],b=R[M.br];if(c&&(md==="new"||md==="add"))D[M.cr]=(D[M.cr]||0)+ca*c.px;if(c&&md==="withdraw")D[M.cr]=Math.max(0,(D[M.cr]||0)-ca*c.px);
+ if(b&&(md==="new"||md==="borrow"))Bo[M.br]=(Bo[M.br]||0)+ba*b.px;if(b&&md==="repay")Bo[M.br]=Math.max(0,(Bo[M.br]||0)-ba*b.px);
+ var cu=0,al=0,du=0;Object.keys(D).forEach(function(k){cu+=D[k];al+=D[k]*((R[k]&&R[k].ltv)||0)});Object.keys(Bo).forEach(function(k){du+=Bo[k]});
+ var lr=o&&o.lim>0&&o.liqLim>0?o.liqLim/o.lim:1;return{ca:ca,ba:ba,cu:cu,du:du,al:al,lr:lr,max:Math.max(0,al-du),hf:du>1e-9?al*lr/du:Infinity}}
+function kmHave(r,side){var o=KMM.o,L=side==="c"?kmDeps(o):kmBors(o),x=L.filter(function(y){return y.r===r})[0];return x?x.usd:0}
+function rKm(){var el=$("ps"),M=KMM;if(!el||!M)return;var R=M.R,md=M.mode,s=hSol(),c=R&&R[M.cr],b=R&&R[M.br],K=R?kmCalc():null,Rw=function(k,x){return '<div class="row" style="margin-top:4px"><span class="dim">'+k+'</span><span class="v">'+x+"</span></div>"};
+ var h='<div class="mb"><button class="x" data-act="closeps" aria-label="Cerrar">×</button><b style="font-size:20px">'+BMT[md]+'</b><div class="dim">Kamino · '+esc(M.mk)+" · Solana</div>";
+ if(!R){el.innerHTML=h+'<div class="dim" style="margin-top:14px">Cargando el mercado de Kamino…</div><div class="stat" id="kmres"></div></div>';el.hidden=false;return}
+ var pick=function(side,L,cur){if(L.length<2)return "";return '<div class="chips" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">'+L.map(function(r){var x=R[r];return x?'<button class="btn chip'+(r===cur?" on":"")+'" data-km="'+side+':'+r+'">'+esc(x.sym)+"</button>":""}).join("")+"</div>"};
+ if(md==="new"||md==="add"||md==="withdraw"){var cl=md==="new"?[M.cr]:kmDeps(M.o).map(function(d){return d.r}),cb=md==="withdraw"?(c&&c.px?kmHave(M.cr,"c")/c.px:0):(c?jlBal(c.mint):0);
+  h+='<div class="box" style="margin-top:12px"><label class="bal">'+(md==="withdraw"?"Garantía que retiras":"Garantía que depositas")+"</label>"+pick("c",cl,M.cr)+'<div class="srow"><span class="tkb">'+(c?ico({s:c.sym,m:c.mint}):"")+"<b>"+esc(c?c.sym:"")+'</b></span><input id="kmca" class="num" type="text" inputmode="decimal" placeholder="0.0" value="'+esc(M.ca)+'"></div>'+
+  '<div class="dim" style="margin-top:6px">'+(!s?"Conecta tu wallet de Solana para ver tu saldo.":cb==null?"Leyendo saldo…":(md==="withdraw"?"Depositado: ":"Saldo: ")+f(cb,6)+" "+esc(c?c.sym:"")+' · <a href="#" class="lk" data-km="cmax">Máx</a>')+"</div></div>"}
+ if(md==="new"||md==="borrow"||md==="repay"){var bl=md==="new"?[M.br]:md==="repay"?kmBors(M.o).map(function(d){return d.r}):(kmBors(M.o).length?kmBors(M.o).map(function(d){return d.r}):[M.br]),bb=b?jlBal(b.mint):null,owe=b&&b.px?kmHave(M.br,"b")/b.px:0;
+  h+='<div class="box" style="margin-top:8px"><label class="bal">'+(md==="repay"?"Devuelves":"Pides prestado")+"</label>"+pick("b",bl,M.br)+'<div class="srow"><span class="tkb">'+(b?ico({s:b.sym,m:b.mint}):"")+"<b>"+esc(b?b.sym:"")+'</b></span><input id="kmba" class="num" type="text" inputmode="decimal" placeholder="0.0" value="'+esc(M.ba)+'"></div>'+
+  '<div class="dim" style="margin-top:6px">'+(md==="repay"?"<span>Debes</span> "+f(owe,6)+" "+esc(b?b.sym:"")+(bb!=null?" · <span>Saldo</span> "+f(bb,6):"")+' · <a href="#" class="lk" data-km="bmax">Todo</a>':"<span>Interés anual</span> "+f(((b&&b.bApy)||0)+BR_FEE,2)+" %"+(b&&b.liq!=null?" · <span>disponible</span> "+usd(b.liq):"")+(s?' · <a href="#" class="lk" data-km="bmax">Máx. seguro</a>':""))+"</div></div>"}
+ var ok=!(K.du>0)||K.hf>=1.05;
+ h+='<div class="sum">'+Rw("Garantía total",usd(K.cu))+Rw("Deuda total",usd(K.du))+(md!=="repay"?Rw("Aún podrías pedir",usd(K.max)):"")+Rw("Salud del préstamo",'<b class="'+hfCls(K.hf)+'">'+hfTxt(K.hf)+"</b>")+(c?Rw("<span>Préstamo máximo con</span> "+esc(c.sym),f(c.ltv*100,0)+" %"):"")+"</div>";
+ if(K.du>0&&K.hf<1.5&&K.hf>=1.05)h+='<div class="dim dn" style="margin-top:6px">Salud baja: una caída pequeña del precio de la garantía podría liquidarte.</div>';
+ if(!ok)h+='<div class="dim dn" style="margin-top:6px">Con esta cantidad el préstamo quedaría en liquidación. Pide menos o añade garantía.</div>';
+ if(md==="new"&&!(M.o))h+='<div class="dim" style="margin-top:6px;font-size:12px">Si es tu primera vez en Kamino, firmarás dos veces: primero la garantía y luego el préstamo.</div>';
+ h+='<button class="btn p" data-km="go"'+(ok&&!M.busy?"":" disabled")+">"+BMT[md]+'</button><div class="stat" id="kmres">'+(M.msg||"")+'</div><div class="dim" style="margin-top:8px;font-size:12px">Va directo al contrato de Kamino desde tu wallet. Kosmara no toca tus fondos.</div></div>';
+ el.style.setProperty("--tc","255,159,67");el.innerHTML=h;el.hidden=false}
+async function kmGo(){var M=KMM,R=M.R||{},md=M.mode,c=R[M.cr],b=R[M.br],K=kmCalc(),r=function(t){M.msg=t;var x=$("kmres");if(x)x.innerHTML=t},bt=document.querySelector('[data-km="go"]'),ow=S.pk;
+ try{if(M.busy)return;if(!(await needSol()))return;if(!(window.kzSdk&&kzSdk.sendJson))throw new Error("El módulo de Solana aún está cargando. Prueba en unos segundos.");ow=S.pk;M.busy=true;if(bt)bt.disabled=true;
+  var st=[],base={wallet:ow,market:M.market};
+  if((md==="new"||md==="add")&&K.ca>0){if(!c)throw new Error("Elige la garantía.");var cb=jlBal(c.mint)||0;if(K.ca>cb-(c.mint===SOLM?.01:0)+1e-12)throw new Error("No tienes saldo suficiente de "+c.sym+(c.mint===SOLM?" (se reservan 0,01 SOL para las comisiones de red)":"")+".");st.push({ep:"deposit",rv:M.cr,a:kAmt(K.ca)})}
+  if(md==="withdraw"&&K.ca>0){var have=c&&c.px?kmHave(M.cr,"c")/c.px:0;st.push({ep:"withdraw",rv:M.cr,a:kAmt(Math.min(K.ca,have||K.ca))})}
+  if((md==="new"||md==="borrow")&&K.ba>0){if(!b)throw new Error("Elige qué pides.");st.push({ep:"borrow",rv:M.br,a:kAmt(K.ba),fee:K.ba*b.px*BR_FEE/100})}
+  if(md==="repay"&&K.ba>0){var owe=b&&b.px?kmHave(M.br,"b")/b.px:0,bb=jlBal(b.mint)||0,amt=K.ba;if(M.all||amt>=owe*.999){if(bb<owe*1.001&&b.mint!==SOLM)throw new Error("Para devolverlo todo necesitas algo más de "+f(owe,6)+" "+b.sym+" (los intereses siguen sumando).");amt=owe*1.005}else if(amt>bb+1e-12)throw new Error("No tienes suficiente "+b.sym+".");st.push({ep:"repay",rv:M.br,a:kAmt(amt)})}
+  if(!st.length||st.some(function(x){return !x.a}))throw new Error("Introduce una cantidad.");
+  var sig="";for(var i=0;i<st.length;i++){var x=st[i],pre=st.length>1?"Paso "+(i+1)+" de "+st.length+": ":"";r(pre+"Preparando la operación…");
+   var T=await kamTx(x.ep,Object.assign({reserve:x.rv,amount:x.a},base)),ixs=T.ixs,feeL=0;
+   if(x.fee>0&&BR_FEE>0){var P=await solPx([SOLM]),ps=P[SOLM]&&+P[SOLM].usdPrice;if(ps)feeL=Math.floor(x.fee/ps*1e9)}
+   if(feeL>=5000&&KS_RCV){var d=new Uint8Array(12),dv=new DataView(d.buffer);dv.setUint32(0,2,true);dv.setBigUint64(4,BigInt(feeL),true);ixs=ixs.concat([{programId:"11111111111111111111111111111111",accounts:[{pubkey:ow,isSigner:true,isWritable:true},{pubkey:JFEE_TO,isSigner:false,isWritable:true}],data:u8b(d)}])}
+   r(pre+"Firma en tu wallet…");var o=await kzSdk.sendJson({rpc:rpcUrl(),owner:ow,provider:S.sw,ixs:ixs,alts:T.alts,cuLimit:1000000,memo:"kosmara:v1:borrow"});sig=o.signature;
+   if(i<st.length-1){r(pre+"Confirmado. Preparando el siguiente paso…");await new Promise(function(z){setTimeout(z,2500)})}}
+  $("ps").innerHTML='<div class="mb"><button class="x" data-act="closeps" aria-label="Cerrar">×</button><div class="vdone"><div class="vdone-i" aria-hidden="true">✅</div><b>'+BMD[md]+'</b><div class="dim">Kamino · '+esc(M.mk)+'</div><a class="lk" href="https://solscan.io/tx/'+esc(sig)+'" target="_blank" rel="noopener">Ver transacción ↗</a><button class="btn p" data-act="closeps">Cerrar</button></div></div>';KMM=null;
+  kzCelebrate(1);setTimeout(function(){loadBal();loadKamino(true).then(function(){brPos(true)})},3000);setTimeout(function(){loadKamino(true).then(function(){brPos(true)})},12000)}
+ catch(e){M.busy=false;r('<span class="dn">'+esc(fe(e))+"</span>");var b2=document.querySelector('[data-km="go"]');if(b2)b2.disabled=false}}
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-km],[data-brk]");if(!t)return;e.preventDefault();
+ if(t.hasAttribute("data-brk")){var g=(BR.pos&&BR.pos.kam||[])[+t.getAttribute("data-bri")];if(g)kmOpen(t.getAttribute("data-brk"),{market:g.market,mk:g.name,o:g});return}
+ var a=t.getAttribute("data-km"),M=KMM;if(!M)return;
+ if(a==="go")return kmGo();
+ if(/^[cb]:/.test(a)){if(a[0]==="c")M.cr=a.slice(2);else M.br=a.slice(2);M.ca=M.ba="";M.all=false;M.msg="";return rKm()}
+ var R=M.R||{},c=R[M.cr],b=R[M.br];
+ if(a==="cmax"&&c){if(M.mode==="withdraw"){var have=c.px?kmHave(M.cr,"c")/c.px:0,K0=kmCalc(),w=have;if(K0.du>0)w=Math.max(0,Math.min(have,(K0.al-K0.du*1.6/K0.lr)/((c.px*c.ltv)||1)));M.ca=String(Math.floor(w*1e6)/1e6)}else{var v=jlBal(c.mint)||0;if(c.mint===SOLM)v=Math.max(0,v-.01);M.ca=String(Math.floor(v*1e6)/1e6)}rKm()}
+ if(a==="bmax"&&b){if(M.mode==="repay"){M.ba=String(Math.ceil((b.px?kmHave(M.br,"b")/b.px:0)*1e6)/1e6);M.all=true}else{M.ba="";var K=kmCalc(),tg=Math.min(K.max*.98,K.al*K.lr/1.6-K.du);M.ba=tg>0&&b.px?String(Math.floor(tg/b.px*1e6)/1e6):"0"}rKm()}});
+document.addEventListener("input",function(e){var t=e.target;if(!KMM||!t||(t.id!=="kmca"&&t.id!=="kmba"))return;KMM.msg="";if(t.id==="kmca")KMM.ca=t.value;else{KMM.ba=t.value;KMM.all=false}var p=t.selectionStart;rKm();var n=$(t.id);if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}});
 /* ---------- Loops: multiplicar rendimiento (Jupiter Lend, Solana) en una sola firma ---------- */
 var LPV={L:null,busy:false,more:false},LPM=null;
 function lpFam(s){s=String(s||"").toUpperCase();return /SOL$/.test(s)?"SOL":/USD/.test(s)?"USD":/BTC/.test(s)?"BTC":s}
@@ -3922,7 +4004,7 @@ async function bmGo(){var B=window.kzBorrow,md=BM.mode,m=BM.m,c=m.chain,K=bmCalc
  catch(e){r('<span class="dn">'+esc(fe(e))+"</span>");if(bt)bt.disabled=false}}
 document.addEventListener("click",function(e){var q=e.target.closest("[data-brw],[data-brc],[data-brpf],[data-brso],[data-brnet],[data-bmpk],[data-bmo]");if(q){if(q.hasAttribute("data-brnet"))BR.net=q.getAttribute("data-brnet");else if(q.hasAttribute("data-brw"))BR.want=q.getAttribute("data-brw");else if(q.hasAttribute("data-brc"))BR.col=q.getAttribute("data-brc");else if(q.hasAttribute("data-brpf"))BR.pf=q.getAttribute("data-brpf");else if(q.hasAttribute("data-brso"))BR.sort=q.getAttribute("data-brso");else if(BM&&q.hasAttribute("data-bmpk")){var k0=q.getAttribute("data-bmpk");BM.pk=BM.pk===k0?"":k0;return rBm()}else if(BM&&q.hasAttribute("data-bmo")){var o0=q.getAttribute("data-bmo").split("|");if(o0[0]==="col"){BM.ck=o0[1];BM.ca=""}else{BM.bk=o0[1];BM.ba=""}BM.pk="";BM.all=false;return bmData()}BR.lim=L0();return rBrCmp()}
  var t=e.target.closest("[data-br],[data-bra],[data-brgo]");if(!t)return;
- if(t.hasAttribute("data-brgo")){var x=(BR.vis||[])[+t.getAttribute("data-brgo")];if(x&&x.jgo){jlOpen("new",(BR.src.jup||[]).filter(function(v){return v.id===x.jgo})[0]);return}if(x&&x.go)brOpen("new",BR.src.aave[x.go.mi],null,x.go).catch(function(z){toast(fe(z))});return}
+ if(t.hasAttribute("data-brgo")){var x=(BR.vis||[])[+t.getAttribute("data-brgo")];if(x&&x.kgo){var og=(BR.pos&&BR.pos.kam||[]).filter(function(p){return p.market===x.kgo.market})[0]||(KM.L||[]).filter(function(p){return p.kind==="lend"&&p.market===x.kgo.market})[0];kmOpen("new",{market:x.kgo.market,mk:x.kgo.mk,cr:x.kgo.cr,br:x.kgo.br,o:og||null});return}if(x&&x.jgo){jlOpen("new",(BR.src.jup||[]).filter(function(v){return v.id===x.jgo})[0]);return}if(x&&x.go)brOpen("new",BR.src.aave[x.go.mi],null,x.go).catch(function(z){toast(fe(z))});return}
  if(t.hasAttribute("data-bra")){var g=(BR.pos&&BR.pos.aave||[])[+t.getAttribute("data-bri")];if(g)brOpen(t.getAttribute("data-bra"),null,g).catch(function(z){toast(fe(z))});return}
  var a=t.getAttribute("data-br");e.preventDefault();
  if(a==="conn")openSheet();else if(a==="more"){BR.lim=9999;rBrCmp()}else if(a==="go")bmGo();

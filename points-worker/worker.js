@@ -19,6 +19,7 @@
  *  SEASON_START    fecha de inicio de la temporada, p. ej. 2026-12-09
  *  RELAY_API_KEY   (secreto) clave de Relay para POST /relay/quote (depósitos desde Solana en una firma)
  *  ZEROX_API_KEY   (secreto) clave de 0x para GET /zx/quote (loops de Morpho en redes EVM)
+ *  POST /kam/{deposit|borrow|repay|withdraw}: transacciones de Kamino Lend (la API de Kamino no admite llamadas desde el navegador)
  * Enlace a la base de datos D1 con el nombre DB (ver schema.sql y LEEME.md).
  */
 
@@ -1107,6 +1108,17 @@ async function api(req, env) {
       excludedSources: "0x_RFQ,Bebop,Swaap_V2,Native_V2,Kipseli,Metric_V2,TideFi", deadline: g("deadline"), swapFeeRecipient: RELAY_FEE_TO, swapFeePpm: "2000", swapFeeToken: g("sellToken") });
     if (num(g("buyAmount"))) q.set("buyAmount", g("buyAmount")); else q.set("sellAmount", g("sellAmount"));
     const r = await fetch("https://api.0x.org/swap/allowance-holder/quote?" + q.toString(), { headers: { "0x-api-key": String(env.ZEROX_API_KEY).trim(), "0x-version": "v2" } });
+    return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
+  }
+  /* Kamino Lend: la API de Kamino prepara la transacción (depositar, pedir, devolver, retirar) y el usuario la firma en la web.
+     Kamino no deja llamar a esa API desde el navegador, así que pasa por aquí; solo se reenvían los 4 campos que usa la web. */
+  if (u.pathname.startsWith("/kam/") && req.method === "POST") {
+    const ep = u.pathname.slice(5);
+    if (!/^(deposit|borrow|repay|withdraw)$/.test(ep)) return json({ message: "Petición no válida" }, 404);
+    let b = {}; try { b = await req.json(); } catch (e) {}
+    const q = { wallet: String(b.wallet || ""), market: String(b.market || ""), reserve: String(b.reserve || ""), amount: String(b.amount || "") };
+    if (!isSol(q.wallet) || !isSol(q.market) || !isSol(q.reserve) || !/^\d{1,15}(\.\d{1,12})?$/.test(q.amount)) return json({ message: "Petición no válida" }, 400);
+    const r = await fetch("https://api.kamino.finance/ktx/klend/" + ep, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(q) });
     return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
   }
   if (u.pathname === "/rl" && req.method === "POST") {
