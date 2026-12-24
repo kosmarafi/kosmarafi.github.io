@@ -1,4 +1,5 @@
-const j=async(u)=>{const r=await fetch(u);return{s:r.status,h:r.headers.get("access-control-allow-origin"),b:await r.json().catch(()=>null)}};
-const V=(await j("https://lite-api.jup.ag/lend/v1/borrow/vaults")).b;const m={};
-(V||[]).forEach(v=>{const s=v.supplyToken||{};if(+s.stakingApr>0)m[s.address]=[s.uiSymbol||s.symbol,s.stakingApr,s.price]});console.log("JUPLST",JSON.stringify(m));
-const s1=await j("https://extra-api.sanctum.so/v1/apy/latest?lst=jitoSOL&lst=mSOL&lst=jupSOL&lst=bSOL&lst=INF");console.log("SANCTUM",s1.s,s1.h,JSON.stringify(s1.b).slice(0,400));
+const j=async(u)=>{try{const r=await fetch(u);const t=await r.text();let b;try{b=JSON.parse(t)}catch{b=t.slice(0,150)}return{s:r.status,b}}catch(e){return{s:0,b:e.message}}};
+for(const u of ["https://api.fluid.instadapp.io/v2/1/vaults","https://api.fluid.instadapp.io/v2/vaults/1","https://api.fluid.instadapp.io/v2/1/dexes","https://api.fluid.instadapp.io/v2/dex/1/pools","https://api.fluid.instadapp.io/v2/8453/vaults","https://api.fluid.instadapp.io/v2/1/dex/pools","https://api.fluid.instadapp.io/v2/dexes/1","https://api.fluid.instadapp.io/v2/1/swap/dexes"]){
+ const r=await j(u);const b=r.b;let info=typeof b==="string"?b:JSON.stringify(Array.isArray(b)?b[0]:b).slice(0,900);console.log("U",u,r.s,Array.isArray(b)?("arr"+b.length):"",info.slice(0,900))}
+const v=(await j("https://api.fluid.instadapp.io/v2/1/vaults")).b;
+if(Array.isArray(v)){const t={};v.forEach(x=>{const k=x.type||x.vaultType;t[k]=(t[k]||0)+1});console.log("TYPES",JSON.stringify(t));const s=v.find(x=>String(x.type)==="2"||x.vaultType===2||/smart/i.test(JSON.stringify(x.type)));console.log("T2",JSON.stringify(s).slice(0,2500));console.log("KEYS",Object.keys(v[0]).join(","))}
