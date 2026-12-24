@@ -7,3 +7,5 @@ Iconos oficiales de cada wallet, en `id.svg`:
 - Phantom y MetaMask van dentro de `020.html`.
 
 Para cambiar uno, sustituye el archivo y deja el id en `LOGOS` de `020.html`.
+
+- xverse.png: icono oficial del repositorio de Xverse (secretkeylabs/xverse-web-extension). unisat.png: logo oficial del repositorio de UniSat (unisat-wallet/extension).
