@@ -1339,6 +1339,7 @@ var SRC={
   n:function(p){var k=(p.kaminoApy&&p.kaminoApy.vault)||{},v=(p.apy&&p.apy.vault)||{},a=k.apy7d!=null?k.apy7d:v.totalApy,o=mk("Kamino",p.strategy,{m:p.tokenAMint,s:sy(p.tokenA||"?"),d:9,i:""},{m:p.tokenBMint,s:sy(p.tokenB||"?"),d:9,i:""},v.poolPrice||0,p.totalValueLocked,0,a!=null?a*100:null,null,"https://app.kamino.finance/liquidity/"+p.strategy);o.kind="Vault automático";return o.tvl>1000?o:null}}
 };
 async function loadPools(q){
+ if(!q)loadKamEarn().catch(function(){});
  await Promise.all(Object.keys(SRC).map(async function(n){
   var s=SRC[n],u=s.u(q);if(!u)return;if(s.need&&!s.need()){S.stat[n]=s.msg;return}
   try{var r=null,er="";for(var ui=0,us=[].concat(u);ui<us.length;ui++){try{r=await fetch(us[ui],s.h?{headers:s.h()}:undefined);if(r.ok)break;er="HTTP "+r.status}catch(e2){er=e2.message}r=null}if(!r||!r.ok)throw new Error(er||"sin respuesta");var L=s.r(await r.json()),c=0;
@@ -1579,6 +1580,7 @@ function rPs(){
  if(p.net&&!p.kind&&p.pr==="Balancer"&&window.kzEvmPos&&kzEvmPos.balInfo)return lpOpenM({k:"bal",chain:kzEvmPos.NETK[p.net],pool:p.id,p:p},el);
  if(p.vt&&window.kzVault)return vOpen(p,el);
  if(p.kind&&p.pr==="Jupiter"&&!p.net)return jeOpen(p,el);
+ if(p.ke)return keOpen(p,el);
  if(p.pr==="Meteora"&&!p.dok){metDec(p).then(function(){if(S.sel===p.k)rPs()}).catch(function(){})}
  if(p.kind||p.net){el.style.setProperty("--tc","20,241,149");el.innerHTML='<div class="mb"><button class="x" data-act="closeps" aria-label="Cerrar">×</button><b style="font-size:20px">'+esc(p.A.s)+(p.B.s?"/"+esc(p.B.s):"")+'</b><div class="dim">'+p.pr+" · "+esc(p.kind||NET[p.net].n)+" · TVL "+cur(p.tvl,0)+(p.apr!=null?(p.net&&!p.kind?" · APR est. ":" · APY ")+f(p.apr,1)+"%":"")+'</div><div class="dim" style="margin-top:12px;line-height:1.6">'+(p.pr==="Aave"?"Depositas un solo token en Aave, en la red Ethereum, con tu wallet (MetaMask) y lo retiras cuando quieras. El interés lo pagan quienes piden prestado y cambia cada día. Operar en Ethereum tiene coste de gas.":p.net?"La posición se abre en "+p.pr+" con tu wallet (MetaMask).":p.pr==="Kamino"?"Kamino gestiona el rango y reinvierte las comisiones por ti. Recibes un token del vault, no un NFT.":"Depositas un solo token en Jupiter Lend y recibes un token que acumula el interés. No hay rango ni NFT.")+'</div><a class="btn p" href="'+esc(safeU(p.url))+'" target="_blank" rel="noopener">'+(p.net&&!p.kind?"Abrir en ":"Depositar en ")+p.pr+" ↗</a></div>";el.hidden=false;return}
  var z=ST,chips=[1,5,10].map(function(x){return '<button class="btn chip'+(z.r===x?" on":"")+'" data-pr="'+x+'">±'+x+"%</button>"}).join("")+'',
@@ -3150,7 +3152,7 @@ async function loadKamino(force){var ow=hSol();if(!ow){KM.L=[];return}if(KM.busy
   if(!KM.mk)KM.mk=await g("/v2/kamino-market");
   var P1=g("/kvaults/users/"+ow+"/positions").then(async function(P){P=(P||[]).filter(function(x){return +x.totalShares>0});if(!P.length)return;if(!KM.vs)KM.vs=await g("/kvaults/vaults");
    await Promise.all(P.map(async function(x){var v=(KM.vs||[]).filter(function(y){return y.address===x.vaultAddress})[0]||{},st=v.state||{},m=await g("/kvaults/"+x.vaultAddress+"/metrics").catch(function(){return {}}),sh=+x.totalShares;
-    out.push({kind:"vault",name:st.name||"Kamino Earn",sym:KMS[st.tokenMint]||"",amt:sh*(+m.tokensPerShare||0),usd:sh*(+m.sharePrice||0),apy:m.apy!=null?+m.apy*100:null})}))});
+    out.push({kind:"vault",addr:x.vaultAddress,name:st.name||"Kamino Earn",sym:KMS[st.tokenMint]||"",amt:sh*(+m.tokensPerShare||0),usd:sh*(+m.sharePrice||0),apy:m.apy!=null?+m.apy*100:null})}))});
   var P2=Promise.all((KM.mk||[]).map(async function(m){var O=await g("/kamino-market/"+m.lendingMarket+"/users/"+ow+"/obligations").catch(function(){return []});
    (O||[]).forEach(function(o){var r=o.refreshedStats||{},d=+r.userTotalDeposit||0,b=+r.userTotalBorrow||0,st=o.state||{},Z="11111111111111111111111111111111";if(d<=0.01&&b<=0.01)return;
     var ba=+r.userTotalBorrowBorrowFactorAdjusted||b,ll=+r.borrowLiquidationLimit||0;
@@ -3162,9 +3164,9 @@ async function loadKamino(force){var ow=hSol();if(!ow){KM.L=[];return}if(KM.busy
 function kamHtml(){if(!hSol())return "";if(!KM.L||KM.key!==hSol()){loadKamino();return ""}
  var R=function(l,v,c){return '<div class="row" style="margin-top:6px"><span class="dim" style="font-size:13px">'+l+'</span><span class="v"><b'+(c?' class="'+c+'"':"")+">"+v+"</b></span></div>"};
  return KM.L.map(function(x,i){if(x.kind==="lend")return "";return '<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:17px">'+esc(x.kind==="vault"?(x.sym||x.name):x.name)+'</b><span class="tag o">'+(x.kind==="vault"?"Kamino Earn":"Kamino Lend")+'</span></div><div class="dim" style="font-size:13px;margin-top:2px">'+esc(x.kind==="vault"?x.name:"Préstamos")+" · Solana</div>"+
-  (x.kind==="vault"?(x.amt?R("Depositado",f(x.amt,6)+" "+esc(x.sym)):"")+R("Valor",usd(x.usd))+(x.apy!=null?R("Rendimiento anual",p2(x.apy)+"%"):"")
+  (x.kind==="vault"?(x.amt?R("Depositado",f(x.amt,6)+" "+esc(x.sym)):"")+R("Valor",usd(x.usd))+(x.apy!=null?R("Rendimiento anual",p2(x.apy)+"%"):"")+(x.addr?'<div class="brb"><button class="btn chip" data-kew="'+esc(x.addr)+'">Depositar o retirar</button></div>':"")
    :R("Depositado",usd(x.dep))+(x.bor>0?R("Prestado","−"+usd(x.bor),"dn"):"")+R("Valor neto",usd(x.usd))+(x.bor>0&&x.ltv!=null?R("Préstamo sobre garantía",f(x.ltv,1)+"%"):""))+
-  (x.kind==="lend"?'<div class="brb"><button class="btn chip" data-kml="add" data-kmi="'+i+'">Añadir garantía</button><button class="btn chip" data-kml="borrow" data-kmi="'+i+'">Pedir</button>'+(x.bor>0?'<button class="btn chip" data-kml="repay" data-kmi="'+i+'">Devolver</button>':"")+'<button class="btn chip" data-kml="withdraw" data-kmi="'+i+'">Retirar garantía</button></div></div>':'<div class="dim" style="font-size:12px;margin-top:8px">Para gestionarlo, usa la <a href="https://app.kamino.finance/" target="_blank" rel="noopener">app de Kamino ↗</a>.</div></div>')}).join("")}
+  (x.kind==="lend"?'<div class="brb"><button class="btn chip" data-kml="add" data-kmi="'+i+'">Añadir garantía</button><button class="btn chip" data-kml="borrow" data-kmi="'+i+'">Pedir</button>'+(x.bor>0?'<button class="btn chip" data-kml="repay" data-kmi="'+i+'">Devolver</button>':"")+'<button class="btn chip" data-kml="withdraw" data-kmi="'+i+'">Retirar garantía</button></div></div>':(x.addr?"</div>":'<div class="dim" style="font-size:12px;margin-top:8px">Para gestionarlo, usa la <a href="https://app.kamino.finance/" target="_blank" rel="noopener">app de Kamino ↗</a>.</div></div>'))}).join("")}
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-kml]");if(!t)return;e.preventDefault();var g=(KM.L||[])[+t.getAttribute("data-kmi")];if(g&&g.market)kmOpen(t.getAttribute("data-kml"),{market:g.market,mk:g.name,o:g})});
 /* Número de depósitos y préstamos en vaults (Jupiter, Kamino, Aave, Morpho, Kosmara) para la pestaña; se cargan en segundo plano. */
 /* Tiempo real: mientras miras la pestaña Vaults, los datos se refrescan cada 30 s */
@@ -3729,6 +3731,42 @@ document.addEventListener("click",function(e){var t=e.target.closest&&e.target.c
  if(a==="cmax"){if(M.mode==="withdraw"){var p=M.p;M.all=true;M.ca=String(p?p.col:0);if(p&&p.debt>0){var mw=Math.max(0,p.col-(p.debt*M.v.bpx*1.6/M.v.lt)/M.v.cpx);M.ca=String(Math.floor(mw*1e6)/1e6);M.all=false}}else{var b=jlBal(M.v.cm)||0;if(M.v.cm===SOLM)b=Math.max(0,b-.01);M.ca=String(Math.floor(b*1e6)/1e6)}rJl()}
  if(a==="bmax"){if(M.mode==="repay"){M.ba=String(M.p?M.p.debt:0);M.all=true}else{M.ba="";var K=jlCalc(),tg=Math.min(K.cu*M.v.lt/1.6-K.du,K.max*.98);M.ba=tg>0?String(Math.floor(tg/M.v.bpx*1e6)/1e6):"0"}rJl()}});
 document.addEventListener("input",function(e){var id=e.target.id;if(!JLM||(id!=="jlca"&&id!=="jlba"))return;if(id==="jlca")JLM.ca=e.target.value;else JLM.ba=e.target.value;JLM.all=false;var pos=e.target.selectionStart;rJl();var n=$(id);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(z){}}});
+/* ---------- Kamino Earn (kvaults): depositar y retirar dentro de Kosmara. La API de Kamino prepara la transacción (vía el worker) y Kosmara añade su 0,1 % al depositar ---------- */
+var KE={p:null,amt:"",pos:null,busy:false,msg:""},KE_BPS=10;
+async function loadKamEarn(){var B="https://api.kamino.finance",V=await (await fetch(B+"/kvaults/vaults")).json(),M=await (await fetch(B+"/kvaults/vaults/metrics")).json(),mm={};
+ ((M&&M.result)||M||[]).forEach(function(x){if(x&&x.kvault)mm[x.kvault]=x});
+ (V||[]).forEach(function(v){var st=v.state||{},m=mm[v.address];if(!m||!st.name)return;var tvl=(+m.tokensInvestedUsd||0)+(+m.tokensAvailableUsd||0),apy=+m.apy;if(tvl<1e6||!(apy>0))return;
+  var mint=st.tokenMint,t=(typeof TKS!=="undefined"?TKS:[]).filter(function(x){return x.m===mint})[0],s=(t&&t.s)||KMS[mint]||(String(st.name).match(/\b(USDC|USDT|USDS|PYUSD|USDG|EURC|SOL|JitoSOL|JupSOL|cbBTC|wBTC|ETH)\b/i)||[])[1]||"?";
+  if(s==="?")return;var o=mk("Kamino",v.address,{m:mint,s:sy(s),d:+st.tokenMintDecimals,i:(t&&t.i)||""},{m:"-",s:"",d:0,i:""},0,tvl,0,Math.max(0,apy*100-KE_BPS/100),null,"https://app.kamino.finance/earn/"+v.address);
+  o.kind=String(st.name).slice(0,40);o.ke={v:v.address,sm:st.sharesMint,d:+st.tokenMintDecimals,tps:+m.tokensPerShare||1,px:+m.tokenPrice||0};S.pools[o.k]=o});
+ if(S.view==="lottery")try{rLot()}catch(e){}}
+function keOpen(p,el){KE={p:p,amt:"",pos:null,busy:false,msg:""};el=el||$("ps");el.style.setProperty("--tc","20,241,149");rKe(el);el.hidden=false;if(hSol()){loadBal().then(function(){if(KE.p===p)rKe()});kePos().then(function(){if(KE.p===p)rKe()}).catch(function(){})}}
+async function kePos(){var L=await (await fetch("https://api.kamino.finance/kvaults/users/"+hSol()+"/positions")).json(),x=(L||[]).filter(function(y){return y.vaultAddress===KE.p.ke.v})[0];KE.pos=x&&+x.totalShares>0?x:null}
+function keHave(){var p=KE.p;return KE.pos?+KE.pos.totalShares*p.ke.tps:0}
+function rKe(el){el=el||$("ps");var p=KE.p;if(!el||!p)return;var bal=hSol()?jlBal(p.A.m):null,dep=keHave(),a=+String(KE.amt).replace(",",".")||0;
+ el.innerHTML='<div class="mb"><button class="x" data-act="closeps" aria-label="Cerrar">×</button><b style="font-size:20px">Depositar en Kamino Earn</b><div class="dim">'+esc(p.kind)+" · "+esc(p.A.s)+" · rendimiento anual "+(p.apr!=null?f(p.apr,2)+"%":"—")+" · variable</div>"+
+  (dep>0?'<div class="box" style="margin-top:12px"><div class="row" style="margin-top:0"><span class="dim">Tienes depositado</span><span class="v"><b>'+f(dep,6)+" "+esc(p.A.s)+"</b>"+(p.ke.px?" "+usd(dep*p.ke.px):"")+'</span></div><div class="srow" style="gap:6px;margin-top:10px">'+[25,50,100].map(function(v){return '<button class="btn chip" data-ke="wd:'+v+'">Retirar '+v+" %</button>"}).join("")+"</div></div>":"")+
+  '<label for="keamt" style="margin-top:12px;display:block">Depositas</label><div class="box"><div class="srow"><span class="tkb">'+ico(p.A)+"<b>"+esc(p.A.s)+'</b></span><input id="keamt" class="num" type="text" inputmode="decimal" value="'+esc(KE.amt)+'" placeholder="0.0"></div>'+
+  '<div class="dim" style="margin-top:6px">'+(bal==null?"Conecta tu wallet de Solana para ver tu saldo.":"Saldo: "+f(bal,6)+" "+esc(p.A.s)+' · <a href="#" class="lk" data-ke="max">Máx</a>')+"</div></div>"+
+  (a>0&&p.apr?'<div class="sum"><div class="row" style="margin-top:0"><span class="dim">Ganarías al año (aprox.)</span><span class="v">'+f(a*p.apr/100,4)+" "+esc(p.A.s)+"</span></div></div>":"")+
+  '<button class="btn p" data-ke="dep"'+(KE.busy?" disabled":"")+'>Depositar</button><div class="stat" id="keres">'+(KE.msg||"")+"</div>"+
+  '<div class="dim" style="margin-top:10px;font-size:13px">El depósito va directo de tu wallet a la vault de Kamino y lo retiras cuando quieras. Retirar es gratis. Solo pagas la comisión de red.</div></div>'}
+async function keGo(kind,pct){var p=KE.p,r=function(t){KE.msg=t;var x=$("keres");if(x)x.innerHTML=t};if(KE.busy)return;
+ try{if(!(await needSol()))return;if(!(window.kzSdk&&kzSdk.sendJson))throw new Error("El módulo de Solana aún está cargando. Prueba en unos segundos.");KE.busy=true;rKe();var o;
+  if(kind==="dep"){var a=+String(KE.amt).replace(",",".")||0;if(!(a>0))throw new Error("Introduce una cantidad.");var b=jlBal(p.A.m)||0,isS=p.A.m===SOLM;if(a>b-(isS?.01:0)+1e-12)throw new Error("No tienes saldo suficiente de "+p.A.s+(isS?" (se reservan 0,01 SOL para las comisiones de red)":"")+".");
+   var fee=0;try{var P=await solPx([SOLM]),ps=P[SOLM]&&+P[SOLM].usdPrice;if(ps&&p.ke.px)fee=Math.floor(a*p.ke.px*KE_BPS/1e4/ps*1e9)}catch(e){}
+   r("Preparando el depósito…");var x=await kamTx("kv/deposit",{wallet:S.pk,kvault:p.ke.v,amount:kAmt(a)}),ixs=x.ixs;if(fee>=5000&&KS_RCV)ixs=ixs.concat([solTx(fee)]);
+   r("Firma en tu wallet…");o=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:ixs,alts:x.alts,cuLimit:1000000,memo:"kosmara:v1:vault:dep"});KE.amt=""}
+  else{var h=keHave();if(!(h>0))throw new Error("No tienes nada depositado en esta vault.");var u=Math.pow(10,p.ke.d),amt=pct>=100?Math.max(0,Math.floor(h*u)-1)/u:Math.floor(h*pct/100*u)/u;
+   r("Preparando la retirada…");var y=await kamTx("kv/withdraw",{wallet:S.pk,kvault:p.ke.v,amount:kAmt(amt)});r("Firma en tu wallet…");o=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:y.ixs,alts:y.alts,cuLimit:1000000,memo:"kosmara:v1:vault:wd"})}
+  KE.busy=false;r((kind==="dep"?"Depositado en Kamino Earn.":"Retirado de Kamino Earn.")+' <a class="lk" href="https://solscan.io/tx/'+esc(o.signature)+'" target="_blank" rel="noopener">Ver transacción ↗</a>');rKe();kzCelebrate(1);
+  setTimeout(function(){loadBal();loadKamino(true);kePos().then(function(){if(KE.p===p)rKe()}).catch(function(){})},3000)}
+ catch(e){KE.busy=false;r('<span class="dn">'+esc(fe(e))+"</span>");rKe()}}
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-ke],[data-kew]");if(!t)return;e.preventDefault();
+ if(t.hasAttribute("data-kew")){var k="Kamino:"+t.getAttribute("data-kew"),p=S.pools[k];if(p){S.sel=k;rPs()}else toast("Cargando las vaults de Kamino…");return}
+ var a=t.getAttribute("data-ke");if(!KE.p)return;if(a==="dep")return keGo("dep");if(a.indexOf("wd:")===0)return keGo("wd",+a.slice(3));
+ if(a==="max"){var v=jlBal(KE.p.A.m)||0;if(KE.p.A.m===SOLM)v=Math.max(0,v-.01);KE.amt=String(Math.floor(v*1e6)/1e6);KE.msg="";rKe()}});
+document.addEventListener("input",function(e){var t=e.target;if(!KE.p||!t||t.id!=="keamt")return;KE.amt=t.value;KE.msg="";var q=t.selectionStart;rKe();var n=$("keamt");if(n){n.focus();try{n.setSelectionRange(q,q)}catch(x){}}});
 /* ---------- Kamino Lend dentro de Kosmara: la API de Kamino prepara la transacción, Kosmara añade su 0,1 % al pedir y el usuario firma ---------- */
 var KMRS={},KMRB={};function kmMeta(mk){if(KMRB[mk])return;KMRB[mk]=1;brLoad().then(function(B){return B.kamReserves(mk)}).then(function(R){KMRS[mk]=R;if(S.view==="borrow"||S.view==="portfolio"){try{if(S.view==="portfolio")rPf();else rBrMain()}catch(e){}}}).catch(function(){KMRB[mk]=0})}
 var KMM=null,KTX="https://kosmara-points.kosmarafi.workers.dev/kam/";

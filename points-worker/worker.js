@@ -19,7 +19,7 @@
  *  SEASON_START    fecha de inicio de la temporada, p. ej. 2026-12-09
  *  RELAY_API_KEY   (secreto) clave de Relay para POST /relay/quote (depósitos desde Solana en una firma)
  *  ZEROX_API_KEY   (secreto) clave de 0x para GET /zx/quote (loops de Morpho en redes EVM)
- *  POST /kam/{deposit|borrow|repay|withdraw}: transacciones de Kamino Lend (la API de Kamino no admite llamadas desde el navegador)
+ *  POST /kam/{deposit|borrow|repay|withdraw} y /kam/kv/{deposit|withdraw}: transacciones de Kamino Lend y Kamino Earn (la API de Kamino no admite llamadas desde el navegador)
  * Enlace a la base de datos D1 con el nombre DB (ver schema.sql y LEEME.md).
  */
 
@@ -1114,8 +1114,15 @@ async function api(req, env) {
      Kamino no deja llamar a esa API desde el navegador, así que pasa por aquí; solo se reenvían los 4 campos que usa la web. */
   if (u.pathname.startsWith("/kam/") && req.method === "POST") {
     const ep = u.pathname.slice(5);
-    if (!/^(deposit|borrow|repay|withdraw)$/.test(ep)) return json({ message: "Petición no válida" }, 404);
     let b = {}; try { b = await req.json(); } catch (e) {}
+    /* Kamino Earn (kvaults): depositar y retirar */
+    if (/^kv\/(deposit|withdraw)$/.test(ep)) {
+      const q = { wallet: String(b.wallet || ""), kvault: String(b.kvault || ""), amount: String(b.amount || "") };
+      if (!isSol(q.wallet) || !isSol(q.kvault) || !/^\d{1,15}(\.\d{1,12})?$/.test(q.amount)) return json({ message: "Petición no válida" }, 400);
+      const r = await fetch("https://api.kamino.finance/ktx/kvault/" + ep.slice(3), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(q) });
+      return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
+    }
+    if (!/^(deposit|borrow|repay|withdraw)$/.test(ep)) return json({ message: "Petición no válida" }, 404);
     const q = { wallet: String(b.wallet || ""), market: String(b.market || ""), reserve: String(b.reserve || ""), amount: String(b.amount || "") };
     if (!isSol(q.wallet) || !isSol(q.market) || !isSol(q.reserve) || !/^\d{1,15}(\.\d{1,12})?$/.test(q.amount)) return json({ message: "Petición no válida" }, 400);
     const r = await fetch("https://api.kamino.finance/ktx/klend/" + ep, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(q) });
