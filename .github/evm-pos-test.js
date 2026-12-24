@@ -820,7 +820,7 @@ function keccakHex(hex){hex=String(hex).replace(/^0x/,"");var b=[],i;for(i=0;i<h
         var dx = v.supplyDexData, dex = String(dx.address).toLowerCase(); if (seen[dex]) return; seen[dex] = 1;
         var t0 = v.supplyToken.token0, t1 = v.supplyToken.token1, a0 = String(t0.address).toLowerCase(), a1 = String(t1.address).toLowerCase();
         var d0 = +t0.decimals, d1 = +t1.decimals, p0 = +t0.price || 0, p1 = +t1.price || 0;
-        var r0 = Number(dx.token0RealReserves || 0) / 1e18 * p0, r1 = Number(dx.token1RealReserves || 0) / 1e18 * p1; /* reservas normalizadas a 18 decimales */
+        var r0 = Number(dx.token0RealReserves || 0) / 1e12 * p0, r1 = Number(dx.token1RealReserves || 0) / 1e12 * p1; /* reservas normalizadas a 12 decimales */
         var sr = v.supplyRate || {}, l = sr.liquidity || {}, tr = +((sr.dex || {}).trading) || 0, wt = r0 + r1 > 0 ? r0 / (r0 + r1) : 0.5;
         var apr = ((+l.token0 || 0) * wt + (+l.token1 || 0) * (1 - wt) + tr) / 100;
         var sv = Number(BigInt(dx.token0PerShare || "0")) / Math.pow(10, d0) * p0 + Number(BigInt(dx.token1PerShare || "0")) / Math.pow(10, d1) * p1; /* valor de 1 participación (1e18) */

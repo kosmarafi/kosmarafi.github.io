@@ -4,7 +4,7 @@ const K=globalThis.kzEvmPos,R="http://127.0.0.1:8547";K.CH.ARB.rpc=[R];
 const rpc=async(m,p)=>{const r=await (await fetch(R,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:m,params:p})})).json();if(r.error)throw new Error(JSON.stringify(r.error));return r.result};
 const L=await K.fdxVaults("ARB");console.log("VAULTS",L.length,L.map(x=>x.coins.map(c=>c.sym).join("/")+"#"+x.vid+"(t"+x.type+") apr="+x.apr.toFixed(2)+" tvl="+Math.round(x.tvl)).join(" | "));
 const user="0x1111111111111111111111111111111111111234";await rpc("anvil_setBalance",[user,"0x"+(10n**19n).toString(16)]);
-const send=async(tx,lbl)=>{const h=await rpc("eth_sendTransaction",[{from:user,to:tx.to,data:tx.data,value:tx.value||"0x0",gas:"0x2dc6c0"}]);const rc=await rpc("eth_getTransactionReceipt",[h]);console.log("TX",lbl,rc.status,"gas",parseInt(rc.gasUsed,16));return rc};
+const send=async(tx,lbl)=>{const h=await rpc("eth_sendTransaction",[{from:user,to:tx.to,data:tx.data,value:tx.value||"0x0",gas:"0x2dc6c0"}]);let rc=null;for(let i=0;i<20&&!rc;i++){rc=await rpc("eth_getTransactionReceipt",[h]);if(!rc)await new Promise(r=>setTimeout(r,500))}console.log("TX",lbl,rc.status,"gas",parseInt(rc.gasUsed,16));return rc};
 for(const want of [["weETH","ETH"],["USDe","USDT0"]]){
  const I=L.find(x=>x.coins[0].sym===want[0]&&x.coins[1].sym===want[1])||L.find(x=>x.coins.some(c=>c.sym===want[1]));if(!I){console.log("NOVAULT",want);continue}
  console.log("I",I.vault,I.type,I.dex,I.coins.map(c=>c.sym+":"+c.a).join(" "),"shareUsd",I.shareUsd);
@@ -12,7 +12,7 @@ for(const want of [["weETH","ETH"],["USDe","USDT0"]]){
  let amts;
  if(ethIdx>=0){amts=I.coins.map((c,i)=>i===ethIdx?10n**18n:0n)}
  else{ /* dar USDT0 al usuario desde un holder: impersonar el vault de Fluid Liquidity */ const liq="0x52aa899454998be5b000ad077a46bbe360f4e497";const c=I.coins[1];await rpc("anvil_setBalance",[liq,"0x"+(10n**18n).toString(16)]);
-   const h=await rpc("eth_sendTransaction",[{from:liq,to:c.a,data:"0xa9059cbb"+user.slice(2).padStart(64,"0")+(1000n*10n**BigInt(c.dec)).toString(16).padStart(64,"0"),gas:"0x30d40"}]);console.log("FUND",(await rpc("eth_getTransactionReceipt",[h])).status);
+   const h=await rpc("eth_sendTransaction",[{from:liq,to:c.a,data:"0xa9059cbb"+user.slice(2).padStart(64,"0")+(1000n*10n**BigInt(c.dec)).toString(16).padStart(64,"0"),gas:"0x30d40"}]);await new Promise(r=>setTimeout(r,1500));console.log("FUND",JSON.stringify(await rpc("eth_getTransactionReceipt",[h])||{}).slice(0,60));
    amts=[0n,1000n*10n**BigInt(c.dec)]}
  const sh=await K.fdxQuoteIn(I,amts);console.log("QUOTEIN shares",sh.toString(),"usd≈",Number(sh)/1e18*I.shareUsd);
  const tx=K.txFdxAdd(I,amts,sh*99n/100n,0);const need=await K.needTxs("ARB",user,tx,tx.spender,()=>"");for(const n of need)await send(n,n.lbl);
