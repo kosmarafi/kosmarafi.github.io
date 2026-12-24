@@ -1,0 +1,10 @@
+name: probe5
+on: { push: { paths: [".github/probe5.mjs",".github/workflows/probe5.yml"] }, workflow_dispatch: {} }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save @solana/web3.js@1 >/dev/null 2>&1; node .github/probe5.mjs
