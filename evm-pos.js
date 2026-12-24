@@ -220,6 +220,7 @@
     await Promise.all(Object.keys(CH).map(async function (chain) {
       try { out = out.concat(await chainPositions(chain, owner, opts)); } catch (e) { errs.push(CH[chain].name); }
       try { out = out.concat(await v4Positions(chain, owner, opts)); } catch (e) {}
+      try { out = out.concat(await fdxPositions(chain, owner)); } catch (e) {}
     }).concat(Object.keys(CRV).map(async function (chain) {
       try { out = out.concat(await curvePositions(chain, owner)); } catch (e) {}
     })).concat([(async function () { try { out = out.concat(await balancerPositions(owner)); } catch (e) {} })()]));
@@ -804,5 +805,85 @@ function keccakHex(hex){hex=String(hex).replace(/^0x/,"");var b=[],i;for(i=0;i<h
     return { L: Number(L), pts: out };
   }
 
-  G.kzEvmPos = { ready: true, version: "2.6.0", txStake: txStake, txUnstake: txUnstake, txClaim: txClaim, stkRemember: stkRemember, balInfo: balInfo, balQuoteIn: balQuoteIn, txBalAdd: txBalAdd, balQuoteOut: balQuoteOut, txBalRemove: txBalRemove, txBalUnstake: txBalUnstake, balUser: balUser, curveInfo: curveInfo, curveQuoteIn: curveQuoteIn, txCurveAdd: txCurveAdd, curveQuoteOut: curveQuoteOut, txCurveRemove: txCurveRemove, txGaugeOut: txGaugeOut, curveUser: curveUser, EEE: EEE, liqLine: liqLine, needTxs: needTxs, v4Track: v4Track, v4Positions: v4Positions, V4: V4, keccak: keccakHex, CH: CH, DEX: DEX, NETK: NETK, positions: positions, poolInfo: poolInfo, ticks: ticks, split: split, ratio: ratio, txMint: txMint, txHarvest: txHarvest, txDecrease: txDecrease, txClose: txClose, txIncrease: txIncrease, allowance: allowance, balances: balances, approveData: approveData, _calls: calls, _multicall: multicall };
+
+  /* ---------- Fluid DEX (garantía inteligente): aportar liquidez a una pool de Fluid con una posición NFT de vault (tipos 2 y 4, sin pedir prestado) ---------- */
+  var FDX_ID = { ETH: 1, ARB: 42161, BASE: 8453, BSC: 56 }, FDX_VR = { ETH: "0x6943ed9e53e3713bf24a92016984254311772f1a" }, FDX_VR2 = "0xa5c3e16523eeeddcc34706b0e6be88b4c6ea95cc",
+    FDX_DR = { BSC: "0xaf572efc84d905926f7b05c1b7be04e4e89542b0" }, FDX_DR2 = "0x11d80cff056cef4f9e6d23da8672fe9873e5cc07", FDX_VPR = "0xaa21a86030eaa16546a759d2d10fd3bf9d053bc7", FDXC = {};
+  var INTMIN = -(1n << 255n);
+  async function fdxVaults(chain) {
+    var c = FDXC[chain]; if (c && Date.now() - c.at < 300000) return c.L;
+    var id = FDX_ID[chain]; if (!id) return [];
+    var V = await (await fetch("https://api.fluid.instadapp.io/v2/" + id + "/vaults")).json(), seen = {}, L = [];
+    (V || []).filter(function (v) { return (v.type === "2" || v.type === "4") && v.supplyDexData && v.supplyDexData.address; })
+      .sort(function (a, b) { return (a.type === "2" ? 0 : 1) - (b.type === "2" ? 0 : 1) || +a.id - +b.id; })
+      .forEach(function (v) {
+        var dx = v.supplyDexData, dex = String(dx.address).toLowerCase(); if (seen[dex]) return; seen[dex] = 1;
+        var t0 = v.supplyToken.token0, t1 = v.supplyToken.token1, a0 = String(t0.address).toLowerCase(), a1 = String(t1.address).toLowerCase();
+        var d0 = +t0.decimals, d1 = +t1.decimals, p0 = +t0.price || 0, p1 = +t1.price || 0;
+        var r0 = Number(dx.token0RealReserves || 0) / 1e12 * p0, r1 = Number(dx.token1RealReserves || 0) / 1e12 * p1; /* reservas normalizadas a 12 decimales */
+        var sr = v.supplyRate || {}, l = sr.liquidity || {}, tr = +((sr.dex || {}).trading) || 0, wt = r0 + r1 > 0 ? r0 / (r0 + r1) : 0.5;
+        var apr = ((+l.token0 || 0) * wt + (+l.token1 || 0) * (1 - wt) + tr) / 100;
+        var sv = Number(BigInt(dx.token0PerShare || "0")) / Math.pow(10, d0) * p0 + Number(BigInt(dx.token1PerShare || "0")) / Math.pow(10, d1) * p1; /* valor de 1 participación (1e18) */
+        L.push({ fdx: true, chain: chain, pool: String(v.address).toLowerCase(), vault: String(v.address).toLowerCase(), type: +v.type, vid: +v.id, dex: dex,
+          coins: [{ a: a0 === EEE ? EEE : a0, dec: d0, sym: t0.symbol, px: p0 }, { a: a1 === EEE ? EEE : a1, dec: d1, sym: t1.symbol, px: p1 }],
+          tvl: r0 + r1, apr: apr, full: dx.maxShares && dx.totalShares ? Number(BigInt(dx.totalShares)) >= Number(BigInt(dx.maxShares)) * 0.995 : false, shareUsd: sv, usdTotal: sv, supply: 10n ** 18n, pegged: !!((dx.metadata || {}).pegged) });
+      });
+    FDXC[chain] = { at: Date.now(), L: L }; return L;
+  }
+  async function fdxInfo(chain, vault) { vault = String(vault).toLowerCase(); var L = await fdxVaults(chain); return L.filter(function (x) { return x.vault === vault; })[0] || null; }
+  function fdxDR(chain) { return FDX_DR[chain] || FDX_DR2; }
+  function fdxVR(chain) { return FDX_VR[chain] || FDX_VR2; }
+  async function fdxQuoteIn(I, amts) {
+    var r = await calls(I.chain, [[fdxDR(I.chain), "0x1272e9ac" + w(I.dex) + w(amts[0]) + w(amts[1]) + w(0)]]);
+    return r[0] && words(r[0]).length ? U(words(r[0])[0]) : 0n;
+  }
+  async function fdxQuoteOut(I, burn, i) {
+    var r = await calls(I.chain, [[fdxDR(I.chain), "0x9bb65fc7" + w(I.dex) + w(burn) + w(i === 0 ? 1 : 0) + w(i === 1 ? 1 : 0)]]);
+    return r[0] && words(r[0]).length ? U(words(r[0])[0]) : 0n;
+  }
+  function fdxVal(I, amts) { var v = 0n; I.coins.forEach(function (c, i) { if (c.a === EEE) v += amts[i]; }); return v; }
+  function txFdxAdd(I, amts, minShares, nft) {
+    var d = I.type === 2 ? "0x10259f26" + w(nft || 0) + w(amts[0]) + w(amts[1]) + w(minShares) + w(0) + w(0)
+      : "0x58cc871e" + w(nft || 0) + w(amts[0]) + w(amts[1]) + w(minShares) + w(0) + w(0) + w(0) + w(0);
+    return { to: I.vault, data: d, value: "0x" + fdxVal(I, amts).toString(16), spender: I.vault, need: I.coins.map(function (c, i) { return { t: c.a, amt: amts[i] }; }).filter(function (x) { return x.t !== EEE && x.amt > 0n; }) };
+  }
+  function txFdxRemove(I, owner, burn, i, min, nft, all) {
+    var sh = all ? INTMIN : -burn, m0 = i === 0 ? -(min > 0n ? min : 1n) : 0n, m1 = i === 1 ? -(min > 0n ? min : 1n) : 0n;
+    var d = I.type === 2 ? "0x0931bf2d" + w(nft) + w(sh) + w(m0) + w(m1) + w(0) + w(owner)
+      : "0xcc31808e" + w(nft) + w(sh) + w(m0) + w(m1) + w(0) + w(0) + w(0) + w(owner);
+    return { to: I.vault, data: d, value: "0x0", need: [] };
+  }
+  async function fdxNfts(chain, owner) { /* posiciones (NFT) del usuario en vaults de Fluid: [{nft, vault, shares}] */
+    var r = await calls(chain, [[fdxVR(chain), "0xc67b5093" + w(owner)]]), ws = words(r[0] || "0x");
+    if (ws.length < 2) return [];
+    var n = Number(U(ws[1])), ids = []; for (var i = 0; i < n; i++) ids.push(U(ws[2 + i]));
+    if (!ids.length) return [];
+    var q = ids.map(function (id) { return [fdxVR(chain), "0x1949138e" + w(id)]; });
+    q.push([FDX_VPR, "0x5bbf0e14" + w(32) + w(ids.length) + ids.map(function (x) { return w(x); }).join("")]);
+    var rr = await calls(chain, q), pw = words(rr[ids.length] || "0x"), out = [];
+    ids.forEach(function (id, k) {
+      var vw = words(rr[k] || "0x"), vault = vw.length ? "0x" + vw[0].slice(24) : "", base = 2 + k * 4; /* UserPosition: nftId, owner, supply, borrow */
+      var shares = pw.length > base + 2 ? U(pw[base + 2]) : 0n;
+      if (vault && shares > 0n) out.push({ nft: id, vault: vault.toLowerCase(), shares: shares });
+    });
+    return out;
+  }
+  async function fdxUser(I, owner) {
+    var L = (await fdxNfts(I.chain, owner)).filter(function (x) { return x.vault === I.vault; }).sort(function (a, b) { return a.shares > b.shares ? -1 : 1; });
+    var p = L[0]; if (!p) return { lp: 0n, staked: 0n, usd: 0, nft: 0n };
+    return { lp: p.shares, staked: 0n, usd: Number(p.shares) / 1e18 * I.shareUsd, nft: p.nft };
+  }
+  async function fdxPositions(chain, owner) {
+    if (!FDX_ID[chain]) return [];
+    var P = await fdxNfts(chain, owner); if (!P.length) return [];
+    var L = await fdxVaults(chain), out = [];
+    P.forEach(function (p) {
+      var I = L.filter(function (x) { return x.vault === p.vault; })[0]; if (!I) return;
+      var usd = Number(p.shares) / 1e18 * I.shareUsd; if (usd < 0.01) return;
+      out.push({ evm: true, lp: true, fdxVault: I.vault, chain: chain, chainName: CH[chain].name, dex: "Fluid", owner: owner, mint: "lp_fdx_" + chain + "_" + I.vault + "_" + p.nft,
+        pair: I.coins.map(function (c) { return c.sym; }).join("/"), usd: usd, stakedUsd: 0, apr: I.apr, url: "https://fluid.io/stats/" + FDX_ID[chain] + "/vaults/" + I.vid, pend: 0 });
+    });
+    return out;
+  }
+  G.kzEvmPos = { ready: true, version: "2.7.0", fdxVaults: fdxVaults, fdxInfo: fdxInfo, fdxQuoteIn: fdxQuoteIn, fdxQuoteOut: fdxQuoteOut, txFdxAdd: txFdxAdd, txFdxRemove: txFdxRemove, fdxUser: fdxUser, fdxPositions: fdxPositions, FDX_ID: FDX_ID, txStake: txStake, txUnstake: txUnstake, txClaim: txClaim, stkRemember: stkRemember, balInfo: balInfo, balQuoteIn: balQuoteIn, txBalAdd: txBalAdd, balQuoteOut: balQuoteOut, txBalRemove: txBalRemove, txBalUnstake: txBalUnstake, balUser: balUser, curveInfo: curveInfo, curveQuoteIn: curveQuoteIn, txCurveAdd: txCurveAdd, curveQuoteOut: curveQuoteOut, txCurveRemove: txCurveRemove, txGaugeOut: txGaugeOut, curveUser: curveUser, EEE: EEE, liqLine: liqLine, needTxs: needTxs, v4Track: v4Track, v4Positions: v4Positions, V4: V4, keccak: keccakHex, CH: CH, DEX: DEX, NETK: NETK, positions: positions, poolInfo: poolInfo, ticks: ticks, split: split, ratio: ratio, txMint: txMint, txHarvest: txHarvest, txDecrease: txDecrease, txClose: txClose, txIncrease: txIncrease, allowance: allowance, balances: balances, approveData: approveData, _calls: calls, _multicall: multicall };
 })(typeof window !== "undefined" ? window : globalThis);
