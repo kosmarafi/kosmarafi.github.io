@@ -1,0 +1,12 @@
+import fs from "fs";import { chromium, devices } from "playwright";
+const log=(...a)=>console.log(...a);
+fs.writeFileSync("_t.html",fs.readFileSync("index.html","utf8").replace("window.kzOK=true;","window.__h={loadLst,stOpen,rSt,stGo,stQuote,rLot,get S(){return S},get STK(){return STK}};window.kzOK=true;"));
+const br=await chromium.launch();const ctx=await br.newContext({...devices["Pixel 7"],locale:"es-ES"});const pg=await ctx.newPage();
+pg.on("pageerror",e=>log("PAGEERR",e.message));
+await pg.goto("http://127.0.0.1:8080/_t.html");await pg.waitForTimeout(8000);
+log("T1",await pg.evaluate(async()=>{try{await __h.loadLst();const L=Object.values(__h.S.pools).filter(p=>p.lst);return L.length+" lst; "+L.map(p=>p.A.s+"|"+p.apr.toFixed(2)+"|"+Math.round(p.tvl/1e6)+"M").join(" ; ")}catch(e){return "ERR "+e.message}}));
+await pg.evaluate(()=>{const S=__h.S;S.pk="9Z6qhmZ2AHWMSBSM4LmA1WrCAefs2dkr1pHnkW3vmg8z";S.sw={};window.__cap=[];window.kzSdk=Object.assign(window.kzSdk||{},{sendJson:async(o)=>{__cap.push({n:o.ixs.length,last:o.ixs[o.ixs.length-1].programId,memo:o.memo,alts:(o.alts||[]).length});return{signature:"SIM"}}});S.bal={So11111111111111111111111111111111111111112:5,J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn:2}});
+log("T2",await pg.evaluate(async()=>{try{const p=Object.values(__h.S.pools).find(p=>p.lst&&p.A.s==="JitoSOL");const el=document.getElementById("ps");__h.stOpen(p,el);__h.STK.amt="1";__h.stQuote();await new Promise(r=>setTimeout(r,3000));const txt=el.innerText.replace(/\s+/g," ").slice(0,500);await __h.stGo();return txt+" || CAP "+JSON.stringify(__cap)+" || "+__h.STK.msg}catch(e){return "ERR "+e.message}}));
+log("T3",await pg.evaluate(async()=>{try{__h.STK.dir="out";__h.STK.amt="0.5";__cap=[];await __h.stGo();return "CAP "+JSON.stringify(__cap)+" || "+__h.STK.msg}catch(e){return "ERR "+e.message}}));
+log("T4",await pg.evaluate(async()=>{try{__h.S.vf="Staking";location.hash="#vault";__h.rLot();await new Promise(r=>setTimeout(r,500));return (document.getElementById("vlist")||{}).innerText.replace(/\s+/g," ").slice(0,300)}catch(e){return "ERR "+e.message}}));
+await br.close();

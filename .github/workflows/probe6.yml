@@ -1,0 +1,14 @@
+name: probe6
+on: { push: { branches: [kam-test] }, workflow_dispatch: {} }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i playwright@1 && npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8080 >/dev/null 2>&1 &
+          sleep 2
+          timeout 600 node .github/probe6.mjs

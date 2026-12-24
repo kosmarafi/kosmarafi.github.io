@@ -1339,7 +1339,7 @@ var SRC={
   n:function(p){var k=(p.kaminoApy&&p.kaminoApy.vault)||{},v=(p.apy&&p.apy.vault)||{},a=k.apy7d!=null?k.apy7d:v.totalApy,o=mk("Kamino",p.strategy,{m:p.tokenAMint,s:sy(p.tokenA||"?"),d:9,i:""},{m:p.tokenBMint,s:sy(p.tokenB||"?"),d:9,i:""},v.poolPrice||0,p.totalValueLocked,0,a!=null?a*100:null,null,"https://app.kamino.finance/liquidity/"+p.strategy);o.kind="Vault automático";return o.tvl>1000?o:null}}
 };
 async function loadPools(q){
- if(!q)loadKamEarn().catch(function(){});
+ if(!q){loadKamEarn().catch(function(){});loadLst().catch(function(){})}
  await Promise.all(Object.keys(SRC).map(async function(n){
   var s=SRC[n],u=s.u(q);if(!u)return;if(s.need&&!s.need()){S.stat[n]=s.msg;return}
   try{var r=null,er="";for(var ui=0,us=[].concat(u);ui<us.length;ui++){try{r=await fetch(us[ui],s.h?{headers:s.h()}:undefined);if(r.ok)break;er="HTTP "+r.status}catch(e2){er=e2.message}r=null}if(!r||!r.ok)throw new Error(er||"sin respuesta");var L=s.r(await r.json()),c=0;
@@ -1581,6 +1581,7 @@ function rPs(){
  if(p.vt&&window.kzVault)return vOpen(p,el);
  if(p.kind&&p.pr==="Jupiter"&&!p.net)return jeOpen(p,el);
  if(p.ke)return keOpen(p,el);
+ if(p.lst)return stOpen(p,el);
  if(p.pr==="Meteora"&&!p.dok){metDec(p).then(function(){if(S.sel===p.k)rPs()}).catch(function(){})}
  if(p.kind||p.net){el.style.setProperty("--tc","20,241,149");el.innerHTML='<div class="mb"><button class="x" data-act="closeps" aria-label="Cerrar">×</button><b style="font-size:20px">'+esc(p.A.s)+(p.B.s?"/"+esc(p.B.s):"")+'</b><div class="dim">'+p.pr+" · "+esc(p.kind||NET[p.net].n)+" · TVL "+cur(p.tvl,0)+(p.apr!=null?(p.net&&!p.kind?" · APR est. ":" · APY ")+f(p.apr,1)+"%":"")+'</div><div class="dim" style="margin-top:12px;line-height:1.6">'+(p.pr==="Aave"?"Depositas un solo token en Aave, en la red Ethereum, con tu wallet (MetaMask) y lo retiras cuando quieras. El interés lo pagan quienes piden prestado y cambia cada día. Operar en Ethereum tiene coste de gas.":p.net?"La posición se abre en "+p.pr+" con tu wallet (MetaMask).":p.pr==="Kamino"?"Kamino gestiona el rango y reinvierte las comisiones por ti. Recibes un token del vault, no un NFT.":"Depositas un solo token en Jupiter Lend y recibes un token que acumula el interés. No hay rango ni NFT.")+'</div><a class="btn p" href="'+esc(safeU(p.url))+'" target="_blank" rel="noopener">'+(p.net&&!p.kind?"Abrir en ":"Depositar en ")+p.pr+" ↗</a></div>";el.hidden=false;return}
  var z=ST,chips=[1,5,10].map(function(x){return '<button class="btn chip'+(z.r===x?" on":"")+'" data-pr="'+x+'">±'+x+"%</button>"}).join("")+'',
@@ -2814,7 +2815,7 @@ function rWallet(){if(!$("wlMain"))return;
  }
  $("wlMain").innerHTML=h;
 }
-var VF=[["all","Todos"],["Aave","Aave"],["Morpho","Morpho"],["Jupiter","Jupiter"],["Kamino","Kamino"],["Fluid","Fluid"],["loop","Multiplicar ×"]],VS=[["all","Todos"],["tvl","Más usados"],["apy","Mayor rendimiento"]],VTK=[["all","Todos"],["USDC","USDC"],["USDT","USDT"],["DAI","DAI / USDS"],["EUR","EURC"],["ETH","ETH"],["ETH*","ETH en staking"],["BTC","BTC"],["SOL","SOL"],["SOL*","SOL en staking"]],VFT={pf:"Protocolo",net:"Red",tok:"Token",so:"Ordenar"};
+var VF=[["all","Todos"],["Aave","Aave"],["Morpho","Morpho"],["Jupiter","Jupiter"],["Kamino","Kamino"],["Fluid","Fluid"],["Staking","Staking de SOL"],["loop","Multiplicar ×"]],VS=[["all","Todos"],["tvl","Más usados"],["apy","Mayor rendimiento"]],VTK=[["all","Todos"],["USDC","USDC"],["USDT","USDT"],["DAI","DAI / USDS"],["EUR","EURC"],["ETH","ETH"],["ETH*","ETH en staking"],["BTC","BTC"],["SOL","SOL"],["SOL*","SOL en staking"]],VFT={pf:"Protocolo",net:"Red",tok:"Token",so:"Ordenar"};
 function vNet(p){return p.vt?(VC[p.vt.chain]||"EVM"):"Solana"}
 function vfOpts(k){if(k==="pf")return VF;if(k==="so")return VS;if(k==="tok")return VTK;return [["all","Todas las redes"]].concat((S.vf==="loop"?["Solana","Ethereum","Base"]:(S.vnets||[])).map(function(n){return [n,n]}))}
 function vfCur(k){return k==="pf"?S.vf:k==="so"?S.vs:k==="tok"?(S.vtok||"all"):(S.vnet||"all")}
@@ -3731,6 +3732,41 @@ document.addEventListener("click",function(e){var t=e.target.closest&&e.target.c
  if(a==="cmax"){if(M.mode==="withdraw"){var p=M.p;M.all=true;M.ca=String(p?p.col:0);if(p&&p.debt>0){var mw=Math.max(0,p.col-(p.debt*M.v.bpx*1.6/M.v.lt)/M.v.cpx);M.ca=String(Math.floor(mw*1e6)/1e6);M.all=false}}else{var b=jlBal(M.v.cm)||0;if(M.v.cm===SOLM)b=Math.max(0,b-.01);M.ca=String(Math.floor(b*1e6)/1e6)}rJl()}
  if(a==="bmax"){if(M.mode==="repay"){M.ba=String(M.p?M.p.debt:0);M.all=true}else{M.ba="";var K=jlCalc(),tg=Math.min(K.cu*M.v.lt/1.6-K.du,K.max*.98);M.ba=tg>0?String(Math.floor(tg/M.v.bpx*1e6)/1e6):"0"}rJl()}});
 document.addEventListener("input",function(e){var id=e.target.id;if(!JLM||(id!=="jlca"&&id!=="jlba"))return;if(id==="jlca")JLM.ca=e.target.value;else JLM.ba=e.target.value;JLM.all=false;var pos=e.target.selectionStart;rJl();var n=$(id);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(z){}}});
+/* ---------- Staking de SOL: SOL ⇄ LST (JupSOL, JitoSOL, mSOL, INF) con un cambio de Jupiter en una firma; comisión de Kosmara del 0,2 % del cambio ---------- */
+var LST={jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v:"JupSOL",J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn:"JitoSOL",mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So:"mSOL","5oVNBeEEQvYi1cX3ir8Dx5n1P7pdxydbGF2X4TxVusJm":"INF"},STK={p:null,amt:"",dir:"in",q:null,busy:false,msg:""};
+async function loadLst(){var V=await (await fetch("https://lite-api.jup.ag/lend/v1/borrow/vaults")).json(),seen={};
+ for(var i=0;i<(V||[]).length;i++){var s=V[i].supplyToken||{},m=s.address;if(!LST[m]||seen[m]||!(+s.stakingApr>0))continue;seen[m]=1;var tvl=0;
+  try{var ts=await rc("getTokenSupply",[m]);tvl=(+ts.value.uiAmount||0)*(+s.price||0)}catch(e){}
+  var o=mk("Staking",m,{m:m,s:LST[m],d:+s.decimals||9,i:s.logoUrl||""},{m:"-",s:"",d:0,i:""},0,tvl,0,Math.max(0,+s.stakingApr/100-JFEE_BPS/100),null,"");o.kind="Staking de SOL";o.lst={px:+s.price||0};S.pools[o.k]=o}
+ if(S.view==="lottery")try{rLot()}catch(e){}}
+function stOpen(p,el){STK={p:p,amt:"",dir:"in",q:null,busy:false,msg:""};el=el||$("ps");el.style.setProperty("--tc","20,241,149");rSt(el);el.hidden=false;if(hSol())loadBal().then(function(){if(STK.p===p)rSt()})}
+function rSt(el){el=el||$("ps");var p=STK.p;if(!el||!p)return;var inS=STK.dir==="in",from=inS?{m:SOLM,s:"SOL"}:p.A,to=inS?p.A:{m:SOLM,s:"SOL"},bal=hSol()?jlBal(from.m):null,have=hSol()?jlBal(p.A.m):0,q=STK.q;
+ el.innerHTML='<div class="mb"><button class="x" data-act="closeps" aria-label="Cerrar">×</button><b style="font-size:20px">Staking de SOL · '+esc(p.A.s)+'</b><div class="dim">Rendimiento anual '+(p.apr!=null?f(p.apr,2)+"%":"—")+" · variable · sin bloqueo</div>"+
+  (have>0?'<div class="box" style="margin-top:12px"><div class="row" style="margin-top:0"><span class="dim">Tienes</span><span class="v"><b>'+f(have,6)+" "+esc(p.A.s)+"</b>"+(p.lst.px?" "+usd(have*p.lst.px):"")+"</span></div></div>":"")+
+  '<div class="chips" style="display:flex;gap:6px;margin-top:12px"><button class="btn chip'+(inS?" on":"")+'" data-stk="in">Hacer staking</button>'+(have>0?'<button class="btn chip'+(!inS?" on":"")+'" data-stk="out">Pasar a SOL</button>':"")+"</div>"+
+  '<div class="box" style="margin-top:8px"><div class="srow"><span class="tkb">'+ico(from)+"<b>"+esc(from.s)+'</b></span><input id="stamt" class="num" type="text" inputmode="decimal" value="'+esc(STK.amt)+'" placeholder="0.0"></div>'+
+  '<div class="dim" style="margin-top:6px">'+(bal==null?"Conecta tu wallet de Solana para ver tu saldo.":"Saldo: "+f(bal,6)+" "+esc(from.s)+' · <a href="#" class="lk" data-stk="max">Máx</a>')+"</div></div>"+
+  (q?'<div class="sum"><div class="row" style="margin-top:0"><span class="dim">Recibirás unos</span><span class="v"><b>'+f(+q.outAmount/Math.pow(10,inS?p.A.d:9),6)+" "+esc(to.s)+"</b></span></div></div>":"")+
+  '<button class="btn p" data-stk="go"'+(STK.busy?" disabled":"")+">"+(inS?"Hacer staking":"Pasar a SOL")+'</button><div class="stat" id="stres">'+(STK.msg||"")+"</div>"+
+  '<div class="dim" style="margin-top:10px;font-size:13px">'+(inS?"Cambias SOL por "+esc(p.A.s)+", un token que sube de valor frente a SOL con las recompensas del staking. Lo tienes en tu wallet y lo puedes volver a pasar a SOL cuando quieras.":"Vuelves a cambiar tu "+esc(p.A.s)+" por SOL.")+" El cambio lleva la comisión de Kosmara del 0,2 %, cobrada en SOL en la misma firma.</div></div>"}
+var stQT=0;function stQuote(){clearTimeout(stQT);stQT=setTimeout(async function(){var p=STK.p,a=+String(STK.amt).replace(",",".")||0;if(!p||!(a>0)){STK.q=null;return rSt()}
+ var inS=STK.dir==="in",im=inS?SOLM:p.A.m,om=inS?p.A.m:SOLM,raw=Math.floor(a*Math.pow(10,inS?9:p.A.d));
+ try{var q=await jj("v1/quote?inputMint="+im+"&outputMint="+om+"&amount="+raw+"&slippageBps="+Math.round(ST.slip*100));if(STK.p===p){STK.q=q;var fo=document.activeElement&&document.activeElement.id==="stamt",c=fo?document.activeElement.selectionStart:0;rSt();if(fo){var nn=$("stamt");if(nn){nn.focus();try{nn.setSelectionRange(c,c)}catch(z){}}}}}catch(e){STK.q=null}},400)}
+async function stGo(){var p=STK.p,r=function(t){STK.msg=t;var x=$("stres");if(x)x.innerHTML=t};if(STK.busy)return;
+ try{var a=+String(STK.amt).replace(",",".")||0;if(!(a>0))throw new Error("Introduce una cantidad.");if(!(await needSol()))return;if(!(window.kzSdk&&kzSdk.sendJson))throw new Error("El módulo de Solana aún está cargando. Prueba en unos segundos.");
+  var inS=STK.dir==="in",im=inS?SOLM:p.A.m,om=inS?p.A.m:SOLM,d=inS?9:p.A.d,b=jlBal(im)||0;if(a>b-(inS?.01:0)+1e-12)throw new Error("No tienes saldo suficiente"+(inS?" (se reservan 0,01 SOL para las comisiones de red)":"")+".");
+  STK.busy=true;rSt();r("Buscando el mejor precio…");var raw=Math.floor(a*Math.pow(10,d)),q=await jj("v1/quote?inputMint="+im+"&outputMint="+om+"&amount="+raw+"&slippageBps="+Math.round(ST.slip*100)+"&maxAccounts=40"),fee=0;
+  try{fee=await jfeeLamports(im,om,raw,q)}catch(e){}
+  var si=await jj("v1/swap-instructions",{quoteResponse:q,userPublicKey:S.pk,wrapAndUnwrapSol:true,dynamicComputeUnitLimit:false,dynamicSlippage:false});
+  var ixs=[].concat(si.setupInstructions||[],[si.swapInstruction],si.cleanupInstruction?[si.cleanupInstruction]:[],si.otherInstructions||[]);if(fee>0)ixs.push(solTx(fee));
+  r("Firma en tu wallet…");var o=await kzSdk.sendJson({rpc:rpcUrl(),owner:S.pk,provider:S.sw,ixs:ixs,alts:si.addressLookupTableAddresses||[],memo:"kosmara:v1:swap"});
+  if(fee>0)window.kzLastFee=fee;STK.busy=false;STK.amt="";STK.q=null;r((inS?"Staking hecho: ya tienes "+esc(p.A.s)+".":"Pasado a SOL.")+' <a class="lk" href="https://solscan.io/tx/'+esc(o.signature)+'" target="_blank" rel="noopener">Ver transacción ↗</a>');rSt();kzCelebrate(1);
+  setTimeout(function(){loadBal().then(function(){if(STK.p===p)rSt()})},2500)}
+ catch(e){STK.busy=false;r('<span class="dn">'+esc(fe(e))+"</span>");rSt()}}
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-stk]");if(!t||!STK.p)return;e.preventDefault();var a=t.getAttribute("data-stk");
+ if(a==="go")return stGo();if(a==="in"||a==="out"){STK.dir=a;STK.amt="";STK.q=null;STK.msg="";return rSt()}
+ if(a==="max"){var m=STK.dir==="in"?SOLM:STK.p.A.m,v=jlBal(m)||0;if(m===SOLM)v=Math.max(0,v-.01);STK.amt=String(Math.floor(v*1e6)/1e6);STK.msg="";rSt();stQuote()}});
+document.addEventListener("input",function(e){var t=e.target;if(!STK.p||!t||t.id!=="stamt")return;STK.amt=t.value;STK.msg="";STK.q=null;var c=t.selectionStart;rSt();var n=$("stamt");if(n){n.focus();try{n.setSelectionRange(c,c)}catch(x){}}stQuote()});
 /* ---------- Kamino Earn (kvaults): depositar y retirar dentro de Kosmara. La API de Kamino prepara la transacción (vía el worker) y Kosmara añade su 0,1 % al depositar ---------- */
 var KE={p:null,amt:"",pos:null,busy:false,msg:""},KE_BPS=10;
 async function loadKamEarn(){var B="https://api.kamino.finance",V=await (await fetch(B+"/kvaults/vaults")).json(),M=await (await fetch(B+"/kvaults/vaults/metrics")).json(),mm={};
