@@ -1083,7 +1083,7 @@ window.kzP=46;
 var TCB="https://gateway.liquify.com/chain/thorchain_api/thorchain";
 /* Afiliado de Kosmara en THORChain: THORName o dirección thor1… y comisión en puntos básicos (20 = 0,2 %; máx. 1000). Vacío = sin comisión. */
 var TC_AFF="thor15te48306vf9l354lpd2me70tezeep7aee6zg25",TC_BPS=20;
-var TCN={BTC:"Bitcoin",ETH:"Ethereum",BSC:"BNB Chain",AVAX:"Avalanche",BASE:"Base",SOL:"Solana",LTC:"Litecoin",DOGE:"Dogecoin",BCH:"Bitcoin Cash",GAIA:"Cosmos",TRON:"Tron",XRP:"XRP Ledger",ZEC:"Zcash"};
+var TCN={BTC:"Bitcoin",ETH:"Ethereum",BSC:"BNB Chain",AVAX:"Avalanche",BASE:"Base",SOL:"Solana",LTC:"Litecoin",DOGE:"Dogecoin",BCH:"Bitcoin Cash",GAIA:"Cosmos",TRON:"Tron",XRP:"XRP Ledger"};
 var TCE={ETH:{id:"0x1",x:"https://etherscan.io/tx/"},BSC:{id:"0x38",x:"https://bscscan.com/tx/",add:{chainName:"BNB Smart Chain",nativeCurrency:{name:"BNB",symbol:"BNB",decimals:18},rpcUrls:["https://bsc-dataseed.binance.org"],blockExplorerUrls:["https://bscscan.com"]}},
  AVAX:{id:"0xa86a",x:"https://snowtrace.io/tx/",add:{chainName:"Avalanche C-Chain",nativeCurrency:{name:"AVAX",symbol:"AVAX",decimals:18},rpcUrls:["https://api.avax.network/ext/bc/C/rpc"],blockExplorerUrls:["https://snowtrace.io"]}},
  BASE:{id:"0x2105",x:"https://basescan.org/tx/",add:{chainName:"Base",nativeCurrency:{name:"Ether",symbol:"ETH",decimals:18},rpcUrls:["https://mainnet.base.org"],blockExplorerUrls:["https://basescan.org"]}}};
@@ -1097,7 +1097,7 @@ function xsMine(c){var pool=function(m){m=String(m).toLowerCase();return XS.A.so
  return L.sort(function(a,b){return b.v-a.v}).map(function(x){return{k:["X",c,x.m,String(x.s).replace(/\|/g,""),x.d,x.px||0].join("|"),s:x.s}})}
 function solTxTo(to,L){var d=new Uint8Array(12),dv=new DataView(d.buffer);dv.setUint32(0,2,true);dv.setBigUint64(4,BigInt(L),true);return{programId:"11111111111111111111111111111111",accounts:[{pubkey:S.pk,isSigner:true,isWritable:true},{pubkey:to,isSigner:false,isWritable:true}],data:u8b(d)}}
 function memoIx(m){return{programId:MEMO_P,accounts:[{pubkey:S.pk,isSigner:true,isWritable:false}],data:u8b(new TextEncoder().encode(m))}}
-var TCO=["BTC","ETH","SOL","BSC","BASE","AVAX","TRON","XRP","LTC","DOGE","BCH","ZEC","GAIA"];
+var TCO=["BTC","ETH","SOL","BSC","BASE","AVAX","TRON","XRP","LTC","DOGE","BCH","GAIA"];
 var XS={from:"ETH.ETH",to:"BTC.BTC",amt:"",dest:"",auto:true,q:null,A:[],AM:{},halt:{},ld:0,err:""};
 async function tcj(p){var r=await fetch(TCB+p),j=null;try{j=await r.json()}catch(e){}
  if(!r.ok||!j||(j.code&&j.message))throw new Error(tcErr((j&&j.message)||"THORChain HTTP "+r.status));return j}
@@ -1131,7 +1131,7 @@ function tcOpts(sel,src){
 function tcAutoDest(){var c=(XS.AM[XS.to]||{}).c;if(!XS.auto)return;XS.dest=TCE[c]?(S.eaddr||""):c==="SOL"?(S.pk||""):""}
 function toU(v,d){v=String(v||"").trim().replace(",",".");if(!/^\d*\.?\d*$/.test(v)||!v||v===".")return 0n;var p=v.split("."),fr=(p[1]||"").slice(0,d);while(fr.length<d)fr+="0";return BigInt((p[0]||"0")+fr)}
 /* ---------- Swap entre redes: THORChain + LI.FI, Kosmara compara y elige el mejor precio ---------- */
-var XU={from:null,to:null,amt:"",dest:"",auto:true,R:[],sel:"",busy:0},XUC={1:"ETH",56:"BSC",43114:"AVAX",8453:"BASE"},XUT=["BTC","LTC","DOGE","BCH","XRP","GAIA","ZEC","TRON"];
+var XU={from:null,to:null,amt:"",dest:"",auto:true,R:[],sel:"",busy:0},XUC={1:"ETH",56:"BSC",43114:"AVAX",8453:"BASE"},XUT=["BTC","LTC","DOGE","BCH","XRP","GAIA","TRON"];
 function xuLk(c){return c==="sol"?LIFI_SOL:c}
 function xuLi(c){return c==="sol"||typeof c==="number"||/^\d+$/.test(String(c))}
 function xuChains(side){var L=NETL.slice();if(side==="to")L=L.concat(XUT);else L.splice(1,0,"BTC");return L}
