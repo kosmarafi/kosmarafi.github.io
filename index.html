@@ -963,10 +963,10 @@ function rE(){swTint();
 /* KyberSwap: segunda ruta en redes EVM. No se queda comisión propia; la tuya llega directa a KS_RCV en cada swap. */
 var KS="https://aggregator-api.kyberswap.com",KS_RCV="0xFB6db00f8Dc3909C11aE836e7D8d249869d4a154",KS_FEE_BPS=20,KSE="0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
 var KSC={1:"ethereum",56:"bsc",8453:"base",42161:"arbitrum",43114:"avalanche",999:"hyperevm",4663:"robinhood",137:"polygon",9745:"plasma",10:"optimism",130:"unichain",143:"monad"};
-function eqRow(q,best){return '<div class="row pick'+(q.p===EV.sel?" sel":"")+'" data-er="'+esc(q.p)+'"><div><b>'+esc(q.p)+"</b>"+(best?'<span class="tag">MEJOR</span>':"")+"<small>"+esc(q.via)+" · "+(q.p==="LI.FI"?"comisión LI.FI 0,25 %":"sin comisión de KyberSwap")+" · gas "+cur(q.gas,q.gas<.01?4:2)+'</small></div><div class="v"><b>'+fs(q.out)+'</b><small class="'+(best?"up":"dn")+'">'+(best?"mejor precio":f(q.diff,2)+"%")+"</small></div></div>"}
+function eqRow(q,best){return '<div class="row pick'+(q.p===EV.sel?" sel":"")+'" data-er="'+esc(q.p)+'"><div><b>'+esc(q.p)+"</b>"+(best?'<span class="tag">MEJOR</span>':"")+'</div><div class="v"><b>'+fs(q.out)+'</b><small class="'+(best?"up":"dn")+'">'+(best?"mejor precio":f(q.diff,2)+"%")+"</small></div></div>"}
 function eqHtml(){var R=EV.res||[];if(!R.length)return "";var to=evT(SW.net,EV.to[SW.net])||{},q=R.filter(function(x){return x.p===EV.sel})[0]||R[0];
  return R.map(function(x,i){return x.err?'<div class="row"><div><b>'+esc(x.p)+'</b><small class="dn">'+esc(x.err)+"</small></div></div>":eqRow(x,i===0)}).join("")+
- (q&&!q.err?'<div class="dim" style="font-size:12px;margin-top:6px">Con '+esc(q.p)+": recibes unos "+fs(q.out)+" "+esc(to.symbol||"")+", mínimo "+f(q.min,6)+" con tu deslizamiento"+(q.usd?" (≈ "+cur(q.usd,2)+")":"")+(q.kz?" · comisión Kosmara incluida":"")+".</div>":"")}
+ ""}
 function eres(h){var e=$("eres");if(e)e.innerHTML=h}
 function evPick(){var id=SW.net,fr=evT(id,EV.from[id]),to=evT(id,EV.to[id]);
  if(!fr||!to||fr.address===to.address)throw new Error("Elige dos tokens distintos.");var a=toU(EV.amt,fr.decimals);if(!(a>0n))throw new Error("Introduce una cantidad.");return{id:id,fr:fr,to:to,a:a}}
@@ -1384,7 +1384,7 @@ function rSwap(){
 }
 function rQt(){
  var el=$("qt");if(!el)return;var to=TM[SW.to],so=$("sout"),sr=SW.res.filter(function(r){return r.v===SW.sel&&!r.err})[0];if(so)so.textContent=sr?fs(sr.out):(SW.qing?"…":"");
- el.innerHTML=SW.res.map(function(r,i){return r.err?'<div class="row"><div><b>'+r.v+'</b><small class="dn">'+esc(r.err)+"</small></div></div>":'<div class="row pick'+(r.v===SW.sel?" sel":"")+'" data-rt="'+r.v+'"><div><b>'+r.v+"</b>"+(r.best?'<span class="tag">MEJOR</span>':"")+'<small>'+(r.v==="Jupiter"?"mejor ruta (todos los routers)":"solo "+r.v)+'</small></div><div class="v"><b>'+fs(r.out)+" "+to.s+'</b><small class="'+(r.best?"up":"dn")+'">'+(r.best?"mejor precio":f(r.diff,2)+"%")+"</small></div></div>"}).join("");
+ el.innerHTML=SW.res.map(function(r,i){return r.err?'<div class="row"><div><b>'+r.v+'</b><small class="dn">'+esc(r.err)+"</small></div></div>":'<div class="row pick'+(r.v===SW.sel?" sel":"")+'" data-rt="'+r.v+'"><div><b>'+r.v+"</b>"+(r.best?'<span class="tag">MEJOR</span>':"")+'</div><div class="v"><b>'+fs(r.out)+" "+to.s+'</b><small class="'+(r.best?"up":"dn")+'">'+(r.best?"mejor precio":f(r.diff,2)+"%")+"</small></div></div>"}).join("");
 }
 async function quoteAll(){
  var a=parseFloat(SW.amt),fr=TM[SW.from],to=TM[SW.to];
