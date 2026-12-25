@@ -670,7 +670,7 @@ Se detecta de dos formas: la marca kzdl=ph del enlace, o que la página ocupe ca
 </div>
 
 <div class="view" data-view="borrow">
-<div class="all" style="padding:6px 2px"><h2 class="vt">Préstamos</h2><div class="dim">Pide prestado usando tus criptos como garantía, sin venderlas.</div></div>
+<div class="all" style="padding:6px 2px"><h2 class="vt">Préstamos</h2><div class="dim">Pide prestado usando tus criptos como garantía.</div></div>
 <section class="b ctr" id="brMain" style="--tc:255,159,67" hidden></section>
 <section class="b ctr" id="brCmp" style="--tc:255,159,67"></section>
 </div>
@@ -3859,7 +3859,7 @@ document.addEventListener("click",function(e){var t=e.target.closest&&e.target.c
 function rBrCmp(){var el=$("brCmp");if(!el)return;var ch=function(L,v,at){return L.map(function(x){return '<button class="btn chip'+(x[0]===v?" on":"")+'" data-'+at+'="'+esc(x[0])+'">'+esc(x[1])+"</button>"}).join("")};
  if(BR.src)brRows();
  var bf=function(k){return '<button class="brs" type="button" data-bf="'+k+'"><small>'+esc(BFT[k])+"</small><span>"+(k==="net"?bfVal(k):esc(bfVal(k)))+'</span><i aria-hidden="true">▾</i></button>'};
- var h='<div class="k">Mejores tipos ahora</div><div class="brf">'+bf("want")+bf("col")+bf("net")+bf("pf")+"</div>";
+ var h='<div class="brf">'+bf("want")+bf("col")+bf("net")+bf("pf")+"</div>";
  if(!BR.src){el.innerHTML=h+'<div class="dim" style="margin-top:10px">Cargando tipos de Aave, Kamino y Jupiter…</div>';brCmp();return}
  var L=brRows();
  h+=L.length?'<div class="plist">'+L.slice(0,BR.lim).map(function(r,i){var a=!!(r.go||r.jgo||r.kgo);return (a?'<div class="row pick prow" role="button" tabindex="0" data-brgo="'+i+'">':'<a class="row pick prow brr" href="'+esc(safeU(r.url))+'" target="_blank" rel="noopener">')+
