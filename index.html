@@ -3861,7 +3861,6 @@ function rBrCmp(){var el=$("brCmp");if(!el)return;var ch=function(L,v,at){return
   :'<div class="dim" style="margin-top:10px">'+(BR.cmpBusy?"Cargando…":"No hay préstamos con esa combinación ahora mismo.")+"</div>";
  if(L.length>BR.lim)h+='<button class="btn p" style="background:rgba(255,255,255,.1);color:#fff" data-br="more">Ver más</button>';
  if(BR.cmpErr)h+='<div class="stat">'+esc(BR.cmpErr)+"</div>";
- h+='<div class="dim" style="margin-top:10px;font-size:12px">Interés anual variable. Pides directamente desde Kosmara en todos los protocolos menos Kamino, que se abre en su web.</div>';
  el.innerHTML=h;BR.vis=L;var on=el.querySelector(".brnet .on");if(on&&on.previousElementSibling)on.parentNode.scrollLeft=on.offsetLeft-on.parentNode.offsetLeft-20}
 function rBr(){rBrMain();rBrCmp()}
 /* Jupiter Lend dentro de Kosmara: pedir, devolver, añadir y retirar garantía con la API de Jupiter (firma en tu wallet de Solana) */
