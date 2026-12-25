@@ -17,6 +17,7 @@
  *  ALLOWED_ORIGIN  https://kosmarafi.github.io
  *  ADMIN_KEY       (secreto) clave larga para /admin/flag
  *  SEASON_START    fecha de inicio de la temporada, p. ej. 2026-12-09
+ *  /cache: caché de datos públicos de mercado (préstamos y vaults) para que la web cargue al instante.
  *  RELAY_API_KEY   (secreto) clave de Relay para POST /relay/quote (depósitos desde Solana o Bitcoin en una firma y direcciones de depósito de BTC)
  *  ZEROX_API_KEY   (secreto) clave de 0x para GET /zx/quote (loops de Morpho en redes EVM)
  *  POST /kam/{deposit|borrow|repay|withdraw} y /kam/kv/{deposit|withdraw}: transacciones de Kamino Lend y Kamino Earn (la API de Kamino no admite llamadas desde el navegador)
@@ -102,6 +103,44 @@ function cors(env, res) {
   return new Response(res.body, { status: res.status, headers: h });
 }
 const json = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json" } });
+
+/* ---------- Caché de datos de mercado (tipos de préstamo, reservas, vaults) ----------
+   La web pide aquí los datos públicos de los protocolos en vez de ir a cada API: se guardan en la caché de Cloudflare
+   y se sirven al instante; si tienen más de 2 min, se sirve la copia y se renueva por detrás (hasta 30 min).
+   Solo hosts de la lista, solo lecturas públicas (eth_call y consultas GraphQL de mercado, nunca de un usuario). */
+const DC_HOSTS = new Set(["api.v3.aave.com", "api.v4.aave.com", "blue-api.morpho.org", "api.morpho.org", "api.kamino.finance", "lite-api.jup.ag", "api.fluid.instadapp.io",
+  "eth.drpc.org", "arb1.arbitrum.io", "mainnet.base.org", "mainnet.optimism.io", "bsc-dataseed.binance.org", "api.avax.network", "polygon-rpc.com", "rpc.plasma.to",
+  "rpc.gnosischain.com", "rpc.linea.build", "rpc.scroll.io", "rpc.mantle.xyz", "rpc.soniclabs.com", "mainnet.era.zksync.io", "forno.celo.org", "andromeda.metis.io",
+  "rpc-gel.inkonchain.com", "rpc.soneium.org", "rpc.monad.xyz", "rpc.xlayer.tech"]);
+const DC_FRESH = 120, DC_MAX = 1800;
+async function dcKey(s) { const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return "https://kz-cache.local/" + [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join(""); }
+async function dcFetch(u, b) {
+  const r = await fetch(u, b == null ? { headers: { accept: "application/json" } } : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) });
+  const t = await r.text();
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  JSON.parse(t); /* solo se guarda JSON válido */
+  return t;
+}
+async function dataCache(req, ctx) {
+  let o; try { o = await req.json(); } catch (e) { return json({ message: "Petición no válida" }, 400); }
+  let url; try { url = new URL(String(o.u || "")); } catch (e) { return json({ message: "URL no válida" }, 400); }
+  const host = url.hostname, b = o.b == null ? null : o.b, bs = b == null ? "" : JSON.stringify(b);
+  if (url.protocol !== "https:" || !(DC_HOSTS.has(host) || host.endsWith(".publicnode.com"))) return json({ message: "Host no permitido" }, 403);
+  if (bs.length > 200000) return json({ message: "Demasiado grande" }, 413);
+  const L = Array.isArray(b) ? b : b ? [b] : [];
+  if (L.some((x) => x && x.jsonrpc && x.method !== "eth_call")) return json({ message: "Solo lecturas" }, 403);
+  if (!L.some((x) => x && x.jsonrpc) && /userSupplies|userBorrows|userPositions|userMarketState|"user"|"owner"/i.test(bs)) return json({ message: "Datos de usuario: no se guardan" }, 403);
+  if (/\/users?\/|positions\?|obligations/i.test(url.pathname + url.search)) return json({ message: "Datos de usuario: no se guardan" }, 403);
+  const key = new Request(await dcKey(url.href + "|" + bs)), cache = caches.default, hit = await cache.match(key);
+  const save = async () => { const t = await dcFetch(url.href, b); await cache.put(key, new Response(t, { headers: { "content-type": "application/json", "cache-control": "max-age=" + DC_MAX, "x-at": String(Date.now()) } })); return t; };
+  if (hit) {
+    const age = (Date.now() - Number(hit.headers.get("x-at") || 0)) / 1000;
+    if (age > DC_FRESH && ctx) ctx.waitUntil(save().catch(() => {}));
+    return new Response(hit.body, { headers: { "content-type": "application/json", "x-kz-cache": age > DC_FRESH ? "stale" : "hit" } });
+  }
+  try { return new Response(await save(), { headers: { "content-type": "application/json", "x-kz-cache": "miss" } }); }
+  catch (e) { return json({ message: String(e.message || e) }, 502); }
+}
 
 async function rpc(env, method, params) {
   const r = await fetch(env.HELIUS_RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
@@ -1250,8 +1289,9 @@ async function api(req, env) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     try {
+      if (new URL(req.url).pathname === "/cache" && req.method === "POST") return cors(env, await dataCache(req, ctx));
       return cors(env, await api(req, env));
     } catch (e) {
       return cors(env, json({ error: String((e && e.message) || e) }, 500));

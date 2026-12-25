@@ -43,14 +43,21 @@
   function U(hex) { return hex && hex !== "0x" ? BigInt(hex.slice(0, 66)) : 0n; }
   function dstr(raw, dec) { raw = BigInt(raw); var s = raw.toString().padStart(dec + 1, "0"), i = s.slice(0, s.length - dec), f = s.slice(s.length - dec).replace(/0+$/, ""); return f ? i + "." + f : i; }
   function hx(v) { return "0x" + BigInt(v || 0).toString(16); }
+  /* Datos públicos de vaults a través de la caché del worker de Kosmara (al instante); si falla, directo */
+  var KZC = "https://kosmara-points.kosmarafi.workers.dev/cache";
+  async function cres(u, b) {
+    try { var r = await fetch(KZC, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ u: u, b: b == null ? null : b }) }); if (r.ok) { var t = await r.json(); return { ok: true, status: 200, json: async function () { return t; } }; } } catch (e) {}
+    return fetch(u, b == null ? { headers: { accept: "application/json" } } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
+  }
+  async function gqlC(q, v) { var r = await cres(AAVE, { query: q, variables: v }), j = await r.json(); if (!r.ok || j.errors) throw new Error("Aave: " + ((j.errors && j.errors[0] && j.errors[0].message) || "HTTP " + r.status)); return j.data; }
   async function gql(q, v) { var r = await fetch(AAVE, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q, variables: v }) }), j = await r.json(); if (!r.ok || j.errors) throw new Error("Aave: " + ((j.errors && j.errors[0] && j.errors[0].message) || "HTTP " + r.status)); return j.data; }
-  async function mo(p) { var r = await fetch(MORPHO + p, { headers: { accept: "application/json" } }); if (!r.ok) throw new Error("Morpho HTTP " + r.status); return r.json(); }
+  async function mo(p) { var r = await cres(MORPHO + p); if (!r.ok) throw new Error("Morpho HTTP " + r.status); return r.json(); }
   async function calls(chain, L) { return G.kzEvmPos._calls(KEY[chain], L); }
 
   /* ---------- Rendimientos ---------- */
   var AM = null; /* mercados de Aave: { chainId: { market, reserves: { assetLower: reserva } } } */
   async function aaveMarkets() {
-    var d = await gql("{markets(request:{chainIds:[1,8453,42161,10,56]}){name address chain{chainId} reserves(request:{reserveType:SUPPLY}){underlyingToken{symbol address decimals imageUrl} aToken{address} acceptsNative{symbol} permitSupported isFrozen isPaused size{usd} usdExchangeRate supplyInfo{apy{value} supplyCapReached}}}}");
+    var d = await gqlC("{markets(request:{chainIds:[1,8453,42161,10,56]}){name address chain{chainId} reserves(request:{reserveType:SUPPLY}){underlyingToken{symbol address decimals imageUrl} aToken{address} acceptsNative{symbol} permitSupported isFrozen isPaused size{usd} usdExchangeRate supplyInfo{apy{value} supplyCapReached}}}}");
     var M = {}, out = [];
     (d.markets || []).forEach(function (m) {
       var c = m.chain.chainId; if (!KEY[c]) return; var core = AAVE_MK[m.name] === c, x = /^AaveV3(?:Ethereum|Base|Arbitrum|Optimism|BNB|Polygon|Plasma)?(.*)$/.exec(m.name || ""), sub = core ? "" : (x && x[1] ? x[1] : m.name);
@@ -66,7 +73,7 @@
     AM = M;
     /* Aave V4: reservas de cada spoke (Main, Lido, EtherFi…) en las redes donde Kosmara deposita */
     try {
-      var d4 = await g4("query($r:ReservesRequest!){reserves(request:$r){id onChainId canSupply status{paused frozen active} chain{chainId} spoke{displayName address} asset{underlying{address info{symbol decimals icon}}} summary{supplyApy{normalized} supplied{exchange{value}} suppliable{amount{value}}}}}", { r: { query: { chainIds: Object.keys(KEY).map(Number) } } });
+      var d4 = await g4C("query($r:ReservesRequest!){reserves(request:$r){id onChainId canSupply status{paused frozen active} chain{chainId} spoke{displayName address} asset{underlying{address info{symbol decimals icon}}} summary{supplyApy{normalized} supplied{exchange{value}} suppliable{amount{value}}}}}", { r: { query: { chainIds: Object.keys(KEY).map(Number) } } });
       (d4.reserves || []).forEach(function (r) {
         var u = r.asset.underlying, i = u.info || {}, c = r.chain.chainId, tvl = +r.summary.supplied.exchange.value || 0, ap = +r.summary.supplyApy.normalized || 0;
         if (!KEY[c] || !r.canSupply || r.status.paused || r.status.frozen || !r.status.active || tvl < 1e6 || ap < 0.05) return;
@@ -78,6 +85,7 @@
     return out;
   }
   /* API de Aave V4 */
+  async function g4C(q, v) { var r = await cres("https://api.v4.aave.com/graphql", { query: q, variables: v }), j = await r.json(); if (!r.ok || j.errors) throw new Error("Aave V4: " + ((j.errors && j.errors[0] && j.errors[0].message) || "HTTP " + r.status)); return j.data; }
   async function g4(q, v) { var r = await fetch("https://api.v4.aave.com/graphql", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q, variables: v }) }), j = await r.json(); if (!r.ok || j.errors) throw new Error((j.errors && j.errors[0] && j.errors[0].message) || "Aave V4"); return j.data; }
   /* "1.234" con dec decimales -> BigInt en unidades mínimas */
   function draw(v, dec) { var s = String(v || "0").split("."), f = (s[1] || "").slice(0, dec).padEnd(dec, "0"); return BigInt((s[0] || "0") + f); }
@@ -103,7 +111,7 @@
     if (FLC && Date.now() - FLC.t < 300000) return FLC.L;
     var out = [];
     await Promise.all([1, 8453, 42161, 56, 137, 9745].filter(function (c) { return KEY[c]; }).map(async function (c) {
-      try { var r = await fetch("https://api.fluid.instadapp.io/v2/lending/" + c + "/tokens"), j = await r.json(), L = Array.isArray(j) ? j : (j && j.data) || [];
+      try { var r = await cres("https://api.fluid.instadapp.io/v2/lending/" + c + "/tokens"), j = await r.json(), L = Array.isArray(j) ? j : (j && j.data) || [];
         L.forEach(function (t) { var a = t.asset || {}, dec = +a.decimals || +t.decimals || 18, px = +a.price || 0, tvl = Number(t.totalAssets || 0) / Math.pow(10, dec) * px, apy = (+t.totalRate || (+t.supplyRate || 0) + (+t.rewardsRate || 0)) / 100;
           if (t.isNativeUnderlying || !t.address || !t.assetAddress || tvl < 1e6 || !(apy >= 0.3)) return;
           out.push({ pr: "Fluid", chain: c, vault: t.address, name: "Fluid " + (a.symbol || ""), sym: a.symbol || "", dec: dec, asset: t.assetAddress, img: a.logoUrl || "", apy: apy, tvl: tvl, px: px, cfee: 0 }); });

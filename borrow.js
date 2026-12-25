@@ -49,13 +49,21 @@
   function raw(v, dec) { var s = String(v || "0").replace(",", ".").split("."), f = (s[1] || "").slice(0, dec).padEnd(dec, "0"); return BigInt((s[0] || "0") + f); }
 
   /* ---------- Aave v3: mercados ---------- */
+  /* Datos públicos de mercado a través de la caché del worker de Kosmara (al instante); si falla, directo al protocolo */
+  var KZC = "https://kosmara-points.kosmarafi.workers.dev/cache";
+  async function cres(u, b) {
+    try { var r = await fetch(KZC, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ u: u, b: b == null ? null : b }) }); if (r.ok) { var t = await r.json(); return { ok: true, status: 200, json: async function () { return t; } }; } } catch (e) {}
+    return fetch(u, b == null ? { headers: { accept: "application/json" } } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
+  }
+  async function gqlC(q, v) { var r = await cres(AAVE, { query: q, variables: v }), j = await r.json(); if (!r.ok || j.errors) throw new Error("Aave: " + ((j.errors && j.errors[0] && j.errors[0].message) || "HTTP " + r.status)); return j.data; }
+  async function g4C(q, v) { var r = await cres(V4, { query: q, variables: v }), j = await r.json(); if (!r.ok || j.errors) throw new Error("Aave V4: " + ((j.errors && j.errors[0] && j.errors[0].message) || "HTTP " + r.status)); return j.data; }
   async function gql(q, v) { var r = await fetch(AAVE, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q, variables: v }) }), j = await r.json(); if (!r.ok || j.errors) throw new Error("Aave: " + ((j.errors && j.errors[0] && j.errors[0].message) || "HTTP " + r.status)); return j.data; }
   var MK = null, MKT = 0;
   function sub(name, c) { var x = /^AaveV3(?:Ethereum|Base|Arbitrum|Optimism|BNB|Polygon|Avalanche|Gnosis|Linea|Scroll|Sonic|ZkSync|Plasma|Ink|Mantle|Soneium|Monad|Celo|Metis|XLayer)?(.*)$/.exec(name || ""); return x && x[1] ? x[1] : ""; }
   async function markets(force) {
     if (MK && !force && Date.now() - MKT < 120000) return MK;
     var Q = "query($c:[ChainId!]!){markets(request:{chainIds:$c}){name address chain{chainId} reserves(request:{reserveType:BORROW}){underlyingToken{symbol address decimals imageUrl} acceptsNative{symbol} usdExchangeRate isFrozen isPaused borrowInfo{apy{value} availableLiquidity{usd} borrowingState borrowCapReached} supplyInfo{apy{value} maxLTV{value} liquidationThreshold{value} canBeCollateral supplyCapReached TOT}}}}", d;
-    try { d = await gql(Q.replace("TOT", "total{value}"), { c: IDS }); } catch (e) { d = await gql(Q.replace(" TOT", ""), { c: IDS }); }
+    try { d = await gqlC(Q.replace("TOT", "total{value}"), { c: IDS }); } catch (e) { d = await gql(Q.replace(" TOT", ""), { c: IDS }); }
     MK = (d.markets || []).map(function (m) {
       var c = m.chain.chainId, s = sub(m.name, c);
       return { chain: c, cn: (CHX[c] && CHX[c].n) || String(c), name: "Aave v3" + (s ? " · " + s : ""), sub: s, pool: m.address,
@@ -79,9 +87,9 @@
   /* ---------- Aave V4 (hub y spokes): mercados por spoke, posiciones y operaciones directas en el spoke ---------- */
   var V4 = "https://api.v4.aave.com/graphql", V4C = null, H7 = "7" + "f".repeat(63);
   async function g4(q, v) { var r = await fetch(V4, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q, variables: v }) }), j = await r.json(); if (!r.ok || j.errors) throw new Error("Aave V4: " + ((j.errors && j.errors[0] && j.errors[0].message) || "HTTP " + r.status)); return j.data; }
-  async function v4Chains() { if (!V4C) { try { V4C = ((await g4("{chains(request:{query:{filter:ALL}}){chainId isTestnet}}")).chains || []).filter(function (c) { return !c.isTestnet && CHX[c.chainId]; }).map(function (c) { return c.chainId; }); } catch (e) { V4C = [1, 8453, 43114]; } } return V4C; }
+  async function v4Chains() { if (!V4C) { try { V4C = ((await g4C("{chains(request:{query:{filter:ALL}}){chainId isTestnet}}")).chains || []).filter(function (c) { return !c.isTestnet && CHX[c.chainId]; }).map(function (c) { return c.chainId; }); } catch (e) { V4C = [1, 8453, 43114]; } } return V4C; }
   async function v4Markets() {
-    var C = await v4Chains(), d = await g4("query($r:ReservesRequest!){reserves(request:$r){onChainId canBorrow canUseAsCollateral chain{chainId} spoke{displayName address} asset{underlying{address info{symbol decimals icon}}} settings{collateralFactor{normalized}} summary{borrowApy{normalized} supplyApy{normalized} borrowable{amount{value} exchange{value}} supplied{amount{value} exchange{value}}} status{paused frozen active}}}", { r: { query: { chainIds: C } } }), by = {};
+    var C = await v4Chains(), d = await g4C("query($r:ReservesRequest!){reserves(request:$r){onChainId canBorrow canUseAsCollateral chain{chainId} spoke{displayName address} asset{underlying{address info{symbol decimals icon}}} settings{collateralFactor{normalized}} summary{borrowApy{normalized} supplyApy{normalized} borrowable{amount{value} exchange{value}} supplied{amount{value} exchange{value}}} status{paused frozen active}}}", { r: { query: { chainIds: C } } }), by = {};
     (d.reserves || []).forEach(function (r) {
       var c = r.chain.chainId, k = c + ":" + r.spoke.address, u = r.asset.underlying, i = u.info || {}, sm = r.summary, ok = r.status.active && !r.status.paused && !r.status.frozen, cf = (+r.settings.collateralFactor.normalized || 0) / 100;
       var px = (+sm.supplied.amount.value > 0 ? +sm.supplied.exchange.value / +sm.supplied.amount.value : 0) || (+sm.borrowable.amount.value > 0 ? +sm.borrowable.exchange.value / +sm.borrowable.amount.value : 0);
@@ -157,7 +165,7 @@
 
   /* ---------- Más protocolos de préstamo EVM, todos desde Kosmara: Spark (fork de Aave v3), Compound v3 y Morpho ---------- */
   /* Varias lecturas en una sola petición (JSON-RPC por lotes); si el nodo no lo admite, una a una */
-  async function multi(c, L) {
+  async function multi(c, L, cc) {
     if (!L.length) return [];
     var RL = (CHX[c] && CHX[c].rpc) || [];
     for (var i = 0; i < RL.length; i++) {
@@ -165,7 +173,7 @@
         var out = new Array(L.length);
         for (var s = 0; s < L.length; s += 60) {
           var part = L.slice(s, s + 60), body = part.map(function (q, k) { return { jsonrpc: "2.0", id: s + k, method: "eth_call", params: [{ to: q[0], data: q[1] }, "latest"] }; });
-          var r = await fetch(RL[i], { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), j = await r.json();
+          var r = cc ? await cres(RL[i], body) : await fetch(RL[i], { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), j = await r.json();
           if (!Array.isArray(j)) throw new Error("sin lotes");
           j.forEach(function (x) { out[x.id] = x.error ? null : x.result; });
         }
@@ -191,7 +199,7 @@
     var lh = (await call(c, x.pool, "0xd1946dbc")).slice(2), n = parseInt(lh.slice(64, 128), 16), as = [];
     for (var i = 0; i < n; i++) as.push("0x" + lh.slice(128 + i * 64 + 24, 128 + (i + 1) * 64));
     var Q = []; as.forEach(function (a) { Q.push([dp, "0x3e150141" + w(a)], [dp, "0x35ea6a75" + w(a)], [or, "0xb3596f07" + w(a)], [a, "0x95d89b41"]); });
-    var V = await multi(c, Q), R = [];
+    var V = await multi(c, Q, 1), R = [];
     as.forEach(function (a, i) {
       var cf = V[i * 4], rd = V[i * 4 + 1], p = V[i * 4 + 2], sy = S(V[i * 4 + 3]); if (!cf || !rd) return;
       var dec = Number(U(cf, 0)), ltv = Number(U(cf, 1)) / 1e4, lt = Number(U(cf, 2)) / 1e4, colOn = U(cf, 5) > 0n, borOn = U(cf, 6) > 0n, act = U(cf, 8) > 0n, frz = U(cf, 9) > 0n, px = Number(U(p, 0)) / 1e8;
@@ -202,13 +210,13 @@
   }
   /* Compound v3 (Comet): un token para pedir (base) y varias garantías por mercado */
   async function cometMarket(x) {
-    var c = x.c, P = x.pool, V = await multi(c, [[P, "0xc55dae63"], [P, "0xa46fe83b"], [P, "0x7eb71131"], [P, "0xe7dad6bd"], [P, "0x18160ddd"], [P, "0x8285ef40"], [P, "0x70f3c4b1"]]);
+    var c = x.c, P = x.pool, V = await multi(c, [[P, "0xc55dae63"], [P, "0xa46fe83b"], [P, "0x7eb71131"], [P, "0xe7dad6bd"], [P, "0x18160ddd"], [P, "0x8285ef40"], [P, "0x70f3c4b1"]], 1);
     var base = A(V[0]), na = Number(U(V[1])), ut = U(V[2]), bpf = A(V[3]), ts = U(V[4]), tb = U(V[5]);
     var Q = [[P, "0x9fa83b5a" + w(ut)], [P, "0x41976e09" + w(bpf)], [base, "0x95d89b41"], [base, "0x313ce567"]];
     for (var i = 0; i < na; i++) Q.push([P, "0xc8c7fe6b" + w(i)]);
-    var W1 = await multi(c, Q), rate = Number(U(W1[0])) / 1e18, bpx = Number(U(W1[1])) / 1e8, bsy = S(W1[2]), bdec = Number(U(W1[3])), info = W1.slice(4).filter(Boolean);
+    var W1 = await multi(c, Q, 1), rate = Number(U(W1[0])) / 1e18, bpx = Number(U(W1[1])) / 1e8, bsy = S(W1[2]), bdec = Number(U(W1[3])), info = W1.slice(4).filter(Boolean);
     var Q2 = []; info.forEach(function (h) { var a = A(h, 1), pf = A(h, 2); Q2.push([P, "0x41976e09" + w(pf)], [a, "0x95d89b41"], [a, "0x313ce567"], [P, "0x59e017bd" + w(a)]); });
-    var W2 = await multi(c, Q2), R = [];
+    var W2 = await multi(c, Q2, 1), R = [];
     var tsU = Number(ts) / Math.pow(10, bdec), tbU = Number(tb) / Math.pow(10, bdec);
     R.push({ sym: bsy, asset: base, dec: bdec, img: "", px: bpx, nat: "", bApy: (Math.exp(rate * 31536000) - 1) * 100, sApy: 0, ltv: 0, lt: 0, canCol: false, canBor: !(U(V[6]) > 0n), liq: Math.max(0, tsU - tbU) * bpx, tvl: tsU * bpx, base: true });
     info.forEach(function (h, k) {
@@ -221,7 +229,7 @@
   async function morphoMarkets() {
     var q = "{markets(first:200,where:{chainId_in:[1,8453],listed:true},orderBy:BorrowAssetsUsd,orderDirection:Desc){items{marketId lltv loanAsset{address symbol decimals PX logoURI} collateralAsset{address symbol decimals PX logoURI} state{borrowApy liquidityAssetsUsd supplyAssetsUsd} morphoBlue{chain{id}}}}}";
     var j = null, r = null, PXs = ["priceUsd", "price{usd}", "price"];
-    for (var t = 0; t < PXs.length; t++) { r = await fetch("https://blue-api.morpho.org/graphql", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q.split("PX").join(PXs[t]) }) }); j = await r.json(); if (!j.errors && j.data) break; }
+    for (var t = 0; t < PXs.length; t++) { r = await cres("https://blue-api.morpho.org/graphql", { query: q.split("PX").join(PXs[t]) }); j = await r.json(); if (!j.errors && j.data) break; }
     if (j.errors || !j.data) throw new Error("Morpho: " + JSON.stringify(j.errors || r.status).slice(0, 160));
     var pu = function (a) { var v = a.priceUsd != null ? a.priceUsd : a.price; if (v && typeof v === "object") v = v.usd; a.priceUsd = +v || 0; return a; };
     ((j.data.markets || {}).items || []).forEach(function (m) { if (m.loanAsset) pu(m.loanAsset); if (m.collateralAsset) pu(m.collateralAsset); });
@@ -229,7 +237,7 @@
     var by = {}; L.forEach(function (m) { var c = m.morphoBlue.chain.id; (by[c] = by[c] || []).push(m); });
     var out = [];
     await Promise.all(Object.keys(by).map(async function (k) {
-      var c = +k, MO = FK.morpho[c], ms = by[k], V = await multi(c, ms.map(function (m) { return [MO, "0x2c3c9157" + w(m.marketId)]; }));
+      var c = +k, MO = FK.morpho[c], ms = by[k], V = await multi(c, ms.map(function (m) { return [MO, "0x2c3c9157" + w(m.marketId)]; }), 1);
       ms.forEach(function (m, i) {
         var h = V[i]; if (!h || h.length < 2 + 64 * 5) return;
         var mp = [A(h, 0), A(h, 1), A(h, 2), A(h, 3), U(h, 4)], la = m.loanAsset, ca = m.collateralAsset, lltv = Number(mp[4]) / 1e18;
@@ -325,10 +333,10 @@
   var KMC = { at: 0, L: [] }, JLC = { at: 0, L: [] }, MOC = { at: 0, L: [] };
   async function kamino() {
     if (Date.now() - KMC.at < 300000 && KMC.L.length) return KMC.L;
-    var B = "https://api.kamino.finance", mk = await (await fetch(B + "/v2/kamino-market")).json(), out = [];
+    var B = "https://api.kamino.finance", mk = await (await cres(B + "/v2/kamino-market")).json(), out = [];
     mk = (mk || []).filter(function (m) { return m.isVisibleInUi !== false; }).slice(0, 10);
     await Promise.all(mk.map(async function (m) {
-      try { var R = await (await fetch(B + "/kamino-market/" + m.lendingMarket + "/reserves/metrics")).json();
+      try { var R = await (await cres(B + "/kamino-market/" + m.lendingMarket + "/reserves/metrics")).json();
         /* Un mismo token puede tener varias reservas en un mercado: nos quedamos con la de más depósitos */
         var best = {};
         (R || []).forEach(function (r) { var t = +r.totalSupplyUsd || 0, k = r.liquidityTokenMint; if (!best[k] || t > (+best[k].totalSupplyUsd || 0)) best[k] = r; });
@@ -341,13 +349,13 @@
   var KMR = {};
   async function kamReserves(market) {
     var c = KMR[market]; if (c && Date.now() - c.at < 120000) return c.R;
-    var R = await (await fetch("https://api.kamino.finance/kamino-market/" + market + "/reserves/metrics")).json(), M = {};
+    var R = await (await cres("https://api.kamino.finance/kamino-market/" + market + "/reserves/metrics")).json(), M = {};
     (R || []).forEach(function (r) { var ts = +r.totalSupply || 0, tu = +r.totalSupplyUsd || 0; M[r.reserve] = { reserve: r.reserve, sym: r.liquidityToken, mint: r.liquidityTokenMint, bApy: +r.borrowApy * 100, ltv: +r.maxLtv, px: ts > 0 ? tu / ts : 0, liq: tu - (+r.totalBorrowUsd || 0), tvl: tu }; });
     KMR[market] = { at: Date.now(), R: M }; return M;
   }
   async function jupLend() {
     if (Date.now() - JLC.at < 300000 && JLC.L.length) return JLC.L;
-    var V = await (await fetch("https://lite-api.jup.ag/lend/v1/borrow/vaults")).json();
+    var V = await (await cres("https://lite-api.jup.ag/lend/v1/borrow/vaults")).json();
     var pick = function (v, ks) { for (var i = 0; i < ks.length; i++) if (v[ks[i]] != null && v[ks[i]] !== "") return +v[ks[i]]; return null; };
     JLC = { at: Date.now(), L: (V || []).map(function (v) {
       var s = v.supplyToken || {}, b = v.borrowToken || {}, br = pick(v, ["borrowRate", "borrowRateLiquidity", "borrowRateVault"]);
@@ -361,7 +369,7 @@
     var F = "{items{marketId lltv loanAsset{symbol} collateralAsset{symbol} state{borrowApy liquidityAssetsUsd} morphoBlue{chain{id}}}}", j = null;
     var W = ["where:{listed:true},", "where:{whitelisted:true},", ""];
     for (var i = 0; i < W.length; i++) {
-      var r = await fetch("https://blue-api.morpho.org/graphql", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: "{markets(first:500," + W[i] + "orderBy:BorrowAssetsUsd,orderDirection:Desc)" + F + "}" }) });
+      var r = await cres("https://blue-api.morpho.org/graphql", { query: "{markets(first:500," + W[i] + "orderBy:BorrowAssetsUsd,orderDirection:Desc)" + F + "}" });
       j = await r.json(); if (!j.errors && j.data) break; MOC.err = JSON.stringify(j.errors || r.status).slice(0, 300);
     }
     var L = (((j.data || {}).markets || {}).items || []).filter(function (m) { return m.collateralAsset && m.loanAsset && m.state; }).map(function (m) {
@@ -455,7 +463,7 @@
     if (MLC && Date.now() - MLC.t < 300000) return MLC.L;
     var q = "{markets(first:300,where:{chainId_in:[1,8453],listed:true},orderBy:BorrowAssetsUsd,orderDirection:Desc){items{marketId lltv loanAsset{address symbol decimals PX logoURI} collateralAsset{address symbol decimals PX logoURI yield{apr}} state{borrowApy liquidityAssetsUsd supplyAssetsUsd} morphoBlue{chain{id}}}}}";
     var j = null, r = null, PXs = ["price{usd}", "priceUsd", "price"];
-    for (var t = 0; t < PXs.length; t++) { r = await fetch("https://blue-api.morpho.org/graphql", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q.split("PX").join(PXs[t]) }) }); j = await r.json(); if (!j.errors && j.data) break; }
+    for (var t = 0; t < PXs.length; t++) { r = await cres("https://blue-api.morpho.org/graphql", { query: q.split("PX").join(PXs[t]) }); j = await r.json(); if (!j.errors && j.data) break; }
     if (j.errors || !j.data) throw new Error("Morpho: " + JSON.stringify(j.errors || r.status).slice(0, 160));
     var pu = function (a) { var v = a.priceUsd != null ? a.priceUsd : a.price; if (v && typeof v === "object") v = v.usd; a.priceUsd = +v || 0; return a; };
     ((j.data.markets || {}).items || []).forEach(function (m) { if (m.loanAsset) pu(m.loanAsset); if (m.collateralAsset) pu(m.collateralAsset); });
@@ -464,7 +472,7 @@
     var C = I.filter(function (m) { var c = m.collateralAsset, l = m.loanAsset; return lfam(c.symbol) === lfam(l.symbol) && Y[c.symbol] > 0 && !/^PT-/i.test(c.symbol) && +m.state.liquidityAssetsUsd >= 50000 && +l.priceUsd > 0 && +c.priceUsd > 0; }), by = {}, out = [];
     C.forEach(function (m) { var c = m.morphoBlue.chain.id; (by[c] = by[c] || []).push(m); });
     await Promise.all(Object.keys(by).map(async function (k) {
-      var c = +k, ms = by[k], V = await multi(c, ms.map(function (m) { return [MBLUE, "0x2c3c9157" + w(m.marketId)]; }));
+      var c = +k, ms = by[k], V = await multi(c, ms.map(function (m) { return [MBLUE, "0x2c3c9157" + w(m.marketId)]; }), 1);
       ms.forEach(function (m, i) { var h = V[i]; if (!h || h.length < 2 + 64 * 5) return; var mp = [A(h, 0), A(h, 1), A(h, 2), A(h, 3), U(h, 4)], l = m.loanAsset, ca = m.collateralAsset, lltv = Number(mp[4]) / 1e18;
         out.push({ evm: true, chain: c, cn: CHX[c].n, key: m.marketId, mp: mp, lltv: lltv, lt: lltv, ltv: lltv, col: ca.symbol, cm: ca.address, ci: ca.logoURI || "", cd: ca.decimals, cpx: +ca.priceUsd, bor: l.symbol, bm: l.address, bi: l.logoURI || "", bd: l.decimals, bpx: +l.priceUsd,
           y: Y[ca.symbol] * 100, stk: Y[ca.symbol] * 100, sr: 0, bApy: +m.state.borrowApy * 100, liq: +m.state.liquidityAssetsUsd, tvl: +m.state.supplyAssetsUsd || 0 }); });
