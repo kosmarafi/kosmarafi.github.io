@@ -2197,7 +2197,7 @@ window.kzP=304;
 $("addr").addEventListener("keydown",function(e){if(e.key==="Enter")loadHist()});
 
 window.kzP=306;
-rSwap();rCfg();spLoad();rPools();loadPools();
+rSwap();rCfg();spLoad();try{vtRestore()}catch(e){}rPools();loadPools();
 
 /* ---------- logos originales de las wallets ---------- */
 window.kzP=309;
@@ -3364,12 +3364,15 @@ async function evRun(c,txs,r){if(!txs.length)return null;await ensureGas(c,txs.l
  var h=null;for(var j=0;j<txs.length;j++){var t=txs[j];r(t.lbl+(txs.length>1?" ("+(j+1)+" de "+txs.length+")":"")+": firma en tu wallet…");var tx={to:t.to,data:t.data,value:t.value||"0x0"};if(t.gas)tx.gas=t.gas;else{try{var eg=await S.ev.request({method:"eth_estimateGas",params:[{from:S.eaddr,to:tx.to,data:tx.data,value:tx.value}]});tx.gas="0x"+(BigInt(eg)*13n/10n+20000n).toString(16)}catch(z){}}h=await esend(tx);
   r(t.lbl+': esperando confirmación… <a class="lk" href="'+C.tx+esc(h)+'" target="_blank" rel="noopener">Ver ↗</a>');await waitRc(h)}return h}
 /* Rendimientos: Aave v3 (5 redes) y vaults de Morpho, en la pestaña Vault y en Pools */
+/* Copia local de las bóvedas: al refrescar se ven al instante y se actualizan por detrás */
+function vtSave(){try{var L=Object.keys(S.pools).filter(function(k){return k.indexOf("vt:")===0}).map(function(k){return S.pools[k]});localStorage.setItem("kz_vtp",JSON.stringify({t:Date.now(),L:L},function(k,v){return typeof v==="bigint"?{__b:v.toString()}:v}))}catch(e){try{localStorage.removeItem("kz_vtp")}catch(z){}}}
+function vtRestore(){try{var o=JSON.parse(localStorage.getItem("kz_vtp")||"null",function(k,v){return v&&typeof v==="object"&&v.__b!=null&&Object.keys(v).length===1?BigInt(v.__b):v});if(!o||!o.L||Date.now()-o.t>2592e5)return;if(Object.keys(S.pools).some(function(k){return k.indexOf("vt:")===0}))return;o.L.forEach(function(p){if(p&&p.k)S.pools[p.k]=p})}catch(e){}}
 async function loadAave(){
  try{var V=await vtLoad(),aE="",R=await Promise.all([V.aaveMarkets().catch(function(e){aE=fe(e);return[]}),V.morphoVaults().catch(function(){return[]}),V.fluidVaults?V.fluidVaults().catch(function(){return[]}):[]]),n=0;
   Object.keys(S.pools).forEach(function(k){if(k.indexOf("vt:")===0||k.indexOf("aave:")===0)delete S.pools[k]});
   R[0].concat(R[1],R[2]).forEach(function(it){var id=it.pr==="Aave"?(it.key||it.asset):it.vault,o=mk(it.pr,id,{m:it.asset,s:sy(it.sym),d:it.dec,i:it.img||""},{m:"-",s:"",d:0,i:""},0,it.tvl,0,vNetApy(it),null,"");
    o.k="vt:"+it.chain+":"+String(id).toLowerCase();o.net=V.NET[it.chain];o.kind=(it.pr==="Aave"?(it.sub||"Depósito"):it.name.replace(it.sym,"").replace(/\s+/g," ").trim())+" · "+VC[it.chain];o.vt=it;S.pools[o.k]=o;n++});
-  S.aaveErr=aE&&!n?1:0;S.aaveSt=aE&&!n?"Aave y Morpho: "+aE:""}catch(e){S.aaveSt="Vaults: "+fe(e);S.aaveErr=1}
+  S.aaveErr=aE&&!n?1:0;S.aaveSt=aE&&!n?"Aave y Morpho: "+aE:"";if(n>20)vtSave()}catch(e){S.aaveSt="Vaults: "+fe(e);S.aaveErr=1}
  if(S.view==="lottery")rLot();if(S.view==="home")rHome();if(S.view==="portfolio"&&S.pfTab==="vault")rPf()}
 /* Con qué puede pagar: el token del vault, el nativo de la red y lo que tengas en esta u otras redes */
 function vtPays(it){var c=it.chain,H=HD.evm||[],L=[],seen={},add=function(x){var k=x.c+":"+String(x.m).toLowerCase();if(seen[k])return;seen[k]=1;L.push(x)};
@@ -3824,13 +3827,13 @@ document.addEventListener("click",function(e){var t=e.target.closest&&e.target.c
 /* Los tipos se guardan en el móvil: al abrir Préstamos salen al instante con los últimos datos y se actualizan solos en segundo plano */
 function brSave(){try{localStorage.setItem("kz_brsrc",JSON.stringify(BR.src,function(k,v){return typeof v==="bigint"?{__b:v.toString()}:v}))}catch(e){try{localStorage.removeItem("kz_brsrc")}catch(z){}}}
 function brRestore(){if(BR.src)return;try{var t=localStorage.getItem("kz_brsrc");if(!t)return;var o=JSON.parse(t,function(k,v){return v&&typeof v==="object"&&v.__b!=null&&Object.keys(v).length===1?BigInt(v.__b):v});
- if(o&&o.at&&Date.now()-o.at<864e5&&(o.aave||[]).length){o.at=0;o.cached=1;BR.src=o}}catch(e){}}
-async function brCmp(force){brRestore();if(BR.cmpBusy||(BR.src&&!force&&Date.now()-BR.src.at<120000))return;BR.cmpBusy=true;
+ if(o&&o.at&&Date.now()-o.at<2592e5&&(o.aave||[]).length){o.at=0;o.cached=1;BR.src=o}}catch(e){}}
+async function brCmp(force){brRestore();if(BR.cmpBusy||(BR.src&&!force&&Date.now()-BR.src.at<120000))return;BR.cmpBusy=true;BR.cmpT=Date.now();
  try{var B=await brLoad(),old=BR.src&&BR.src.cached?BR.src:null,src={at:Date.now(),aave:old?old.aave:[],kam:old?old.kam:[],jup:old?old.jup:[]},bad=[],okN=0,pend=3;
   var up=function(){if(!old||okN===3){BR.src=Object.assign({},src,{cached:old&&okN<3?1:0,at:okN===3?Date.now():0})}if(S.view==="borrow")rBrCmp()};
   await Promise.all([[function(){return B.markets(force)},"aave","Aave"],[function(){return B.kamino()},"kam","Kamino"],[function(){return B.jupLend()},"jup","Jupiter"]].map(function(x){
    return Promise.resolve().then(x[0]).then(function(v){src[x[1]]=v;okN++},function(){bad.push(x[2]);src[x[1]]=src[x[1]]||[]}).then(function(){pend--;if(!old||pend===0)up()})}));
-  BR.src=Object.assign({},src,{at:Date.now(),cached:0});BR.cmpErr=bad.length?"Sin datos ahora de: "+bad.join(", "):"";if(!bad.length)brSave()}
+  BR.src=Object.assign({},src,{at:Date.now(),cached:0});BR.cmpErr=bad.length?"Sin datos ahora de: "+bad.join(", "):"";if(okN>0)brSave()}
  catch(e){BR.cmpErr=fe(e)}finally{BR.cmpBusy=false}if(S.view==="borrow")rBrCmp()}
 function brRows(){var S0=BR.src;if(!S0)return[];var W=BR.want,C=BR.col,P=BR.pf||"all",out=[];
  (S0.aave||[]).forEach(function(m,mi){var pid=m.pf||(m.v4?"V4":"Aave");if(P!=="all"&&P!==pid)return;var fw=function(r){return W==="all"||bFam(r.sym)===W},fc=function(r){return C==="all"||bFam(r.sym)===C};
@@ -3860,7 +3863,8 @@ function bfOpen(k){var el=$("vpk");if(!el){el=document.createElement("div");el.i
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-bf],[data-bfo]");if(!t)return;e.preventDefault();if(t.hasAttribute("data-bf"))return bfOpen(t.getAttribute("data-bf"));
  var v=t.getAttribute("data-bfo").split("|"),k=v[0],x=v.slice(1).join("|");if(k==="want")BR.want=x;else if(k==="col")BR.col=x;else if(k==="pf")BR.pf=x;else BR.net=x;BR.lim=L0();vpClose();rBrCmp()});
 function rBrCmp(){var el=$("brCmp");if(!el)return;var ch=function(L,v,at){return L.map(function(x){return '<button class="btn chip'+(x[0]===v?" on":"")+'" data-'+at+'="'+esc(x[0])+'">'+esc(x[1])+"</button>"}).join("")};
- if(BR.src)brRows();
+ brRestore();if(BR.src)brRows();
+ if(BR.src&&!BR.cmpBusy&&Date.now()-BR.src.at>=120000&&Date.now()-(BR.cmpT||0)>30000)setTimeout(function(){brCmp()},0);
  var bf=function(k){return '<button class="brs" type="button" data-bf="'+k+'"><small>'+esc(BFT[k])+"</small><span>"+(k==="net"?bfVal(k):esc(bfVal(k)))+'</span><i aria-hidden="true">▾</i></button>'};
  var h='<div class="brf">'+bf("want")+bf("col")+bf("net")+bf("pf")+"</div>";
  if(!BR.src){el.innerHTML=h+'<div class="dim" style="margin-top:10px">Cargando tipos de Aave, Kamino y Jupiter…</div>';brCmp();return}
