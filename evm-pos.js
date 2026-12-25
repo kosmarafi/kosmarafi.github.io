@@ -10,6 +10,19 @@
     ARB: { name: "Arbitrum", id: 42161, rpc: ["https://arbitrum-one-rpc.publicnode.com", "https://arb1.arbitrum.io/rpc"], llama: "arbitrum", tx: "https://arbiscan.io/tx/", nft: "https://arbiscan.io/token/", acct: "https://arbiscan.io/address/", native: "ETH", gas: 0.0004 },
     POL: { name: "Polygon", id: 137, rpc: ["https://polygon-bor-rpc.publicnode.com", "https://polygon-rpc.com"], llama: "polygon", tx: "https://polygonscan.com/tx/", nft: "https://polygonscan.com/token/", acct: "https://polygonscan.com/address/", native: "POL", gas: 0.1 },
     PLASMA: { name: "Plasma", id: 9745, rpc: ["https://rpc.plasma.to"], llama: "plasma", tx: "https://plasmascan.to/tx/", nft: "https://plasmascan.to/token/", acct: "https://plasmascan.to/address/", native: "XPL", gas: 0.1 },
+    AVAX: { name: "Avalanche", id: 43114, rpc: ["https://avalanche-c-chain-rpc.publicnode.com", "https://api.avax.network/ext/bc/C/rpc"], llama: "avax", tx: "https://snowtrace.io/tx/", nft: "https://snowtrace.io/token/", acct: "https://snowtrace.io/address/", native: "AVAX", gas: 0.05 },
+    GNO: { name: "Gnosis", id: 100, rpc: ["https://gnosis-rpc.publicnode.com", "https://rpc.gnosischain.com"], llama: "xdai", tx: "https://gnosisscan.io/tx/", nft: "https://gnosisscan.io/token/", acct: "https://gnosisscan.io/address/", native: "XDAI", gas: 0.05 },
+    LINEA: { name: "Linea", id: 59144, rpc: ["https://linea-rpc.publicnode.com", "https://rpc.linea.build"], llama: "linea", tx: "https://lineascan.build/tx/", nft: "https://lineascan.build/token/", acct: "https://lineascan.build/address/", native: "ETH", gas: 0.0005 },
+    SCROLL: { name: "Scroll", id: 534352, rpc: ["https://scroll-rpc.publicnode.com", "https://rpc.scroll.io"], llama: "scroll", tx: "https://scrollscan.com/tx/", nft: "https://scrollscan.com/token/", acct: "https://scrollscan.com/address/", native: "ETH", gas: 0.0005 },
+    SONIC: { name: "Sonic", id: 146, rpc: ["https://sonic-rpc.publicnode.com", "https://rpc.soniclabs.com"], llama: "sonic", tx: "https://sonicscan.org/tx/", nft: "https://sonicscan.org/token/", acct: "https://sonicscan.org/address/", native: "S", gas: 0.5 },
+    ZKSYNC: { name: "zkSync Era", id: 324, rpc: ["https://mainnet.era.zksync.io"], llama: "era", tx: "https://explorer.zksync.io/tx/", nft: "https://explorer.zksync.io/address/", acct: "https://explorer.zksync.io/address/", native: "ETH", gas: 0.0005 },
+    INK: { name: "Ink", id: 57073, rpc: ["https://ink-rpc.publicnode.com", "https://rpc-gel.inkonchain.com"], llama: "ink", tx: "https://explorer.inkonchain.com/tx/", nft: "https://explorer.inkonchain.com/token/", acct: "https://explorer.inkonchain.com/address/", native: "ETH", gas: 0.0003 },
+    MANTLE: { name: "Mantle", id: 5000, rpc: ["https://mantle-rpc.publicnode.com", "https://rpc.mantle.xyz"], llama: "mantle", tx: "https://mantlescan.xyz/tx/", nft: "https://mantlescan.xyz/token/", acct: "https://mantlescan.xyz/address/", native: "MNT", gas: 0.5 },
+    SONEIUM: { name: "Soneium", id: 1868, rpc: ["https://soneium-rpc.publicnode.com", "https://rpc.soneium.org"], llama: "soneium", tx: "https://soneium.blockscout.com/tx/", nft: "https://soneium.blockscout.com/token/", acct: "https://soneium.blockscout.com/address/", native: "ETH", gas: 0.0003 },
+    MONAD: { name: "Monad", id: 143, rpc: ["https://rpc.monad.xyz"], llama: "monad", tx: "https://monadscan.com/tx/", nft: "https://monadscan.com/token/", acct: "https://monadscan.com/address/", native: "MON", gas: 0.5 },
+    CELO: { name: "Celo", id: 42220, rpc: ["https://celo-rpc.publicnode.com", "https://forno.celo.org"], llama: "celo", tx: "https://celoscan.io/tx/", nft: "https://celoscan.io/token/", acct: "https://celoscan.io/address/", native: "CELO", gas: 0.05 },
+    METIS: { name: "Metis", id: 1088, rpc: ["https://metis-rpc.publicnode.com", "https://andromeda.metis.io/?owner=1088"], llama: "metis", tx: "https://andromeda-explorer.metis.io/tx/", nft: "https://andromeda-explorer.metis.io/token/", acct: "https://andromeda-explorer.metis.io/address/", native: "METIS", gas: 0.01 },
+    XLAYER: { name: "X Layer", id: 196, rpc: ["https://rpc.xlayer.tech"], llama: "xlayer", tx: "https://www.oklink.com/xlayer/tx/", nft: "https://www.oklink.com/xlayer/token/", acct: "https://www.oklink.com/xlayer/address/", native: "OKB", gas: 0.005 },
     OP: { name: "Optimism", id: 10, rpc: ["https://optimism-rpc.publicnode.com", "https://mainnet.optimism.io"], llama: "optimism", tx: "https://optimistic.etherscan.io/tx/", nft: "https://optimistic.etherscan.io/token/", acct: "https://optimistic.etherscan.io/address/", native: "ETH", gas: 0.0004 },
   };
   // Gestores de posiciones verificados en la blockchain (nombre del NFT, fábrica y WETH9). slip: Aerodrome/Velodrome (Slipstream).
@@ -234,6 +247,7 @@
 
   async function chainPositions(chain, owner, opts) {
     var dexes = DEX.filter(function (d) { return d.chain === chain; });
+    if (!dexes.length) return [];
     // 1) cuántas posiciones tiene en cada gestor, fábrica y token nativo envuelto
     var head = [];
     dexes.forEach(function (d) {
@@ -402,7 +416,7 @@ function keccakHex(hex){hex=String(hex).replace(/^0x/,"");var b=[],i;for(i=0;i<h
     BSC: { pm: "0x7a4a5c919ae2541aed11041a1aeee68f1287f95b", sv: "0xd13dd3d6e93f276fafc9db9e6bb47c1180aee0c4", bs: "" },
   };
   var P2 = "0x000000000022d473030f116ddee9f6b43ac78ba3", ZERO = "0x0000000000000000000000000000000000000000", MAX160 = (1n << 160n) - 1n;
-  var NATPX = { ETH: "coingecko:ethereum", BASE: "coingecko:ethereum", ARB: "coingecko:ethereum", OP: "coingecko:ethereum", BSC: "coingecko:binancecoin", POL: "coingecko:polygon-ecosystem-token", PLASMA: "coingecko:plasma" };
+  var NATPX = { ETH: "coingecko:ethereum", BASE: "coingecko:ethereum", ARB: "coingecko:ethereum", OP: "coingecko:ethereum", BSC: "coingecko:binancecoin", POL: "coingecko:polygon-ecosystem-token", PLASMA: "coingecko:plasma", AVAX: "coingecko:avalanche-2", GNO: "coingecko:xdai", LINEA: "coingecko:ethereum", SCROLL: "coingecko:ethereum", SONIC: "coingecko:sonic-3", ZKSYNC: "coingecko:ethereum", INK: "coingecko:ethereum", MANTLE: "coingecko:mantle", SONEIUM: "coingecko:ethereum", MONAD: "coingecko:monad", CELO: "coingecko:celo", METIS: "coingecko:metis-token", XLAYER: "coingecko:okb" };
   function hexb(d) { var h = String(d || "").replace(/^0x/, ""); return w(h.length / 2) + h.padEnd(Math.ceil(h.length / 64) * 64, "0"); } // bytes dinámicos (longitud + datos)
   function encBytesArr(arr) { // bytes[]: longitud, offsets, elementos
     var n = arr.length, head = w(n), offs = "", tail = "", pos = n * 32;
@@ -535,6 +549,7 @@ function keccakHex(hex){hex=String(hex).replace(/^0x/,"");var b=[],i;for(i=0;i<h
     return ids;
   }
   async function v4Positions(chain, owner, opts) {
+    if (!V4[chain]) return [];
     var V = V4[chain], ids = await v4Ids(chain, owner);
     if (!ids.length) return [];
     var q = [];
@@ -903,5 +918,5 @@ function keccakHex(hex){hex=String(hex).replace(/^0x/,"");var b=[],i;for(i=0;i<h
     });
     return out;
   }
-  G.kzEvmPos = { ready: true, version: "2.8.0", fdxVaults: fdxVaults, txFdxBorrow: txFdxBorrow, txFdxRepay: txFdxRepay, fdxInfo: fdxInfo, fdxQuoteIn: fdxQuoteIn, fdxQuoteOut: fdxQuoteOut, txFdxAdd: txFdxAdd, txFdxRemove: txFdxRemove, fdxUser: fdxUser, fdxPositions: fdxPositions, FDX_ID: FDX_ID, txStake: txStake, txUnstake: txUnstake, txClaim: txClaim, stkRemember: stkRemember, balInfo: balInfo, balQuoteIn: balQuoteIn, txBalAdd: txBalAdd, balQuoteOut: balQuoteOut, txBalRemove: txBalRemove, txBalUnstake: txBalUnstake, balUser: balUser, curveInfo: curveInfo, curveQuoteIn: curveQuoteIn, txCurveAdd: txCurveAdd, curveQuoteOut: curveQuoteOut, txCurveRemove: txCurveRemove, txGaugeOut: txGaugeOut, curveUser: curveUser, EEE: EEE, liqLine: liqLine, needTxs: needTxs, v4Track: v4Track, v4Positions: v4Positions, V4: V4, keccak: keccakHex, CH: CH, DEX: DEX, NETK: NETK, positions: positions, poolInfo: poolInfo, ticks: ticks, split: split, ratio: ratio, txMint: txMint, txHarvest: txHarvest, txDecrease: txDecrease, txClose: txClose, txIncrease: txIncrease, allowance: allowance, balances: balances, approveData: approveData, _calls: calls, _multicall: multicall };
+  G.kzEvmPos = { ready: true, version: "2.9.0", fdxVaults: fdxVaults, txFdxBorrow: txFdxBorrow, txFdxRepay: txFdxRepay, fdxInfo: fdxInfo, fdxQuoteIn: fdxQuoteIn, fdxQuoteOut: fdxQuoteOut, txFdxAdd: txFdxAdd, txFdxRemove: txFdxRemove, fdxUser: fdxUser, fdxPositions: fdxPositions, FDX_ID: FDX_ID, txStake: txStake, txUnstake: txUnstake, txClaim: txClaim, stkRemember: stkRemember, balInfo: balInfo, balQuoteIn: balQuoteIn, txBalAdd: txBalAdd, balQuoteOut: balQuoteOut, txBalRemove: txBalRemove, txBalUnstake: txBalUnstake, balUser: balUser, curveInfo: curveInfo, curveQuoteIn: curveQuoteIn, txCurveAdd: txCurveAdd, curveQuoteOut: curveQuoteOut, txCurveRemove: txCurveRemove, txGaugeOut: txGaugeOut, curveUser: curveUser, EEE: EEE, liqLine: liqLine, needTxs: needTxs, v4Track: v4Track, v4Positions: v4Positions, V4: V4, keccak: keccakHex, CH: CH, DEX: DEX, NETK: NETK, positions: positions, poolInfo: poolInfo, ticks: ticks, split: split, ratio: ratio, txMint: txMint, txHarvest: txHarvest, txDecrease: txDecrease, txClose: txClose, txIncrease: txIncrease, allowance: allowance, balances: balances, approveData: approveData, _calls: calls, _multicall: multicall };
 })(typeof window !== "undefined" ? window : globalThis);

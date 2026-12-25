@@ -4,12 +4,12 @@
 (function (G) {
   "use strict";
   var AAVE = "https://api.v3.aave.com/graphql", MORPHO = "https://api.morpho.org";
-  var KEY = { 1: "ETH", 56: "BSC", 8453: "BASE", 42161: "ARB", 10: "OP", 137: "POL", 9745: "PLASMA" };
+  var KEY = { 1: "ETH", 56: "BSC", 8453: "BASE", 42161: "ARB", 10: "OP", 137: "POL", 9745: "PLASMA", 43114: "AVAX", 100: "GNO", 59144: "LINEA", 534352: "SCROLL", 146: "SONIC", 324: "ZKSYNC", 57073: "INK", 5000: "MANTLE", 1868: "SONEIUM", 143: "MONAD", 42220: "CELO", 1088: "METIS", 196: "XLAYER" };
   var NET = { 1: "eth", 56: "bsc", 8453: "base", 42161: "arbitrum", 10: "optimism", 137: "polygon_pos", 9745: "plasma" };
   var WETH = { 1: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", 8453: "0x4200000000000000000000000000000000000006", 10: "0x4200000000000000000000000000000000000006", 42161: "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1", 56: "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", 137: "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270", 9745: "0x6100E367285b01F48D07953803A2d8dCA5D19873" };
   var CHN = { 1: "Ethereum", 8453: "Base", 42161: "Arbitrum", 10: "Optimism", 56: "BNB Chain", 137: "Polygon", 43114: "Avalanche", 100: "Gnosis", 59144: "Linea", 534352: "Scroll", 146: "Sonic", 324: "zkSync", 9745: "Plasma", 57073: "Ink", 5000: "Mantle", 1868: "Soneium", 143: "Monad", 42220: "Celo", 1088: "Metis", 196: "X Layer", 4326: "MegaETH" };
   var AMM = {}, A4C = null, AMK = null, AAVE_CH = [1, 8453, 42161, 10, 56, 137, 43114, 100, 59144, 534352, 146, 324, 9745, 57073, 5000, 1868, 143, 42220, 1088, 196];
-  var AAVE_MK = { AaveV3Ethereum: 1, AaveV3Base: 8453, AaveV3Arbitrum: 42161, AaveV3Optimism: 10, AaveV3BNB: 56, AaveV3Polygon: 137, AaveV3Plasma: 9745 };
+  var AAVE_MK = { AaveV3Ethereum: 1, AaveV3Base: 8453, AaveV3Arbitrum: 42161, AaveV3Optimism: 10, AaveV3BNB: 56, AaveV3Polygon: 137, AaveV3Plasma: 9745, AaveV3Avalanche: 43114, AaveV3Gnosis: 100, AaveV3Linea: 59144, AaveV3Scroll: 534352, AaveV3Sonic: 146, AaveV3ZkSync: 324, AaveV3InkWhitelabel: 57073, AaveV3Ink: 57073, AaveV3Mantle: 5000, AaveV3Soneium: 1868, AaveV3Monad: 143, AaveV3Celo: 42220, AaveV3Metis: 1088, AaveV3XLayer: 196 };
   /* Vaults de Morpho elegidas (curadores Steakhouse, Gauntlet y Re7; más de ~1 M$ depositados). fee = comisión del curador en %. */
   var MV = [
     [8453, 2, "0xbeef0e0834849aCC03f0089F01f4F1Eeb06873C9", "Steakhouse Prime USDC", "USDC", 6, "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", 0],
@@ -57,17 +57,17 @@
   /* ---------- Rendimientos ---------- */
   var AM = null; /* mercados de Aave: { chainId: { market, reserves: { assetLower: reserva } } } */
   async function aaveMarkets() {
-    var d = await gqlC("{markets(request:{chainIds:[1,8453,42161,10,56]}){name address chain{chainId} reserves(request:{reserveType:SUPPLY}){underlyingToken{symbol address decimals imageUrl} aToken{address} acceptsNative{symbol} permitSupported isFrozen isPaused size{usd} usdExchangeRate supplyInfo{apy{value} supplyCapReached}}}}");
+    var d = await gqlC("{markets(request:{chainIds:[" + AAVE_CH.join(",") + "]}){name address chain{chainId} reserves(request:{reserveType:SUPPLY}){underlyingToken{symbol address decimals imageUrl} aToken{address} acceptsNative{symbol} permitSupported isFrozen isPaused size{usd} usdExchangeRate supplyInfo{apy{value} supplyCapReached}}}}");
     var M = {}, out = [];
     (d.markets || []).forEach(function (m) {
-      var c = m.chain.chainId; if (!KEY[c]) return; var core = AAVE_MK[m.name] === c, x = /^AaveV3(?:Ethereum|Base|Arbitrum|Optimism|BNB|Polygon|Plasma)?(.*)$/.exec(m.name || ""), sub = core ? "" : (x && x[1] ? x[1] : m.name);
+      var c = m.chain.chainId; if (!KEY[c]) return; var core = AAVE_MK[m.name] === c, x = /^AaveV3(?:Ethereum|Base|Arbitrum|Optimism|BNB|Polygon|Plasma|Avalanche|Gnosis|Linea|Scroll|Sonic|ZkSync|Ink|Mantle|Soneium|Monad|Celo|Metis|XLayer)?(.*)$/.exec(m.name || ""), sub = core ? "" : (x && x[1] ? x[1] : m.name);
       var R0 = { market: m.address, reserves: {} }; if (core) M[c] = R0; AMM[String(m.address).toLowerCase()] = R0;
       (m.reserves || []).forEach(function (r) {
         var t = r.underlyingToken || {}, it = { pr: "Aave", chain: c, market: m.address, asset: t.address, sym: t.symbol, dec: t.decimals, img: t.imageUrl || "", aToken: r.aToken && r.aToken.address,
           native: r.acceptsNative ? r.acceptsNative.symbol : "", permit: !!r.permitSupported, apy: +r.supplyInfo.apy.value * 100, tvl: +r.size.usd, px: +r.usdExchangeRate || 0, capped: !!r.supplyInfo.supplyCapReached, off: r.isFrozen || r.isPaused,
           name: "Aave v3" + (sub ? " · " + sub : ""), sub: sub, key: core ? t.address : m.address + ":" + t.address };
         R0.reserves[String(t.address).toLowerCase()] = it;
-        if (!it.off && !it.capped && it.tvl >= 2e6 && it.apy > 0.05) out.push(it);
+        if (!it.off && !it.capped && it.tvl >= 1e5 && it.apy >= 0.01) out.push(it);
       });
     });
     AM = M;
@@ -76,7 +76,7 @@
       var d4 = await g4C("query($r:ReservesRequest!){reserves(request:$r){id onChainId canSupply status{paused frozen active} chain{chainId} spoke{displayName address} asset{underlying{address info{symbol decimals icon}}} summary{supplyApy{normalized} supplied{exchange{value}} suppliable{amount{value}}}}}", { r: { query: { chainIds: Object.keys(KEY).map(Number) } } });
       (d4.reserves || []).forEach(function (r) {
         var u = r.asset.underlying, i = u.info || {}, c = r.chain.chainId, tvl = +r.summary.supplied.exchange.value || 0, ap = +r.summary.supplyApy.normalized || 0;
-        if (!KEY[c] || !r.canSupply || r.status.paused || r.status.frozen || !r.status.active || tvl < 1e6 || ap < 0.05) return;
+        if (!KEY[c] || !r.canSupply || r.status.paused || r.status.frozen || !r.status.active || tvl < 1e5 || ap < 0.01) return;
         if (r.summary.suppliable && !(+r.summary.suppliable.amount.value > 0)) return;
         out.push({ pr: "Aave", v4: true, chain: c, rid: r.onChainId, reserveId: r.id, spoke: r.spoke.address, market: r.spoke.address, asset: u.address, sym: i.symbol, dec: i.decimals, img: i.icon || "", native: "", apy: ap, tvl: tvl, px: 0,
           name: "Aave V4 · " + (r.spoke.displayName || ""), sub: "V4 · " + (r.spoke.displayName || ""), key: "v4:" + r.spoke.address + ":" + r.onChainId });
