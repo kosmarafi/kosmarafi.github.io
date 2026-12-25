@@ -81,12 +81,12 @@
   async function g4(q, v) { var r = await fetch(V4, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q, variables: v }) }), j = await r.json(); if (!r.ok || j.errors) throw new Error("Aave V4: " + ((j.errors && j.errors[0] && j.errors[0].message) || "HTTP " + r.status)); return j.data; }
   async function v4Chains() { if (!V4C) { try { V4C = ((await g4("{chains(request:{query:{filter:ALL}}){chainId isTestnet}}")).chains || []).filter(function (c) { return !c.isTestnet && CHX[c.chainId]; }).map(function (c) { return c.chainId; }); } catch (e) { V4C = [1, 8453, 43114]; } } return V4C; }
   async function v4Markets() {
-    var C = await v4Chains(), d = await g4("query($r:ReservesRequest!){reserves(request:$r){onChainId canBorrow canUseAsCollateral chain{chainId} spoke{displayName address} asset{underlying{address info{symbol decimals icon}}} settings{collateralFactor{normalized}} summary{borrowApy{normalized} borrowable{amount{value} exchange{value}} supplied{amount{value} exchange{value}}} status{paused frozen active}}}", { r: { query: { chainIds: C } } }), by = {};
+    var C = await v4Chains(), d = await g4("query($r:ReservesRequest!){reserves(request:$r){onChainId canBorrow canUseAsCollateral chain{chainId} spoke{displayName address} asset{underlying{address info{symbol decimals icon}}} settings{collateralFactor{normalized}} summary{borrowApy{normalized} supplyApy{normalized} borrowable{amount{value} exchange{value}} supplied{amount{value} exchange{value}}} status{paused frozen active}}}", { r: { query: { chainIds: C } } }), by = {};
     (d.reserves || []).forEach(function (r) {
       var c = r.chain.chainId, k = c + ":" + r.spoke.address, u = r.asset.underlying, i = u.info || {}, sm = r.summary, ok = r.status.active && !r.status.paused && !r.status.frozen, cf = (+r.settings.collateralFactor.normalized || 0) / 100;
       var px = (+sm.supplied.amount.value > 0 ? +sm.supplied.exchange.value / +sm.supplied.amount.value : 0) || (+sm.borrowable.amount.value > 0 ? +sm.borrowable.exchange.value / +sm.borrowable.amount.value : 0);
       if (!by[k]) by[k] = { v4: true, chain: c, cn: CHX[c].n, name: "Aave V4 · " + (r.spoke.displayName || ""), sub: "V4 · " + (r.spoke.displayName || ""), pool: r.spoke.address, R: [] };
-      by[k].R.push({ sym: i.symbol, asset: u.address, dec: i.decimals, img: i.icon || "", px: px, nat: i.symbol === "WETH" && CHX[c].nat === "ETH" ? "ETH" : i.symbol === "WAVAX" ? "AVAX" : "", rid: r.onChainId, bApy: +sm.borrowApy.normalized, sApy: 0, ltv: cf, lt: cf,
+      by[k].R.push({ sym: i.symbol, asset: u.address, dec: i.decimals, img: i.icon || "", px: px, nat: i.symbol === "WETH" && CHX[c].nat === "ETH" ? "ETH" : i.symbol === "WAVAX" ? "AVAX" : "", rid: r.onChainId, bApy: +sm.borrowApy.normalized, sApy: sm.supplyApy ? +sm.supplyApy.normalized || 0 : 0, ltv: cf, lt: cf,
         canCol: !!r.canUseAsCollateral && cf > 0 && ok, canBor: !!r.canBorrow && ok, liq: +sm.borrowable.exchange.value || 0, tvl: +sm.supplied.exchange.value || null });
     });
     return Object.keys(by).map(function (k) { return by[k]; }).filter(function (m) { return m.R.some(function (r) { return r.canBor; }); });
@@ -196,7 +196,7 @@
       var cf = V[i * 4], rd = V[i * 4 + 1], p = V[i * 4 + 2], sy = S(V[i * 4 + 3]); if (!cf || !rd) return;
       var dec = Number(U(cf, 0)), ltv = Number(U(cf, 1)) / 1e4, lt = Number(U(cf, 2)) / 1e4, colOn = U(cf, 5) > 0n, borOn = U(cf, 6) > 0n, act = U(cf, 8) > 0n, frz = U(cf, 9) > 0n, px = Number(U(p, 0)) / 1e8;
       var tot = Number(U(rd, 2)) / Math.pow(10, dec), deb = Number(U(rd, 4)) / Math.pow(10, dec);
-      R.push({ sym: sy, asset: a, dec: dec, img: "", px: px, nat: NATW[sy] || "", bApy: apy(U(rd, 6)), sApy: 0, ltv: ltv, lt: lt, canCol: colOn && ltv > 0 && act && !frz, canBor: borOn && act && !frz && U(rd, 6) > 0n, liq: Math.max(0, tot - deb) * px, tvl: tot * px });
+      R.push({ sym: sy, asset: a, dec: dec, img: "", px: px, nat: NATW[sy] || "", bApy: apy(U(rd, 6)), sApy: apy(U(rd, 5)), ltv: ltv, lt: lt, canCol: colOn && ltv > 0 && act && !frz, canBor: borOn && act && !frz && U(rd, 6) > 0n, liq: Math.max(0, tot - deb) * px, tvl: tot * px });
     });
     return { pf: "Spark", pr: "Spark", kind: "spark", chain: c, cn: CHX[c].n, name: x.n, sub: "", pool: x.pool, dp: dp, R: R };
   }
