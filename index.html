@@ -2433,7 +2433,7 @@ async function atLoad(c){await setLang("en");var d=await atDict(c);if(!d)return;
 /* Monedas: las 10 principales arriba y el resto con buscador */
 var TOPC=["usd","eur","gbp","jpy","cny","inr","brl","mxn","cad","chf"];
 function uiLang(){return gtIso(gtCur())||I18.lang||"es"}
-function curName(c){c=String(c).toUpperCase();try{var n=new Intl.DisplayNames([uiLang(),"es"],{type:"currency"}).of(c);if(n&&n!==c)return n.charAt(0).toLocaleUpperCase()+n.slice(1)}catch(e){}return c}
+function curName(c){c=String(c).toUpperCase();if(c==="USD")return tt("Dólar");try{var n=new Intl.DisplayNames([uiLang(),"es"],{type:"currency"}).of(c);if(n&&n!==c)return n.charAt(0).toLocaleUpperCase()+n.slice(1)}catch(e){}return c}
 function curLbl(c){c=c||KZC.c;return (c==="usd"?"$":curSym(c))+" "+curName(c)}
 function curFlg(c){c=String(c).toLowerCase();var cc=c==="eur"?"eu":c.slice(0,2);return '<img class="flg" src="https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/flags/4x3/'+cc+'.svg" alt="" aria-hidden="true" onerror="this.remove()">'}
 function allCurs(){var L=Object.keys(KZC.fx||{}).map(function(x){return x.toLowerCase()});if(!L.length)try{L=Intl.supportedValuesOf("currency").map(function(x){return x.toLowerCase()})}catch(e){L=TOPC.slice()}
@@ -2492,7 +2492,7 @@ function rMenu(){
    '<div class="mgrp"><small>Qué quieres que te avisemos</small>'+ALK.map(function(k){return '<label class="altg"><span>'+ALN[k]+'</span><input type="checkbox" data-alp="'+k+'"'+(P[k]?" checked":"")+"></label>"}).join("")+"</div>";
  }else if(v==="lang"){
   h=mHead("Idioma",1)+'<input id="lgq" class="mq" type="search" placeholder="Busca tu idioma" autocomplete="off" value="'+esc(MN.lq||"")+'"><div class="mlist" role="listbox" aria-label="Idioma" id="lgl">'+lgList()+"</div>"+
-   '<p class="mtx dim">Los 10 idiomas principales los traduce Kosmara. El resto se traduce automáticamente a partir del inglés.</p>';
+   "";
  }else if(v==="slip"){
   h=mHead("Deslizamiento por defecto",1)+'<p class="mtx">Diferencia máxima de precio que aceptas en un swap antes de que se cancele. Más bajo protege mejor el precio; más alto ayuda en tokens con poca liquidez.</p><div class="mlist">'+
    [.5,1,3].map(function(x){var on=!MN.slc&&x===SW.slip;return '<button class="mlg'+(on?" on":"")+'" data-mslip="'+x+'"><span>'+String(x).replace(".",",")+" %</span>"+(on?'<i aria-hidden="true">✓</i>':"")+"</button>"}).join("")+
@@ -3818,9 +3818,16 @@ function rBrMain(){var el=$("brMain");if(!el)return;el.hidden=true;return;var e=
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-gopfl]");if(!t)return;e.preventDefault();S.pfTab="loan";location.hash="#portfolio"});
 
 /* Fase 2: comparador de tipos */
-async function brCmp(force){if(BR.cmpBusy||(BR.src&&!force&&Date.now()-BR.src.at<120000))return;BR.cmpBusy=true;
- try{var B=await brLoad(),R=await Promise.allSettled([B.markets(force),B.kamino(),B.jupLend()]),v=function(i){return R[i].status==="fulfilled"?R[i].value:[]};
-  BR.src={at:Date.now(),aave:v(0),kam:v(1),jup:v(2)};var bad=["Aave","Kamino","Jupiter"].filter(function(x,i){return R[i].status!=="fulfilled"});BR.cmpErr=bad.length?"Sin datos ahora de: "+bad.join(", "):""}
+/* Los tipos se guardan en el móvil: al abrir Préstamos salen al instante con los últimos datos y se actualizan solos en segundo plano */
+function brSave(){try{localStorage.setItem("kz_brsrc",JSON.stringify(BR.src,function(k,v){return typeof v==="bigint"?{__b:v.toString()}:v}))}catch(e){try{localStorage.removeItem("kz_brsrc")}catch(z){}}}
+function brRestore(){if(BR.src)return;try{var t=localStorage.getItem("kz_brsrc");if(!t)return;var o=JSON.parse(t,function(k,v){return v&&typeof v==="object"&&v.__b!=null&&Object.keys(v).length===1?BigInt(v.__b):v});
+ if(o&&o.at&&Date.now()-o.at<864e5&&(o.aave||[]).length){o.at=0;o.cached=1;BR.src=o}}catch(e){}}
+async function brCmp(force){brRestore();if(BR.cmpBusy||(BR.src&&!force&&Date.now()-BR.src.at<120000))return;BR.cmpBusy=true;
+ try{var B=await brLoad(),old=BR.src&&BR.src.cached?BR.src:null,src={at:Date.now(),aave:old?old.aave:[],kam:old?old.kam:[],jup:old?old.jup:[]},bad=[],okN=0,pend=3;
+  var up=function(){if(!old||okN===3){BR.src=Object.assign({},src,{cached:old&&okN<3?1:0,at:okN===3?Date.now():0})}if(S.view==="borrow")rBrCmp()};
+  await Promise.all([[function(){return B.markets(force)},"aave","Aave"],[function(){return B.kamino()},"kam","Kamino"],[function(){return B.jupLend()},"jup","Jupiter"]].map(function(x){
+   return Promise.resolve().then(x[0]).then(function(v){src[x[1]]=v;okN++},function(){bad.push(x[2]);src[x[1]]=src[x[1]]||[]}).then(function(){pend--;if(!old||pend===0)up()})}));
+  BR.src=Object.assign({},src,{at:Date.now(),cached:0});BR.cmpErr=bad.length?"Sin datos ahora de: "+bad.join(", "):"";if(!bad.length)brSave()}
  catch(e){BR.cmpErr=fe(e)}finally{BR.cmpBusy=false}if(S.view==="borrow")rBrCmp()}
 function brRows(){var S0=BR.src;if(!S0)return[];var W=BR.want,C=BR.col,P=BR.pf||"all",out=[];
  (S0.aave||[]).forEach(function(m,mi){var pid=m.pf||(m.v4?"V4":"Aave");if(P!=="all"&&P!==pid)return;var fw=function(r){return W==="all"||bFam(r.sym)===W},fc=function(r){return C==="all"||bFam(r.sym)===C};
@@ -3852,7 +3859,7 @@ document.addEventListener("click",function(e){var t=e.target.closest&&e.target.c
 function rBrCmp(){var el=$("brCmp");if(!el)return;var ch=function(L,v,at){return L.map(function(x){return '<button class="btn chip'+(x[0]===v?" on":"")+'" data-'+at+'="'+esc(x[0])+'">'+esc(x[1])+"</button>"}).join("")};
  if(BR.src)brRows();
  var bf=function(k){return '<button class="brs" type="button" data-bf="'+k+'"><small>'+esc(BFT[k])+"</small><span>"+(k==="net"?bfVal(k):esc(bfVal(k)))+'</span><i aria-hidden="true">▾</i></button>'};
- var h='<div class="k">Comparar préstamos</div><div class="brf">'+bf("want")+bf("col")+bf("net")+bf("pf")+"</div>";
+ var h='<div class="k">Mejores tipos ahora</div><div class="brf">'+bf("want")+bf("col")+bf("net")+bf("pf")+"</div>";
  if(!BR.src){el.innerHTML=h+'<div class="dim" style="margin-top:10px">Cargando tipos de Aave, Kamino y Jupiter…</div>';brCmp();return}
  var L=brRows();
  h+=L.length?'<div class="plist">'+L.slice(0,BR.lim).map(function(r,i){var a=!!(r.go||r.jgo||r.kgo);return (a?'<div class="row pick prow" role="button" tabindex="0" data-brgo="'+i+'">':'<a class="row pick prow brr" href="'+esc(safeU(r.url))+'" target="_blank" rel="noopener">')+
