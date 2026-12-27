@@ -2351,7 +2351,10 @@ function rHome(){
  var slot=Math.floor(Date.now()/108e5),st=(slot*3)%HC.length;
  for(var hi=0;hi<HC.length&&L.length<3;hi++){var c=HC[(st+hi)%HC.length];
   var md=(slot+L.length)%3,MD=[["vol"," con más volumen"],["apr"," con mejor APR"],["tvl"," con más liquidez"]][md];
-  var bb=P.filter(function(p){var ap=+p.apr||0;return !used[p.k]&&(!c[4]||!p.net)&&pr2(p,c[1],c[2])&&p.tvl>=c[3]&&ap>0&&isFinite(ap)}).sort(function(x,y){return ((+y[MD[0]]||0)-(+x[MD[0]]||0))||(y.tvl-x.tvl)})[0];
+  var cand=P.filter(function(p){var ap=+p.apr||0;return !used[p.k]&&(!c[4]||!p.net)&&pr2(p,c[1],c[2])&&p.tvl>=c[3]&&ap>0&&isFinite(ap)}),srt=function(m){return cand.slice().sort(function(x,y){return ((+y[m]||0)-(+x[m]||0))||(y.tvl-x.tvl)})[0]};
+  var bb=srt(MD[0]);
+  /* "Mejor APR" solo si de verdad destaca (8 % o más); si no, se muestra la de más volumen */
+  if(bb&&MD[0]==="apr"&&(+bb.apr||0)<8){MD=[["vol"," con más volumen"]][0];bb=srt("vol")}
   if(bb){used[bb.k]=1;L.push([c[0]+MD[1],bb])}}
  if(!hxAnt.done)hxLoad();
  $("hTop").innerHTML='<div class="k">Pools destacados</div>'+(L.length?'<div class="plist">'+L.map(function(x){return '<div class="hbest">'+esc(x[0])+"</div>"+poolRow(x[1])}).join("")+"</div>":'<div class="dim">Cargando pools…</div>');
