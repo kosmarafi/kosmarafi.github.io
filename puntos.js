@@ -14,7 +14,7 @@
   try { var rq = new URLSearchParams(location.search).get("ref"); if (rq && !ls("kz_ref")) { if (isAddr(rq) || /^0x[0-9a-fA-F]{40}$/.test(rq)) ls("kz_ref", rq); else if (/^[a-z0-9_-]{2,24}$/i.test(rq)) ls("kz_ref", rq.toLowerCase()); } } catch (e) {}
 
   var css = "#kzh{position:fixed;right:14px;bottom:calc(78px + min(env(safe-area-inset-bottom,0px),4px));z-index:45;width:52px;height:52px;border-radius:50%;border:1px solid rgba(20,241,149,.55);background:radial-gradient(circle at 30% 25%,#1f6b5a,#0b2a26);color:#eafff6;display:grid;place-items:center;box-shadow:0 6px 22px rgba(0,0,0,.45);cursor:pointer;-webkit-tap-highlight-color:transparent}" +
-    "#kzh svg{width:24px;height:24px}#kzh:focus-visible{outline:2px solid #14f195;outline-offset:3px}" +
+    "#kzh svg{width:32px;height:32px}#kzh:focus-visible{outline:2px solid #14f195;outline-offset:3px}" +
     "#kzhp{position:fixed;right:10px;left:10px;bottom:calc(140px + min(env(safe-area-inset-bottom,0px),4px));z-index:46;max-width:420px;margin-left:auto;max-height:min(72vh,600px);display:flex;flex-direction:column;background:rgba(9,24,23,.97);border:1px solid rgba(255,255,255,.14);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);overflow:hidden}" +
     "#kzhp[hidden]{display:none}#kzhp .kzp-hd{display:flex;align-items:center;gap:10px;padding:12px 12px 8px}#kzhp .kzp-hd button.kzp-x{background:none;border:0;color:#cfe;font-size:22px;line-height:1;padding:2px 6px;cursor:pointer}" +
     "#kzhp input{width:100%;box-sizing:border-box;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:12px;color:#fff;padding:10px 12px;font:inherit;font-size:14px}#kzhp input:focus{outline:none;border-color:rgba(20,241,149,.6)}" +
@@ -44,7 +44,7 @@
 
   var btn = document.createElement("button");
   btn.id = "kzh"; btn.type = "button"; btn.setAttribute("aria-label", "Mis puntos de Kosmara"); btn.setAttribute("aria-expanded", "false");
-  btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>';
+  btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#f5b82e"/><circle cx="12" cy="12" r="8.6" fill="none" stroke="#a8670c" stroke-width="1.1"/><path d="M9.6 7.4v9.2M9.6 12.3l4.9-4.9M10.9 11l4.2 5.6" fill="none" stroke="#5c3405" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var pn = document.createElement("div");
   pn.id = "kzhp"; pn.hidden = true; pn.setAttribute("role", "dialog"); pn.setAttribute("aria-label", "Puntos de Kosmara");
   pn.innerHTML = '<div class="kzp-hd"><b style="flex:1;font-size:16px">Puntos</b><button type="button" class="kzp-x" data-h="x" aria-label="Cerrar">×</button></div><div class="kzp-bd" id="kzhb" aria-live="polite"></div>';
