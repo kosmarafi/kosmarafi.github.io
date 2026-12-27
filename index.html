@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net chrome-extension: moz-extension: safari-web-extension:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https: wss: data: blob:; frame-src 'none'; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; media-src 'self' data: blob:; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<script>/* Seguridad: Kosmara no se puede cargar dentro de otra web (evita trampas de clics sobre la interfaz) */if(window.top!==window.self){document.documentElement.style.visibility="hidden";try{window.top.location.replace(window.location.href)}catch(e){}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kosmara</title>
 <meta name="theme-color" content="#0f2b2f">
@@ -746,7 +747,7 @@ function f(n,d){return n.toLocaleString("es-ES",{maximumFractionDigits:d==null?2
 function p2(n){return (+n||0).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2})}
 /* Cantidades de los swaps: 2 decimales (céntimos); por debajo de 1, 4 cifras significativas para no mostrar 0,00 en BTC o ETH */
 function fs(n){n=+n||0;var a=Math.abs(n);return a>=1||a===0?n.toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2}):n.toLocaleString("es-ES",{maximumSignificantDigits:4})}
-function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
 function toast(t){var e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(function(){e.hidden=true},Math.max(4200,String(t).length*65))}
 function LS(k,v){try{if(v===undefined)return localStorage.getItem(k)||"";localStorage.setItem(k,v)}catch(e){return ""}}
 function fp(n){return !isFinite(n)?"—":n>=1?f(n,n>=100?2:4):f(n,6)}
@@ -860,8 +861,19 @@ async function jfeeLamports(im,om,amt,q){
  return L}
 function jIx(ix){var W=solanaWeb3;return new W.TransactionInstruction({programId:new W.PublicKey(ix.programId),keys:ix.accounts.map(function(a){return{pubkey:new W.PublicKey(a.pubkey),isSigner:a.isSigner,isWritable:a.isWritable}}),data:b64u(ix.data)})}
 /* Arma la transacción del swap con las instrucciones de Jupiter + la transferencia de la comisión */
+/* Seguridad: revisa las instrucciones que devuelve Jupiter antes de firmar. Solo se aceptan sus programas oficiales,
+   y las de sistema y de token solo pueden mover fondos dentro de tu propia wallet (envolver y desenvolver SOL) */
+var JUP_OK={"JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4":1,"ComputeBudget111111111111111111111111111111":1,"ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL":1,"TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA":2,"TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb":2,"11111111111111111111111111111111":3,"MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr":1};
+function jupCheck(L){var W=solanaWeb3,me=String(S.pk),wsol=W.PublicKey.findProgramAddressSync([new W.PublicKey(me).toBuffer(),new W.PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA").toBuffer(),new W.PublicKey(SOLM).toBuffer()],new W.PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"))[0].toBase58();
+ L.forEach(function(ix){if(!ix)return;var pid=String(ix.programId),k=JUP_OK[pid],acc=(ix.accounts||[]).map(function(a){return String(a.pubkey)}),d=b64u(ix.data||"");
+  var bad=function(){throw new Error("Jupiter devolvió una instrucción no esperada. Operación detenida por seguridad; no se ha firmado nada.")};
+  if(!k)bad();
+  if(pid==="ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"&&acc[0]!==me)bad();
+  if(k===2&&!((d[0]===17)||(d[0]===9&&acc[1]===me)))bad();
+  if(k===3&&!(d[0]===2&&d[1]===0&&d[2]===0&&d[3]===0&&acc[0]===me&&acc[1]===wsol))bad()})}
 async function jupBuild(q,feeL){
  var W=solanaWeb3,si=await jj("v1/swap-instructions",{quoteResponse:q,userPublicKey:S.pk,dynamicComputeUnitLimit:true,dynamicSlippage:false});
+ jupCheck([].concat(si.setupInstructions||[],[si.swapInstruction],si.cleanupInstruction?[si.cleanupInstruction]:[],si.otherInstructions||[]));
  var ixs=[].concat((si.computeBudgetInstructions||[]).map(jIx),(si.setupInstructions||[]).map(jIx),[jIx(si.swapInstruction)],si.cleanupInstruction?[jIx(si.cleanupInstruction)]:[],(si.otherInstructions||[]).map(jIx));
  if(feeL>0){/* transferencia de SOL armada a mano (instrucción 2 del System Program + u64 LE), sin depender del Buffer del navegador */
   var d=new Uint8Array(12),dv=new DataView(d.buffer);dv.setUint32(0,2,true);dv.setBigUint64(4,BigInt(Math.floor(feeL)),true);
@@ -1291,6 +1303,11 @@ async function tcQ(fa,to,a,dest){
  var u="/quote/swap?from_asset="+encodeURIComponent(fa)+"&to_asset="+encodeURIComponent(to.a)+"&amount="+a.toString()+"&destination="+encodeURIComponent(dest||XS.dest.trim())+
   "&streaming_interval=1&streaming_quantity=0&liquidity_tolerance_bps="+Math.round(SW.slip*100)+(TC_AFF&&TC_BPS>0?"&affiliate="+encodeURIComponent(TC_AFF)+"&affiliate_bps="+Math.min(1000,TC_BPS|0):"");
  var q=await tcj(u);if(!q.memo||!q.inbound_address)throw new Error("THORChain no devolvió una ruta.");
+ /* Seguridad: el memo debe llevar tu dirección de destino, y la dirección de depósito y el router deben coincidir con los de otro nodo independiente de THORChain */
+ var dd=String(dest||XS.dest.trim()).toLowerCase().replace(/^[a-z]+:(?!\/)/,"");if(String(q.memo).toLowerCase().indexOf(dd)<0)throw new Error("THORChain devolvió una ruta que no va a tu dirección. Operación detenida por seguridad.");
+ try{var c0=String(fa).split(".")[0],ib=await fetch("https://thornode.ninerealms.com/thorchain/inbound_addresses").then(function(r){return r.ok?r.json():null});
+  var e0=(ib||[]).filter(function(x){return x.chain===c0})[0];if(e0){if(e0.address&&String(e0.address).toLowerCase()!==String(q.inbound_address).toLowerCase())throw new Error("TCX");if(q.router&&e0.router&&String(e0.router).toLowerCase()!==String(q.router).toLowerCase())throw new Error("TCX")}}
+ catch(z){if(z&&z.message==="TCX")throw new Error("La dirección de THORChain no coincide entre nodos. Operación detenida por seguridad; prueba en unos minutos.")}
  q.out=(+q.expected_amount_out||0)/1e8;q.min=(+q.recommended_min_amount_in||0)/1e8;q.amt8=a;q.fa=fa;q.dest=dest||XS.dest.trim();return q}
 async function xQuote(){xres("Consultando THORChain…");try{XS.q=await tcQuote();var e=$("xq");if(e)e.innerHTML=xqHtml();var o=$("xout");if(o)o.textContent=fs(XS.q.out);
   xres(XS.q.min&&!XS.q.pre&&parseFloat(XS.amt)<XS.q.min?'<span class="dn">Por debajo del mínimo recomendado: las comisiones pesan mucho.</span>':"Revisa el precio y pulsa Cambiar.")}
@@ -1384,7 +1401,7 @@ function rSwap(){
 }
 function rQt(){
  var el=$("qt");if(!el)return;var to=TM[SW.to],so=$("sout"),sr=SW.res.filter(function(r){return r.v===SW.sel&&!r.err})[0];if(so)so.textContent=sr?fs(sr.out):(SW.qing?"…":"");
- el.innerHTML=SW.res.map(function(r,i){return r.err?'<div class="row"><div><b>'+r.v+'</b><small class="dn">'+esc(r.err)+"</small></div></div>":'<div class="row pick'+(r.v===SW.sel?" sel":"")+'" data-rt="'+r.v+'"><div><b>'+r.v+"</b>"+(r.best?'<span class="tag">MEJOR</span>':"")+'</div><div class="v"><b>'+fs(r.out)+" "+to.s+'</b><small class="'+(r.best?"up":"dn")+'">'+(r.best?"mejor precio":f(r.diff,2)+"%")+"</small></div></div>"}).join("");
+ el.innerHTML=SW.res.map(function(r,i){return r.err?'<div class="row"><div><b>'+r.v+'</b><small class="dn">'+esc(r.err)+"</small></div></div>":'<div class="row pick'+(r.v===SW.sel?" sel":"")+'" data-rt="'+esc(r.v)+'"><div><b>'+esc(r.v)+"</b>"+(r.best?'<span class="tag">MEJOR</span>':"")+'</div><div class="v"><b>'+fs(r.out)+" "+esc(to.s)+'</b><small class="'+(r.best?"up":"dn")+'">'+(r.best?"mejor precio":f(r.diff,2)+"%")+"</small></div></div>"}).join("");
 }
 async function quoteAll(){
  var a=parseFloat(SW.amt),fr=TM[SW.from],to=TM[SW.to];
