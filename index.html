@@ -2976,7 +2976,7 @@ function rWallet(){if(!$("wlMain"))return;
  }
  $("wlMain").innerHTML=h;
 }
-var VF=[["all","Todos"],["Aave","Aave"],["Morpho","Morpho"],["Jupiter","Jupiter"],["Kamino","Kamino"],["Fluid","Fluid"],["Staking","Staking de SOL"],["loop","Multiplicar ×"]],VS=[["all","Todos"],["tvl","Más usados"],["apy","Mayor rendimiento"]],VTK=[["all","Todos"],["USDC","USDC"],["USDT","USDT"],["DAI","DAI / USDS"],["EUR","EURC"],["ETH","ETH"],["ETH*","ETH en staking"],["BTC","BTC"],["SOL","SOL"],["SOL*","SOL en staking"]],VFT={pf:"Protocolo",net:"Red",tok:"Token",so:"Ordenar"};
+var VF=[["all","Todos"],["Aave","Aave v3"],["AaveV4","Aave V4"],["Morpho","Morpho"],["Jupiter","Jupiter"],["Kamino","Kamino"],["Fluid","Fluid"],["Staking","Staking de SOL"],["loop","Multiplicar ×"]],VS=[["all","Todos"],["tvl","Más usados"],["apy","Mayor rendimiento"]],VTK=[["all","Todos"],["USDC","USDC"],["USDT","USDT"],["DAI","DAI / USDS"],["EUR","EURC"],["ETH","ETH"],["ETH*","ETH en staking"],["BTC","BTC"],["SOL","SOL"],["SOL*","SOL en staking"]],VFT={pf:"Protocolo",net:"Red",tok:"Token",so:"Ordenar"};
 function vNet(p){return p.vt?(VC[p.vt.chain]||"EVM"):"Solana"}
 function vfOpts(k){if(k==="pf")return VF;if(k==="so")return VS;if(k==="tok")return VTK;return [["all","Todas las redes"]].concat((S.vf==="loop"?["Solana","Ethereum","Base"]:(S.vnets||[])).map(function(n){return [n,n]}))}
 function vfCur(k){return k==="pf"?S.vf:k==="so"?S.vs:k==="tok"?(S.vtok||"all"):(S.vnet||"all")}
@@ -2998,7 +2998,7 @@ function rLot(){var vf=document.activeElement&&document.activeElement.id==="vq";
  var E=Object.keys(S.pools).map(function(k){return S.pools[k]}).filter(function(p){return p.kind&&p.apr>0}).sort(function(a,b){return b.tvl-a.tvl}),u=E.filter(function(p){return p.pr==="Morpho"&&p.A.s==="USDC"&&p.vt&&p.vt.chain===8453&&!p.vt.cfee})[0]||E.filter(function(p){return p.pr==="Jupiter"&&p.A.s==="USDC"})[0];
  var kz=E.filter(function(p){return p.pr==="Kosmara"})[0];if(kz)u=kz;
  if(u){S.lotP=String(Math.round(u.apr*10)/10)}
- var L=E.filter(function(p){return (S.vf==="all"||p.pr===S.vf||(S.vf==="Morpho"&&p.pr==="Kosmara"))&&(!S.vnet||S.vnet==="all"||vNet(p)===S.vnet)&&(!S.vtok||S.vtok==="all"||bFam(p.A.s)===S.vtok)}).sort(function(a,b){return S.vs==="apy"?b.apr-a.apr:b.tvl-a.tvl});
+ var L=E.filter(function(p){return (S.vf==="all"||(S.vf==="Aave"?p.pr==="Aave"&&!(p.vt&&p.vt.v4):S.vf==="AaveV4"?p.pr==="Aave"&&!!(p.vt&&p.vt.v4):p.pr===S.vf)||(S.vf==="Morpho"&&p.pr==="Kosmara"))&&(!S.vnet||S.vnet==="all"||vNet(p)===S.vnet)&&(!S.vtok||S.vtok==="all"||bFam(p.A.s)===S.vtok)}).sort(function(a,b){return S.vs==="apy"?b.apr-a.apr:b.tvl-a.tvl});
  S.vnets=[];E.forEach(function(p){var n=vNet(p);if(S.vnets.indexOf(n)<0)S.vnets.push(n)});
  $("lotMain").innerHTML='<div class="k">Vault Kosmara <span class="tag x2">×2 puntos</span> <small>'+(kz?"Base":"próximamente")+'</small></div>'+
   (kz?'<div class="plist" style="margin-bottom:0">'+prow(kz)+"</div>":"");
