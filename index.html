@@ -1849,16 +1849,16 @@ function rSheet(){
   var ot=["tw","okx","cb","rb"].map(WID);
   h='<div class="wvh"><b>Conectar wallet</b>'+X+'</div>'+(!MOB&&(S.pk?1:0)+(S.eaddr?1:0)===1?'<p class="wsub">Puedes tener conectadas a la vez una wallet de Solana y otra de Ethereum. Conecta la que te falta.</p>':"")+
    '<div class="wgrid g3">'+wTile(WID("ph"),"Solana")+wTile(WID("mm"),"Ethereum y redes EVM")+
-   '<button class="wt" data-wv="all" aria-label="Ver otras wallets"><span class="wt-i"><span class="wl wmini">'+ot.map(wIcon).join("")+"</span></span><span>Otras<small>Ledger y más</small></span></button></div>";
+   '<button class="wt" data-wv="all" aria-label="Ver otras wallets"><span class="wt-i"><span class="wl wmini">'+ot.map(wIcon).join("")+"</span></span><span>Otras<small>Ledger, TRON y más</small></span></button></div>";
   var tw=MOB?null:wTwin();if(tw)h+='<button class="wbtn" data-w="'+tw[0].id+'" data-net="'+tw[1]+'" style="margin-top:12px;justify-content:center;background:rgba(171,159,242,.2);color:#fff;border:1px solid rgba(171,159,242,.5);font-size:15px">Conectar también '+esc(tw[0].n)+(tw[1]==="evm"?" en Ethereum y Base":" en Solana")+"</button>";
   h+='<button class="wbtn" data-wv="btc" style="margin-top:12px;justify-content:center"><img src="./chains/bitcoin.svg" alt="" width="20" height="20" style="border-radius:50%"> '+(S.baddr?esc(S.bname||"Bitcoin")+" · "+esc(short(S.baddr)):"Conectar wallet de Bitcoin")+"</button>";
-  h+='<button class="wbtn" data-wv="tron" style="margin-top:8px;justify-content:center"><img src="./chains/tron.svg" alt="" width="20" height="20" style="border-radius:50%"> '+(S.taddr?esc(S.tname||"TRON")+" · "+esc(short(S.taddr)):"Conectar wallet de TRON")+"</button>";
   if(S.pk||S.eaddr)h+='<div class="wcon">'+(S.pk?'<div class="row"><span><span class="dot" style="background:var(--up)"></span>'+esc(S.wname)+' <small class="dim">Solana</small></span><span class="v num">'+short(S.pk)+' <button class="wx" data-wout="s" aria-label="Desconectar Solana">×</button></span></div>':"")+
    (S.eaddr?'<div class="row"><span><span class="dot" style="background:var(--up)"></span>'+esc(S.ename)+' <small class="dim">EVM</small></span><span class="v num">'+short(S.eaddr)+' <button class="wx" data-wout="e" aria-label="Desconectar EVM">×</button></span></div>':"")+
    '<button class="wbtn cn" data-act="wout" style="margin-top:12px">'+(S.pk&&S.eaddr?"Desconectar las dos":"Desconectar")+'</button></div>';
   else if(MOB)h+='<p class="dim" style="margin:20px 0 0;font-size:12.5px;text-align:center">En el móvil, tocar una wallet abre Kosmara dentro de su app.</p>';
+  if(S.taddr)h+='<div class="wcon" style="margin-top:8px"><div class="row"><span><span class="dot" style="background:var(--up)"></span>'+esc(S.tname||"TRON")+' <small class="dim">TRON</small></span><span class="v num">'+esc(short(S.taddr))+' <button class="wx" data-tout aria-label="Desconectar TRON">×</button></span></div></div>';
  }else if(v==="tron"){
-  h='<div class="wvh">'+B("main")+"<b>TRON</b>"+X+"</div>"+(S.taddr?'<div class="wcon"><div class="row"><span><span class="dot" style="background:var(--up)"></span>'+esc(S.tname||"TRON")+' <small class="dim">TRON</small></span><span class="v num">'+esc(short(S.taddr))+' <button class="wx" data-tout aria-label="Desconectar TRON">×</button></span></div></div>':"")+
+  h='<div class="wvh">'+B("all")+"<b>TRON</b>"+X+"</div>"+(S.taddr?'<div class="wcon"><div class="row"><span><span class="dot" style="background:var(--up)"></span>'+esc(S.tname||"TRON")+' <small class="dim">TRON</small></span><span class="v num">'+esc(short(S.taddr))+' <button class="wx" data-tout aria-label="Desconectar TRON">×</button></span></div></div>':"")+
    '<div class="wgrid">'+tronBtns()+'</div>'+
    '<p class="dim" style="margin:18px 0 0;font-size:12.5px;line-height:1.5"><span>Con tu USDT o TRX de TRON puedes cambiar a cualquier token y red, depositar en bóvedas o usarlo de garantía en préstamos, y recibir en TRON. Firmas tú en tu wallet de TRON; Kosmara no toca tus fondos.</span> <span>Enviar USDT en TRON gasta energía: si no tienes, la red cobra unos TRX (ten al menos 15 TRX).</span> <span>'+(MOB?"En el móvil, abre Kosmara dentro de la app de tu wallet (TronLink, OKX o Bitget).":"Con Ledger: añádela en TronLink y confirma en el dispositivo.")+"</span></p>";
  }else if(v==="btc"){
@@ -1868,6 +1868,7 @@ function rSheet(){
  }else if(v==="all"){
   var L=WL.filter(function(w){return w.id!=="ph"&&w.id!=="mm"}).concat(HWL).sort(function(a,b){return (a.sn||a.n).localeCompare(b.sn||b.n)});
   h='<div class="wvh">'+B("main")+"<b>Elige wallet</b>"+X+'</div><div class="wgrid">'+L.map(function(w){return wTile(w)}).join("")+"</div>"+
+   '<button class="wbtn" data-wv="tron" style="margin-top:14px;justify-content:center"><img src="./chains/tron.svg" alt="" width="20" height="20" style="border-radius:50%"> '+(S.taddr?esc(S.tname||"TRON")+" · "+esc(short(S.taddr)):"Conectar wallet de TRON")+"</button>"+
    '<p class="dim" style="margin:22px 0 0;font-size:12.5px;line-height:1.5">El punto verde indica que la wallet está en este navegador. Firman en Solana: Phantom, Trust, OKX y Coinbase. MetaMask y Rabby firman en Ethereum y en el resto de redes EVM.'+(MOB?" Rabby no abre webs desde fuera: entra en Kosmara desde su navegador.":"")+"</p>";
  }else{
   h='<div class="wvh">'+B("all")+"<b>"+(v==="ledger"?"Ledger":"Trezor")+"</b>"+X+'</div><div class="whw">'+HW[v]+"</div>"+
