@@ -950,7 +950,8 @@ async function loadCH(){if(CHL)return;CHL=1;try{var r=await fetch(LIFI+"/chains?
 function chN(id){return CHF[id]||(CH[id]&&CH[id].name)||String(id)}
 /* Logos oficiales de cada red, guardados en /chains (del repositorio lifinance/types); si faltan, el de la API de LI.FI. */
 var CHI={100:"gnosis",534352:"scroll",324:"zksync",57073:"ink",5000:"mantle",1868:"soneium",42220:"celo",1088:"metis",196:"xlayer",sol:"solana",1:"ethereum",56:"bsc",8453:"base",42161:"arbitrum",43114:"avalanche",999:"hyperevm",4663:"robinhood",137:"polygon",9745:"plasma",10:"optimism",130:"unichain",143:"monad",146:"sonic",59144:"linea",BTC:"bitcoin",ETH:"ethereum",BSC:"bsc",AVAX:"avalanche",BASE:"base",SOL:"solana",LTC:"litecoin",DOGE:"dogecoin",BCH:"bitcoincash",TRON:"tron",ZEC:"zcash"};
-function chIco(id,cls){var c=CH[id],k=CHI[id],alt=c&&c.logoURI?c.logoURI:"",src=k?"./chains/"+k+".svg":alt;
+var CHU={XRP:"https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/svg/color/xrp.svg",GAIA:"https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/svg/color/atom.svg"};
+function chIco(id,cls){var c=CH[id],k=CHI[id],alt=c&&c.logoURI?c.logoURI:"",src=k?"./chains/"+k+".svg":CHU[id]||alt;
  if(src)return '<img class="'+(cls||"chi")+'" alt="" src="'+esc(src)+'"'+(k&&alt?' data-alt="'+esc(alt)+'" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=\'\'}else this.remove()"':' onerror="this.remove()"')+">";
  return '<span class="'+(cls||"chi")+' chl">'+esc((CHF[id]||TCN[id]||String(id)).charAt(0))+"</span>"}
 /* Deslizamiento: 0,5 / 1 / 3 % o una cantidad propia (0,01–50 %) */
