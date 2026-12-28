@@ -23,6 +23,7 @@
     CELO: { name: "Celo", id: 42220, rpc: ["https://celo-rpc.publicnode.com", "https://forno.celo.org"], llama: "celo", tx: "https://celoscan.io/tx/", nft: "https://celoscan.io/token/", acct: "https://celoscan.io/address/", native: "CELO", gas: 0.05, noWrap: "0x471ece3750da237f93b8e339c536989b8978a438" },
     METIS: { name: "Metis", id: 1088, rpc: ["https://metis-rpc.publicnode.com", "https://andromeda.metis.io/?owner=1088"], llama: "metis", tx: "https://andromeda-explorer.metis.io/tx/", nft: "https://andromeda-explorer.metis.io/token/", acct: "https://andromeda-explorer.metis.io/address/", native: "METIS", gas: 0.01 },
     XLAYER: { name: "X Layer", id: 196, rpc: ["https://rpc.xlayer.tech"], llama: "xlayer", tx: "https://www.oklink.com/xlayer/tx/", nft: "https://www.oklink.com/xlayer/token/", acct: "https://www.oklink.com/xlayer/address/", native: "OKB", gas: 0.005 },
+    UNICHAIN: { name: "Unichain", id: 130, rpc: ["https://unichain-rpc.publicnode.com", "https://mainnet.unichain.org"], llama: "unichain", tx: "https://uniscan.xyz/tx/", nft: "https://uniscan.xyz/token/", acct: "https://uniscan.xyz/address/", native: "ETH", gas: 0.0003 },
     OP: { name: "Optimism", id: 10, rpc: ["https://optimism-rpc.publicnode.com", "https://mainnet.optimism.io"], llama: "optimism", tx: "https://optimistic.etherscan.io/tx/", nft: "https://optimistic.etherscan.io/token/", acct: "https://optimistic.etherscan.io/address/", native: "ETH", gas: 0.0004 },
   };
   // Gestores de posiciones verificados en la blockchain (nombre del NFT, fábrica y WETH9). slip: Aerodrome/Velodrome (Slipstream).
@@ -45,6 +46,9 @@
     { k: "uni", name: "Uniswap v3", chain: "OP", npm: "0xc36442b4a4522e871399cd717abdd847ab11fe88" },
     { k: "uni", name: "Uniswap v3", chain: "POL", npm: "0xc36442b4a4522e871399cd717abdd847ab11fe88" },
     { k: "uni", name: "Uniswap v3", chain: "CELO", npm: "0x3d79edaabc0eab6f08ed885c05fc0b014290d95a" },
+    { k: "uni", name: "Uniswap v3", chain: "UNICHAIN", npm: "0x943e6e07a7e8e791dafc44083e54041d743c46e9" },
+    { k: "uni", name: "Uniswap v3", chain: "MONAD", npm: "0x7197e214c0b767cfb76fb734ab638e2c192f4e53" },
+    { k: "pcs", name: "PancakeSwap v3", chain: "LINEA", npm: "0x46a15b0b27311cedf172ab29e4f4766fbe7f4364" },
     { k: "sushi", name: "Sushi v3", chain: "OP", npm: "0x1af415a1eba07a4986a52b6f2e7de7003d82231e" },
     { k: "velo", name: "Velodrome", chain: "OP", npm: "0x416b433906b1b72fa758e166e239c43d68dc6f29", slip: true },
     { k: "aero3", name: "Aero", chain: "OP", npm: "0x4857db576ee0e45f10525ec59527bfd10beec60b", slip: true, aero: true },
@@ -415,9 +419,14 @@ function keccakHex(hex){hex=String(hex).replace(/^0x/,"");var b=[],i;for(i=0;i<h
     ARB: { pm: "0xd88f38f930b7952f2db2432cb002e7abbf3dd869", sv: "0x76fd297e2d437cd7f76d50f01afe6160f86e9990", bs: "https://arbitrum.blockscout.com" },
     OP: { pm: "0x3c3ea4b57a46241e54610e5f022e5c45859a1017", sv: "0xc18a3169788f4f75a170290584eca6395c75ecdb", bs: "https://optimism.blockscout.com" },
     BSC: { pm: "0x7a4a5c919ae2541aed11041a1aeee68f1287f95b", sv: "0xd13dd3d6e93f276fafc9db9e6bb47c1180aee0c4", bs: "" },
+    UNICHAIN: { pm: "0x4529a01c7a0410167c5740c487a8de60232617bf", sv: "0x86e8631a016f9068c3f085faf484ee3f5fdee8f2", bs: "https://unichain.blockscout.com" },
+    MONAD: { pm: "0x5b7ec4a94ff9bedb700fb82ab09d5846972f4016", sv: "0x77395f3b2e73ae90843717371294fa97cc419d64", bs: "" },
+    AVAX: { pm: "0xb74b1f14d2754acfcbbe1a221023a5cf50ab8acd", sv: "0xc3c9e198c735a4b97e3e683f391ccbdd60b69286", bs: "" },
+    POL: { pm: "0x1ec2ebf4f37e7363fdfe3551602425af0b3ceef9", sv: "0x5ea1bd7974c8a611cbab0bdcafcb1d9cc9b3ba5a", bs: "" },
+    CELO: { pm: "0xf7965f3981e4d5bc383bfbcb61501763e9068ca9", sv: "0xbc21f8720babf4b20d195ee5c6e99c52b76f2bfb", bs: "" },
   };
   var P2 = "0x000000000022d473030f116ddee9f6b43ac78ba3", ZERO = "0x0000000000000000000000000000000000000000", MAX160 = (1n << 160n) - 1n;
-  var NATPX = { ETH: "coingecko:ethereum", BASE: "coingecko:ethereum", ARB: "coingecko:ethereum", OP: "coingecko:ethereum", BSC: "coingecko:binancecoin", POL: "coingecko:polygon-ecosystem-token", PLASMA: "coingecko:plasma", AVAX: "coingecko:avalanche-2", GNO: "coingecko:xdai", LINEA: "coingecko:ethereum", SCROLL: "coingecko:ethereum", SONIC: "coingecko:sonic-3", ZKSYNC: "coingecko:ethereum", INK: "coingecko:ethereum", MANTLE: "coingecko:mantle", SONEIUM: "coingecko:ethereum", MONAD: "coingecko:monad", CELO: "coingecko:celo", METIS: "coingecko:metis-token", XLAYER: "coingecko:okb" };
+  var NATPX = { UNICHAIN: "coingecko:ethereum", ETH: "coingecko:ethereum", BASE: "coingecko:ethereum", ARB: "coingecko:ethereum", OP: "coingecko:ethereum", BSC: "coingecko:binancecoin", POL: "coingecko:polygon-ecosystem-token", PLASMA: "coingecko:plasma", AVAX: "coingecko:avalanche-2", GNO: "coingecko:xdai", LINEA: "coingecko:ethereum", SCROLL: "coingecko:ethereum", SONIC: "coingecko:sonic-3", ZKSYNC: "coingecko:ethereum", INK: "coingecko:ethereum", MANTLE: "coingecko:mantle", SONEIUM: "coingecko:ethereum", MONAD: "coingecko:monad", CELO: "coingecko:celo", METIS: "coingecko:metis-token", XLAYER: "coingecko:okb" };
   function hexb(d) { var h = String(d || "").replace(/^0x/, ""); return w(h.length / 2) + h.padEnd(Math.ceil(h.length / 64) * 64, "0"); } // bytes dinámicos (longitud + datos)
   function encBytesArr(arr) { // bytes[]: longitud, offsets, elementos
     var n = arr.length, head = w(n), offs = "", tail = "", pos = n * 32;
@@ -711,7 +720,7 @@ function keccakHex(hex){hex=String(hex).replace(/^0x/,"");var b=[],i;for(i=0;i<h
   function approveData(spender, amt) { return SEL.approve + w(spender) + w(amt); }
 
   /* ---------- crear posiciones ---------- */
-  var NETK = { eth: "ETH", bsc: "BSC", base: "BASE", arbitrum: "ARB", optimism: "OP", polygon_pos: "POL", plasma: "PLASMA", celo: "CELO" };
+  var NETK = { eth: "ETH", bsc: "BSC", base: "BASE", arbitrum: "ARB", optimism: "OP", polygon_pos: "POL", plasma: "PLASMA", celo: "CELO", avax: "AVAX", unichain: "UNICHAIN", monad: "MONAD", linea: "LINEA" };
   /** Datos de una pool concentrada y el gestor de posiciones que le corresponde (por su fábrica). null si no es compatible. */
   async function poolInfo(chain, pool) {
     pool = String(pool).toLowerCase();
