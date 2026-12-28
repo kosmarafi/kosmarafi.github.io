@@ -1538,8 +1538,19 @@ document.addEventListener("click",function(e){var t=e.target.closest&&e.target.c
  vpClose();S.lim=L0();S.focusQ=false;rPools();
  if(k==="tok"&&x!=="all")pfLoad({sol:CHIPS[x]?CHIPS[x].q:[],evm:function(n){var c=NCH[x==="eth"&&n==="bsc"?"eth2":x];return c?c.q:[]}});
  if(k==="net"&&PF.tok!=="all")pfLoad({sol:CHIPS[PF.tok]?CHIPS[PF.tok].q:[],evm:function(n){var c=NCH[PF.tok==="eth"&&n==="bsc"?"eth2":PF.tok];return c?c.q:[]}})});
+/* Buscador: un token (símbolo o dirección/mint), un par «SOL/USDC», «SOL USDC» o «SOL-USDC» en cualquier orden, o la dirección de la pool */
+function pTerms(q){return String(q||"").trim().toLowerCase().split(/[\s\/\-,]+/).filter(Boolean).slice(0,3)}
+function pSyn(t){return t==="sol"?/^w?sol$/:t==="eth"?/^w?eth$/:t==="btc"?/^(w|cb|t|l)?btc(\.b)?$|^btcb$/:t==="bnb"?/^w?bnb$/:t==="usdt"?/^usd(t|₮)0?(\.e)?$/:t==="usdc"?/^usdc(\.e)?$|^usdbc$/:null}
+function pTk1(t,x){var s=String(x.s||"").toLowerCase(),m=String(x.m||"").toLowerCase(),r=pSyn(t);return (r?r.test(s):s.indexOf(t)===0)||(t.length>=20&&m===t)}
+function pMatch(p,W){if(!W.length)return true;if(W.length===1&&W[0].length>=20&&String(p.id).toLowerCase()===W[0])return true;
+ if(W.length===1)return pTk1(W[0],p.A)||pTk1(W[0],p.B);if(W.length===2)return (pTk1(W[0],p.A)&&pTk1(W[1],p.B))||(pTk1(W[0],p.B)&&pTk1(W[1],p.A));return W.every(function(t){return pTk1(t,p.A)||pTk1(t,p.B)})}
+/* Qué pedir a cada fuente: en Solana el token principal del par (las APIs buscan por un token o mint); en EVM, GeckoTerminal acepta el par entero o una dirección 0x */
+function pfSearch(raw){var W=pTerms(raw),evm=/^0x[0-9a-f]{40}$/i,b58=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/,o=String(raw).trim().split(/[\s\/\-,]+/).filter(Boolean),
+  st=/^(usdc|usdt|usd₮0|usdt0|dai|usde|usds|pyusd|sol|eth|weth)$/i,main=o.filter(function(x){return !st.test(x)})[0]||o[0];
+ var sol=o.some(function(x){return evm.test(x)})?[]:[main],ev=o.some(function(x){return b58.test(x)&&!evm.test(x)})?[]:[o.join(" ")];
+ pfLoad({sol:sol,evm:function(){return ev}})}
 function filt(){
- var q=S.q.toLowerCase().trim(),L=pAll().filter(function(p){return (PF.net==="all"||pNet(p)===PF.net)&&(PF.pr==="all"||p.pr===PF.pr)&&pTok(PF.tok,p)&&(!q||(p.A.s+"/"+p.B.s+" "+(p.A.m||"")+" "+(p.B.m||"")+" "+p.id).toLowerCase().indexOf(q)>=0)});
+ var W=pTerms(S.q),L=pAll().filter(function(p){return (PF.net==="all"||pNet(p)===PF.net)&&(PF.pr==="all"||p.pr===PF.pr)&&pTok(PF.tok,p)&&pMatch(p,W)});
  var k=PF.so;L.sort(function(a,b){return (b[k]||0)-(a[k]||0)});return L;
 }
 var pRT=0;function pRq(){clearTimeout(pRT);pRT=setTimeout(rPools,120)}
@@ -1549,7 +1560,7 @@ function rPools(){
  var stat=!L.length?'<div class="stat">'+(ns?esc(ns.err?ns.st:"Cargando pools…")+(ns.err?rbtn("net:"+n):""):sol?st:"Cargando pools…")+"</div>":"";
  var rows=L.slice(0,S.lim).map(function(p){var h=prow(p);return p.net?h.replace('<span class="tag o">','<span class="tag">'+esc(NET[p.net].n)+'</span><span class="tag o">'):h.replace('<span class="tag o">','<span class="tag">Solana</span><span class="tag o">')}).join("");
  $("pools").innerHTML='<div class="k">Pools disponibles <small>'+L.length+" pools</small></div>"+
-  '<input id="pq" placeholder="Buscar token, par o dirección" value="'+esc(S.q)+'" autocomplete="off"><div class="brf">'+pfb("pr")+pfb("net")+pfb("tok")+pfb("so")+"</div>"+stat+
+  '<input id="pq" placeholder="Token, par (SOL/USDC) o dirección" value="'+esc(S.q)+'" autocomplete="off"><div class="brf">'+pfb("pr")+pfb("net")+pfb("tok")+pfb("so")+"</div>"+stat+
   '<div class="plist" id="plist">'+(rows||(stat?"":'<div class="dim" style="margin-top:10px">No hay pools con estos filtros.</div>'))+"</div>"+(L.length>S.lim?'<button class="btn p" style="background:rgba(255,255,255,.1);color:#fff" data-act="more">Ver más</button>':"");
  var pq=$("pq");if(S.focusQ){pq.focus();pq.setSelectionRange(pq.value.length,pq.value.length)}
 }
@@ -2225,7 +2236,7 @@ window.kzP=290;
 document.addEventListener("input",function(e){
  var t=e.target,id=t.id;
  if(id==="amt"){SW.amt=t.value;SW.res=[];rQt();autoQ()}
- else if(id==="pq"){S.q=t.value;S.lim=L0();S.focusQ=true;rPools();clearTimeout(qT);if(t.value.trim().length>=2)qT=setTimeout(function(){var v=t.value.trim();pfLoad({sol:[v],evm:function(){return [v]}})},600)}
+ else if(id==="pq"){S.q=t.value;S.lim=L0();S.focusQ=true;rPools();clearTimeout(qT);if(t.value.trim().length>=2)qT=setTimeout(function(){pfSearch(t.value.trim())},600)}
  else if(id==="pa"){ST.amt=t.value;sumPs()}else if(id==="cmin"){ST.cmin=t.value;sumPs()}else if(id==="cmax"){ST.cmax=t.value;sumPs()}
 });
 window.kzP=296;
