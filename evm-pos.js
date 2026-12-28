@@ -20,7 +20,7 @@
     MANTLE: { name: "Mantle", id: 5000, rpc: ["https://mantle-rpc.publicnode.com", "https://rpc.mantle.xyz"], llama: "mantle", tx: "https://mantlescan.xyz/tx/", nft: "https://mantlescan.xyz/token/", acct: "https://mantlescan.xyz/address/", native: "MNT", gas: 0.5 },
     SONEIUM: { name: "Soneium", id: 1868, rpc: ["https://soneium-rpc.publicnode.com", "https://rpc.soneium.org"], llama: "soneium", tx: "https://soneium.blockscout.com/tx/", nft: "https://soneium.blockscout.com/token/", acct: "https://soneium.blockscout.com/address/", native: "ETH", gas: 0.0003 },
     MONAD: { name: "Monad", id: 143, rpc: ["https://rpc.monad.xyz"], llama: "monad", tx: "https://monadscan.com/tx/", nft: "https://monadscan.com/token/", acct: "https://monadscan.com/address/", native: "MON", gas: 0.5 },
-    CELO: { name: "Celo", id: 42220, rpc: ["https://celo-rpc.publicnode.com", "https://forno.celo.org"], llama: "celo", tx: "https://celoscan.io/tx/", nft: "https://celoscan.io/token/", acct: "https://celoscan.io/address/", native: "CELO", gas: 0.05 },
+    CELO: { name: "Celo", id: 42220, rpc: ["https://celo-rpc.publicnode.com", "https://forno.celo.org"], llama: "celo", tx: "https://celoscan.io/tx/", nft: "https://celoscan.io/token/", acct: "https://celoscan.io/address/", native: "CELO", gas: 0.05, noWrap: "0x471ece3750da237f93b8e339c536989b8978a438" },
     METIS: { name: "Metis", id: 1088, rpc: ["https://metis-rpc.publicnode.com", "https://andromeda.metis.io/?owner=1088"], llama: "metis", tx: "https://andromeda-explorer.metis.io/tx/", nft: "https://andromeda-explorer.metis.io/token/", acct: "https://andromeda-explorer.metis.io/address/", native: "METIS", gas: 0.01 },
     XLAYER: { name: "X Layer", id: 196, rpc: ["https://rpc.xlayer.tech"], llama: "xlayer", tx: "https://www.oklink.com/xlayer/tx/", nft: "https://www.oklink.com/xlayer/token/", acct: "https://www.oklink.com/xlayer/address/", native: "OKB", gas: 0.005 },
     OP: { name: "Optimism", id: 10, rpc: ["https://optimism-rpc.publicnode.com", "https://mainnet.optimism.io"], llama: "optimism", tx: "https://optimistic.etherscan.io/tx/", nft: "https://optimistic.etherscan.io/token/", acct: "https://optimistic.etherscan.io/address/", native: "ETH", gas: 0.0004 },
@@ -44,6 +44,7 @@
     { k: "sushi", name: "Sushi v3", chain: "ARB", npm: "0xf0cbce1942a68beb3d1b73f0dd86c8dcc363ef49" },
     { k: "uni", name: "Uniswap v3", chain: "OP", npm: "0xc36442b4a4522e871399cd717abdd847ab11fe88" },
     { k: "uni", name: "Uniswap v3", chain: "POL", npm: "0xc36442b4a4522e871399cd717abdd847ab11fe88" },
+    { k: "uni", name: "Uniswap v3", chain: "CELO", npm: "0x3d79edaabc0eab6f08ed885c05fc0b014290d95a" },
     { k: "sushi", name: "Sushi v3", chain: "OP", npm: "0x1af415a1eba07a4986a52b6f2e7de7003d82231e" },
     { k: "velo", name: "Velodrome", chain: "OP", npm: "0x416b433906b1b72fa758e166e239c43d68dc6f29", slip: true },
     { k: "aero3", name: "Aero", chain: "OP", npm: "0x4857db576ee0e45f10525ec59527bfd10beec60b", slip: true, aero: true },
@@ -259,7 +260,7 @@
     dexes.forEach(function (d) {
       d.n = Number(U(words(hr[k++])[0]));
       if (!FACT[chain + d.npm]) FACT[chain + d.npm] = A(words(hr[k++])[0]);
-      if (!WN[chain + d.npm]) WN[chain + d.npm] = A(words(hr[k++])[0]);
+      if (!WN[chain + d.npm]) { var wv = A(words(hr[k++])[0]); WN[chain + d.npm] = CH[chain].noWrap ? ZERO : wv; }
     });
     // 2) ids de los NFT
     var q = [];
@@ -710,7 +711,7 @@ function keccakHex(hex){hex=String(hex).replace(/^0x/,"");var b=[],i;for(i=0;i<h
   function approveData(spender, amt) { return SEL.approve + w(spender) + w(amt); }
 
   /* ---------- crear posiciones ---------- */
-  var NETK = { eth: "ETH", bsc: "BSC", base: "BASE", arbitrum: "ARB", optimism: "OP", polygon_pos: "POL", plasma: "PLASMA" };
+  var NETK = { eth: "ETH", bsc: "BSC", base: "BASE", arbitrum: "ARB", optimism: "OP", polygon_pos: "POL", plasma: "PLASMA", celo: "CELO" };
   /** Datos de una pool concentrada y el gestor de posiciones que le corresponde (por su fábrica). null si no es compatible. */
   async function poolInfo(chain, pool) {
     pool = String(pool).toLowerCase();
@@ -719,7 +720,7 @@ function keccakHex(hex){hex=String(hex).replace(/^0x/,"");var b=[],i;for(i=0;i<h
     var need = dexes.filter(function (d) { return !FACT[chain + d.npm] || !WN[chain + d.npm]; });
     if (need.length) {
       var hr = await calls(chain, need.map(function (d) { return [d.npm, SEL.factory]; }).concat(need.map(function (d) { return [d.npm, SEL.weth]; })));
-      need.forEach(function (d, i) { FACT[chain + d.npm] = A(words(hr[i])[0]); WN[chain + d.npm] = A(words(hr[need.length + i])[0]); });
+      need.forEach(function (d, i) { FACT[chain + d.npm] = A(words(hr[i])[0]); WN[chain + d.npm] = CH[chain].noWrap ? ZERO : A(words(hr[need.length + i])[0]); });
     }
     var r = await calls(chain, [[pool, SEL.factory], [pool, SEL.token0], [pool, SEL.token1], [pool, SEL.fee], [pool, SEL.tickSpacing], [pool, SEL.slot0]]);
     if (!r[0] || !r[5]) return null;
