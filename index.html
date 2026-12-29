@@ -2523,21 +2523,31 @@ async function hxLoad(){if(hxAnt.done)return;hxAnt.done=true;for(var i=0;i<ANT_P
 function rHome(){
  (hxAnt.p||[]).forEach(function(q){if(!S.pools[q.k])S.pools[q.k]=q});
  var A=Object.keys(S.pools).map(function(k){return S.pools[k]}),P=A.filter(function(p){return !p.kind}),used={},L=[];
- /* Destacados que rotan: solo pares de activos conocidos. Cada 3 h (8 veces al día) cambia el grupo que se muestra; de cada par sale la pool con más volumen en 24 h, mejor APR o más liquidez (se alternan), con liquidez mínima. */
+ /* Destacados (pedido de Cristian, 29-12-2026), sin títulos:
+    1.º siempre SOL/USDC, la mejor pool del momento valorando volumen y liquidez;
+    2.º un par grande (BTC/ETH, ETH/USDC, BTC/USDC, ETH/USDT) que cambia cada 6 h, el mejor por volumen, liquidez y APR;
+    3.º va variando cada 3 h: ANTHROPIC/USDC, una xStock contra estable, USDC/USDT, la pool «en tendencia» (activo menos conocido con mucho volumen para su liquidez), JitoSOL/SOL y JUP/SOL. */
  function pr2(p,a,b){var x=p.A||{},y=p.B||{};return (a(x)&&b(y))||(a(y)&&b(x))}
  function sy(re){return function(t){return re.test(t.s||"")}}
- var isS=sy(/^(SOL|WSOL)$/),isU=sy(/^USDC$/),isT=sy(/^USDT$/),isAnt=function(t){return t.m===ANT_MINT},isB=sy(/^(WBTC|cbBTC|BTCB|tBTC|BTC|zBTC)$/i),isE=sy(/^(WETH|ETH)$/i),isJs=sy(/^JitoSOL$/),isWs=sy(/^wstETH$/),isJup=sy(/^JUP$/);
- var HC=[["SOL/USDC",isS,isU,100000,1],["ANTHROPIC/USDC",isAnt,isU,10000,1],["BTC/ETH",isB,isE,250000],["ETH/USDC",isE,isU,250000],["BTC/USDC",isB,isU,250000],["SOL/USDT",isS,isT,100000,1],["JitoSOL/SOL",isJs,isS,250000,1],["wstETH/ETH",isWs,isE,250000],["USDC/USDT",isU,isT,500000],["JUP/SOL",isJup,isS,100000,1],["BTC/SOL",isB,isS,100000,1],["ETH/SOL",isE,isS,100000,1]];
- var slot=Math.floor(Date.now()/108e5),st=(slot*3)%HC.length;
- for(var hi=0;hi<HC.length&&L.length<3;hi++){var c=HC[(st+hi)%HC.length];
-  var md=(slot+L.length)%3,MD=[["vol"," con más volumen"],["apr"," con mejor APR"],["tvl"," con más liquidez"]][md];
-  var cand=P.filter(function(p){var ap=+p.apr||0;return !used[p.k]&&(!c[4]||!p.net)&&pr2(p,c[1],c[2])&&p.tvl>=c[3]&&ap>0&&isFinite(ap)}),srt=function(m){return cand.slice().sort(function(x,y){return ((+y[m]||0)-(+x[m]||0))||(y.tvl-x.tvl)})[0]};
-  var bb=srt(MD[0]);
-  /* "Mejor APR" solo si de verdad destaca (8 % o más); si no, se muestra la de más volumen */
-  if(bb&&MD[0]==="apr"&&(+bb.apr||0)<8){MD=[["vol"," con más volumen"]][0];bb=srt("vol")}
-  if(bb){used[bb.k]=1;L.push([c[0]+MD[1],bb])}}
+ var isS=sy(/^(SOL|WSOL)$/),isU=sy(/^USDC$/),isT=sy(/^USDT$/),isStb=sy(/^(USDC|USDT|PYUSD|USDG|USD1|USDS)$/),isAnt=function(t){return t.m===ANT_MINT},isB=sy(/^(WBTC|cbBTC|BTCB|tBTC|BTC|zBTC)$/i),isE=sy(/^(WETH|ETH)$/i),isJs=sy(/^JitoSOL$/),isJup=sy(/^JUP$/),isX=sy(/^[A-Z]{1,6}x$/);
+ var MAJ=/^(SOL|WSOL|USDC|USDT|WBTC|cbBTC|BTCB|BTC|WETH|ETH|JitoSOL|mSOL|JupSOL|INF|bSOL|wstETH|weETH|stETH|PYUSD|USDG|USD1|USDS|DAI|USDe|BNB|WBNB)$/i;
+ function okp(p,mt){var ap=+p.apr||0;return !used[p.k]&&p.tvl>=mt&&ap>0&&ap<2000&&isFinite(ap)}
+ /* nota: volumen con algo de peso de la liquidez (una pool fina con mucho volumen no gana) y un pequeño extra por APR */
+ function sc(p){var v=+p.vol||0,t=+p.tvl||0,ap=Math.min(+p.apr||0,200);return v*Math.min(1,t/5e6)*(1+ap/100)+t*.02}
+ function best(f,mt){return P.filter(function(p){return okp(p,mt)&&f(p)}).sort(function(x,y){return sc(y)-sc(x)})[0]}
+ var h6=Math.floor(Date.now()/216e5),h3=Math.floor(Date.now()/108e5);
+ var b1=best(function(p){return !p.net&&pr2(p,isS,isU)},1e6)||best(function(p){return pr2(p,isS,isU)},2e5);if(b1){used[b1.k]=1;L.push(b1)}
+ var G2=[[isB,isE],[isE,isU],[isB,isU],[isE,isT]];
+ for(var i=0;i<G2.length;i++){var g=G2[(h6+i)%G2.length],b2=best(function(p){return pr2(p,g[0],g[1])},1e6);if(b2){used[b2.k]=1;L.push(b2);break}}
+ var G3=[function(){return best(function(p){return pr2(p,isAnt,isU)},1e4)},
+  function(){return best(function(p){return pr2(p,isX,isStb)},5e4)},
+  function(){return best(function(p){return pr2(p,isU,isT)},1e6)},
+  function(){return P.filter(function(p){var a=(p.A||{}).s||"",b=(p.B||{}).s||"";return okp(p,25e4)&&(+p.vol||0)>=25e4&&!(MAJ.test(a)&&MAJ.test(b))&&!isX(p.A||{})&&!isX(p.B||{})}).sort(function(x,y){return (y.vol/y.tvl)-(x.vol/x.tvl)})[0]},
+  function(){return best(function(p){return pr2(p,isJs,isS)},1e6)},
+  function(){return best(function(p){return pr2(p,isJup,isS)},1e5)}];
+ for(var j=0;j<G3.length;j++){var b3=G3[(h3+j)%G3.length]();if(b3){used[b3.k]=1;L.push(b3);break}}
  if(!hxAnt.done)hxLoad();
- $("hTop").innerHTML='<div class="k">Pools destacados</div>'+(L.length?'<div class="plist">'+L.map(function(x){return '<div class="hbest">'+esc(x[0])+"</div>"+poolRow(x[1])}).join("")+"</div>":'<div class="dim">Cargando pools…</div>');
+ $("hTop").innerHTML='<div class="k">Pools destacados</div>'+(L.length?'<div class="plist">'+L.map(function(x){return poolRow(x)}).join("")+"</div>":'<div class="dim">Cargando pools…</div>');
  if(!A.length)return;
  var tvl=0,pr={},nets={sol:1};A.forEach(function(p){if(!p.kind)tvl+=p.tvl||0;pr[p.pr]=1;if(p.net)nets[p.net]=1});
  var nA={};try{NETL.forEach(function(k){nA[String(k)]=1});Object.keys(VC).forEach(function(k){nA[k]=1})}catch(z){}var nN=Math.max(Object.keys(nets).length,Object.keys(nA).length),nP=Math.max(Object.keys(pr).length,KZ_PR.length);
