@@ -819,6 +819,8 @@ async function rc(m,p){
 /* Errores en lenguaje claro: traduce el mensaje técnico a algo que se entiende y se puede resolver. */
 function fe(e){var m=String((e&&(e.message||e.reason))||e||""),c=e&&e.code;
  if(c===4001||c==="ACTION_REJECTED"||/user rejected|user denied|rejected the request|request rejected|cancell?ed by user/i.test(m))return "Has rechazado la firma en tu wallet.";
+ {var mn=m.match(/amount (?:is )?too (?:low|small)[\s\S]*?(?:greater than|at least|minimum(?: of)?)\s*([\d.,]+)\s*([A-Za-z]+)?\s*(?:\(~?\$?([\d.,]+)\))?/i);if(mn)return "La cantidad es demasiado pequeña para cubrir las comisiones del cambio y de la red. Mínimo: "+String(mn[1]).replace(".",",")+(mn[2]?" "+mn[2]:"")+(mn[3]?" (≈ "+String(mn[3]).replace(".",",")+" $)":"")+".";
+  if(/amount (?:is )?too (?:low|small)/i.test(m))return "La cantidad es demasiado pequeña para cubrir las comisiones del cambio y de la red. Prueba con un poco más.";}
  if(/failed to fetch|networkerror|load failed|network request failed|err_internet|timed? ?out|aborted|sin respuesta/i.test(m))return "No hay respuesta del servidor. Revisa tu conexión y vuelve a intentarlo.";
  if(/\b429\b|rate.?limit|too many/i.test(m))return "El servicio está saturado. Espera unos segundos y vuelve a intentarlo.";
  if(/HTTP 5\d\d|\b50[0-4]\b|bad gateway|service unavailable|internal server/i.test(m))return "El servicio tiene problemas ahora mismo. Vuelve a intentarlo en un momento.";
