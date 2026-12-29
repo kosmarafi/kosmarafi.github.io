@@ -720,7 +720,9 @@ async function alertsApi(req, env, u) {
     const w = u.searchParams.get("w");
     if (!isW(w)) return json({ error: "Dirección no válida" }, 400);
     const r = await env.DB.prepare("SELECT tg_chat, email, prefs FROM alerts WHERE w=?1").bind(w).first();
-    return json({ ready: !!(env.TG_BOT_TOKEN && env.TG_BOT_NAME), bot: env.TG_BOT_NAME || null, tg: !!(r && r.tg_chat), email: maskMail(r && r.email), prefs: r && r.prefs ? JSON.parse(r.prefs) : null });
+    let watch = [];
+    if (r && r.tg_chat) try { watch = ((await env.DB.prepare("SELECT w FROM alwatch WHERE chat=?1").bind(String(r.tg_chat)).all()).results || []).map((x) => x.w); } catch (e) {}
+    return json({ watch, ready: !!(env.TG_BOT_TOKEN && env.TG_BOT_NAME), bot: env.TG_BOT_NAME || null, tg: !!(r && r.tg_chat), email: maskMail(r && r.email), prefs: r && r.prefs ? JSON.parse(r.prefs) : null });
   }
   if (u.pathname === "/alerts/emailok") {
     const w = u.searchParams.get("w") || "", e = String(u.searchParams.get("e") || "").toLowerCase(), t = u.searchParams.get("t") || "";
@@ -736,7 +738,8 @@ async function alertsApi(req, env, u) {
   if (u.pathname === "/tg/pos") {
     const w = String(b.w || "");
     if (!isEvm(w) || !Array.isArray(b.L)) return json({ error: "Petición no válida" }, 400);
-    const row = await env.DB.prepare("SELECT w FROM alerts WHERE lower(w)=lower(?1) AND tg_chat IS NOT NULL").bind(w).first();
+    let row = await env.DB.prepare("SELECT w FROM alerts WHERE lower(w)=lower(?1) AND tg_chat IS NOT NULL").bind(w).first();
+    if (!row) try { row = await env.DB.prepare("SELECT w FROM alwatch WHERE lower(w)=lower(?1) LIMIT 1").bind(w).first(); } catch (e) {}
     if (!row) return json({ ok: true, skip: true });
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS alpos (w TEXT, id TEXT, v TEXT, t INTEGER, PRIMARY KEY (w, id))").run();
     const hx = (x, n) => typeof x === "string" && new RegExp("^0x[0-9a-fA-F]{" + n + "}$").test(x);
@@ -779,6 +782,21 @@ async function alertsApi(req, env, u) {
     await env.DB.prepare("INSERT INTO tgdoc (w, t) VALUES (?1, ?2)").bind(b.w, now()).run();
     return json({ ok: true });
   }
+  /* Direcciones que solo miras (p. ej. tu Ledger sin conectar): sus avisos llegan a tu Telegram. Los datos de la red son públicos,
+     así que basta con firmar con tu wallet principal (la que tiene el Telegram). Máximo 5. No toca los avisos del dueño de esa dirección. */
+  if (u.pathname === "/alerts/watch") {
+    const r = await env.DB.prepare("SELECT tg_chat FROM alerts WHERE w=?1").bind(b.w).first();
+    if (!r || !r.tg_chat) return json({ error: "Conecta antes Telegram en Alertas." }, 409);
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS alwatch (chat TEXT, w TEXT, last TEXT, PRIMARY KEY (chat, w))").run();
+    const a = String(b.add || b.del || ""), chat = String(r.tg_chat);
+    if (!isAddr(a) || a === b.w) return json({ error: "Dirección no válida" }, 400);
+    if (b.del) { await env.DB.prepare("DELETE FROM alwatch WHERE chat=?1 AND w=?2").bind(chat, a).run(); return json({ ok: true }); }
+    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM alwatch WHERE chat=?1").bind(chat).first();
+    if (n && n.n >= 5) return json({ error: "Como mucho 5 direcciones vigiladas." }, 429);
+    await env.DB.prepare("INSERT OR IGNORE INTO alwatch (chat, w, last) VALUES (?1, ?2, '{}')").bind(chat, a).run();
+    try { await tg(env, "sendMessage", { chat_id: chat, text: "👀 También recibirás aquí los avisos de " + shortW(a) + " (dirección que solo miras)." }); } catch (e) {}
+    return json({ ok: true });
+  }
   if (u.pathname === "/alerts/prefs") {
     const P = {};
     AL_KEYS.forEach((k) => { P[k] = !!(b.prefs && b.prefs[k]); });
@@ -788,6 +806,7 @@ async function alertsApi(req, env, u) {
     P.nearPct = n(pf.nearPct, 0.5, 30, 3); P.rateMax = n(pf.rateMax, 1, 200, 12);
     P.hfD = (Array.isArray(pf.hfD) ? pf.hfD : [30, 20, 10]).map((x) => n(x, 1, 90, 0)).filter((x) => x > 0).sort((a, c) => c - a).slice(0, 3);
     if (!P.hfD.length) P.hfD = [30, 20, 10];
+    P.rep = /^[dwmy]$/.test(pf.rep) ? pf.rep : ""; P.repH = Math.round(n(pf.repH, 0, 23, 9));
     await env.DB.prepare("INSERT INTO alerts (w, prefs, created) VALUES (?1, ?2, ?3) ON CONFLICT(w) DO UPDATE SET prefs=?2").bind(b.w, JSON.stringify(P), now()).run();
     /* las demás wallets vinculadas al mismo chat usan las mismas preferencias */
     await env.DB.prepare("UPDATE alerts SET prefs=?1 WHERE tg_chat IS NOT NULL AND tg_chat=(SELECT tg_chat FROM alerts WHERE w=?2)").bind(JSON.stringify(P), b.w).run();
@@ -1137,6 +1156,79 @@ async function alEvm(env, r, P, M, G, use) {
     }
   }
 }
+/* ---------- Resumen de préstamos (diario, semanal, mensual o anual, a la hora elegida, hora de Madrid) ----------
+   Garantía y lo que rinde, deuda e interés, salud y margen hasta la liquidación, por protocolo. */
+const eu = (x) => x.toLocaleString("es-ES", { maximumFractionDigits: x >= 100 ? 0 : 2 }) + " $", pc2 = (x) => (x * 100).toFixed(2).replace(".", ",") + " %";
+function repDue(Q, st) {
+  if (!Q.rep) return null;
+  const d = new Date(), p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hour12: false, weekday: "short" }).formatToParts(d).map((x) => [x.type, x.value]));
+  if (+p.hour % 24 < (Q.repH || 0)) return null;
+  const day = p.year + "-" + p.month + "-" + p.day, wd = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(p.weekday);
+  const mon = new Date(Date.UTC(+p.year, +p.month - 1, +p.day - Math.max(0, wd))).toISOString().slice(0, 10);
+  const key = Q.rep === "d" ? day : Q.rep === "w" ? "w" + mon : Q.rep === "m" ? p.year + "-" + p.month : p.year;
+  return st.rp === key ? null : key;
+}
+async function alLoans(env, w, G, use) {
+  const L = [];
+  if (isEvm(w)) {
+    /* Aave v3 */
+    try {
+      if (!G.mk) { use(); G.mk = ((await gql(AAVE3, "query{markets(request:{chainIds:[" + AL_CHAINS.join(",") + "]}){address name chain{chainId} reserves{underlyingToken{symbol address} supplyInfo{apy{value}} size{usd}}}}")).markets) || []; }
+      const mkl = "[" + G.mk.map((m) => '{address:"' + m.address + '",chainId:' + m.chain.chainId + "}").join(",") + "]";
+      let D; use();
+      try { D = await gql(AAVE3, 'query{s:userSupplies(request:{markets:' + mkl + ',user:"' + w + '"}){market{address chain{chainId}} currency{symbol} balance{usd} apy{value}} b:userBorrows(request:{markets:' + mkl + ',user:"' + w + '"}){market{address chain{chainId}} currency{symbol} debt{usd} apy{value}}}'); }
+      catch (e) { use(); D = await gql(AAVE3, 'query{s:userSupplies(request:{markets:' + mkl + ',user:"' + w + '"}){market{address chain{chainId}} currency{symbol} balance{usd} apy{value}} b:userBorrows(request:{markets:' + mkl + ',user:"' + w + '"}){market{address chain{chainId}} currency{symbol} debt{usd}}}'); }
+      const B = {};
+      (D.b || []).forEach((x) => { const u = +((x.debt || {}).usd || 0); if (!(u > 0.5)) return; const k = x.market.chain.chainId + ":" + x.market.address.toLowerCase(); (B[k] || (B[k] = { c: x.market.chain.chainId, addr: x.market.address, col: [], debt: [] })).debt.push({ s: x.currency.symbol, usd: u, r: x.apy ? +x.apy.value || 0 : null }); });
+      (D.s || []).forEach((x) => { const k = x.market.chain.chainId + ":" + x.market.address.toLowerCase(); if (!B[k]) return; const u = +((x.balance || {}).usd || 0); if (u > 0.5) B[k].col.push({ s: x.currency.symbol, usd: u, r: +((x.apy || {}).value || 0) }); });
+      const K = Object.keys(B).slice(0, 10);
+      if (K.length) { use(); const H = await gql(AAVE3, "query{" + K.map((k, i) => "m" + i + ':userMarketState(request:{market:"' + B[k].addr + '",chainId:' + B[k].c + ',user:"' + w + '"}){healthFactor}').join(" ") + "}");
+        K.forEach((k, i) => { const x = B[k], h = H["m" + i] && H["m" + i].healthFactor != null ? +H["m" + i].healthFactor : null; L.push({ p: "Aave", net: AL_CN[x.c] || "", col: x.col, debt: x.debt, hf: h }); }); }
+    } catch (e) { if (String(e && e.message) === "budget") throw e; }
+    /* Spark (Ethereum) */
+    try { use(); const W = wordsOf((await evmRaw(AL_RPC[1], [{ to: SPARK_POOL, data: "0xbf92857c" + w.slice(2).toLowerCase().padStart(64, "0") }]))[0]);
+      if (W.length >= 6 && BigInt("0x" + W[1]) > 0n) L.push({ p: "Spark", net: "Ethereum", col: [{ s: "", usd: Number(BigInt("0x" + W[0])) / 1e8, r: null }], debt: [{ s: "", usd: Number(BigInt("0x" + W[1])) / 1e8, r: null }], hf: Number(BigInt("0x" + W[5])) / 1e18 }); } catch (e) { if (String(e && e.message) === "budget") throw e; }
+    /* Morpho (Ethereum y Base) */
+    try { use(); const MF = "marketPositions{healthFactor state{borrowAssetsUsd collateralUsd} market{loanAsset{symbol} collateralAsset{symbol} state{borrowApy}}}";
+      const j = await (await fetch("https://blue-api.morpho.org/graphql", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: "query{a:userByAddress(address:\"" + w + "\",chainId:1){" + MF + "} b:userByAddress(address:\"" + w + "\",chainId:8453){" + MF + "}}" }) })).json(), Dm = j.data || {};
+      [["a", 1], ["b", 8453]].forEach(([al, c]) => { ((Dm[al] || {}).marketPositions || []).forEach((q) => { const st = q.state || {}, m = q.market || {}, bu = +(st.borrowAssetsUsd || 0); if (!(bu > 0.5)) return;
+        L.push({ p: "Morpho", net: AL_CN[c] || "", col: [{ s: (m.collateralAsset || {}).symbol || "", usd: +(st.collateralUsd || 0), r: null }], debt: [{ s: (m.loanAsset || {}).symbol || "", usd: bu, r: +((m.state || {}).borrowApy || 0) }], hf: q.healthFactor != null ? +q.healthFactor : null }); }); }); } catch (e) { if (String(e && e.message) === "budget") throw e; }
+    /* Aave V4 (deuda y salud) */
+    try { use(); const D4 = await gql(AAVE4, 'query{userPositions(request:{user:"' + w + '",filter:{chainIds:[1]}}){spoke{displayName} totalDebt{current{value}} healthFactor{current}}}');
+      (D4.userPositions || []).forEach((q) => { const d = +((q.totalDebt || {}).current || {}).value || 0; if (!(d > 0.5)) return; L.push({ p: "Aave V4", net: (q.spoke || {}).displayName || "Ethereum", col: [], debt: [{ s: "", usd: d, r: null }], hf: q.healthFactor && q.healthFactor.current != null ? +q.healthFactor.current : null }); }); } catch (e) { if (String(e && e.message) === "budget") throw e; }
+  } else {
+    /* Kamino (mercado principal) */
+    try { use(); const O = await (await fetch("https://api.kamino.finance/kamino-market/" + KAMINO_MAIN + "/users/" + w + "/obligations")).json();
+      (Array.isArray(O) ? O : []).forEach((o) => { const s = o.refreshedStats || {}, b = +s.userTotalBorrow || 0, d = +s.userTotalDeposit || 0, ltv = +s.loanToValue || 0, lq = +s.liquidationLtv || 0; if (!(b > 0.5)) return;
+        L.push({ p: "Kamino", net: "Solana", col: [{ s: "", usd: d, r: null }], debt: [{ s: "", usd: b, r: null }], hf: ltv > 0 && lq > 0 ? lq / ltv : null }); }); } catch (e) { if (String(e && e.message) === "budget") throw e; }
+    /* Jupiter Lend */
+    try { use(); const J = await (await fetch("https://lite-api.jup.ag/lend/v1/borrow/positions?users=" + w)).json();
+      (Array.isArray(J) ? J : []).forEach((q) => { if (q.isLiquidated) return; const v = q.vault || {}, a = v.supplyToken || {}, b = v.borrowToken || {}, lt = (+v.liquidationThreshold || 0) / 1000;
+        const cu = (+q.supply || 0) / Math.pow(10, +a.decimals || 0) * (+a.price || 0), du = (+q.borrow || 0) / Math.pow(10, +b.decimals || 0) * (+b.price || 0); if (!(du > 0.5)) return;
+        const rr = (x) => { x = +x; return isFinite(x) && x > 0 ? (x > 1 ? x / 10000 : x) : null; };
+        L.push({ p: "Jupiter Lend", net: "Solana", col: [{ s: a.uiSymbol || a.symbol || "", usd: cu, r: rr(v.supplyRate) }], debt: [{ s: b.uiSymbol || b.symbol || "", usd: du, r: rr(v.borrowRate) }], hf: du > 0 && lt > 0 ? cu * lt / du : null }); }); } catch (e) { if (String(e && e.message) === "budget") throw e; }
+  }
+  return L;
+}
+function repText(w, L, Q) {
+  const per = { d: "diario", w: "semanal", m: "mensual", y: "anual" }[Q.rep] || "", esc = (x) => String(x).replace(/[<&>]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]);
+  const date = new Date().toLocaleDateString("es-ES", { timeZone: "Europe/Madrid", day: "numeric", month: "short", year: "numeric" });
+  let tc = 0, td = 0, yearly = 0, known = true;
+  const blocks = L.map((x) => {
+    const cu = x.col.reduce((a, c) => a + c.usd, 0), du = x.debt.reduce((a, c) => a + c.usd, 0); tc += cu; td += du;
+    x.col.forEach((c) => { if (c.r != null) yearly += c.usd * c.r; else known = false; }); x.debt.forEach((c) => { if (c.r != null) yearly -= c.usd * c.r; else known = false; });
+    const ln = (c, k) => eu(c.usd) + (c.s ? " · " + esc(c.s) : "") + (c.r != null ? " (" + k + " " + pc2(c.r) + ")" : "");
+    const hf = x.hf, m = hf ? Math.max(0, (1 - 1 / hf) * 100) : null, ic = hf == null ? "⚪️" : hf < hfLv()[hfLv().length - 1] ? "🔴" : hf < hfLv()[0] ? "🟠" : "🟢";
+    return "<b>" + esc(x.p) + (x.net ? " · " + esc(x.net) : "") + "</b>\n" +
+      (x.col.length ? "Garantía: " + x.col.map((c) => ln(c, "rinde")).join(" + ") + "\n" : "") +
+      "Deuda: " + x.debt.map((c) => ln(c, "interés")).join(" + ") + "\n" +
+      (hf ? ic + " Salud " + hf.toFixed(2).replace(".", ",") + " · la garantía puede caer un " + m.toFixed(1).replace(".", ",") + " % más" : "Salud: sin dato");
+  });
+  return "📊 <b>Resumen " + per + " de tus préstamos</b>\n" + shortW(w) + " · " + date + "\n\n" + blocks.join("\n\n") +
+    "\n\n<b>Total</b>: garantía " + eu(tc) + " · deuda " + eu(td) + " · neto " + eu(tc - td) +
+    (known && L.length ? "\n" + (yearly >= 0 ? "Rendimiento neto aprox.: +" : "Coste neto aprox.: −") + eu(Math.abs(yearly) / 12) + " al mes" : "") +
+    "\n\nGestiónalo en Kosmara → Préstamos. Puedes cambiar la frecuencia en Alertas.";
+}
 /* APY de una Bóveda Kosmara a partir de cómo sube el precio por participación (se guarda una muestra al día) */
 async function kzApy(env, G, v, pps) {
   const k = "pps:" + v.chain + ":" + v.vault.toLowerCase();
@@ -1163,26 +1255,32 @@ async function alertsCron(env, budget, mode) {
   await alMailCols(env);
   const mailOn = !!(env.RESEND_API_KEY && env.MAIL_FROM);
   const { results } = await env.DB.prepare("SELECT w, tg_chat, email, email_ok, prefs, last FROM alerts WHERE tg_chat IS NOT NULL" + (mailOn ? " OR (email IS NOT NULL AND email_ok=1)" : "")).all();
+  /* direcciones que solo miras: mismas preferencias que la wallet principal de ese Telegram */
+  try { const Wt = (await env.DB.prepare("SELECT a.chat, a.w, a.last, (SELECT prefs FROM alerts p WHERE p.tg_chat=a.chat LIMIT 1) AS prefs FROM alwatch a").all()).results || [];
+    Wt.forEach((x) => { if (!results.some((r) => r.w === x.w && String(r.tg_chat) === String(x.chat))) results.push({ w: x.w, tg_chat: x.chat, prefs: x.prefs, last: x.last, watch: 1 }); }); } catch (e) {}
   if (!results.length) return { wallets: 0 };
   let left = budget || AL_BUDGET;
   const use = () => { if (left <= 0) throw new Error("budget"); left--; }, G = {}, out = { wallets: 0, sent: 0 };
-  const L = results.map((r) => { let st = {}; try { st = JSON.parse(r.last || "{}") || {}; } catch (e) {} let p = null; try { p = JSON.parse(r.prefs || "null"); } catch (e) {} const P = {}; AL_KEYS.forEach((k) => { P[k] = !p || p[k] !== false; }); if (mode === "fast") AL_KEYS.forEach((k) => { if (!/^(range|near|hf)$/.test(k)) P[k] = false; }); return { w: r.w, chat: r.tg_chat, mail: mailOn && r.email_ok ? r.email : null, st, P, pr: r.prefs }; }).sort((a, b) => (a.st.t || 0) - (b.st.t || 0));
+  const L = results.map((r) => { let st = {}; try { st = JSON.parse(r.last || "{}") || {}; } catch (e) {} let p = null; try { p = JSON.parse(r.prefs || "null"); } catch (e) {} const P = {}; AL_KEYS.forEach((k) => { P[k] = !p || p[k] !== false; }); if (mode === "fast") AL_KEYS.forEach((k) => { if (!/^(range|near|hf)$/.test(k)) P[k] = false; }); return { w: r.w, chat: r.tg_chat, mail: mailOn && r.email_ok ? r.email : null, st, P, pr: r.prefs, watch: r.watch }; }).sort((a, b) => mode === "fast" ? (a.st.tf || 0) - (b.st.tf || 0) : (a.st.t || 0) - (b.st.t || 0));
   /* stablecoins: una consulta por ejecución para todos */
   let DP = null;
   if (mode !== "fast" && L.some((r) => r.P.depeg)) { try { use(); const j = await (await fetch("https://coins.llama.fi/prices/current/" + Object.keys(AL_STB).join(","))).json(); DP = {}; Object.keys(AL_STB).forEach((k) => { const c = (j.coins || {})[k]; if (c && c.price) DP[AL_STB[k]] = c.price; }); } catch (e) {} }
   for (const r of L) {
     if (left < 2) break;
     const M = [];
-    try { const pq = JSON.parse(r.pr || "null") || {}; ALQ = { hfD: Array.isArray(pq.hfD) && pq.hfD.length ? pq.hfD : [30, 20, 10], nearPct: +pq.nearPct || 3, rateMax: +pq.rateMax || 12 }; } catch (e) { ALQ = { hfD: [30, 20, 10], nearPct: 3, rateMax: 12 }; }
+    try { const pq = JSON.parse(r.pr || "null") || {}; ALQ = { hfD: Array.isArray(pq.hfD) && pq.hfD.length ? pq.hfD : [30, 20, 10], nearPct: +pq.nearPct || 3, rateMax: +pq.rateMax || 12, rep: /^[dwmy]$/.test(pq.rep) ? pq.rep : "", repH: pq.repH != null ? +pq.repH : 9 }; } catch (e) { ALQ = { hfD: [30, 20, 10], nearPct: 3, rateMax: 12, rep: "", repH: 9 }; }
     try { if (isEvm(r.w)) await alEvm(env, r, r.P, M, G, use); else await alSol(env, r, r.P, M, use); } catch (e) { if (String(e && e.message) === "budget") break; (out.err || (out.err = [])).push(shortW(r.w) + ": " + String((e && e.message) || e).slice(0, 120)); }
     if (r.P.depeg && DP) { const S = r.st.dp || (r.st.dp = {});
       Object.keys(DP).forEach((s) => { const p = DP[s], off = Math.abs(p - 1);
         if (off >= 0.015 && !S[s]) { M.push("⚠️ " + s + " cotiza a " + p.toFixed(3).replace(".", ",") + " $ (" + (p < 1 ? "−" : "+") + (off * 100).toFixed(1).replace(".", ",") + " %). Si tienes " + s + " en pools, bóvedas o préstamos, revísalo en Kosmara."); S[s] = 1; }
         else if (off <= 0.005 && S[s]) { M.push("🟢 " + s + " ha vuelto a cotizar a 1 $."); delete S[s]; } }); }
-    r.st.t = now();
+    if (mode === "fast") r.st.tf = now(); else r.st.t = now();
+    /* resumen de préstamos programado (solo en la revisión de cada 20 min) */
+    if (mode !== "fast" && r.chat && left > 3) { const key = repDue(ALQ, r.st); if (key) { try { const LL = await alLoans(env, r.w, G, use); r.st.rp = key; if (LL.length) { use(); await tg(env, "sendMessage", { chat_id: r.chat, text: repText(r.w, LL, ALQ), parse_mode: "HTML", disable_web_page_preview: true }); out.rep = (out.rep || 0) + 1; } } catch (e) { if (String(e && e.message) === "budget") break; } } }
     if (M.length && r.chat) { try { use(); await tg(env, "sendMessage", { chat_id: r.chat, text: "Kosmara · avisos para " + shortW(r.w) + "\n\n" + M.join("\n\n"), disable_web_page_preview: true }); out.sent++; } catch (e) {} }
     if (M.length && r.mail && left > 0) { try { use(); await alMail(env, r.mail, "Kosmara · avisos para " + shortW(r.w), M.join("\n\n") + "\n\n— Kosmara. Puedes cambiar o quitar estos avisos en Kosmara → Alertas."); out.mailed = (out.mailed || 0) + 1; } catch (e) {} }
-    await env.DB.prepare("UPDATE alerts SET last=?1 WHERE w=?2").bind(JSON.stringify(r.st), r.w).run();
+    if (r.watch) await env.DB.prepare("UPDATE alwatch SET last=?1 WHERE chat=?2 AND w=?3").bind(JSON.stringify(r.st), String(r.chat), r.w).run();
+    else await env.DB.prepare("UPDATE alerts SET last=?1 WHERE w=?2").bind(JSON.stringify(r.st), r.w).run();
     out.wallets++;
   }
   out.left = left;
