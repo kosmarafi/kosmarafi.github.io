@@ -852,6 +852,8 @@ async function alertsApi(req, env, u) {
  * Plan gratuito de Cloudflare: 50 peticiones por ejecución. Los avisos usan como mucho AL_BUDGET y revisan primero
  * las wallets que hace más tiempo que no se miran (unas 4 por hora). Con el plan de 5 $/mes se puede subir AL_BUDGET. */
 const ALERTS_CRON = "*/20 * * * *";
+/* Revisión rápida cada 2 minutos (tercer activador en Settings → Triggers): solo rango de pools y salud de préstamos */
+const FAST_CRON = "*/2 * * * *";
 const AL_BUDGET = 15, AAVE3 = "https://api.v3.aave.com/graphql", AAVE4 = "https://api.v4.aave.com/graphql", AL_CHAINS = [1, 8453, 42161, 10, 137, 56, 43114, 9745];
 const AL_CN = { 1: "Ethereum", 8453: "Base", 42161: "Arbitrum", 10: "Optimism", 137: "Polygon", 56: "BNB Chain", 43114: "Avalanche", 9745: "Plasma" };
 const AL_STB = { "coingecko:usd-coin": "USDC", "coingecko:tether": "USDT", "coingecko:dai": "DAI", "coingecko:usds": "USDS", "coingecko:ethena-usde": "USDe", "coingecko:paypal-usd": "PYUSD", "coingecko:first-digital-usd": "FDUSD" };
@@ -1155,7 +1157,7 @@ function alBetter(st, M, k, sym, asset, chain, apy, here, G, skipMarket) {
   Object.keys(G).forEach((gk) => { if (!/^pps:/.test(gk)) return; const [, c, va] = gk.split(":"); if (+c !== chain || ("kz:" + c + ":" + va) === k) return; });
   if (best && best.a >= apy + 0.015) { M.push("💡 Tu " + sym + " en " + here + " rinde " + alPct(apy) + ". En " + best.name + " está al " + alPct(best.a) + ". Puedes moverlo en Kosmara → Portafolio → Mover."); B[k] = t; }
 }
-async function alertsCron(env, budget) {
+async function alertsCron(env, budget, mode) {
   if (!env.TG_BOT_TOKEN) return { skipped: "sin bot" };
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS al_state (k TEXT PRIMARY KEY, v TEXT)").run();
   await alMailCols(env);
@@ -1164,10 +1166,10 @@ async function alertsCron(env, budget) {
   if (!results.length) return { wallets: 0 };
   let left = budget || AL_BUDGET;
   const use = () => { if (left <= 0) throw new Error("budget"); left--; }, G = {}, out = { wallets: 0, sent: 0 };
-  const L = results.map((r) => { let st = {}; try { st = JSON.parse(r.last || "{}") || {}; } catch (e) {} let p = null; try { p = JSON.parse(r.prefs || "null"); } catch (e) {} const P = {}; AL_KEYS.forEach((k) => { P[k] = !p || p[k] !== false; }); return { w: r.w, chat: r.tg_chat, mail: mailOn && r.email_ok ? r.email : null, st, P, pr: r.prefs }; }).sort((a, b) => (a.st.t || 0) - (b.st.t || 0));
+  const L = results.map((r) => { let st = {}; try { st = JSON.parse(r.last || "{}") || {}; } catch (e) {} let p = null; try { p = JSON.parse(r.prefs || "null"); } catch (e) {} const P = {}; AL_KEYS.forEach((k) => { P[k] = !p || p[k] !== false; }); if (mode === "fast") AL_KEYS.forEach((k) => { if (!/^(range|near|hf)$/.test(k)) P[k] = false; }); return { w: r.w, chat: r.tg_chat, mail: mailOn && r.email_ok ? r.email : null, st, P, pr: r.prefs }; }).sort((a, b) => (a.st.t || 0) - (b.st.t || 0));
   /* stablecoins: una consulta por ejecución para todos */
   let DP = null;
-  if (L.some((r) => r.P.depeg)) { try { use(); const j = await (await fetch("https://coins.llama.fi/prices/current/" + Object.keys(AL_STB).join(","))).json(); DP = {}; Object.keys(AL_STB).forEach((k) => { const c = (j.coins || {})[k]; if (c && c.price) DP[AL_STB[k]] = c.price; }); } catch (e) {} }
+  if (mode !== "fast" && L.some((r) => r.P.depeg)) { try { use(); const j = await (await fetch("https://coins.llama.fi/prices/current/" + Object.keys(AL_STB).join(","))).json(); DP = {}; Object.keys(AL_STB).forEach((k) => { const c = (j.coins || {})[k]; if (c && c.price) DP[AL_STB[k]] = c.price; }); } catch (e) {} }
   for (const r of L) {
     if (left < 2) break;
     const M = [];
@@ -1413,6 +1415,7 @@ export default {
   },
   async scheduled(ev, env, ctx) {
     // Activador propio para los avisos (Settings → Triggers → Cron cada 20 min): cada ejecución tiene su propio límite de 50 peticiones
+    if (ev && ev.cron === FAST_CRON) { ctx.waitUntil((async () => { try { await alertsCron(env, 40, "fast"); } catch (e) {} })()); return; }
     if (ev && ev.cron === ALERTS_CRON) { ctx.waitUntil((async () => { try { await alertsCron(env, 26); } catch (e) {} try { await accrueHolds(env, 10); } catch (e) {} try { await accrueEvmPos(env, 8); } catch (e) {} })()); return; }
     ctx.waitUntil(cron(env));
   },
