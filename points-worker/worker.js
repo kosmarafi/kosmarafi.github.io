@@ -1261,7 +1261,7 @@ async function alertsCron(env, budget, mode) {
   if (!results.length) return { wallets: 0 };
   let left = budget || AL_BUDGET;
   const use = () => { if (left <= 0) throw new Error("budget"); left--; }, G = {}, out = { wallets: 0, sent: 0 };
-  const L = results.map((r) => { let st = {}; try { st = JSON.parse(r.last || "{}") || {}; } catch (e) {} let p = null; try { p = JSON.parse(r.prefs || "null"); } catch (e) {} const P = {}; AL_KEYS.forEach((k) => { P[k] = !p || p[k] !== false; }); if (mode === "fast") AL_KEYS.forEach((k) => { if (!/^(range|near|hf)$/.test(k)) P[k] = false; }); return { w: r.w, chat: r.tg_chat, mail: mailOn && r.email_ok ? r.email : null, st, P, pr: r.prefs, watch: r.watch }; }).sort((a, b) => mode === "fast" ? (a.st.tf || 0) - (b.st.tf || 0) : (a.st.t || 0) - (b.st.t || 0));
+  const L = results.map((r) => { let st = {}; try { st = JSON.parse(r.last || "{}") || {}; } catch (e) {} let p = null; try { p = JSON.parse(r.prefs || "null"); } catch (e) {} const P = {}; AL_KEYS.forEach((k) => { P[k] = !p || p[k] !== false; }); if (mode === "fast") AL_KEYS.forEach((k) => { if (!/^(range|near|hf)$/.test(k)) P[k] = false; }); else { P.range = P.near = P.hf = false; } return { w: r.w, chat: r.tg_chat, mail: mailOn && r.email_ok ? r.email : null, st, P, pr: r.prefs, watch: r.watch }; }).sort((a, b) => mode === "fast" ? (a.st.tf || 0) - (b.st.tf || 0) : (a.st.t || 0) - (b.st.t || 0));
   /* stablecoins: una consulta por ejecución para todos */
   let DP = null;
   if (mode !== "fast" && L.some((r) => r.P.depeg)) { try { use(); const j = await (await fetch("https://coins.llama.fi/prices/current/" + Object.keys(AL_STB).join(","))).json(); DP = {}; Object.keys(AL_STB).forEach((k) => { const c = (j.coins || {})[k]; if (c && c.price) DP[AL_STB[k]] = c.price; }); } catch (e) {} }
@@ -1279,8 +1279,12 @@ async function alertsCron(env, budget, mode) {
     if (mode !== "fast" && r.chat && left > 3) { const key = repDue(ALQ, r.st); if (key) { try { const LL = await alLoans(env, r.w, G, use); r.st.rp = key; if (LL.length) { use(); await tg(env, "sendMessage", { chat_id: r.chat, text: repText(r.w, LL, ALQ), parse_mode: "HTML", disable_web_page_preview: true }); out.rep = (out.rep || 0) + 1; } } catch (e) { if (String(e && e.message) === "budget") break; } } }
     if (M.length && r.chat) { try { use(); await tg(env, "sendMessage", { chat_id: r.chat, text: "Kosmara · avisos para " + shortW(r.w) + "\n\n" + M.join("\n\n"), disable_web_page_preview: true }); out.sent++; } catch (e) {} }
     if (M.length && r.mail && left > 0) { try { use(); await alMail(env, r.mail, "Kosmara · avisos para " + shortW(r.w), M.join("\n\n") + "\n\n— Kosmara. Puedes cambiar o quitar estos avisos en Kosmara → Alertas."); out.mailed = (out.mailed || 0) + 1; } catch (e) {} }
-    if (r.watch) await env.DB.prepare("UPDATE alwatch SET last=?1 WHERE chat=?2 AND w=?3").bind(JSON.stringify(r.st), String(r.chat), r.w).run();
-    else await env.DB.prepare("UPDATE alerts SET last=?1 WHERE w=?2").bind(JSON.stringify(r.st), r.w).run();
+    /* las dos revisiones (2 y 20 min) pueden coincidir: cada una guarda solo su parte del estado, sobre lo último guardado */
+    const FK = ["rg", "hf", "lqd", "pd", "tf"], own = (k) => (mode === "fast") === FK.includes(k);
+    let cur = {}; try { const q = r.watch ? await env.DB.prepare("SELECT last FROM alwatch WHERE chat=?1 AND w=?2").bind(String(r.chat), r.w).first() : await env.DB.prepare("SELECT last FROM alerts WHERE w=?1").bind(r.w).first(); cur = JSON.parse((q && q.last) || "{}") || {}; } catch (e) {}
+    Object.keys(r.st).forEach((k) => { if (own(k)) cur[k] = r.st[k]; });
+    if (r.watch) await env.DB.prepare("UPDATE alwatch SET last=?1 WHERE chat=?2 AND w=?3").bind(JSON.stringify(cur), String(r.chat), r.w).run();
+    else await env.DB.prepare("UPDATE alerts SET last=?1 WHERE w=?2").bind(JSON.stringify(cur), r.w).run();
     out.wallets++;
   }
   out.left = left;
