@@ -1,6 +1,35 @@
 == version
 16.0.1
 == file node_modules/@kamino-finance/kliquidity-sdk/dist/Kamino.d.ts
+118:    getStrategiesWithAddresses: (strategies?: Array<Address>) => Promise<Array<StrategyWithAddress>>;
+119-    private buildStrategiesGpaFilters;
+120-    /**
+121-     * Streaming variant of {@link getAllStrategiesWithFilters}. Decodes one
+122-     * strategy at a time and yields control to the event loop every
+--
+329:    withdrawShares: (strategy: Address | StrategyWithAddress, sharesAmount: Decimal, owner: TransactionSigner, sharesAtaBalance?: Decimal) => Promise<WithdrawShares>;
+330-    /**
+331-     * Get transaction instructions that create associated token accounts if they don't exist (token A, B and share)
+332-     * @param owner wallet owner (shareholder)
+333-     * @param strategyState kamino strategy state
+--
+383:    withdrawAllShares: (strategy: Address | StrategyWithAddress, owner: TransactionSigner) => Promise<WithdrawShares | null>;
+384-    /**
+385-     * Get all the accounts needed by the deposit tx, without the swap.
+386-     * @param strategy Kamino strategy public key or on-chain object
+387-     * @param owner Owner (wallet, shareholder) public key
+--
+399:    deposit: (strategy: Address | StrategyWithAddress, amountA: Decimal, amountB: Decimal, owner: TransactionSigner) => Promise<Instruction>;
+400-    singleSidedDepositTokenA: (strategy: Address | StrategyWithAddress, amountToDeposit: Decimal, owner: TransactionSigner, slippageBps: Decimal, profiler?: ProfiledFunctionExecution, swapIxsBuilder?: SwapperIxBuilder, initialUserTokenA
+401-    onlyDirectRoutes?: boolean) => Promise<InstructionsWithLookupTables>;
+402-    singleSidedDepositTokenB: (strategy: Address | StrategyWithAddress, amountToDeposit: Decimal, owner: TransactionSigner, slippageBps: Decimal, profiler?: ProfiledFunctionExecution, swapIxsBuilder?: SwapperIxBuilder, initialUserTokenA
+403-    onlyDirectRoutes?: boolean) => Promise<InstructionsWithLookupTables>;
+--
+696:    calculateAmountsToBeDeposited: (strategy: Address | StrategyWithAddress, tokenAAmount?: Decimal, tokenBAmount?: Decimal, profiledFunctionExecution?: ProfiledFunctionExecution) => Promise<[Decimal, Decimal]>;
+697-    calculateAmountsRatioToBeDeposited: (strategy: Address | StrategyWithAddress, holdings?: TokenAmounts, profiler?: ProfiledFunctionExecution) => Promise<[Decimal, Decimal]>;
+698-    calculateDepositAmountsProportional: (strategy: Address | StrategyWithAddress, tokenAAmount?: Decimal, tokenBAmount?: Decimal, profiler?: ProfiledFunctionExecution) => Promise<[Decimal, Decimal]>;
+699-    private calculateDepositAmountsProportionalWithTotalTokens;
+700-    calculateDepostAmountsDollarBased: (strategy: Address | StrategyWithAddress, tokenAAmount?: Decimal, tokenBAmount?: Decimal) => Promise<[Decimal, Decimal]>;
 == WithdrawShares
 export interface WithdrawShares {
     prerequisiteIxs: Instruction[];
@@ -12,3 +41,13 @@ export interface MetadataProgramAddressesOrca {
     positionBump: number;
     positionMetadata: Address;
 == strategy fields
+sharesMint: Address
+sharesMint: TAccountMetas
+sharesMint: getNextAccount
+sharesMint: programAddresses
+sharesMint: strategyState
+strategyLookupTable: Address
+tokenAMint: Address
+tokenAMint: TAccountMetas
+== bare imports left
+from "@solana/web3.js"
