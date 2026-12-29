@@ -59,10 +59,13 @@ async function load(o) {
 async function luts(ixs, s) {
   const set = new Set();
   ixs.forEach((ix) => { set.add(ix.programId); ix.accounts.forEach((a) => set.add(a.pubkey)); });
-  try {
-    const r = await fetch("https://api.kamino.finance/luts/find-minimal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ addresses: [...set] }) });
-    if (r.ok) { const j = await r.json(); const L = j.lutAddresses || j.luts || j; if (Array.isArray(L) && L.length) return L.map(String); }
-  } catch (e) {}
+  // Directo a Kamino; si el navegador no lo deja (CORS), por el worker de Kosmara.
+  for (const url of ["https://api.kamino.finance/luts/find-minimal", "https://kosmara-points.kosmarafi.workers.dev/kam/luts"]) {
+    try {
+      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ addresses: [...set] }) });
+      if (r.ok) { const j = await r.json(); const L = j.lutAddresses || j.luts || j; if (Array.isArray(L) && L.length) return L.map(String); }
+    } catch (e) {}
+  }
   const own = s && s.strategyLookupTable ? String(s.strategyLookupTable) : "";
   return own && own !== SYS ? [own] : [];
 }

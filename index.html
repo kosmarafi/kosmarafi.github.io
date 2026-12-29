@@ -4364,7 +4364,7 @@ async function keSwapDep(p,r){var x=KE.pay,a=+String(KE.amt).replace(",",".")||0
    Depositar con los dos tokens, con uno (autoswap) o con cualquier token de la wallet; retirar 25/50/100 %. 0,1 % al entrar. ---------- */
 var KQ={p:null},KQP=null;
 function kqLoad(){if(window.kzKam&&kzKam.ready)return Promise.resolve(kzKam);if(KQP)return KQP;
- KQP=new Promise(function(ok,ko){var s=document.createElement("script");s.type="module";s.src="./sdk/kz-kam.js?v=1";s.onerror=function(){KQP=null;ko(new Error("No se pudo cargar el módulo de Kamino"))};
+ KQP=new Promise(function(ok,ko){var s=document.createElement("script");s.type="module";s.src="./sdk/kz-kam.js?v=2";s.onerror=function(){KQP=null;ko(new Error("No se pudo cargar el módulo de Kamino"))};
   document.head.appendChild(s);var n=0,iv=setInterval(function(){if(window.kzKam&&kzKam.ready){clearInterval(iv);ok(kzKam)}else if(++n>250){clearInterval(iv);KQP=null;ko(new Error("El módulo de Kamino tarda demasiado en cargar"))}},100)});return KQP}
 /* Proporción del vault: B por cada A (en cantidad) y parte del valor en A */
 function kqRat(p){var v=p.kq&&p.kq.vb,a=v&&v.tokenA,b=v&&v.tokenB,tA=a?+(a.total!=null?a.total:(+a.invested||0)+(+a.available||0)):0,tB=b?+(b.total!=null?b.total:(+b.invested||0)+(+b.available||0)):0,uA=a?+a.totalUSD||0:0,uB=b?+b.totalUSD||0:0;

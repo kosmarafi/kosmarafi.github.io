@@ -1163,6 +1163,13 @@ async function api(req, env) {
       const r = await fetch("https://api.kamino.finance/ktx/kvault/" + ep.slice(3), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(q) });
       return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
     }
+    /* Kamino Liquidity (vaults automáticos): tablas de direcciones mínimas para que el depósito quepa en una transacción */
+    if (ep === "luts") {
+      const L = Array.isArray(b.addresses) ? b.addresses.map(String).filter(isSol).slice(0, 128) : [];
+      if (!L.length) return json({ message: "Petición no válida" }, 400);
+      const r = await fetch("https://api.kamino.finance/luts/find-minimal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ addresses: L }) });
+      return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
+    }
     if (!/^(deposit|borrow|repay|withdraw)$/.test(ep)) return json({ message: "Petición no válida" }, 404);
     const q = { wallet: String(b.wallet || ""), market: String(b.market || ""), reserve: String(b.reserve || ""), amount: String(b.amount || "") };
     if (!isSol(q.wallet) || !isSol(q.market) || !isSol(q.reserve) || !/^\d{1,15}(\.\d{1,12})?$/.test(q.amount)) return json({ message: "Petición no válida" }, 400);
