@@ -640,7 +640,7 @@ async function cron(env) {
  * Activar el webhook una vez: abre https://TU-WORKER/admin/tgsetup?key=TU_ADMIN_KEY
  * Flujo: la web pide un código (POST /alerts/start), abre t.me/<bot>?start=<código>, el usuario pulsa Iniciar
  * y el bot guarda su chat. Las preferencias (qué avisos quiere) llegan con POST /alerts/prefs. */
-const AL_KEYS = ["apy", "better", "liq", "depeg", "hf", "range"];
+const AL_KEYS = ["apy", "better", "liq", "depeg", "hf", "range", "near", "rate"];
 function code6() { const a = new Uint8Array(9); crypto.getRandomValues(a); return Array.from(a, (x) => "abcdefghjkmnpqrstuvwxyz23456789"[x % 31]).join(""); }
 async function tg(env, method, body) {
   if (!env.TG_BOT_TOKEN) throw new Error("Falta TG_BOT_TOKEN");
@@ -731,6 +731,21 @@ async function alertsApi(req, env, u) {
   if (req.method !== "POST") return null;
   let b = {};
   try { b = await req.json(); } catch (e) {}
+  /* Pools EVM: la web apunta aquí tus posiciones (red, NFT, pool y rango) para poder avisar si salen de rango.
+     No hace falta firma: el worker comprueba en la red que el NFT es de esa wallet antes de avisar. */
+  if (u.pathname === "/tg/pos") {
+    const w = String(b.w || "");
+    if (!isEvm(w) || !Array.isArray(b.L)) return json({ error: "Petición no válida" }, 400);
+    const row = await env.DB.prepare("SELECT w FROM alerts WHERE lower(w)=lower(?1) AND tg_chat IS NOT NULL").bind(w).first();
+    if (!row) return json({ ok: true, skip: true });
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS alpos (w TEXT, id TEXT, v TEXT, t INTEGER, PRIMARY KEY (w, id))").run();
+    const hx = (x, n) => typeof x === "string" && new RegExp("^0x[0-9a-fA-F]{" + n + "}$").test(x);
+    const L = b.L.slice(0, 40).filter((x) => x && AL_CID[x.c] && (x.k === "v3" || x.k === "v4") && hx(x.npm, 40) && /^\d{1,30}$/.test(String(x.id)) && (x.k === "v3" ? hx(x.pool, 40) : hx(x.pool, 64)) && Number.isInteger(x.tl) && Number.isInteger(x.tu) && x.tl < x.tu && (!x.g || hx(x.g, 40)))
+      .map((x) => ({ c: x.c, k: x.k, npm: x.npm.toLowerCase(), id: String(x.id), pool: x.pool.toLowerCase(), tl: x.tl, tu: x.tu, inv: !!x.inv, g: x.g ? x.g.toLowerCase() : "", n: String(x.n || "").replace(/[^\w\/\.\- ]/g, "").slice(0, 24), dex: String(x.dex || "").replace(/[^\w\. ]/g, "").slice(0, 20) }));
+    await env.DB.prepare("DELETE FROM alpos WHERE w=?1").bind(row.w).run();
+    for (const x of L) await env.DB.prepare("INSERT OR REPLACE INTO alpos (w, id, v, t) VALUES (?1, ?2, ?3, ?4)").bind(row.w, x.c + ":" + x.npm + ":" + x.id, JSON.stringify(x), now()).run();
+    return json({ ok: true, n: L.length });
+  }
   if (u.pathname.startsWith("/alerts/") && !isW(b.w)) return json({ error: "Dirección no válida" }, 400);
   /* Solo el dueño de la wallet puede cambiar sus avisos: la petición lleva un mensaje firmado por esa wallet */
   if (u.pathname.startsWith("/alerts/") && !(await walletSigned(b, u.pathname))) return json({ error: "Firma de la wallet no válida o caducada. Vuelve a intentarlo." }, 401);
@@ -767,6 +782,12 @@ async function alertsApi(req, env, u) {
   if (u.pathname === "/alerts/prefs") {
     const P = {};
     AL_KEYS.forEach((k) => { P[k] = !!(b.prefs && b.prefs[k]); });
+    /* ajustes con número: % del borde del rango, 3 niveles de distancia a la liquidación y tope de interés del préstamo */
+    const n = (v, lo, hi, d) => { v = +v; return isFinite(v) && v >= lo && v <= hi ? Math.round(v * 10) / 10 : d; };
+    const pf = b.prefs || {};
+    P.nearPct = n(pf.nearPct, 0.5, 30, 3); P.rateMax = n(pf.rateMax, 1, 200, 12);
+    P.hfD = (Array.isArray(pf.hfD) ? pf.hfD : [30, 20, 10]).map((x) => n(x, 1, 90, 0)).filter((x) => x > 0).sort((a, c) => c - a).slice(0, 3);
+    if (!P.hfD.length) P.hfD = [30, 20, 10];
     await env.DB.prepare("INSERT INTO alerts (w, prefs, created) VALUES (?1, ?2, ?3) ON CONFLICT(w) DO UPDATE SET prefs=?2").bind(b.w, JSON.stringify(P), now()).run();
     /* las demás wallets vinculadas al mismo chat usan las mismas preferencias */
     await env.DB.prepare("UPDATE alerts SET prefs=?1 WHERE tg_chat IS NOT NULL AND tg_chat=(SELECT tg_chat FROM alerts WHERE w=?2)").bind(JSON.stringify(P), b.w).run();
@@ -819,8 +840,11 @@ async function alertsApi(req, env, u) {
 }
 /* ---------- Avisos automáticos por Telegram (cada hora, dentro del cron) ----------
  * Para quien ha vinculado Telegram en Kosmara → menú → Alertas, según los avisos que tenga marcados:
- *  range: posición de Orca, Raydium o Meteora que sale de rango (y cuando vuelve) · Solana
- *  hf:    salud de préstamo (Aave v3/V4, Spark, Compound, Morpho, Kamino, Jupiter Lend) por debajo de 1,5 (y 1,2)
+ *  range: posición de rango que sale (y vuelve, con recordatorio diario hasta 3 veces): Orca, Raydium, Meteora y pools EVM de todas las redes
+ *  near:  posición a menos del % elegido del borde de su rango
+ *  rate:  el interés de un préstamo (Aave v3, Morpho) pasa del tope elegido
+ *  hf:    salud de préstamo (Aave v3/V4, Spark, Compound, Morpho, Kamino, Jupiter Lend) en 3 niveles elegidos por el usuario
+ *         («la garantía solo puede caer un X % más»); aviso de posible liquidación si el préstamo desaparece estando muy justo
  *  apy:   bajada fuerte del APY de tus depósitos (Aave y Bóvedas Kosmara)
  *  liq:   poca liquidez para retirar de una Bóveda Kosmara
  *  better: otra opción del mismo token y red paga bastante más (máx. 1 aviso por semana)
@@ -882,30 +906,66 @@ async function solPositions(env, w, use, st) {
   pools.forEach((k, i) => { const a = wa[i]; if (!a) return; const d = b64(a.data[0]);
     if (a.owner === WHIRLPOOL) W[k] = { tick: i32(d, 81), a: b58(d.slice(101, 133)), b: b58(d.slice(181, 213)) };
     else if (a.owner === RAYCL) W[k] = { tick: i32(d, 269), a: b58(d.slice(73, 105)), b: b58(d.slice(105, 137)) };
-    else if (a.owner === DLMM) W[k] = { tick: i32(d, 76), a: b58(d.slice(88, 120)), b: b58(d.slice(120, 152)) }; });
+    else if (a.owner === DLMM) W[k] = { tick: i32(d, 76), a: b58(d.slice(88, 120)), b: b58(d.slice(120, 152)), bs: d[80] | (d[81] << 8) }; });
   return P.filter((x) => W[x.pool]).map((x) => { const p = W[x.pool], inr = x.dl ? p.tick >= x.lo && p.tick <= x.hi : p.tick >= x.lo && p.tick < x.hi;
-    return Object.assign(x, { tick: p.tick, name: (AL_SYM[p.a] || p.a.slice(0, 4) + "…") + "/" + (AL_SYM[p.b] || p.b.slice(0, 4) + "…"), inr, side: p.tick < x.lo ? "por debajo" : "por encima" }); });
+    return Object.assign(x, { tick: p.tick, base: x.dl && p.bs ? 1 + p.bs / 10000 : 1.0001, name: (AL_SYM[p.a] || p.a.slice(0, 4) + "…") + "/" + (AL_SYM[p.b] || p.b.slice(0, 4) + "…"), inr, side: p.tick < x.lo ? "por debajo" : "por encima" }); });
 }
-/* Salud de un préstamo: nivel 2 (<1,2), 1 (<1,5) o 0; avisa al empeorar, repite el urgente cada 12 h y avisa cuando se recupera (≥1,6) */
+/* Salud de un préstamo con los niveles que elige el usuario: «avisar cuando la garantía solo pueda caer un X % más»
+   (por defecto 30, 20 y 10 %). Salud = 1 / (1 − X). Avisa al bajar de cada nivel, repite el último cada 6 h,
+   avisa cuando se recupera y, si el préstamo desaparece estando muy justo, avisa de una posible liquidación. */
+let ALQ = { hfD: [30, 20, 10], nearPct: 3, rateMax: 12 };
+const hfLv = () => (ALQ.hfD && ALQ.hfD.length ? ALQ.hfD : [30, 20, 10]).map((d) => 1 / (1 - d / 100));
+const fx2 = (x) => x.toFixed(2).replace(".", ","), fx1 = (x) => x.toFixed(1).replace(".", ",");
 function alHf(st, M, k, hf, label, t) {
-  const H = st.hf || (st.hf = {}), lvl = hf < 1.2 ? 2 : hf < 1.5 ? 1 : 0, prev = H[k] || { l: 0, t: 0 }, v = hf.toFixed(2).replace(".", ",");
-  if (lvl > prev.l || (lvl === 2 && t - prev.t > 12 * 3600)) { M.push((lvl === 2 ? "🚨" : "⚠️") + " La salud de tu préstamo en " + label + " es " + v + (lvl === 2 ? ": hay riesgo de liquidación. Añade garantía o devuelve parte de la deuda." : ". Por debajo de 1 te liquidan: vigílalo en Kosmara → Préstamos.")); H[k] = { l: lvl, t: t }; }
-  else if (lvl === 0 && prev.l > 0 && hf >= 1.6) { M.push("🟢 La salud de tu préstamo en " + label + " ha vuelto a " + v + "."); delete H[k]; }
-  else if (lvl < prev.l) H[k] = { l: lvl, t: prev.t };
+  const H = st.hf || (st.hf = {}), T = hfLv(), n = T.length;
+  let lvl = 0; T.forEach((x) => { if (hf < x) lvl++; });
+  const prev = H[k] || { l: 0, t: 0 }, drop = Math.max(0, (1 - 1 / hf) * 100), v = fx2(hf);
+  if (lvl > prev.l || (lvl === n && lvl > 0 && t - prev.t > 6 * 3600)) {
+    const last = lvl === n;
+    M.push((last ? "🚨" : lvl === n - 1 && n > 1 ? "🟠" : "⚠️") + " Préstamo en " + label + ": salud " + v + ". Tu garantía solo puede bajar un " + fx1(drop) + " % más antes de la liquidación" + (last ? ". Añade garantía o devuelve parte de la deuda ya en Kosmara → Préstamos." : ". Vigílalo en Kosmara → Préstamos."));
+    H[k] = { l: lvl, t: t, h: hf, n: label };
+  } else if (lvl === 0 && prev.l > 0 && hf >= T[0] * 1.04) { M.push("🟢 La salud de tu préstamo en " + label + " ha vuelto a " + v + " (margen del " + fx1(drop) + " %)."); delete H[k]; }
+  else { H[k] = { l: lvl < prev.l ? lvl : prev.l, t: prev.t, h: hf, n: label }; if (!lvl && !prev.l) H[k].q = 1; }
+}
+/* El préstamo ya no aparece: si estaba muy cerca de la liquidación, se avisa (por si no lo devolvió el usuario) */
+function alGone(st, M, k) {
+  const H = st.hf || {}, x = H[k];
+  if (x && x.h && x.h < 1.1 && x.n) M.push("❗ Tu préstamo en " + x.n + " ya no tiene deuda y estaba muy cerca de la liquidación (salud " + fx2(x.h) + "). Si no lo has devuelto tú, puede haber sido liquidado: revísalo en Kosmara → Préstamos.");
+  delete H[k];
+}
+/* Interés del préstamo por encima del tope elegido (por defecto 12 %); vuelve a avisar si baja del 80 % del tope y sube otra vez */
+function alRate(st, M, k, apr, label) {
+  const R = st.rt || (st.rt = {}), mx = ALQ.rateMax || 12, pct = apr * 100;
+  if (pct >= mx && !R[k]) { M.push("📈 El interés de tu préstamo en " + label + " ha subido al " + fx1(pct) + " % anual (tu aviso: " + fx1(mx) + " %). Puedes devolver parte o cambiarlo de protocolo en Kosmara → Préstamos."); R[k] = 1; }
+  else if (pct < mx * 0.8 && R[k]) delete R[k];
+}
+/* Rango de una posición: fuera de rango (y recordatorio diario hasta 3 veces), vuelve a rango y cerca del borde (% elegido) */
+function alRange(st, M, key, name, dex, tick, lo, hi, dl, base, inv, P) {
+  const rg = st.rg || (st.rg = {}), t = now();
+  let prev = rg[key]; if (typeof prev === "string") prev = { s: prev, t: t, r: 0 };
+  const inr = dl ? tick >= lo && tick <= hi : tick >= lo && tick < hi, b = base || 1.0001;
+  const below = tick < lo, side = (below !== !!inv) ? "por debajo" : "por encima";
+  if (!inr) {
+    if (P.range) {
+      if (!prev || prev.s !== "out") { M.push("🔴 Tu posición " + name + " en " + dex + " ha salido de rango: el precio está " + side + " de tu rango. Mientras esté fuera no genera comisiones. Revísala en Kosmara → Portafolio."); rg[key] = { s: "out", t: t, r: 0 }; return; }
+      if (prev.r < 3 && t - prev.t >= (prev.r + 1) * DAY) { const d = Math.floor((t - prev.t) / DAY); M.push("⏰ Tu posición " + name + " en " + dex + " sigue fuera de rango desde hace " + d + (d === 1 ? " día" : " días") + " sin generar comisiones. Puedes cerrarla o abrir otra con un rango nuevo en Kosmara."); prev.r++; }
+    }
+    rg[key] = Object.assign({ s: "out", t: t, r: 0 }, prev && prev.s === "out" ? prev : {}); return;
+  }
+  if (prev && prev.s === "out" && P.range) M.push("🟢 Tu posición " + name + " en " + dex + " vuelve a estar en rango y genera comisiones otra vez.");
+  const dLo = (1 - Math.pow(b, lo - tick)) * 100, dHi = (Math.pow(b, hi - tick) - 1) * 100, dm = Math.min(dLo, dHi), np = ALQ.nearPct || 3;
+  let s = "in";
+  if (P.near && dm < np) { s = "near"; if (!prev || prev.s !== "near") { const up = (dHi < dLo) !== !!inv; M.push("🟡 Tu posición " + name + " en " + dex + " está a un " + fx1(Math.max(0, dm)) + " % del " + (up ? "máximo" : "mínimo") + " de su rango. Si lo cruza dejará de generar comisiones."); } }
+  else if (prev && prev.s === "near" && dm < np * 1.5) s = "near";
+  rg[key] = { s: s, t: t, r: 0 };
 }
 const KAMINO_MAIN = "7u3HeHxYDLhnCoErrtycNokbQYbWGzLs6JSDqGAv5PfF";
 async function alSol(env, r, P, M, use) {
   const t = now(), st = r.st;
-  if (P.range) {
+  if (P.range || P.near) {
     const L = await solPositions(env, r.w, use, st), rg = st.rg || (st.rg = {}), seen = {};
-    L.forEach((x) => {
-      seen[x.pos] = 1;
-      const prev = rg[x.pos];
-      if (!x.inr && prev !== "out") M.push("🔴 Tu posición " + x.name + " en " + x.dex + " ha salido de rango: el precio está " + x.side + " de tu rango. Mientras esté fuera no genera comisiones. Revísala en Kosmara → Portafolio.");
-      if (x.inr && prev === "out") M.push("🟢 Tu posición " + x.name + " en " + x.dex + " vuelve a estar en rango y genera comisiones otra vez.");
-      rg[x.pos] = x.inr ? "in" : "out";
-    });
-    Object.keys(rg).forEach((k) => { if (!seen[k]) delete rg[k]; });
+    L.forEach((x) => { seen[x.pos] = 1; alRange(st, M, x.pos, x.name, x.dex, x.tick, x.lo, x.hi, !!x.dl, x.base, false, P); });
+    Object.keys(rg).forEach((k) => { if (!seen[k] && !/^e\d/.test(k)) delete rg[k]; });
   }
   if (P.hf) {
     const H = st.hf || (st.hf = {}), live = {};
@@ -915,10 +975,10 @@ async function alSol(env, r, P, M, use) {
         if (!(+s.userTotalBorrow > 0) || !(ltv > 0) || !(lq > 0)) return; live[k] = 1; alHf(st, M, k, lq / ltv, "Kamino", t); }); } catch (e) { if (String(e && e.message) === "budget") throw e; }
     /* Jupiter Lend */
     try { use(); const L = await (await fetch("https://lite-api.jup.ag/lend/v1/borrow/positions?users=" + r.w)).json();
-      (Array.isArray(L) ? L : []).forEach((p) => { if (p.isLiquidated) return; const v = p.vault || {}, s = v.supplyToken || {}, b = v.borrowToken || {}, lt = (+v.liquidationThreshold || 0) / 1000;
+      (Array.isArray(L) ? L : []).forEach((p) => { if (p.isLiquidated) { const v0 = p.vault || {}, kq = "jlq:" + (p.id != null ? p.vaultId + ":" + p.id : p.address || ""), Q = st.lqd || (st.lqd = {}); if (!Q[kq]) { M.push("❗ Tu préstamo en Jupiter Lend (" + ((v0.supplyToken || {}).symbol || "") + "/" + ((v0.borrowToken || {}).symbol || "") + ") ha sido liquidado. Revísalo en Kosmara → Préstamos."); Q[kq] = 1; } return; } const v = p.vault || {}, s = v.supplyToken || {}, b = v.borrowToken || {}, lt = (+v.liquidationThreshold || 0) / 1000;
         const cu = (+p.supply || 0) / Math.pow(10, +s.decimals || 0) * (+s.price || 0), du = (+p.borrow || 0) / Math.pow(10, +b.decimals || 0) * (+b.price || 0), k = "jl:" + (p.id != null ? p.vaultId + ":" + p.id : p.address || "");
         if (!(du > 0) || !(cu > 0) || !(lt > 0)) return; live[k] = 1; alHf(st, M, k, cu * lt / du, "Jupiter Lend (" + (s.uiSymbol || s.symbol || "") + "/" + (b.uiSymbol || b.symbol || "") + ")", t); }); } catch (e) { if (String(e && e.message) === "budget") throw e; }
-    Object.keys(H).forEach((k) => { if (/^(km|jl):/.test(k) && !live[k]) delete H[k]; });
+    Object.keys(H).forEach((k) => { if (/^(km|jl):/.test(k) && !live[k]) alGone(st, M, k); });
   }
   /* Bóvedas de Solana (Jupiter Earn): bajada fuerte del APY de un día para otro */
   if (P.apy) {
@@ -931,6 +991,14 @@ async function alSol(env, r, P, M, use) {
 }
 /* Llamadas eth_call en lote devolviendo el resultado en hexadecimal (para respuestas de varias palabras) */
 const AL_RPC = { 56: "https://bsc-rpc.publicnode.com", 1: "https://ethereum-rpc.publicnode.com", 8453: "https://mainnet.base.org", 42161: "https://arb1.arbitrum.io/rpc", 10: "https://mainnet.optimism.io", 137: "https://polygon-bor-rpc.publicnode.com", 9745: "https://rpc.plasma.to" };
+/* Redes de las pools EVM (id → RPC y nombre) y StateView de Uniswap v4 para leer el tick de cada pool */
+const AL_CID = { 1: { rpc: "https://ethereum-rpc.publicnode.com", n: "Ethereum" }, 56: { rpc: "https://bsc-rpc.publicnode.com", n: "BNB Chain" }, 8453: { rpc: "https://base-rpc.publicnode.com", n: "Base" },
+  42161: { rpc: "https://arbitrum-one-rpc.publicnode.com", n: "Arbitrum" }, 10: { rpc: "https://optimism-rpc.publicnode.com", n: "Optimism" }, 137: { rpc: "https://polygon-bor-rpc.publicnode.com", n: "Polygon" },
+  43114: { rpc: "https://avalanche-c-chain-rpc.publicnode.com", n: "Avalanche" }, 42220: { rpc: "https://forno.celo.org", n: "Celo" }, 130: { rpc: "https://mainnet.unichain.org", n: "Unichain" },
+  143: { rpc: "https://rpc.monad.xyz", n: "Monad" }, 59144: { rpc: "https://rpc.linea.build", n: "Linea" }, 9745: { rpc: "https://rpc.plasma.to", n: "Plasma" } };
+const AL_SV = { 1: "0x7ffe42c4a5deea5b0fec41c94c136cf115597227", 8453: "0xa3c0c9b65bad0b08107aa264b0f3db444b867a71", 42161: "0x76fd297e2d437cd7f76d50f01afe6160f86e9990", 10: "0xc18a3169788f4f75a170290584eca6395c75ecdb",
+  56: "0xd13dd3d6e93f276fafc9db9e6bb47c1180aee0c4", 130: "0x86e8631a016f9068c3f085faf484ee3f5fdee8f2", 143: "0x77395f3b2e73ae90843717371294fa97cc419d64", 43114: "0xc3c9e198c735a4b97e3e683f391ccbdd60b69286",
+  137: "0x5ea1bd7974c8a611cbab0bdcafcb1d9cc9b3ba5a", 42220: "0xbc21f8720babf4b20d195ee5c6e99c52b76f2bfb" };
 const SPARK_POOL = "0xC13e21B648A5Ee794902342038FF3aDAB66BE987";
 const COMETS = { 1: ["0xc3d688B66703497DAA19211EEdff47f25384cdc3", "0xA17581A9E3356d9A858b789D68B4d866e593aE94", "0x3Afdc9BCA9213A35503b077a6072F3D0d5AB0840"], 8453: ["0xb125E6687d4313864e53df431d5425969c15Eb2F", "0x46e6b214b524310239732D51387075E0e70970bf"], 42161: ["0x9c4ec768c28520B50860ea7a15bd7213a9fF58bf", "0xd98Be00b5D27fc98112BdE293e487f8D4cA57d07"], 10: ["0x2e44e174f7D53F0212823acC11C01A11d58c5bCB"], 137: ["0xF25212E676D1F7F89Cd72fFEe66158f541246445"] };
 const MOF = "marketPositions{healthFactor state{borrowAssetsUsd} market{marketId loanAsset{symbol} collateralAsset{symbol}}}";
@@ -958,13 +1026,10 @@ async function alEvm(env, r, P, M, G, use) {
     if (P.hf && MD.length) { use(); D = Object.assign(await gql(AAVE3, "query{" + MD.map((m, i) => "m" + i + ':userMarketState(request:{market:"' + m.address + '",chainId:' + m.chain.chainId + ',user:"' + w + '"}){healthFactor totalDebtBase}').join(" ") + "}"), D); }
     const MKq = MD;
     if (P.hf) { const H = st.hf || (st.hf = {});
-      Object.keys(H).forEach((k) => { if (!/^v4:/.test(k) && !dk[k]) delete H[k]; });
+      Object.keys(H).forEach((k) => { if (/^\d+:0x/.test(k) && !dk[k]) alGone(st, M, k); });
       MKq.forEach((m, i) => { const s = D["m" + i] || {}, debt = +s.totalDebtBase || 0, hf = s.healthFactor == null ? null : +s.healthFactor, k = m.chain.chainId + ":" + m.address.toLowerCase(), cn = AL_CN[m.chain.chainId] || "";
-        if (!(debt > 0) || hf == null) { delete H[k]; return; }
-        const lvl = hf < 1.2 ? 2 : hf < 1.5 ? 1 : 0, prev = H[k] || { l: 0, t: 0 };
-        if (lvl > prev.l || (lvl === 2 && t - prev.t > 12 * 3600)) { M.push((lvl === 2 ? "🚨" : "⚠️") + " La salud de tu préstamo en Aave (" + cn + ") es " + hf.toFixed(2).replace(".", ",") + (lvl === 2 ? ": hay riesgo de liquidación. Añade garantía o devuelve parte de la deuda en Kosmara → Préstamos." : ". Por debajo de 1 te liquidan: vigílalo en Kosmara → Préstamos.")); H[k] = { l: lvl, t: t }; }
-        else if (lvl === 0 && prev.l > 0 && hf >= 1.6) { M.push("🟢 La salud de tu préstamo en Aave (" + cn + ") ha vuelto a " + hf.toFixed(2).replace(".", ",") + "."); delete H[k]; }
-        else if (lvl < prev.l) H[k] = { l: lvl, t: prev.t }; });
+        if (!(debt > 0) || hf == null) { alGone(st, M, k); return; }
+        alHf(st, M, k, hf, "Aave (" + cn + ")", t); });
     }
     (D.s || []).forEach((x) => { const usd = +((x.balance || {}).usd || 0), apy = +((x.apy || {}).value || 0), c = x.market.chain.chainId, sym = x.currency.symbol, k = c + ":" + x.market.address.toLowerCase() + ":" + x.currency.address.toLowerCase(), cn = AL_CN[c] || "";
       if (!(usd >= 10)) return;
@@ -977,10 +1042,8 @@ async function alEvm(env, r, P, M, G, use) {
   if (P.hf) {
     try { use(); const D4 = await gql(AAVE4, 'query{userPositions(request:{user:"' + w + '",filter:{chainIds:[1]}}){spoke{address displayName chain{chainId}} totalDebt{current{value}} healthFactor{current}}}'), H = st.hf || (st.hf = {});
       (D4.userPositions || []).forEach((p) => { const debt = +((p.totalDebt || {}).current || {}).value || 0, hf = p.healthFactor && p.healthFactor.current != null ? +p.healthFactor.current : null, k = "v4:" + p.spoke.address.toLowerCase();
-        if (!(debt > 0) || hf == null) { delete H[k]; return; }
-        const lvl = hf < 1.2 ? 2 : hf < 1.5 ? 1 : 0, prev = H[k] || { l: 0, t: 0 };
-        if (lvl > prev.l || (lvl === 2 && t - prev.t > 12 * 3600)) { M.push((lvl === 2 ? "🚨" : "⚠️") + " La salud de tu préstamo en Aave V4 (" + (p.spoke.displayName || "Ethereum") + ") es " + hf.toFixed(2).replace(".", ",") + "."); H[k] = { l: lvl, t: t }; }
-        else if (lvl === 0 && prev.l > 0 && hf >= 1.6) { M.push("🟢 La salud de tu préstamo en Aave V4 ha vuelto a " + hf.toFixed(2).replace(".", ",") + "."); delete H[k]; } else if (lvl < prev.l) H[k] = { l: lvl, t: prev.t }; });
+        if (!(debt > 0) || hf == null) { alGone(st, M, k); return; }
+        alHf(st, M, k, hf, "Aave V4 (" + (p.spoke.displayName || "Ethereum") + ")", t); });
     } catch (e) {}
   }
   /* Spark, Compound v3 y Morpho: salud de los préstamos (lectura directa de la red y API de Morpho) */
@@ -1011,7 +1074,48 @@ async function alEvm(env, r, P, M, G, use) {
       [["a", 1], ["b", 8453]].forEach(([al, c]) => { ((Dm[al] || {}).marketPositions || []).forEach((p) => { const hf = p.healthFactor == null ? null : +p.healthFactor, bu = +((p.state || {}).borrowAssetsUsd || 0), m = p.market || {};
         if (!(bu > 0.5) || hf == null || !isFinite(hf)) return; const k = "mo:" + c + ":" + String(m.marketId || "").slice(0, 18); live[k] = 1;
         alHf(st, M, k, hf, "Morpho (" + ((m.collateralAsset || {}).symbol || "") + "/" + ((m.loanAsset || {}).symbol || "") + ", " + (AL_CN[c] || "") + ")", t); }); }); } catch (e) { if (String(e && e.message) === "budget") throw e; }
-    Object.keys(H).forEach((k) => { if (/^(sp|cp|mo):/.test(k) && !live[k]) delete H[k]; });
+    Object.keys(H).forEach((k) => { if (/^(sp|cp|mo):/.test(k) && !live[k]) alGone(st, M, k); });
+  }
+  /* Interés de los préstamos (Aave v3 y Morpho): aviso si pasa del tope elegido. Consulta aparte para que un fallo no afecte a la salud. */
+  if (P.rate) {
+    const live = {}, R = st.rt || (st.rt = {});
+    if (G.mk && G.mk.length) try { use(); const mkl = "[" + G.mk.map((m) => '{address:"' + m.address + '",chainId:' + m.chain.chainId + "}").join(",") + "]";
+      const Db = await gql(AAVE3, 'query{b:userBorrows(request:{markets:' + mkl + ',user:"' + w + '"}){market{address chain{chainId}} currency{symbol} debt{usd} apy{value}}}');
+      (Db.b || []).forEach((x) => { if (!(+((x.debt || {}).usd || 0) > 1)) return; const k = "a:" + x.market.chain.chainId + ":" + x.market.address.toLowerCase() + ":" + x.currency.symbol; live[k] = 1; alRate(st, M, k, +((x.apy || {}).value || 0), "Aave (" + x.currency.symbol + ", " + (AL_CN[x.market.chain.chainId] || "") + ")"); }); } catch (e) { if (String(e && e.message) === "budget") throw e; }
+    try { use(); const MR = "marketPositions{state{borrowAssetsUsd} market{marketId loanAsset{symbol} collateralAsset{symbol} state{borrowApy}}}";
+      const j = await (await fetch("https://blue-api.morpho.org/graphql", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: "query{a:userByAddress(address:\"" + w + "\",chainId:1){" + MR + "} b:userByAddress(address:\"" + w + "\",chainId:8453){" + MR + "}}" }) })).json(), Dm = j.data || {};
+      [["a", 1], ["b", 8453]].forEach(([al, c]) => { ((Dm[al] || {}).marketPositions || []).forEach((p) => { const m = p.market || {}, bu = +((p.state || {}).borrowAssetsUsd || 0), apy = +((m.state || {}).borrowApy || 0); if (!(bu > 1)) return;
+        const k = "m:" + c + ":" + String(m.marketId || "").slice(0, 18); live[k] = 1; alRate(st, M, k, apy, "Morpho (" + ((m.collateralAsset || {}).symbol || "") + "/" + ((m.loanAsset || {}).symbol || "") + ", " + (AL_CN[c] || "") + ")"); }); }); } catch (e) { if (String(e && e.message) === "budget") throw e; }
+    Object.keys(R).forEach((k) => { if (!live[k]) delete R[k]; });
+  }
+  /* Pools EVM (Uniswap v3/v4, PancakeSwap, Sushi, Aero… en todas las redes): las posiciones que la web apuntó en /tg/pos.
+     Una petición por red con todo en lote: dueño del NFT (o gauge si está en staking), liquidez y tick actual de la pool. */
+  if (P.range || P.near) {
+    let rows = [];
+    try { rows = (await env.DB.prepare("SELECT v FROM alpos WHERE w=?1").bind(r.w).all()).results || []; } catch (e) {}
+    const X = rows.map((q) => { try { return JSON.parse(q.v); } catch (e) { return null; } }).filter(Boolean), byC = {}, seen = {};
+    X.forEach((x) => { (byC[x.c] || (byC[x.c] = [])).push(x); });
+    const pad = (a) => String(a).replace(/^0x/, "").toLowerCase().padStart(64, "0"), wl = w.toLowerCase();
+    for (const c of Object.keys(byC)) {
+      const L = byC[c].slice(0, 15), url = AL_CID[c] && AL_CID[c].rpc, sv = AL_SV[c], q = [];
+      if (!url) continue;
+      L.forEach((x) => {
+        const id = BigInt(x.id).toString(16).padStart(64, "0");
+        q.push(x.g ? { to: x.g, data: "0xc69deec5" + pad(wl) + id } : { to: x.npm, data: "0x6352211e" + id });
+        q.push(x.k === "v4" ? { to: x.npm, data: "0x1efeed33" + id } : { to: x.npm, data: "0x99fbab88" + id });
+        q.push(x.k === "v4" ? (sv ? { to: sv, data: "0xc815641c" + x.pool.slice(2) } : { to: x.npm, data: "0x" }) : { to: x.pool, data: "0x3850c7bd" });
+      });
+      let R; try { use(); R = await evmRaw(url, q); } catch (e) { if (String(e && e.message) === "budget") throw e; continue; }
+      L.forEach((x, i) => {
+        const o = wordsOf(R[i * 3]), lq = wordsOf(R[i * 3 + 1]), s0 = wordsOf(R[i * 3 + 2]);
+        if (!o.length || !s0.length || s0.length < 2) return;
+        const mine = x.g ? BigInt("0x" + o[0]) === 1n : ("0x" + o[0].slice(24)) === wl; if (!mine) return;
+        const liq = x.k === "v4" ? BigInt("0x" + (lq[0] || "0")) : lq.length >= 8 ? BigInt("0x" + lq[7]) : 0n; if (liq === 0n) return;
+        let tk = BigInt("0x" + s0[1]); if (tk >= 1n << 255n) tk -= 1n << 256n; const tick = Number(tk), key = "e" + c + ":" + x.npm.slice(2, 8) + ":" + x.id;
+        seen[key] = 1; alRange(st, M, key, x.n || "", (x.dex || "") + " (" + (AL_CID[c].n || "") + ")", tick, x.tl, x.tu, false, 1.0001, x.inv, P);
+      });
+    }
+    const rg = st.rg || {}; Object.keys(rg).forEach((k) => { if (/^e\d/.test(k) && !seen[k]) delete rg[k]; });
   }
   /* Bóvedas Kosmara: lo que tienes, lo que puedes retirar ahora y el precio por participación (para el APY) */
   if (P.apy || P.liq || P.better) {
@@ -1060,13 +1164,14 @@ async function alertsCron(env, budget) {
   if (!results.length) return { wallets: 0 };
   let left = budget || AL_BUDGET;
   const use = () => { if (left <= 0) throw new Error("budget"); left--; }, G = {}, out = { wallets: 0, sent: 0 };
-  const L = results.map((r) => { let st = {}; try { st = JSON.parse(r.last || "{}") || {}; } catch (e) {} let p = null; try { p = JSON.parse(r.prefs || "null"); } catch (e) {} const P = {}; AL_KEYS.forEach((k) => { P[k] = !p || p[k] !== false; }); return { w: r.w, chat: r.tg_chat, mail: mailOn && r.email_ok ? r.email : null, st, P }; }).sort((a, b) => (a.st.t || 0) - (b.st.t || 0));
+  const L = results.map((r) => { let st = {}; try { st = JSON.parse(r.last || "{}") || {}; } catch (e) {} let p = null; try { p = JSON.parse(r.prefs || "null"); } catch (e) {} const P = {}; AL_KEYS.forEach((k) => { P[k] = !p || p[k] !== false; }); return { w: r.w, chat: r.tg_chat, mail: mailOn && r.email_ok ? r.email : null, st, P, pr: r.prefs }; }).sort((a, b) => (a.st.t || 0) - (b.st.t || 0));
   /* stablecoins: una consulta por ejecución para todos */
   let DP = null;
   if (L.some((r) => r.P.depeg)) { try { use(); const j = await (await fetch("https://coins.llama.fi/prices/current/" + Object.keys(AL_STB).join(","))).json(); DP = {}; Object.keys(AL_STB).forEach((k) => { const c = (j.coins || {})[k]; if (c && c.price) DP[AL_STB[k]] = c.price; }); } catch (e) {} }
   for (const r of L) {
     if (left < 2) break;
     const M = [];
+    try { const pq = JSON.parse(r.pr || "null") || {}; ALQ = { hfD: Array.isArray(pq.hfD) && pq.hfD.length ? pq.hfD : [30, 20, 10], nearPct: +pq.nearPct || 3, rateMax: +pq.rateMax || 12 }; } catch (e) { ALQ = { hfD: [30, 20, 10], nearPct: 3, rateMax: 12 }; }
     try { if (isEvm(r.w)) await alEvm(env, r, r.P, M, G, use); else await alSol(env, r, r.P, M, use); } catch (e) { if (String(e && e.message) === "budget") break; (out.err || (out.err = [])).push(shortW(r.w) + ": " + String((e && e.message) || e).slice(0, 120)); }
     if (r.P.depeg && DP) { const S = r.st.dp || (r.st.dp = {});
       Object.keys(DP).forEach((s) => { const p = DP[s], off = Math.abs(p - 1);

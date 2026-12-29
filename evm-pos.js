@@ -368,7 +368,7 @@
       var inR = p.price >= p.lo && p.price <= p.hi, live = gi.aero ? true : gi.end * 1000 > Date.now() && gi.rate > 0n, sl = Number(PL[p.pool] || 0n), lq = Number(x.liq), share = x.stk ? (sl > 0 ? lq / sl : 0) : (lq / (sl + lq || 1));
       var yr = live && inR ? Number(gi.rate) / 1e18 * 31536000 * share * px : 0;
       p.gauge = g; p.aero = !!x.d.aero; p.rewTok = gi.tok; p.rewSym = tk.sym; p.rewPx = px; p.rewApr = p.usd > 0 ? yr / p.usd * 100 : 0; p.gaugeLive = live;
-      if (x.stk) { p.staked = true; p.rewAmt = Number(EA[i] || 0n) / 1e18; p.rewRaw = (EA[i] || 0n).toString(); p.rewUsd = p.rewAmt * px; p.pend = 0; p.pendA = 0; p.pendB = 0; }
+      if (x.stk) { p.staked = true; p.gauge = x.stk; p.rewAmt = Number(EA[i] || 0n) / 1e18; p.rewRaw = (EA[i] || 0n).toString(); p.rewUsd = p.rewAmt * px; p.pend = 0; p.pendA = 0; p.pendB = 0; }
     });
   }
   function txStake(p) { return [{ to: p.npm, data: "0x095ea7b3" + w(p.gauge) + w(BigInt(p.tokenId)), value: "0x0", lbl: "Permiso del NFT" }, { to: p.gauge, data: SG.deposit + w(BigInt(p.tokenId)), value: "0x0", lbl: "Poner en staking" }]; }

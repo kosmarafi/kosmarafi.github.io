@@ -540,7 +540,7 @@ option{background:#133b39}
 .brp{background:rgba(0,0,0,.32);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:8px}.brh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.brh b{font-size:15px}.brhf{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}.brl{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-top:4px}.brl>span:last-child{text-align:right}.brb{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}@media(min-width:820px){.brb{display:flex;flex-wrap:wrap}}.brb .chip{font-size:12px;padding:6px 10px;margin:0;text-decoration:none}.wa{color:#ffb547}a.brr{color:inherit;text-decoration:none}
 .flg{height:.95em;width:auto;aspect-ratio:4/3;border-radius:2px;vertical-align:-.1em;display:inline-block}
 .mq{width:100%;margin:0 0 10px}.mlg small{font-size:12px;margin-left:4px}
-.albox{display:flex;flex-direction:column;gap:8px;background:rgba(0,0,0,.2);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:6px}.albox .btn{margin:0}.albox input{flex:1;min-width:0;font:inherit;font-size:15px;padding:10px 12px;text-align:left;height:auto}.kzm.on{background:var(--acc,#14f195);color:#032019}.altg{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border-radius:14px;background:rgba(0,0,0,.2);border:1px solid var(--line);margin-top:6px;font-size:15px}.altg input{width:22px;height:22px;accent-color:#14f195;flex:none}
+.albox{display:flex;flex-direction:column;gap:8px;background:rgba(0,0,0,.2);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:6px}.albox .btn{margin:0}.albox input{flex:1;min-width:0;font:inherit;font-size:15px;padding:10px 12px;text-align:left;height:auto}.kzm.on{background:var(--acc,#14f195);color:#032019}.alrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:14px;line-height:1.6}.alnum{width:56px!important;min-width:0;padding:6px 8px!important;font-size:15px!important;text-align:center;border-radius:10px;background:rgba(0,0,0,.25);border:1px solid var(--line);color:#fff}.altg{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border-radius:14px;background:rgba(0,0,0,.2);border:1px solid var(--line);margin-top:6px;font-size:15px}.altg input{width:22px;height:22px;accent-color:#14f195;flex:none}
 .vdone{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:28px 6px 6px}.vdone-i{font-size:44px;line-height:1}.vdone b{font-size:20px}.vdone .lk{margin:4px 0 10px}.vdone .btn{width:100%}
 .pnlr{position:relative}.pnsh{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#cfe9df;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;z-index:1}.pnsh:active{transform:scale(.94)}.pncv{width:100%;height:auto;display:block;border-radius:16px;margin-top:4px}.pnbt{display:flex;gap:8px;margin-top:12px}.pnbt .btn{flex:1}</style>
 <script>/* Navegador de Phantom en Android abierto desde un enlace (desde la app de Kosmara): Phantom pinta la página
@@ -2648,10 +2648,22 @@ function allCurs(){var L=Object.keys(KZC.fx||{}).map(function(x){return x.toLowe
  L=L.filter(function(c){return TOPC.indexOf(c)<0&&/^[a-z]{3}$/.test(c)});return TOPC.concat(L.sort(function(a,b){return curName(a).localeCompare(curName(b))}))}
 function curLang(){var g=gtCur();if(g)return [g,lgName(g),"🌐"];var c=I18.lang;return LANGS.filter(function(l){return l[0]===c})[0]||LANGS[0]}
 /* Alertas (Worker de puntos): conectar Telegram o correo y elegir qué avisos llegan */
-var AL_API="https://kosmara-points.kosmarafi.workers.dev",ALS={me:null,busy:false},ALK=["apy","better","liq","depeg","hf","range"],
- ALN={apy:"El APY de tus vaults baja",better:"Hay una vault mejor para tu token",liq:"Poca liquidez para retirar",depeg:"Un stablecoin pierde su valor",hf:"Tu préstamo tiene la salud baja",range:"Tu pool sale de rango"};
+var AL_API="https://kosmara-points.kosmarafi.workers.dev",ALS={me:null,busy:false},ALK=["range","near","hf","rate","apy","better","liq","depeg"],
+ ALN={apy:"El APY de tus vaults baja",better:"Hay una vault mejor para tu token",liq:"Poca liquidez para retirar",depeg:"Un stablecoin pierde su valor",hf:"Tu préstamo se acerca a la liquidación",range:"Tu pool sale de rango (todas las redes)",near:"Tu pool se acerca al borde del rango",rate:"Sube el interés de tu préstamo"};
 function alW(){return (typeof hSol==="function"&&hSol())||(typeof hEvm==="function"&&hEvm())||""}
-function alPrefs(){try{var o=JSON.parse(LS("kz_alp")||"null");if(o)return o}catch(e){}var d={};ALK.forEach(function(k){d[k]=true});return d}
+function alPrefs(){var d={nearPct:3,hfD:[30,20,10],rateMax:12};ALK.forEach(function(k){d[k]=true});try{var o=JSON.parse(LS("kz_alp")||"null");if(o){Object.keys(o).forEach(function(k){d[k]=o[k]})}}catch(e){}return d}
+/* Ajustes con número de los avisos (borde del rango, 3 niveles antes de la liquidación y tope de interés) */
+function alHfTxt(P){return (P.hfD||[]).map(function(d){return "salud "+f(1/(1-d/100),2)}).join(" · ")}
+function alSet(P){var n=function(id,v,mn,mx,st){return '<input class="num alnum" style="width:62px;flex:0 0 62px;min-width:0;padding:6px 8px;text-align:center;font-size:15px" type="text" inputmode="decimal" data-aln="'+id+'" value="'+String(v).replace(".",",")+'" aria-label="'+id+'">'};
+ return '<div class="mgrp"><small>Ajustes de los avisos</small><div class="albox" style="gap:12px">'+
+  '<div><b style="font-size:14px">Pools</b><div class="alrow">Avisar cuando el precio esté a menos del '+n("nearPct",P.nearPct)+' % del borde del rango</div></div>'+
+  '<div><b style="font-size:14px">Préstamos: avisos antes de la liquidación</b><div class="alrow">Avisar cuando tu garantía solo pueda caer un:</div><div class="alrow">1.º '+n("hfD0",P.hfD[0]||30)+' %&nbsp;&nbsp;2.º '+n("hfD1",P.hfD[1]||20)+' %&nbsp;&nbsp;3.º '+n("hfD2",P.hfD[2]||10)+' %</div><small class="dim" id="alhft">Equivale a '+alHfTxt(P)+'. El último aviso se repite cada 6 h mientras siga así.</small></div>'+
+  '<div><b style="font-size:14px">Interés del préstamo</b><div class="alrow">Avisar si pasa del '+n("rateMax",P.rateMax)+' % anual (Aave y Morpho)</div></div>'+
+  '<small class="dim">Las pools de rango se revisan en Solana (Orca, Raydium, Meteora) y en todas las redes EVM. Si una posición sigue fuera de rango, te lo recordamos una vez al día (hasta 3 veces).</small></div></div>'}
+var ALNT=null;
+document.addEventListener("input",function(e){var k=e.target.getAttribute&&e.target.getAttribute("data-aln");if(!k)return;var v=+String(e.target.value).replace(",",".");if(!(v>0))return;var P=alPrefs();
+ if(/^hfD/.test(k)){var H=(P.hfD||[30,20,10]).slice();H[+k.slice(3)]=Math.min(90,v);P.hfD=H}else P[k]=v;LS("kz_alp",JSON.stringify(P));var t=$("alhft");if(t)t.textContent="Equivale a "+alHfTxt(P)+". El último aviso se repite cada 6 h mientras siga así.";
+ clearTimeout(ALNT);ALNT=setTimeout(function(){alPost("/alerts/prefs",{prefs:alPrefs()}).then(function(){toast("Ajustes de avisos guardados.")}).catch(function(x){toast(fe(x))})},1200)});
 /* La otra wallet conectada (si tienes Solana y EVM a la vez), para recibir también sus avisos en el mismo Telegram */
 function alW2(){var w=alW();if(S.pk&&S.eaddr&&S.ev){return w===S.pk?S.eaddr:S.pk}return ""}
 async function alLoad(){var w=alW();if(!w){ALS.me={ready:false};return}ALS.busy=true;try{var r=await fetch(AL_API+"/alerts/me?w="+encodeURIComponent(w));ALS.me=r.ok?await r.json():{ready:false}}catch(e){ALS.me={ready:false}}
@@ -2697,7 +2709,7 @@ function rMenu(){
   h=mHead("Alertas",1)+'<p class="mtx">Te avisamos cuando algo de tus vaults, préstamos o pools necesite tu atención.</p>'+
    '<div class="mgrp"><small>Telegram</small><div class="albox">'+(!me?'<span class="dim">Comprobando…</span>':me.tg?'<span class="up">✅ Telegram conectado</span><button class="btn" data-al="off">Desconectar</button>'+(ALS.me2?(ALS.me2.tg?'<small class="up">✅ También recibes los avisos de '+esc(short(ALS.me2.w))+'</small>':'<button class="btn p" data-al="link2">Recibir también los avisos de '+esc(short(ALS.me2.w))+'</button><small class="dim">Tienes otra wallet conectada: firma con ella y sus avisos (préstamos, bóvedas…) llegarán al mismo Telegram.</small>'):""):me.ready?'<button class="btn p" data-al="tg">Conectar Telegram</button><small class="dim">Se abrirá Telegram: pulsa «Iniciar» en el bot de Kosmara.</small>':'<span class="dim">Muy pronto podrás recibir los avisos en Telegram.</span>')+"</div></div>"+
    '<div class="mgrp"><small>Correo</small><div class="albox"><div class="srow" style="gap:8px"><input id="alem" type="email" inputmode="email" placeholder="tu@correo.com" autocomplete="email" value="'+esc((me&&me.email)||LS("kz_alem")||"")+'"><button class="btn" data-al="em">Guardar</button></div><small class="dim">Los avisos por correo llegarán más adelante.</small></div></div>'+
-   '<div class="mgrp"><small>Qué quieres que te avisemos</small>'+ALK.map(function(k){return '<label class="altg"><span>'+ALN[k]+'</span><input type="checkbox" data-alp="'+k+'"'+(P[k]?" checked":"")+"></label>"}).join("")+"</div>";
+   '<div class="mgrp"><small>Qué quieres que te avisemos</small>'+ALK.map(function(k){return '<label class="altg"><span>'+ALN[k]+'</span><input type="checkbox" data-alp="'+k+'"'+(P[k]?" checked":"")+"></label>"}).join("")+"</div>"+alSet(P);
  }else if(v==="lang"){
   h=mHead("Idioma",1)+'<input id="lgq" class="mq" type="search" placeholder="Busca tu idioma" autocomplete="off" value="'+esc(MN.lq||"")+'"><div class="mlist" role="listbox" aria-label="Idioma" id="lgl">'+lgList()+"</div>"+
    "";
@@ -2910,7 +2922,12 @@ async function loadEvmPos(force){
  if(!window.kzEvmPos)return;var ev=hEvm()||"";if(EP.busy||(!force&&ev===EP.ow))return;EP.ow=ev;
  if(!ev){if(evmKeep().length){S.positions=S.positions.filter(function(x){return !x.evm});rPf()}return}
  EP.busy=true;try{var E=await kzEvmPos.positions(ev);if(ev!==(hEvm()||""))return;EP.err=E.errors?"No se pudieron leer las posiciones de "+E.errors.join(" y ")+".":"";
-  S.positions=S.positions.filter(function(x){return !x.evm}).concat(E);if(S.view==="portfolio")rPf()}catch(e){EP.err=fe(e)}finally{EP.busy=false}}
+  S.positions=S.positions.filter(function(x){return !x.evm}).concat(E);if(S.view==="portfolio")rPf();alPosReg(ev,E)}catch(e){EP.err=fe(e)}finally{EP.busy=false}}
+/* Avisos de rango en pools EVM: se apuntan en el worker las posiciones (red, NFT, pool y rango). Sin firma: el worker comprueba en la red que son tuyas. */
+var ALPR="";
+function alPosReg(w,E){try{var L=(E||[]).filter(function(p){return p.npm&&p.tokenId&&p.pool&&p.tl!=null&&!p.lp}).map(function(p){var c=+String(p.mint||"").replace(/^e(\d+)_.*$/,"$1");
+  return {c:c,k:p.dexKey==="uni4"?"v4":"v3",npm:p.npm,id:String(p.tokenId),pool:p.pool,tl:p.tl,tu:p.tu,inv:!!p.inv,g:p.gauge||"",n:p.pair,dex:p.dex}}).filter(function(x){return x.c>0}),h=w+JSON.stringify(L);
+ if(h===ALPR)return;ALPR=h;fetch(AL_API+"/tg/pos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({w:w,L:L})}).catch(function(){})}catch(e){}}
 document.addEventListener("visibilitychange",function(){if(!document.hidden){clearTimeout(PR_T);PR_T=setTimeout(posRefresh,1500)}});
 PR_T=setTimeout(posRefresh,10000);
 /* Menú de la posición (•••), como en Orca: las acciones quedan dentro para no cerrar nada sin querer. */
@@ -5097,7 +5114,7 @@ async function loadPos(){var ow=hSol();if(!ow||!(window.kzSdk&&kzSdk.ready))retu
 window.addEventListener("kzsdk",function(){loadPos();if(S.sel&&!$("ps").hidden)rPs()});
 try{var kzM=document.createElement("script");kzM.type="module";kzM.src="./sdk/kz-sdk.js?v=16";document.head.appendChild(kzM)}catch(e){}
 try{var kzB=document.createElement("script");kzB.src="./kz-btc.js?v=2";kzB.onload=function(){if(S.baddr){btcBal(true).then(function(){try{loadHold(true)}catch(z){}})}};document.head.appendChild(kzB)}catch(e){}
-try{var kzE=document.createElement("script");kzE.src="./evm-pos.js?v=12";kzE.onload=function(){loadEvmPos(true);loadAave()};document.head.appendChild(kzE)}catch(e){}
+try{var kzE=document.createElement("script");kzE.src="./evm-pos.js?v=13";kzE.onload=function(){loadEvmPos(true);loadAave()};document.head.appendChild(kzE)}catch(e){}
 
 window.kzP=400;
 rRoad();rHome();rPf();rWallet();rLot();rPer();["eth","bsc","base","arbitrum","polygon_pos","optimism","celo","avax","unichain","monad","linea"].forEach(function(n){gtLoad(n);rNet(n)});
