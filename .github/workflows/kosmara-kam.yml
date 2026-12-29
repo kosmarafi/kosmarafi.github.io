@@ -1,0 +1,44 @@
+name: Kosmara Kamino
+on:
+  push:
+    branches: [main]
+    paths:
+      - "kosmara-kam/**"
+      - ".github/workflows/kosmara-kam.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: kosmara-kam
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Compilar
+        working-directory: kosmara-kam
+        run: |
+          mkdir -p ../sdk
+          ( npm install && npm run build ) > ../sdk/kam-log.txt 2>&1 && echo "BUILD OK" >> ../sdk/kam-log.txt || echo "BUILD FAILED" >> ../sdk/kam-log.txt
+          tail -n 60 ../sdk/kam-log.txt > ../sdk/kam-log.tmp && mv ../sdk/kam-log.tmp ../sdk/kam-log.txt
+          {
+            echo "== version"; node -e "console.log(require('./node_modules/@kamino-finance/kliquidity-sdk/package.json').version)" || true
+            F=$(ls node_modules/@kamino-finance/kliquidity-sdk/dist/Kamino.d.ts 2>/dev/null || grep -rl "class Kamino" node_modules/@kamino-finance/kliquidity-sdk/dist --include=*.d.ts | head -1)
+            echo "== file $F"
+            grep -nE "^\s*(deposit|singleSidedDepositToken[AB]|withdrawShares|withdrawAllShares|getStrategiesWithAddresses|getCreateAssociatedTokenAccountInstructionsIfNotExist|calculateAmountsToBeDeposited)\(" -A6 "$F" | cut -c1-220 | head -80
+            echo "== WithdrawShares"; grep -rhE "(interface|type) WithdrawShares" -A8 node_modules/@kamino-finance/kliquidity-sdk/dist --include=*.d.ts | head -12
+            echo "== strategy fields"; grep -rhE "(tokenAMint|tokenBMint|sharesMint|strategyLookupTable|tokenATokenProgram)\b" node_modules/@kamino-finance/kliquidity-sdk/dist/@codegen/kliquidity/accounts/WhirlpoolStrategy.d.ts 2>/dev/null | head -8
+          } > ../sdk/kam-api.txt 2>&1
+      - name: Guardar resultado
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sdk
+          git commit -m "Compilar módulo de Kamino de Kosmara" || exit 0
+          git pull --rebase origin main
+          git push
