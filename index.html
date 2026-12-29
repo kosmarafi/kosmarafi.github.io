@@ -4177,6 +4177,32 @@ async function brPos(force){var e=hEvm(),s=hSol(),key=(e||"")+"|"+(s||"");if(BR.
   if(s)P.push(brLoad().then(function(B){return B.jlPositions(s)}).then(function(L){out.jl=L}).catch(function(x){err.push("Jupiter Lend: "+fe(x))}));
   if(s)P.push(loadKamino().then(function(){out.kam=(KM.L||[]).filter(function(x){return x.kind==="lend"&&(x.bor>0.01||x.dep>0.01)})}).catch(function(x){err.push("Kamino: "+fe(x))}));
   await Promise.all(P);BR.pos=out;BR.posErr=err.join(" · ");BR.posKey=key;BR.posAt=Date.now()}catch(x){BR.posErr=fe(x)}finally{BR.posBusy=false}if(S.view==="borrow")rBrMain();if(S.view==="portfolio"&&S.pfTab==="loan")rPf()}
+/* ---------- Rescate de garantía en Aave V4 (en prueba: solo con ?rescate=1) ----------
+   En V4 solo un «position manager» autorizado por el dueño puede depositar a su nombre. Se usa el GiverPositionManager oficial
+   de Aave (Ethereum): solo deposita o devuelve con los fondos de quien llama; nunca retira ni pide prestado.
+   El dueño lo activa una vez por spoke (spoke.setUserPositionManager(giver, true)); después, desde Phantom o Bitcoin, Relay
+   cambia, aprueba al Giver y llama a giver.supplyOnBehalfOf(spoke, reserveId, amount, dueño) en una sola firma. */
+var V4GIVER={1:"0x17A54b8d6D9C68e7fa1C7112AC998EA1BA51d11e"},V4RS={};
+function V4R_ON(){try{if(/[?&]rescate=1/.test(location.search))localStorage.setItem("kz_v4r","1");if(/[?&]rescate=0/.test(location.search))localStorage.removeItem("kz_v4r");return localStorage.getItem("kz_v4r")==="1"}catch(e){return false}}
+function v4rOwner(){return (S.wch&&S.wch.e)||S.eaddr||""}
+function v4rKey(g){return g.chain+":"+String(g.pool).toLowerCase()+":"+String(v4rOwner()).toLowerCase()}
+async function v4rState(g,force){var k=v4rKey(g),gv=V4GIVER[g.chain],u=v4rOwner();if(!gv||!u)return {ok:false,why:"red"};if(V4RS[k]&&!force&&V4RS[k].t>Date.now()-60000)return V4RS[k];
+ var B=await brLoad(),pad=function(a){return String(a).replace(/^0x/,"").toLowerCase().padStart(64,"0")};
+ var R=await Promise.all([B.rpc(g.chain,"eth_call",[{to:gv,data:"0x6d4f56c0"+pad(g.pool)},"latest"]),B.rpc(g.chain,"eth_call",[{to:g.pool,data:"0x2630faab"+pad(u)+pad(gv)},"latest"])]);
+ var b=function(h){return !!h&&/1$/.test(String(h))&&BigInt(h)===1n},st={reg:b(R[0]),on:b(R[1]),t:Date.now()};st.ok=st.reg;V4RS[k]=st;return st}
+function v4rRow(g,i){var k=v4rKey(g),st=V4RS[k],own=!!S.eaddr&&!(S.wch&&S.wch.e&&S.wch.e.toLowerCase()!==S.eaddr.toLowerCase()),canPay=!!(S.pk||S.baddr);
+ if(!st){v4rState(g).then(function(){if(S.view==="portfolio")rPf()}).catch(function(){V4RS[k]={err:1,t:Date.now()}});return '<div class="brl"><span class="dim">🛟 Rescate desde el móvil</span><span class="dim">Comprobando…</span></div>'}
+ if(st.err)return "";if(!st.reg)return '<div class="brl"><span class="dim">🛟 Rescate desde el móvil</span><span class="dim">No disponible en este mercado</span></div>';
+ var h='<div class="brl"><span class="dim">🛟 Rescate desde el móvil</span><span><b class="'+(st.on?"up":"dim")+'">'+(st.on?"Activado":"Desactivado")+"</b>"+(own?' <button class="btn chip" data-v4r="'+i+'" data-on="'+(st.on?1:0)+'" style="margin-left:6px">'+(st.on?"Desactivar":"Activar")+"</button>":"")+"</span></div>";
+ if(own&&!st.on)h+='<div class="dim" style="font-size:12px;margin:2px 0 6px">Actívalo una vez (una firma) y podrás añadir garantía a este préstamo desde Phantom o Bitcoin sin conectar esta wallet. Solo permite añadir, nunca sacar.</div>';
+ if(!own&&st.on&&canPay)h+='<div class="brb"><button class="btn chip" data-bra="add" data-bri="'+i+'" data-bwa="1" style="grid-column:1/-1;background:#22d68a;color:#04211c;border-color:#22d68a">Añadir garantía desde '+(S.pk?"Solana":"Bitcoin")+"</button></div>";
+ if(!own&&!st.on)h+='<div class="dim" style="font-size:12px;margin:2px 0 6px">Para añadir garantía desde Solana o Bitcoin, activa antes el rescate una vez con esta wallet conectada.</div>';
+ return h}
+document.addEventListener("click",async function(e){var b=e.target.closest&&e.target.closest("[data-v4r]");if(!b)return;e.preventDefault();var g=(BR.pos&&BR.pos.aave||[])[+b.getAttribute("data-v4r")];if(!g)return;var on=b.getAttribute("data-on")==="1",gv=V4GIVER[g.chain];
+ try{if(!(await needEvm()))return;await evSwitch(g.chain);b.disabled=true;var pad=function(a){return String(a).replace(/^0x/,"").toLowerCase().padStart(64,"0")};
+  await evRun(g.chain,[{to:g.pool,data:"0x8874e104"+pad(gv)+pad(on?"0":"1"),lbl:on?"Desactivar rescate":"Activar rescate"}],function(t){toast(String(t).replace(/<[^>]+>/g,""))});
+  toast(on?"Rescate desactivado.":"Rescate activado: ya puedes añadir garantía desde Solana o Bitcoin.");await v4rState(g,true);rPf()}catch(x){toast(fe(x));b.disabled=false}});
+
 /* ---------- Compartir un préstamo: tarjeta-imagen como la del PNL (salud, deuda e interés, garantía y lo que rinde) ---------- */
 var BRSH=[];
 function lnColApy(chain,asset){try{var A=(BR.src&&BR.src.aave)||[],a=String(asset||"").toLowerCase();for(var i=0;i<A.length;i++){if(A[i].chain!==chain||!A[i].R)continue;for(var j=0;j<A[i].R.length;j++){var r=A[i].R[j];if(String(r.asset||"").toLowerCase()===a&&r.sApy!=null)return r.sApy}}}catch(e){}return null}
@@ -4223,6 +4249,7 @@ function brCards(){var e=hEvm(),s=hSol(),el={innerHTML:""};BRSH=[];
    g.col.map(function(c){return '<div class="brl"><span class="dim">Garantía</span><span><b>'+f(c.amt,6)+" "+esc(sy(c.sym))+"</b> "+usd(c.usd)+(c.isCol?"":' <small class="dim">sin usar como garantía</small>')+"</span></div>"}).join("")+
    (a.debt?'<div class="brl"><span class="dim">Puedes pedir aún</span><span>'+usd(a.avail)+"</span></div>":"")+
    (g.kind==="morpho"&&window.kzBorrow&&kzBorrow.ZXB&&kzBorrow.ZXB[g.chain]&&g.debt.length&&g.col.length&&kzBorrow.lfam(g.col[0].sym)===kzBorrow.lfam(g.debt[0].sym)&&g.col[0].usd>g.debt[0].usd?'<div class="brl"><span class="dim">Loop</span><span><b>×'+f(g.col[0].usd/(g.col[0].usd-g.debt[0].usd),1)+'</b> <button class="btn chip" data-lec="'+i+'" style="margin-left:6px">Cerrar loop</button></span></div><div class="stat" id="ler_'+i+'"></div>':"")+
+   (g.v4&&V4R_ON()?v4rRow(g,i):"")+
    (S.wch&&S.wch.e&&!S.eaddr&&g.kind!=="comet"&&!g.v4&&(S.pk||S.baddr)?'<div class="brb"><button class="btn chip" data-bra="add" data-bri="'+i+'" data-bwa="1" style="grid-column:1/-1;background:#22d68a;color:#04211c;border-color:#22d68a">Añadir garantía desde '+(S.pk?"Solana":"Bitcoin")+'</button></div>':"")+
    (S.wch&&S.wch.a?'<div class="brb" hidden>':'<div class="brb">')+'<button class="btn chip" data-bra="repay" data-bri="'+i+'">Devolver</button><button class="btn chip" data-bra="add" data-bri="'+i+'">Añadir garantía</button><button class="btn chip" data-bra="borrow" data-bri="'+i+'">Pedir más</button><button class="btn chip" data-bra="withdraw" data-bri="'+i+'">Retirar garantía</button></div></div>'});
  (P.v4||[]).forEach(function(x){if(!pfOk("evm"))return;n++;h+='<div class="brp"><div class="brh"><b>'+esc(x.name||"Aave V4")+" · "+esc(x.cn||bCn(x.chain))+'</b></div><div class="brl"><span class="dim">Debes</span><span><b>'+f(x.amt,6)+" "+esc(sy(x.sym))+"</b> "+usd(x.usd)+(x.apy!=null?' <small class="dim">· '+f(pc(x.apy),2)+" % anual</small>":"")+'</span></div><div class="brb"><a class="btn chip" href="https://app.aave.com/" target="_blank" rel="noopener">Gestionar en Aave ↗</a></div></div>'});
@@ -4791,12 +4818,18 @@ function rBm(){var el=$("ps");if(!el||!BM)return;var m=BM.m,md=BM.mode,K=bmCalc(
 /* Añadir garantía a un préstamo de una dirección que solo miras (p. ej. tu Ledger), pagando desde Solana o Bitcoin en una firma.
    Relay cambia y deposita en el protocolo a nombre de esa dirección (supply onBehalfOf); no hace falta conectarla. */
 async function bmGoWatch(){var B=window.kzBorrow,m=BM.m,c=m.chain,K=bmCalc(),u=BM.watch,r=function(t){var x=$("bmres");if(x)x.innerHTML=t},bt=document.querySelector('[data-br="go"]');
- try{if(BM.mode!=="add")throw new Error("Con una dirección que solo miras solo se puede añadir garantía.");if(!bmRelayOk(m))throw new Error("En este protocolo hay que conectar la wallet para añadir garantía.");
+ try{if(BM.mode!=="add")throw new Error("Con una dirección que solo miras solo se puede añadir garantía.");var v4=!!m.v4,gv=v4?V4GIVER[c]:null;
+  if(v4){if(!gv)throw new Error("El rescate de Aave V4 solo está disponible en Ethereum.");var st=await v4rState({chain:c,pool:m.pool||(BM.g&&BM.g.pool)},true);if(!st.reg)throw new Error("Este mercado de Aave V4 no admite el rescate.");if(!st.on)throw new Error("El rescate no está activado en este préstamo: actívalo una vez con la wallet dueña conectada.")}
+  else if(!bmRelayOk(m))throw new Error("En este protocolo hay que conectar la wallet para añadir garantía.");
   if(!(K.ca>0))throw new Error("Introduce una cantidad.");var cx=K.c,py=bmPay();if(!py||(py.c!=="sol"&&py.c!=="BTC"))throw new Error("Elige con qué pagas desde Solana o Bitcoin.");
   var raw=B.raw(BM.ca,py.d);if(py.c==="sol"&&raw>B.raw(py.a.toFixed(Math.min(py.d,12)),py.d))throw new Error("No tienes saldo suficiente de "+py.s+".");
+  /* en V4 solo se ofrece una garantía que el dueño ya usa en este spoke (así cuenta para la salud al momento) */
+  if(v4){var gc=(BM.g&&BM.g.col)||[],okc=gc.some(function(q){return q.isCol&&String(q.asset).toLowerCase()===String(cx.r.asset).toLowerCase()});if(!okc)throw new Error("Elige como garantía un token que ya uses en este préstamo ("+gc.filter(function(q){return q.isCol}).map(function(q){return sy(q.sym)}).join(", ")+").")}
+  var rid=v4?(cx.r.rid!=null?cx.r.rid:((BM.g.col||[]).filter(function(q){return String(q.asset).toLowerCase()===String(cx.r.asset).toLowerCase()})[0]||{}).rid):null;if(v4&&rid==null)throw new Error("No se encontró la reserva de esta garantía.");
   if(bt)bt.disabled=true;r("…");
   var rr=await rlGo({pts:"borrow",org:py.c,tok:py.m,raw:raw,dst:c,asset:cx.r.asset,to:u,res:r,topup:false,one:"cambio, envío y garantía",wait:"Depositando la garantía",
-   mk:async function(dep){var sp=B.spender(m),L=[{to:cx.r.asset,value:"0",data:"0x095ea7b3"+h32(sp)+h32(dep)}];(await B.opSupply(m,cx.r,dep,u)).forEach(function(t){L.push({to:t.to,value:"0",data:t.data})});return L}});
+   mk:async function(dep){if(v4)return [{to:cx.r.asset,value:"0",data:"0x095ea7b3"+h32(gv)+h32(dep)},{to:gv,value:"0",data:"0xfdf3ca71"+h32(m.pool||BM.g.pool)+h32(BigInt(rid))+h32(dep)+h32(u)}];
+    var sp=B.spender(m),L=[{to:cx.r.asset,value:"0",data:"0x095ea7b3"+h32(sp)+h32(dep)}];(await B.opSupply(m,cx.r,dep,u)).forEach(function(t){L.push({to:t.to,value:"0",data:t.data})});return L}});
   if(!rr){if(bt)bt.disabled=false;return}
   $("ps").innerHTML='<div class="mb"><button class="x" data-act="closeps" aria-label="Cerrar">×</button><div class="vdone"><div class="vdone-i" aria-hidden="true">✅</div><b>Garantía añadida</b><div class="dim">'+esc(m.name)+" · "+esc(m.cn)+" · a nombre de "+esc(short(u))+'</div><button class="btn p" data-act="closeps">Cerrar</button></div></div>';BM=null;
   setTimeout(function(){brPos(true)},4000);setTimeout(function(){brPos(true)},15000)}
