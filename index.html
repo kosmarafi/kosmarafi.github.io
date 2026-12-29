@@ -108,7 +108,7 @@ th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);white-
 .hrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 4px;flex-wrap:wrap}
 .hrow select{width:auto;font-size:13px;padding:6px 8px}
 .sum{font-size:13px;line-height:1.7;margin:10px 0}
-.m{position:fixed;inset:0;background:rgba(0,0,0,.76);display:flex;align-items:flex-end;justify-content:center;z-index:50}#sheet{z-index:60}.ecsvg{width:100%;height:auto;display:block;margin-top:10px}.yest{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:10px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}.yest .yl{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px;min-width:0}.yest select.ypsel{width:84px!important;max-width:84px!important;min-width:0!important;flex:0 0 84px;display:inline-block!important;padding:3px 20px 3px 8px!important;font-size:13px!important;text-overflow:clip;height:28px!important;line-height:20px!important;margin:0;background-position:right 5px center!important;background-size:10px!important}.yest .yv{display:flex;align-items:center;gap:6px;white-space:nowrap;margin-left:auto;font-size:15px}.yest .yp{color:#14f195;font-weight:700;font-size:12px;background:rgba(20,241,149,.1);border-radius:8px;padding:2px 6px}.pnlx{display:block;text-align:right;line-height:1.35;margin-top:2px}.pnlx small{display:block;font-size:12px;font-weight:500}.pnlr{display:flex!important;justify-content:space-between;align-items:flex-end;gap:10px}.pnll{display:flex;flex-direction:column;gap:2px}.pnll span{opacity:.8}.pnll b{font-size:18px}.pnll small{font-size:13px}.pnlr .pnlx{margin:0}.pnlr .pnlx small{white-space:nowrap;font-size:12.5px}.tag.x2{background:rgba(255,200,60,.16);color:#ffd166;border:1px solid rgba(255,209,102,.45);margin-left:6px;font-weight:700}.m[hidden]{display:none}
+.m{position:fixed;inset:0;background:rgba(0,0,0,.76);display:flex;align-items:flex-end;justify-content:center;z-index:50}#sheet{z-index:60}.ecsvg{width:100%;height:auto;display:block;margin-top:10px;touch-action:none;cursor:ew-resize;user-select:none;-webkit-user-select:none}.ecsvg .rv-h{cursor:grab}.yest{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:10px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}.yest .yl{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px;min-width:0}.yest select.ypsel{width:84px!important;max-width:84px!important;min-width:0!important;flex:0 0 84px;display:inline-block!important;padding:3px 20px 3px 8px!important;font-size:13px!important;text-overflow:clip;height:28px!important;line-height:20px!important;margin:0;background-position:right 5px center!important;background-size:10px!important}.yest .yv{display:flex;align-items:center;gap:6px;white-space:nowrap;margin-left:auto;font-size:15px}.yest .yp{color:#14f195;font-weight:700;font-size:12px;background:rgba(20,241,149,.1);border-radius:8px;padding:2px 6px}.pnlx{display:block;text-align:right;line-height:1.35;margin-top:2px}.pnlx small{display:block;font-size:12px;font-weight:500}.pnlr{display:flex!important;justify-content:space-between;align-items:flex-end;gap:10px}.pnll{display:flex;flex-direction:column;gap:2px}.pnll span{opacity:.8}.pnll b{font-size:18px}.pnll small{font-size:13px}.pnlr .pnlx{margin:0}.pnlr .pnlx small{white-space:nowrap;font-size:12.5px}.tag.x2{background:rgba(255,200,60,.16);color:#ffd166;border:1px solid rgba(255,209,102,.45);margin-left:6px;font-weight:700}.m[hidden]{display:none}
 .mb{width:100%;max-width:540px;max-height:92vh;overflow-y:auto;background:#0d0d12;border:1px solid var(--line);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + min(env(safe-area-inset-bottom,0px),18px));position:relative}
 .x{position:absolute;right:12px;top:8px;background:none;border:0;color:var(--dim);font-size:28px;line-height:1}
 .wbtn{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;padding:11px 14px;border-radius:14px;border:0;font-size:16px;text-align:left}
@@ -1587,7 +1587,7 @@ var qT=null;
 
 /* ---------- Crear posición ---------- */
 window.kzP=148;
-var ST={r:5,cmin:"",cmax:"",pay:"B",amt:"",auto:true,via:"Jupiter",slip:1};
+var ST={r:5,cmin:"",cmax:"",pay:"B",amt:"",auto:false,lt:"",lv:"",via:"Jupiter",slip:1};
 /* ---------- Rango con liquidez y gráfico de precios ---------- */
 window.kzP=149;
 var WPROG="whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc",LQ={},RV={zoom:1,open:false,tf:"1h",oh:{},drag:""};
@@ -1645,7 +1645,7 @@ function drawRange(){
  g+='<line x1="'+xp.toFixed(1)+'" x2="'+xp.toFixed(1)+'" y1="18" y2="'+B+'" stroke="#e8e8f0" stroke-width="1.5"/><text x="'+Math.min(W-40,Math.max(40,xp)).toFixed(1)+'" y="12" text-anchor="middle" class="rv-p">'+fp(p.p)+"</text>";
  [["lo",xa,c.pa,-1],["hi",xb,c.pb,1]].forEach(function(h){var x=Math.min(W-2,Math.max(2,h[1]));
   g+='<g class="rv-h" data-h="'+h[0]+'"><line x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="30" y2="'+B+'" stroke="#14f195" stroke-width="2"/><rect x="'+(x-9).toFixed(1)+'" y="30" width="18" height="26" rx="4" fill="#14f195"/><line x1="'+(x-2.5).toFixed(1)+'" x2="'+(x-2.5).toFixed(1)+'" y1="37" y2="49" stroke="#04140c" stroke-width="1.6"/><line x1="'+(x+2.5).toFixed(1)+'" x2="'+(x+2.5).toFixed(1)+'" y1="37" y2="49" stroke="#04140c" stroke-width="1.6"/>'+
-   '<text x="'+(h[3]<0?x-13:x+13).toFixed(1)+'" y="48" text-anchor="'+(h[3]<0?"end":"start")+'" class="rv-pc">'+pct(h[2],p)+"</text></g>"});
+   '<text x="'+((h[3]<0?x>50:x>W-50)?x-13:x+13).toFixed(1)+'" y="'+((h[3]<0?x>50:x>W-50)===(h[3]<0)?48:68)+'" text-anchor="'+((h[3]<0?x>50:x>W-50)?"end":"start")+'" class="rv-pc">'+pct(h[2],p)+"</text></g>"});
  for(i=0;i<4;i++){var v=w[0]+(w[1]-w[0])*(i+.5)/4;g+='<text x="'+X(v).toFixed(1)+'" y="'+(B+18)+'" text-anchor="middle" class="rv-ax">'+fp(v)+"</text>"}
  if(!(q&&q.ok))g+='<text x="'+W/2+'" y="'+(B-44)+'" text-anchor="middle" class="rv-ax">'+(p.pr!=="Orca"&&p.pr!=="Raydium"&&p.pr!=="Meteora"?"Liquidez por precio: de momento solo en pools de Solana":q&&q.err?"No se pudo leer la liquidez del pool":"Leyendo la liquidez del pool…")+"</text>";
  el.innerHTML=g;
@@ -1712,11 +1712,12 @@ function pcalc(){
 function sumPs(){
  var p=S.pools[S.sel];if(!p||p.kind||p.net||!(p.p>0)){return}
  if(pzOn(p))return pzDraw(p);
+ psSync();
  var c=pcalc(),pay=c.payB?p.B:p.A,oth=c.payB?p.A:p.B;
  $("prg").textContent="Rango: "+fp(c.pa)+" – "+fp(c.pb)+" "+p.B.s+" por "+p.A.s;
  $("psum").innerHTML="<div>"+esc(p.A.s)+" "+f(c.fa*100,1)+'% → <b class="num">'+f(c.aA,6)+" "+esc(p.A.s)+"</b></div><div>"+esc(p.B.s)+" "+f((1-c.fa)*100,1)+'% → <b class="num">'+f(c.aB,6)+" "+esc(p.B.s)+"</b></div>"+
   (ST.auto?'<div class="dim">Autoswap: cambiar <b class="num">'+f(c.swapIn,6)+" "+esc(pay.s)+"</b> por "+esc(oth.s)+" vía "+ST.via+"</div>":'<div class="dim">Sin autoswap: necesitas ya las dos monedas.</div>');
- var b=S.bal[pay.m];$("pbal").textContent=S.pk?"Saldo: "+f(b||0,6)+" "+pay.s:"Conecta tu wallet para ver tu saldo.";
+ psBal(p,c);
  ynDraw(p,c);
  drawRange();
 }
@@ -1764,8 +1765,8 @@ function rPs(){
  el.style.setProperty("--tc","20,241,149");
  el.innerHTML='<div class="mb"><button class="x" data-act="closeps" aria-label="Cerrar">×</button><b style="font-size:20px">Crear posición</b><div class="dim">'+esc(p.A.s)+"/"+esc(p.B.s)+" · "+p.pr+(p.fee!=null?" · comisión "+f(p.fee,2)+"%":"")+" · precio "+fp(p.p)+" "+esc(p.B.s)+" por "+esc(p.A.s)+"</div>"+
  '<div class="chips">'+chips+"</div>"+rangeHtml(p)+'<div class="dim" id="prg" style="margin-top:6px" hidden></div>'+'<div class="yest" id="pyest"></div>'+
- (pzOn(p)?pzBox(p):'<label for="pa">Cantidad de depósito</label><div class="box"><div class="srow"><select id="ppay" aria-label="Token"><option value="A"'+(z.pay==="A"?" selected":"")+">"+esc(p.A.s)+'</option><option value="B"'+(z.pay==="B"?" selected":"")+">"+esc(p.B.s)+'</option></select><input id="pa" class="num" type="number" inputmode="decimal" min="0" step="any" value="'+esc(z.amt)+'" placeholder="0.0"></div><div class="dim" id="pbal" style="margin-top:6px"></div></div><div id="psx"></div><div id="pszb">'+pzBlk(p)+'</div>')+
- '<div class="hrow">'+(pzOn(p)?"":'<label class="tg"><input type="checkbox" id="pau"'+(z.auto?" checked":"")+'>Autoswap</label><span class="dim" style="font-size:12px;flex-basis:100%">'+(z.auto?"Entras con un solo token y Kosmara cambia la parte necesaria.":"Sin autoswap: pones los dos tokens; Kosmara calcula cuánto de cada uno.")+'</span>')+'<span class="dim">Operar vía <select id="pvia">'+vo+'</select></span><span class="dim">Desliz. <select id="pslp">'+sl+"</select></span></div>"+
+ (pzOn(p)?pzBox(p):psDep(p)+'<div id="psx"></div><div id="pszb">'+pzBlk(p)+'</div>')+
+ '<div class="hrow">'+(pzOn(p)?"":'<label class="tg"><input type="checkbox" id="pau"'+(z.auto?" checked":"")+'>Autoswap</label><span class="dim" style="font-size:12px;flex-basis:100%">'+(z.auto?"Entras con un solo token (toca ⇅ para cambiarlo) y Kosmara cambia la parte necesaria.":"Pones los dos tokens en la proporción del rango: al escribir uno, Kosmara calcula el otro. Activa Autoswap para entrar con un solo token.")+'</span>')+'<span class="dim">Operar vía <select id="pvia">'+vo+'</select></span><span class="dim">Desliz. <select id="pslp">'+sl+"</select></span></div>"+
  '<div class="sum" id="psum"></div>'+
  ((p.pr==="Orca"&&window.kzSdk&&kzSdk.ready)||(p.pr==="Raydium"&&p.clmm)||p.pr==="Meteora"?'<button class="btn p" data-act="mkpos">Crear posición</button><div class="stat" id="pres"></div>'+
   (p.A&&p.A.m?'<a href="#" class="lk" style="display:inline-block;margin-top:8px;font-size:13px" data-btsw="sol|'+esc(p.A.m)+"|"+esc(p.A.s)+"|"+(p.A.d!=null?p.A.d:p.A.m===SOLM?9:6)+'">¿Tienes BTC, otro token u otra red? Cámbialo aquí sin salir de Kosmara</a>':"")+
@@ -1773,6 +1774,30 @@ function rPs(){
  :'<div class="stat" id="pres"></div><a class="btn p" href="'+esc(safeU(p.url))+'" target="_blank" rel="noopener">Crear posición en '+p.pr+' ↗</a></div>');
  el.hidden=false;sumPs();try{rPsx()}catch(e){}if(p.pr==="Orca"||p.pr==="Raydium"||p.pr==="Meteora"){loadLiq(p);ynLoad(p)}if(RV.open)loadOh(p);
 }
+
+/* Depósito en pools de Solana: de inicio los dos tokens en dos bloques (al escribir uno se calcula el otro);
+   con Autoswap, un solo bloque con ⇅ para cambiar de token. Igual que en las pools EVM. */
+function psDep(p){var z=ST,pay=z.pay==="A"?p.A:p.B;
+ if(z.auto)return '<label for="pa">Cantidad de depósito</label><div class="box"><div class="srow"><button type="button" class="ecpk" data-act="pssw" aria-label="Cambiar de token">'+ico(pay)+esc(pay.s)+'<i aria-hidden="true">⇅</i></button><input id="pa" class="num" type="text" inputmode="decimal" value="'+esc(z.amt)+'" placeholder="0.0"></div><div class="dim" id="pbal" style="margin-top:6px"></div></div>';
+ var c=pcalc(),v=function(x){return x>0?String(+x.toFixed(Math.min(9,8))):""};
+ return '<label for="pa1">Cantidad de depósito</label><div class="box"><div class="srow"><span class="ecpk ro">'+ico(p.A)+esc(p.A.s)+'</span><input id="pa1" class="num" type="text" inputmode="decimal" value="'+(z.lt==="A"?esc(z.lv):v(c.aA))+'" placeholder="0.0"></div><div class="dim" id="pbalA" style="margin-top:6px"></div></div>'+
+  '<div class="box" style="margin-top:8px"><div class="srow"><span class="ecpk ro">'+ico(p.B)+esc(p.B.s)+'</span><input id="pa2" class="num" type="text" inputmode="decimal" value="'+(z.lt==="B"?esc(z.lv):v(c.aB))+'" placeholder="0.0"></div><div class="dim" id="pbalB" style="margin-top:6px"></div></div>'}
+/* En modo de dos bloques, el token que escribiste manda: se recalcula el total (ST.amt) para que pcalc dé esa cantidad exacta */
+function psSync(){if(ST.auto||!ST.lt)return;var c=pcalc(),v=+String(ST.lv||"").replace(",",".")||0,fa=c.fa;ST.pay=ST.lt;
+ var k=ST.lt==="A"?fa:1-fa;ST.amt=v>0&&k>1e-9?String(v/k):(v>0?"":"")}
+function psBal(p,c){var s=function(m,sy){return S.pk?"Saldo: "+f(S.bal[m]||0,6)+" "+esc(sy):"Conecta tu wallet para ver tu saldo."};
+ if(ST.auto){var pay=c.payB?p.B:p.A,e=$("pbal");if(e)e.innerHTML=s(pay.m,pay.s)+(S.pk?' · <a href="#" class="lk" data-act="psmax">Máx</a>':"");return}
+ var a=$("pbalA"),b=$("pbalB"),fa=c.fa;if(a)a.innerHTML=s(p.A.m,p.A.s)+(S.pk?' · <a href="#" class="lk" data-act="psmax">Máx</a>':"")+(fa<1e-6?' · <span class="dim">con este rango no entra '+esc(p.A.s)+"</span>":"");
+ if(b)b.innerHTML=s(p.B.m,p.B.s)+(1-fa<1e-6?' · <span class="dim">con este rango no entra '+esc(p.B.s)+"</span>":"");
+ var o1=$("pa1"),o2=$("pa2"),v=function(x){return x>0?String(+x.toFixed(8)):""};if(o1&&ST.lt!=="A"&&document.activeElement!==o1)o1.value=ST.lt?v(c.aA):o1.value;if(o2&&ST.lt!=="B"&&document.activeElement!==o2)o2.value=ST.lt?v(c.aB):o2.value}
+document.addEventListener("input",function(e){var t=e.target;if(t.id!=="pa1"&&t.id!=="pa2")return;ST.lt=t.id==="pa1"?"A":"B";ST.lv=t.value;if(!(+String(t.value).replace(",",".")>0)){ST.amt="";var o=$(t.id==="pa1"?"pa2":"pa1");if(o)o.value=""}sumPs()});
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-act='pssw'],[data-act='psmax']");if(!t)return;e.preventDefault();var p=S.pools[S.sel];if(!p)return;
+ if(t.getAttribute("data-act")==="pssw"){ST.pay=ST.pay==="A"?"B":"A";ST.amt="";return rPs()}
+ var g=function(m){return Math.max(0,(S.bal[m]||0)-(m===SOLM?.03:0))},c=pcalc();
+ if(ST.auto){var pm=ST.pay==="A"?p.A.m:p.B.m;ST.amt=String(+g(pm).toFixed(8));var i=$("pa");if(i)i.value=ST.amt;return sumPs()}
+ /* dos tokens: la mayor cantidad que cabe con los dos saldos */
+ var fa=c.fa,bA=g(p.A.m),bB=g(p.B.m),tB=Math.min(fa>1e-9?bA*p.p/fa:Infinity,1-fa>1e-9?bB/(1-fa):Infinity);if(!isFinite(tB))tB=0;tB*=.9995;
+ if(fa>1e-9){ST.lt="A";ST.lv=String(+(tB*fa/p.p).toFixed(8))}else{ST.lt="B";ST.lv=String(+(tB*(1-fa)).toFixed(8))}rPs()});
 
 /* ---------- Zap en Solana: entrar en una pool de Orca, Raydium o Meteora con cualquier token de tu wallet.
    Jupiter cambia tu token por los dos de la pool (con el 0,2 % de Kosmara) y la posición se abre después;
@@ -2365,7 +2390,7 @@ document.addEventListener("change",function(e){
  var t=e.target,id=t.id;
  if(id==="sf"){SW.from=t.value;SW.amt="";SW.res=[];rSwap()}else if(id==="st"){SW.to=t.value;SW.res=[];rSwap()}else if(id==="sw-slip"){SW.slip=+t.value;SW.res=[];rQt()}
  else if(id==="psort"){S.sort=t.value;S.focusQ=false;rPools()}
- else if(id==="ppay"){var v0=t.value;if(v0==="X"){t.value=ST.auto?ST.pay:"AB";psxOpen()}else{if(v0==="AB"){ST.auto=false}else{ST.pay=v0;ST.auto=true}var cb=$("pau");if(cb)cb.checked=ST.auto;sumPs()}}else if(id==="pau"){ST.auto=t.checked;sumPs()}else if(id==="pvia"){ST.via=t.value;sumPs()}else if(id==="pslp"){ST.slip=+t.value;sumPs()}
+ else if(id==="ppay"){var v0=t.value;if(v0==="X"){t.value=ST.auto?ST.pay:"AB";psxOpen()}else{if(v0==="AB"){ST.auto=false}else{ST.pay=v0;ST.auto=true}var cb=$("pau");if(cb)cb.checked=ST.auto;sumPs()}}else if(id==="pau"){ST.auto=t.checked;ST.amt="";ST.lt="";ST.lv="";rPs()}else if(id==="pvia"){ST.via=t.value;sumPs()}else if(id==="pslp"){ST.slip=+t.value;sumPs()}
  else if(id==="jk"){S.key=t.value.trim()||KZJ;LS("kz_jup",t.value.trim());loadPools()}
  else if(id==="rp"){S.rpc=t.value.trim();LS("kz_rpc",S.rpc);toast("RPC guardado.");if(S.pk)loadBal().then(rSwap)}
 });
@@ -3311,6 +3336,21 @@ document.addEventListener("input",function(e){var t=e.target;if(!EC.info||EC.mod
  if(t.id==="ecamt2"){var v=+String(t.value).replace(",",".")||0;EC.amt=q.b>0?String(+(v*q.a/q.b).toFixed(8)):"";var a=$("ecamt");if(a)a.value=EC.amt;ecUpd()}
  else if(t.id==="ecamt"){EC.amt=t.value;var b2=$("ecamt2"),Pl=ecPlan();if(b2)b2.value=Pl.b>0?String(+Pl.b.toFixed(8)):""}});
 
+/* Pools EVM: arrastrar las asas del rango (la ventana del gráfico queda fija mientras arrastras) y +/− de un tick */
+function ecSetR(lo,hi){var I=EC.info;if(!(lo>0)||!(hi>lo))return;EC.lo=String(+lo.toPrecision(7));EC.hi=String(+hi.toPrecision(7));if(EC.r==="full")EC.r=5;
+ document.querySelectorAll("#ecf [data-ecr]").forEach(function(b){b.classList.remove("on")});
+ [["eclo",lo],["echi",hi]].forEach(function(z){var e=$(z[0]);if(e&&document.activeElement!==e)e.value=String(+z[1].toPrecision(7)).replace(".",",")});
+ if(EC.mode==="two"){var Pl=ecPlan(),b2=$("ecamt2");if(b2&&document.activeElement!==b2)b2.value=Pl.b>0?String(+Pl.b.toFixed(8)):""}ecUpd()}
+function ecDrag(e){var el=$("ecsvg"),I=EC.info;if(!el||!I||EC.r==="full"||!EC.w)return;var r=el.getBoundingClientRect(),R=ecRange(),w=EC.drag?EC.win:EC.w,x=w[0]+(e.clientX-r.left)/r.width*(w[1]-w[0]);
+ if(e.type==="pointerdown"){EC.drag=Math.abs(x-R.lo)<=Math.abs(x-R.hi)?"lo":"hi";EC.win=EC.w.slice();EC.winId=I.chain+I.pool;w=EC.win;try{el.setPointerCapture(e.pointerId)}catch(z){}}
+ if(!EC.drag)return;e.preventDefault();x=Math.max(w[0]*1.0001,Math.min(w[1],x));var lo=R.lo,hi=R.hi;if(EC.drag==="lo")lo=Math.min(x,hi*.999);else hi=Math.max(x,lo*1.001);ecSetR(lo,hi)}
+document.addEventListener("pointerdown",function(e){if(e.target.closest&&e.target.closest("#ecsvg"))ecDrag(e)});
+document.addEventListener("pointermove",function(e){if(EC.drag)ecDrag(e)});
+document.addEventListener("pointerup",function(){if(EC.drag){EC.drag="";try{ecDraw()}catch(z){}}});
+document.addEventListener("pointercancel",function(){EC.drag=""});
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-ecs]");if(!b||!EC.info)return;e.preventDefault();var v=b.getAttribute("data-ecs").split(":"),R=ecRange(),k=Math.pow(1.0001,Math.max(1,EC.info.ts||1)),lo=R.lo,hi=R.hi;
+ if(v[0]==="lo")lo=+v[1]>0?lo*k:lo/k;else hi=+v[1]>0?hi*k:hi/k;if(lo<hi)ecSetR(lo,hi)});
+
 function rEc0(){var el=$("ecf");if(!el)return;var p=EC.p;
  if(EC.err){el.innerHTML=(EC.err==="ext"?'<div class="dim" style="margin-top:12px">Esta pool no es de liquidez concentrada compatible, así que se abre en '+esc(p.pr)+".</div>":'<div class="stat dn">'+esc(EC.err)+"</div>")+'<a class="btn p" href="'+esc(safeU(p.url))+'" target="_blank" rel="noopener">Abrir en '+esc(p.pr)+" ↗</a>";return}
  var I=EC.info,Pl=ecPlan(),R=Pl.R,inR=R.t.full||(I.price>R.lo&&I.price<R.hi);
@@ -3318,8 +3358,9 @@ function rEc0(){var el=$("ecf");if(!el)return;var p=EC.p;
  el.innerHTML='<div class="dim" style="margin-top:6px">'+esc(I.dex)+" · comisión "+f(I.fee,4)+"% · precio "+fp(I.price)+" "+esc(I.symB)+" por "+esc(I.symA)+"</div>"+
   '<div class="chips">'+chips+"</div>"+(I.hooks?'<div class="dim" style="margin-top:6px;font-size:13px">Esta pool de Uniswap v4 usa un hook (un contrato extra que la propia pool añade). Si el hook no permite la operación, tu wallet te avisará antes de firmar.</div>':"")+
   (EC.r==="full"?'<div class="dim" style="margin-top:6px">Rango completo: la posición siempre está dentro de rango, pero gana menos comisiones por dólar.</div>':
-  '<div class="srow" style="gap:8px;margin-top:8px"><label class="dim" style="flex:1">Mínimo<input id="eclo" class="num" type="text" inputmode="decimal" value="'+esc(EC.lo!==""?EC.lo:+R.lo.toPrecision(6))+'"></label><label class="dim" style="flex:1">Máximo<input id="echi" class="num" type="text" inputmode="decimal" value="'+esc(EC.hi!==""?EC.hi:+R.hi.toPrecision(6))+'"></label></div>')+
-  '<svg id="ecsvg" class="ecsvg" viewBox="0 0 340 140" role="img" aria-label="Liquidez del pool por precio y tu rango"></svg><div class="yest" id="ecyest"></div>'+
+  '<div class="dim" style="margin-top:8px;font-size:12px">Arrastra las barras verdes o escribe el precio mínimo y máximo.</div>')+
+  '<svg id="ecsvg" class="ecsvg" viewBox="0 0 340 140" role="img" aria-label="Liquidez del pool por precio y tu rango; arrastra las asas para cambiarlo"></svg>'+
+  (EC.r==="full"?"":'<div class="rvi">'+[["lo","eclo","Precio mínimo",EC.lo!==""?EC.lo:+R.lo.toPrecision(6)],["hi","echi","Precio máximo",EC.hi!==""?EC.hi:+R.hi.toPrecision(6)]].map(function(z){return '<div class="rvb"><label for="'+z[1]+'">'+z[2]+'</label><input id="'+z[1]+'" class="num" type="text" inputmode="decimal" value="'+esc(String(z[3]).replace(".",","))+'"><span><button class="btn" data-ecs="'+z[0]+':1" aria-label="Subir '+z[2].toLowerCase()+'">+</button><button class="btn" data-ecs="'+z[0]+':-1" aria-label="Bajar '+z[2].toLowerCase()+'">−</button></span></div>'}).join("")+"</div>")+'<div class="yest" id="ecyest"></div>'+
   '<label for="ecamt" style="margin-top:12px;display:block">'+"Cantidad de depósito"+'</label><div class="box"><div class="srow">'+(EC.mode==="zap"?'<button type="button" class="ecpk" data-act="ecztk" aria-label="Elegir token">'+vpIco(EC.zt)+esc(EC.zt.s)+'<i aria-hidden="true">▾</i></button>':EC.mode==="one"?'<button type="button" class="ecpk" data-act="ecsw" aria-label="Cambiar de token">'+ecPkLbl()+'<i aria-hidden="true">⇅</i></button>':'<span class="ecpk ro">'+ecPkLbl()+"</span>")+'<input id="ecamt" class="num" type="text" inputmode="decimal" value="'+esc(EC.amt)+'" placeholder="0.0"></div>'+
   '<div class="dim" id="ecbal" style="margin-top:6px">'+ecBalTxt()+"</div></div>"+
   (EC.mode==="two"?'<div class="box" style="margin-top:8px"><div class="srow"><span class="ecpk ro">'+ico({s:I.symB,m:I.mB})+esc(I.symB)+'</span><input id="ecamt2" class="num" type="text" inputmode="decimal" value="'+(Pl.b>0?esc(String(+Pl.b.toFixed(8))):"")+'" placeholder="0.0"></div><div class="dim" id="ecbal2" style="margin-top:6px">'+ecBal2Txt()+"</div></div>":"")+
@@ -3432,13 +3473,17 @@ async function ecLiq(){var I=EC.info;if(!I||!kzEvmPos.liqLine)return;var id=I.ch
    if(o["24h"]!=null){o["7d"]=o["24h"]*7;o["30d"]=o["24h"]*30;Object.keys(o).forEach(function(k){if(YHRS[k]<24&&!(o[k]>=o["24h"]*YHRS[k]/24*.2))o[k]=o["24h"]*YHRS[k]/24})}ECL["v"+id]={ok:1,vw:o}}
   catch(e){ECL["v"+id]=EC.p&&EC.p.vol>0?{ok:1,vw:(function(v){var o={};Object.keys(YHRS).forEach(function(k){o[k]=v*YHRS[k]/24});return o})(+EC.p.vol)}:{err:1}}if(EC.info===I)ecDraw()}}
 function ecDraw(){var el=$("ecsvg"),I=EC.info;if(!el||!I)return;var id=I.chain+I.pool,q=ECL[id],Pl=ecPlan(),R=Pl.R,pr=I.price,full=R.t.full;
- var lo=full?pr*.7:R.lo,hi=full?pr*1.3:R.hi,sp=Math.max(hi-lo,pr*.04),w0=Math.max(pr*.7,Math.min(lo,pr)-sp*.5),w1=Math.min(pr*1.3,Math.max(hi,pr)+sp*.5),W=340,B=110,N=56,X=function(x){return (x-w0)/(w1-w0)*W},bars=[],mx=0,i;
+ var lo=full?pr*.7:R.lo,hi=full?pr*1.3:R.hi,sp=Math.max(hi-lo,pr*.04),w0=Math.max(pr*.5,Math.min(lo,pr)-sp*.5),w1=Math.min(pr*1.6,Math.max(hi,pr)+sp*.5);
+ if(EC.win&&!full&&EC.winId===id){w0=EC.win[0];w1=EC.win[1];if(!EC.drag&&(lo<w0||hi>w1)){EC.win=null;w0=Math.max(pr*.5,Math.min(lo,pr)-sp*.5);w1=Math.min(pr*1.6,Math.max(hi,pr)+sp*.5)}}
+ EC.w=[w0,w1];var W=340,B=110,N=56,X=function(x){return (x-w0)/(w1-w0)*W},bars=[],mx=0,i;
  if(q&&q.ok){for(i=0;i<N;i++){var x0=w0+(w1-w0)*i/N,x1=w0+(w1-w0)*(i+1)/N,l=liqPx(q,(x0+x1)/2);bars.push([x0,x1,l]);if(l>mx)mx=l}}
  var g="";bars.forEach(function(b){if(b[2]==null||!mx)return;var h=Math.max(1,b[2]/mx*(B-24)),inr=full||(b[1]>lo&&b[0]<hi);g+='<rect x="'+(X(b[0])+.6).toFixed(1)+'" y="'+(B-h).toFixed(1)+'" width="'+Math.max(1,X(b[1])-X(b[0])-1.2).toFixed(1)+'" height="'+h.toFixed(1)+'" rx="1" fill="'+(inr?"rgba(20,241,149,.55)":"rgba(255,255,255,.16)")+'"/>'});
  var xa=Math.max(0,X(lo)),xb=Math.min(W,X(hi)),xp=X(pr);
  g+='<rect x="'+xa.toFixed(1)+'" y="16" width="'+Math.max(0,xb-xa).toFixed(1)+'" height="'+(B-16)+'" fill="rgba(20,241,149,.07)"/><line x1="0" x2="'+W+'" y1="'+B+'" y2="'+B+'" stroke="rgba(255,255,255,.18)"/>';
  g+='<line x1="'+xp.toFixed(1)+'" x2="'+xp.toFixed(1)+'" y1="14" y2="'+B+'" stroke="#e8e8f0" stroke-width="1.5"/><text x="'+Math.min(W-40,Math.max(40,xp)).toFixed(1)+'" y="10" text-anchor="middle" class="rv-p">'+fp(pr)+"</text>";
- if(!full)[xa,xb].forEach(function(x){if(x>0&&x<W)g+='<line x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="22" y2="'+B+'" stroke="#14f195" stroke-width="2"/>'});
+ if(!full)[["lo",X(lo),lo,-1],["hi",X(hi),hi,1]].forEach(function(h){var x=Math.min(W-2,Math.max(2,h[1])),v=(h[2]/pr-1)*100;
+  g+='<g class="rv-h"><line x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="24" y2="'+B+'" stroke="#14f195" stroke-width="2"/><rect x="'+(x-9).toFixed(1)+'" y="24" width="18" height="26" rx="4" fill="#14f195"/><line x1="'+(x-2.5).toFixed(1)+'" x2="'+(x-2.5).toFixed(1)+'" y1="31" y2="43" stroke="#04140c" stroke-width="1.6"/><line x1="'+(x+2.5).toFixed(1)+'" x2="'+(x+2.5).toFixed(1)+'" y1="31" y2="43" stroke="#04140c" stroke-width="1.6"/>'+
+   '<text x="'+((h[3]<0?x>50:x>W-50)?x-13:x+13).toFixed(1)+'" y="'+((h[3]<0?x>50:x>W-50)===(h[3]<0)?42:62)+'" text-anchor="'+((h[3]<0?x>50:x>W-50)?"end":"start")+'" class="rv-pc">'+(v>0?"+":"")+f(v,Math.abs(v)<10?1:0)+"%</text></g>"});
  for(i=0;i<4;i++){var v=w0+(w1-w0)*(i+.5)/4;g+='<text x="'+X(v).toFixed(1)+'" y="'+(B+18)+'" text-anchor="middle" class="rv-ax">'+fp(v)+"</text>"}
  if(!(q&&q.ok))g+='<text x="'+W/2+'" y="'+(B-40)+'" text-anchor="middle" class="rv-ax">'+(q&&q.err?"No se pudo leer la liquidez del pool":"Leyendo la liquidez del pool…")+"</text>";
  el.innerHTML=g;
@@ -3453,12 +3498,12 @@ function ecDraw(){var el=$("ecsvg"),I=EC.info;if(!el||!I)return;var id=I.chain+I
   else{var earn=vol*(I.fee/100)*Lm/(La+Lm),pc_=earn/usdV*100;v=(amt?'<b class="up">'+cur(earn,2)+"</b>":"")+'<span class="yp">'+f(pc_,pc_<1?3:2)+" %</span>"}}
  ye.innerHTML=ynRow(sel,v)}
 document.addEventListener("click",function(e){var c=e.target.closest&&e.target.closest("[data-ecr],[data-act='ecmax'],[data-act='ecmk']");if(!c||!EC.info)return;
- if(c.hasAttribute("data-ecr")){var v=c.getAttribute("data-ecr");EC.r=v==="full"?"full":+v;EC.lo="";EC.hi="";rEc()}
+ if(c.hasAttribute("data-ecr")){var v=c.getAttribute("data-ecr");EC.r=v==="full"?"full":+v;EC.lo="";EC.hi="";EC.win=null;rEc()}
  else if(c.getAttribute("data-act")==="ecmax"){e.preventDefault();if(EC.mode==="zap"){var zt=EC.zt,gz=zt.m===NAT0?(kzEvmPos.CH[EC.info.chain].gas||.0005):0,dz=Math.pow(10,Math.min(8,zt.d));EC.amt=String(Math.floor(Math.max(0,zt.a-gz)*dz)/dz);var iz=$("ecamt");if(iz)iz.value=EC.amt;ecUpd();return}if(EC.mode==="x"){var x=EC.px,g=x.c==="BTC"?.00005:x.m===SOLM?.012:x.m===NAT0?(kzEvmPos.CH[kzVault.KEY[x.c]]||{gas:.0005}).gas:0,dd=Math.pow(10,Math.min(8,x.d));EC.amt=String(Math.floor(Math.max(0,x.a-g)*dd)/dd);var ix=$("ecamt");if(ix)ix.value=EC.amt;ecUpd();return}
   if(EC.mode==="two"&&EC.bal){var R2=ecRange(),q2=kzEvmPos.ratio(EC.info,R2.t.tl,R2.t.tu),mA=q2.b>0?Math.min(EC.bal.A,EC.bal.B*q2.a/q2.b):EC.bal.A;EC.amt=String(+mA.toFixed(8));var i2=$("ecamt");if(i2)i2.value=EC.amt;var j2=$("ecamt2"),P2=ecPlan();if(j2)j2.value=P2.b>0?String(+P2.b.toFixed(8)):"";ecUpd();return}
   if(EC.bal){EC.amt=String(+EC.bal[EC.pay].toFixed(8));var i=$("ecamt");if(i)i.value=EC.amt;ecUpd()}}
  else ecMake()});
-document.addEventListener("input",function(e){var t=e.target;if(!EC.info)return;if(t.id==="ecamt"){EC.amt=t.value;ecUpd()}else if(t.id==="eclo"){EC.lo=t.value;ecUpd()}else if(t.id==="echi"){EC.hi=t.value;ecUpd()}});
+document.addEventListener("input",function(e){var t=e.target;if(!EC.info)return;if(t.id==="ecamt"){EC.amt=t.value;ecUpd()}else if(t.id==="eclo"||t.id==="echi"){var R0=ecRange();if(EC.lo==="")EC.lo=String(+R0.lo.toPrecision(7));if(EC.hi==="")EC.hi=String(+R0.hi.toPrecision(7));var vv=String(t.value).replace(",",".");if(t.id==="eclo")EC.lo=vv;else EC.hi=vv;document.querySelectorAll("#ecf [data-ecr]").forEach(function(b){b.classList.remove("on")});if(EC.mode==="two"){var Pl2=ecPlan(),b3=$("ecamt2");if(b3)b3.value=Pl2.b>0?String(+Pl2.b.toFixed(8)):""}ecUpd()}});
 document.addEventListener("change",function(e){var t=e.target;if(!EC.info)return;});
 async function ecMake(){var I=EC.info,res=function(h){var e=$("ecres");if(e)e.innerHTML=h};
  try{if(EC.mode==="zap")return await zapMake(res);if(EC.mode==="x"){var x=EC.px,raw=vRaw(EC.amt,x.d),cid=kzEvmPos.CH[I.chain].id,t=ecTgt(),tm=t==="A"?I.mA:I.mB,dec=t==="A"?I.decA:I.decB,nat=tm===I.wnative&&!kzEvmPos.CH[I.chain].noWrap;
