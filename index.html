@@ -778,7 +778,7 @@ function short(a){return a&&a.length>12?a.slice(0,5)+"…"+a.slice(-4):a||""}
 /* ---------- Bitcoin: wallet (Phantom, Xverse, UniSat, OKX), saldo y uso en toda la interfaz vía Relay (y THORChain con UniSat/OKX) ---------- */
 var RLY_BTC=8253038,RLY_BTCC="bc1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqmql8k8",BTCW={ph:{n:"Phantom",site:"https://phantom.com"},xv:{n:"Xverse",site:"https://www.xverse.app"},us:{n:"UniSat",site:"https://unisat.io"},okx:{n:"OKX Wallet",site:"https://www.okx.com/web3"},lt:{n:"Leather",site:"https://leather.io"},me:{n:"Magic Eden",site:"https://wallet.magiceden.io"},bg:{n:"Bitget Wallet",site:"https://web3.bitget.com"},wc:{n:"WalletConnect",site:""}};
 /* ID de proyecto de Reown (WalletConnect). Vacío = WalletConnect desactivado. Se pone aquí cuando Cristian lo cree en cloud.reown.com */
-window.KZ_WC_PID=window.KZ_WC_PID||"";
+window.KZ_WC_PID=window.KZ_WC_PID||"8e691693686b3548dbae43e99203ec5f";
 var BTCI={xv:"./wallets/xverse.png",us:"./wallets/unisat.png",lt:"./wallets/leather.png",me:"./wallets/magiceden.svg",bg:"./wallets/bitget.svg",wc:"./wallets/walletconnect.svg"};
 function btcLoad(){try{var o=JSON.parse(localStorage.getItem("kz_btc")||"null");if(o&&o.a){S.baddr=o.a;S.bid=o.id;S.bname=o.n}}catch(e){}}
 function btcBtns(){var L=window.kzBtc?kzBtc.list():Object.keys(BTCW).map(function(k){return{id:k,n:BTCW[k].n,on:false}});
@@ -793,6 +793,32 @@ window.kzBtcWcUri=function(u){var el=$("btcwc");if(!el)return;if(!u){el.innerHTM
  if(MOB){try{location.href=u}catch(e){}}
  var draw=function(){try{var q=qrcode(0,"M");q.addData(u);q.make();$("btcqr").innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){}};
  if(window.qrcode)draw();else{var sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";sc.onload=draw;document.head.appendChild(sc)}};
+
+/* ---------- WalletConnect para EVM: una wallet de otra app (MetaMask, Trust…) sin salir del navegador donde estás ---------- */
+var EWC={p:null,busy:false};
+var EWC_CH=[1,56,8453,42161,10,137,43114,59144,130,143,42220,9745,100,534352,146,324,57073,5000,1868,1088,196,999,480,747474];
+async function wcProvE(){if(EWC.p)return EWC.p;var M=await import("https://cdn.jsdelivr.net/npm/@walletconnect/ethereum-provider@2/+esm"),EP2=M.EthereumProvider||(M.default&&M.default.EthereumProvider)||M.default;
+ EWC.p=await EP2.init({projectId:window.KZ_WC_PID,showQrModal:false,optionalChains:EWC_CH,optionalMethods:["eth_sendTransaction","personal_sign","eth_signTypedData_v4","eth_sign","wallet_switchEthereumChain","wallet_addEthereumChain"],
+  metadata:{name:"Kosmara",description:"DeFi sin custodia",url:location.origin,icons:[location.origin+"/icons/icon-192.png"]}});
+ EWC.p.on("display_uri",wcUri);
+ EWC.p.on("accountsChanged",function(L){if(S.eid==="wc"&&L&&L[0]&&L[0].toLowerCase()!==String(S.eaddr).toLowerCase()){S.eaddr=L[0];$("addr").value=L[0];rConn();loadHold(true)}});
+ EWC.p.on("disconnect",function(){if(S.eid==="wc"){wOutE();toast("WalletConnect desconectado desde la wallet.")}});
+ return EWC.p}
+function wcName(p){try{var m=p.session&&p.session.peer&&p.session.peer.metadata;return (m&&m.name)||"WalletConnect"}catch(e){return "WalletConnect"}}
+function wcOn(p,a){S.ev=p;S.eaddr=a;S.eid="wc";S.ename=wcName(p);LS("kz_we","wc");$("addr").value=a;rConn();loadHold(true)}
+function wcUri(u){var el=$("evwc");if(!el)return;var e=encodeURIComponent(u),L=[["MetaMask","metamask://wc?uri="+e],["Trust","trust://wc?uri="+e],["OKX","okex://main/wc?uri="+e],["Rainbow","rainbow://wc?uri="+e]];
+ el.innerHTML=(MOB?'<div class="wgrid">'+L.map(function(x){return '<a class="wbtn" style="justify-content:center" href="'+esc(x[1])+'">'+esc(x[0])+"</a>"}).join("")+'</div><a class="btn" style="display:block;text-align:center;margin-top:10px" href="'+esc(u)+'">Otra wallet</a><p class="dim" style="font-size:12.5px;margin:12px 0 0;text-align:center">Aprueba la conexión en la wallet y vuelve aquí.</p>':
+  '<div id="evqr" style="margin:14px auto;width:240px;max-width:100%;background:#fff;padding:10px;border-radius:12px"></div>')+'<div style="text-align:center;margin-top:10px"><button class="btn" type="button" data-ewcopy>Copiar enlace</button></div>';
+ el.querySelector("[data-ewcopy]").onclick=function(){try{navigator.clipboard.writeText(u);toast("Copiado.")}catch(x){}};
+ if(!MOB){var draw=function(){try{var q=qrcode(0,"M");q.addData(u);q.make();$("evqr").innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(x){}};
+  if(window.qrcode)draw();else{var sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";sc.onload=draw;document.head.appendChild(sc)}}}
+async function wcStart(){if(EWC.busy)return;EWC.busy=true;
+ try{var p=await wcProvE();if(p.session&&p.accounts&&p.accounts[0]){wcOn(p,p.accounts[0])}else{await p.connect();var a=(p.accounts||[])[0]||(await p.request({method:"eth_accounts"}))[0];if(!a)throw new Error("La wallet no devolvió ninguna dirección.");wcOn(p,a)}
+  S.sheetOpen=false;$("sheet").hidden=true;toast(S.ename+" conectada por WalletConnect: firmarás en esa app.")}
+ catch(e){var el=$("evwc");if(el&&S.wv==="wc")el.innerHTML='<div class="dn" style="text-align:center;margin:14px 0">'+esc(/reject|cancel|closed|expired/i.test(String(e&&e.message))?"Conexión cancelada.":fe(e))+'</div><button class="btn p" style="display:block;margin:0 auto" data-wv="wc">Reintentar</button>'}
+ finally{EWC.busy=false}}
+/* al volver a abrir Kosmara, recupera la sesión de WalletConnect si sigue viva */
+(function(){try{if(LS("kz_we")!=="wc"||!window.KZ_WC_PID)return;setTimeout(function(){wcProvE().then(function(p){if(p.session&&p.accounts&&p.accounts[0]&&!S.eaddr)wcOn(p,p.accounts[0])}).catch(function(){})},800)}catch(e){}})();
 function btcOut(){S.baddr=S.bid=S.bname="";S.bbal=null;LS("kz_btc","");HD.btc=null;rSheet();btcRe();try{rHold()}catch(z){}}
 function btcRe(){try{if(S.view==="swap")rSwap();if(VT.p&&$("ps")&&!$("ps").hidden)rVt();if(S.view==="borrow")rBrMain()}catch(z){}}
 async function btcBal(force){if(!S.baddr||!window.kzBtc)return null;if(!force&&S.bbal!=null&&Date.now()-(S.bbt||0)<60000)return S.bbal;
@@ -2006,6 +2032,7 @@ function rSheet(){
    '<div class="wgrid g3">'+wTile(WID("ph"),"Solana")+wTile(WID("mm"),"Ethereum y redes EVM")+
    '<button class="wt" data-wv="all" aria-label="Ver otras wallets"><span class="wt-i"><span class="wl wmini">'+ot.map(wIcon).join("")+"</span></span><span>Otras<small>Ledger y más</small></span></button></div>";
   var tw=MOB?null:wTwin();if(tw)h+='<button class="wbtn" data-w="'+tw[0].id+'" data-net="'+tw[1]+'" style="margin-top:12px;justify-content:center;background:rgba(171,159,242,.2);color:#fff;border:1px solid rgba(171,159,242,.5);font-size:15px">Conectar también '+esc(tw[0].n)+(tw[1]==="evm"?" en Ethereum y Base":" en Solana")+"</button>";
+  if(window.KZ_WC_PID&&!(S.eaddr&&S.eid==="wc"))h+='<button class="wbtn" data-wv="wc" style="margin-top:12px;justify-content:center"><img src="./wallets/walletconnect.svg" alt="" width="20" height="20" style="border-radius:5px"> '+(MOB?"Conectar otra wallet EVM (MetaMask, Trust…)":"Conectar con QR (WalletConnect)")+"</button>";
   h+='<button class="wbtn" data-wv="btc" style="margin-top:12px;justify-content:center"><img src="./chains/bitcoin.svg" alt="" width="20" height="20" style="border-radius:50%"> '+(S.baddr?esc(S.bname||"Bitcoin")+" · "+esc(short(S.baddr)):"Conectar wallet de Bitcoin")+"</button>";
   if(S.pk||S.eaddr)h+='<div class="wcon">'+(S.pk?'<div class="row"><span><span class="dot" style="background:var(--up)"></span>'+esc(S.wname)+' <small class="dim">Solana</small></span><span class="v num">'+short(S.pk)+' <button class="wx" data-wout="s" aria-label="Desconectar Solana">×</button></span></div>':"")+
    (S.eaddr?'<div class="row"><span><span class="dot" style="background:var(--up)"></span>'+esc(S.ename)+' <small class="dim">EVM</small></span><span class="v num">'+short(S.eaddr)+' <button class="wx" data-wout="e" aria-label="Desconectar EVM">×</button></span></div>':"")+
@@ -2015,6 +2042,9 @@ function rSheet(){
   h='<div class="wvh">'+B("main")+"<b>Bitcoin</b>"+X+"</div>"+(S.baddr?'<div class="wcon"><div class="row"><span><span class="dot" style="background:var(--up)"></span>'+esc(S.bname||"Bitcoin")+' <small class="dim">Bitcoin</small></span><span class="v num">'+esc(short(S.baddr))+' <button class="wx" data-bout aria-label="Desconectar Bitcoin">×</button></span></div></div>':"")+
    '<div class="wgrid">'+btcBtns()+'</div><div id="btcwc"></div>'+
    '<p class="dim" style="margin:18px 0 0;font-size:12.5px;line-height:1.5"><span>Con tu BTC puedes cambiar a cualquier token y red, depositar en bóvedas o usarlo de garantía en préstamos, y retirar en BTC. Firmas tú en tu wallet de Bitcoin; Kosmara no toca tus fondos. Los envíos desde Bitcoin tardan lo que tarde en confirmarse el bloque (normalmente 10-30 min).</span> <span>'+(MOB?"En el móvil, abre Kosmara dentro de la app de tu wallet (Phantom o Xverse).":"Con Ledger: añádela en Xverse o Leather y confirma en el dispositivo.")+"</span></p>";
+ }else if(v==="wc"){
+  h='<div class="wvh">'+B("main")+"<b>WalletConnect</b>"+X+'</div><p class="wsub">'+(MOB?"Conecta una wallet de Ethereum y redes EVM de otra app sin salir de aquí: así puedes tener a la vez Phantom (Solana) y MetaMask, Trust o la que uses.":"Escanea el código con la wallet de tu móvil (MetaMask, Trust, Rabby, OKX, Ledger Live…). Firmarás cada operación en el móvil.")+'</p><div id="evwc"><div class="dim" style="text-align:center;margin:16px 0">Preparando la conexión…</div></div>';
+  setTimeout(wcStart,0);
  }else if(v==="all"){
   var L=WL.filter(function(w){return w.id!=="ph"&&w.id!=="mm"}).concat(HWL).sort(function(a,b){return (a.sn||a.n).localeCompare(b.sn||b.n)});
   h='<div class="wvh">'+B("main")+"<b>Elige wallet</b>"+X+'</div><div class="wgrid">'+L.map(function(w){return wTile(w)}).join("")+"</div>"+
@@ -2065,7 +2095,7 @@ async function wallet(id,net){
 function wOutS(){try{if(S.sw&&S.sw.p&&S.sw.p.disconnect)S.sw.p.disconnect()}catch(e){}
  S.sw=null;S.pk="";S.wid="";S.wname="";S.bal={};LS("kz_w","-");HD.sol=null;HD.key="";S.positions=(S.positions||[]).filter(function(p){return p.evm});S.posOk=false;S.vlt=null;
  rConn();rSwap();rWallet();rPf();rSheet();toast("Wallet de Solana desconectada.")}
-function wOutE(){S.ev=null;S.eaddr="";S.eid="";S.ename="";LS("kz_we","");HD.evm=null;HD.key="";S.positions=(S.positions||[]).filter(function(p){return !p.evm});if(typeof EP!=="undefined")EP.ow=null;
+function wOutE(){try{if(S.eid==="wc"&&EWC.p&&EWC.p.session)EWC.p.disconnect().catch(function(){})}catch(e){}S.ev=null;S.eaddr="";S.eid="";S.ename="";LS("kz_we","");HD.evm=null;HD.key="";S.positions=(S.positions||[]).filter(function(p){return !p.evm});if(typeof EP!=="undefined")EP.ow=null;
  rConn();rSwap();rWallet();rPf();rSheet();toast("Wallet EVM desconectada.")}
 function wOut(){
  try{if(S.sw&&S.sw.p&&S.sw.p.disconnect)S.sw.p.disconnect()}catch(e){}
@@ -2463,7 +2493,7 @@ var ROAD=[
  ["test", "Más puntos", "Bóvedas, préstamos, Raydium, Meteora y swaps en redes EVM ya suman. Las wallets EVM pueden vincular su wallet de Solana para el KORA."],
  ["soon", "Token KORA", "10 millones de suministro fijo, con reparto inicial a partir de los puntos."],
  ["soon", "Staking de KORA", "Sin bloqueo: recompensas en KORA, comisiones más bajas y más puntos."],
- ["soon", "Conexión por QR (WalletConnect)", "Para usar a la vez wallets de Solana y EVM en el móvil."],
+ ["test", "Conexión por QR (WalletConnect)", "Para usar a la vez wallets de Solana y EVM en el móvil."],
  ["soon", "Chat de ayuda", "Respuestas al momento dentro de Kosmara."],
  ["soon", "Programa de referidos", "Comparte tu enlace y gana una parte de las comisiones de quien invites."],
  ["soon", "Informe fiscal", "Ganancias y pérdidas listas para la declaración."],
