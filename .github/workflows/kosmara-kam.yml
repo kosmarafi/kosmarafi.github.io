@@ -29,9 +29,10 @@ jobs:
             echo "== version"; node -e "console.log(require('./node_modules/@kamino-finance/kliquidity-sdk/package.json').version)" || true
             F=$(ls node_modules/@kamino-finance/kliquidity-sdk/dist/Kamino.d.ts 2>/dev/null || grep -rl "class Kamino" node_modules/@kamino-finance/kliquidity-sdk/dist --include=*.d.ts | head -1)
             echo "== file $F"
-            grep -nE "^\s*(deposit|singleSidedDepositToken[AB]|withdrawShares|withdrawAllShares|getStrategiesWithAddresses|getCreateAssociatedTokenAccountInstructionsIfNotExist|calculateAmountsToBeDeposited)\(" -A6 "$F" | cut -c1-220 | head -80
+            grep -nE "\b(deposit|withdrawShares|withdrawAllShares|getStrategiesWithAddresses|calculateAmountsToBeDeposited)\b\s*[(:=]" -A4 "$F" | cut -c1-240 | head -60
             echo "== WithdrawShares"; grep -rhE "(interface|type) WithdrawShares" -A8 node_modules/@kamino-finance/kliquidity-sdk/dist --include=*.d.ts | head -12
-            echo "== strategy fields"; grep -rhE "(tokenAMint|tokenBMint|sharesMint|strategyLookupTable|tokenATokenProgram)\b" node_modules/@kamino-finance/kliquidity-sdk/dist/@codegen/kliquidity/accounts/WhirlpoolStrategy.d.ts 2>/dev/null | head -8
+            echo "== strategy fields"; grep -rhoE "\b(tokenAMint|tokenBMint|sharesMint|strategyLookupTable|tokenATokenProgram)\b: [A-Za-z]+" $(grep -rl "class WhirlpoolStrategy" node_modules/@kamino-finance/kliquidity-sdk/dist --include=*.d.ts | head -1) | sort -u | head -8
+            echo "== bare imports left"; grep -oE 'from ?"[@a-z][^"./]*[^"]*"' ../sdk/kz-kam.js | sort -u | head
           } > ../sdk/kam-api.txt 2>&1
       - name: Guardar resultado
         if: always()
