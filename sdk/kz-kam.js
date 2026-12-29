@@ -169537,14 +169537,15 @@ async function G5t(e, t) {
   e.forEach((o) => {
     n.add(o.programId), o.accounts.forEach((i) => n.add(i.pubkey));
   });
-  try {
-    const o = await fetch("https://api.kamino.finance/luts/find-minimal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ addresses: [...n] }) });
-    if (o.ok) {
-      const i = await o.json(), a = i.lutAddresses || i.luts || i;
-      if (Array.isArray(a) && a.length) return a.map(String);
+  for (const o of ["https://api.kamino.finance/luts/find-minimal", "https://kosmara-points.kosmarafi.workers.dev/kam/luts"])
+    try {
+      const i = await fetch(o, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ addresses: [...n] }) });
+      if (i.ok) {
+        const a = await i.json(), c = a.lutAddresses || a.luts || a;
+        if (Array.isArray(c) && c.length) return c.map(String);
+      }
+    } catch {
     }
-  } catch {
-  }
   const r = t && t.strategyLookupTable ? String(t.strategyLookupTable) : "";
   return r && r !== Jve ? [r] : [];
 }

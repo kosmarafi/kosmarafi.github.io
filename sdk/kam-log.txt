@@ -29,7 +29,7 @@ npm warn ERESOLVE overriding peer dependency
 npm warn deprecated rpc-websockets@9.3.10: This version is deprecated. Please upgrade to rpc-websockets@10.
 npm warn deprecated uuid@8.3.2: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
 
-added 564 packages, and audited 565 packages in 35s
+added 564 packages, and audited 565 packages in 34s
 
 25 packages are looking for funding
   run `npm fund` for details
@@ -55,6 +55,6 @@ transforming...
 [32m✓[39m 2401 modules transformed.
 rendering chunks...
 computing gzip size...
-[2m../sdk/[22m[36mkz-kam.js  [39m[1m[33m6,398.00 kB[39m[22m[2m │ gzip: 1,244.86 kB[22m
-[32m✓ built in 11.04s[39m
+[2m../sdk/[22m[36mkz-kam.js  [39m[1m[33m6,398.10 kB[39m[22m[2m │ gzip: 1,244.91 kB[22m
+[32m✓ built in 10.79s[39m
 BUILD OK
