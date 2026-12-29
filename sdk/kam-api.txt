@@ -1,0 +1,14 @@
+== version
+16.0.1
+== file node_modules/@kamino-finance/kliquidity-sdk/dist/Kamino.d.ts
+== WithdrawShares
+export interface WithdrawShares {
+    prerequisiteIxs: Instruction[];
+    withdrawIx: Instruction;
+    closeSharesAtaIx?: Instruction;
+}
+export interface MetadataProgramAddressesOrca {
+    position: Address;
+    positionBump: number;
+    positionMetadata: Address;
+== strategy fields
