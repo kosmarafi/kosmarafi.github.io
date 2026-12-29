@@ -542,7 +542,7 @@ option{background:#133b39}
 .mq{width:100%;margin:0 0 10px}.mlg small{font-size:12px;margin-left:4px}
 .albox{display:flex;flex-direction:column;gap:8px;background:rgba(0,0,0,.2);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:6px}.albox .btn{margin:0}.albox input{flex:1;min-width:0;font:inherit;font-size:15px;padding:10px 12px;text-align:left;height:auto}.kzm.on{background:var(--acc,#14f195);color:#032019}.altg{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border-radius:14px;background:rgba(0,0,0,.2);border:1px solid var(--line);margin-top:6px;font-size:15px}.altg input{width:22px;height:22px;accent-color:#14f195;flex:none}
 .vdone{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:28px 6px 6px}.vdone-i{font-size:44px;line-height:1}.vdone b{font-size:20px}.vdone .lk{margin:4px 0 10px}.vdone .btn{width:100%}
-</style>
+.pnlr{position:relative}.pnsh{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#cfe9df;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;z-index:1}.pnsh:active{transform:scale(.94)}.pncv{width:100%;height:auto;display:block;border-radius:16px;margin-top:4px}.pnbt{display:flex;gap:8px;margin-top:12px}.pnbt .btn{flex:1}</style>
 <script>/* Navegador de Phantom en Android abierto desde un enlace (desde la app de Kosmara): Phantom pinta la página
 también detrás de los botones del móvil y no avisa a la web, así que la barra de abajo quedaba tapada.
 Se detecta de dos formas: la marca kzdl=ph del enlace, o que la página ocupe casi toda la pantalla dentro de Phantom
@@ -2987,6 +2987,38 @@ function enrCalc(p,h){if(h.opened)p.dur=cpDur(Date.now()/1e3-h.opened);
  var now=p.price,den=p.amtA*now+p.amtB,pB=den>0&&p.usd>0?p.usd/den:null,dep=0,wd=0,fa=0,fb=0,ws=0,wp=0,nA=0,nB=0;
  h.ev.forEach(function(e){if(e.k==="fee"){fa+=e.a;fb+=e.b;return}var px=e.px>0?e.px:now,v=e.a*px+e.b;if(e.k==="inc"){dep+=v;nA+=e.a;nB+=e.b;if(v>0&&e.px>0){wp+=e.px*v;ws+=v}}else{wd+=v;nA-=e.a;nB-=e.b}});
  if(ws>0)p.entry=wp/ws;if(pB){var D=dep*pB;p.harv=(fa*now+fb)*pB;if(D>0){p.dep=D;p.pnl=p.usd+wd*pB+p.harv+(p.pend||0)-D;p.pnlPct=p.pnl/D*100;p.hodl=(nA*now+nB)*pB}}}
+/* Compartir PNL de una posición: tarjeta con la marca de Kosmara (imagen PNG) para copiar, guardar o compartir */
+var PNI=null;
+function pnShare(mint){var p=(S.positions||[]).filter(function(x){return x.mint===mint})[0];if(!p||p.pnl==null)return;
+ var el=$("vpk");if(!el){el=document.createElement("div");el.id="vpk";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");document.body.appendChild(el)}
+ var cs=!!(navigator.share&&window.File);
+ el.innerHTML='<div class="tkp-bg" data-vpx></div><div class="tkp-p"><div class="tkp-h"><b style="flex:1;font-size:18px">Compartir PNL</b><button class="tkp-x" data-vpx aria-label="Cerrar">×</button></div><div style="padding:4px 2px 6px"><canvas id="pncv" class="pncv" width="1200" height="760" role="img" aria-label="Tarjeta del PNL de '+esc(p.pair)+'"></canvas>'+
+  '<div class="pnbt"><button class="btn" data-pnk="copy">Copiar</button><button class="btn" data-pnk="save">Guardar</button>'+(cs?'<button class="btn p" data-pnk="share">Compartir</button>':"")+'</div><div class="dim" id="pnmsg" style="font-size:12px;margin-top:8px;min-height:16px"></div></div></div>';
+ el.hidden=false;document.body.style.overflow="hidden";requestAnimationFrame(function(){el.classList.add("on")});PNI={p:p};pnDraw(p)}
+function pnDraw(p){var c=$("pncv");if(!c)return;var x=c.getContext("2d"),W=c.width,H=c.height,up=p.pnl>=0,G=up?"#14f195":"#ff5d73",F='"Space Grotesk",system-ui,sans-serif',FU='"Unbounded","Space Grotesk",sans-serif';
+ var go=function(){var g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,"#0b2f2b");g.addColorStop(.55,"#0e3b35");g.addColorStop(1,"#07161a");x.fillStyle=g;x.fillRect(0,0,W,H);
+  /* órbitas de fondo */x.save();x.globalAlpha=.10;x.strokeStyle="#14f195";x.lineWidth=2;for(var i=0;i<6;i++){x.beginPath();x.ellipse(W-150,H*.55,170+i*70,80+i*36,-.35,0,Math.PI*2);x.stroke()}x.restore();
+  var rg=x.createRadialGradient(W-170,H*.5,10,W-170,H*.5,330);rg.addColorStop(0,"rgba(20,241,149,.20)");rg.addColorStop(1,"rgba(20,241,149,0)");x.fillStyle=rg;x.fillRect(0,0,W,H);
+  var L=72;if(PNI.logo&&PNI.logo.complete&&PNI.logo.naturalWidth){x.save();x.beginPath();x.arc(L+32,90,32,0,Math.PI*2);x.clip();x.drawImage(PNI.logo,L,58,64,64);x.restore()}x.fillStyle="#eef6f2";x.font="600 34px "+FU;x.textBaseline="middle";x.fillText("KOSMARA",L+(PNI.logo?84:0),92);
+  x.textBaseline="alphabetic";x.font="700 50px "+F;x.fillStyle="#fff";var pr=String(p.pair||"");x.fillText(pr,L,232);var pw=x.measureText(pr).width;
+  var tg=(p.dex?p.dex+" · ":"")+p.fee+"%";x.font="500 26px "+F;var tw=x.measureText(tg).width+32;x.strokeStyle="rgba(255,255,255,.35)";x.lineWidth=2;x.beginPath();x.roundRect?x.roundRect(L+pw+20,196,tw,48,12):x.rect(L+pw+20,196,tw,48);x.stroke();x.fillStyle="#cfe1da";x.fillText(tg,L+pw+36,229);
+  var pc=p.pnlPct!=null?(up?"+":"−")+f(Math.abs(p.pnlPct),2)+"%":(up?"+":"−")+usd(Math.abs(p.pnl));x.fillStyle=G;x.font="700 150px "+F;
+  x.beginPath();if(up){x.moveTo(L,400);x.lineTo(L+44,400);x.lineTo(L+22,362)}else{x.moveTo(L,362);x.lineTo(L+44,362);x.lineTo(L+22,400)}x.closePath();x.fill();x.fillText(pc.replace(/^[+−]/,""),L+62,410);
+  x.font="600 40px "+F;x.fillText((up?"+ ":"− ")+usd(Math.abs(p.pnl)),L,480);
+  var cols=[["Duración",p.dur||"—"],["Precio de entrada",p.entry==null?"—":fp(p.entry)],["Rango",p.lo!=null&&p.hi!=null?fp(p.lo)+" – "+fp(p.hi):"—"]],cx=L;
+  cols.forEach(function(k,i){x.fillStyle="rgba(230,245,238,.62)";x.font="500 26px "+F;x.fillText(k[0],cx,600);x.fillStyle="#fff";x.font="600 36px "+F;x.fillText(String(k[1]),cx,648);cx+=Math.max(x.measureText(String(k[1])).width,240)+56});
+  x.fillStyle="rgba(230,245,238,.5)";x.font="500 24px "+F;x.textAlign="right";x.fillText("kosmarafi.github.io",W-56,H-40);x.textAlign="left"};
+ if(!PNI.logo){PNI.logo=new Image();PNI.logo.onload=function(){go()};PNI.logo.onerror=function(){PNI.logo=null;go()};PNI.logo.src="./icons/icon-192.png"}
+ (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go)}
+function pnBlob(){return new Promise(function(ok,ko){var c=$("pncv");if(!c)return ko(new Error("Sin imagen"));c.toBlob(function(b){b?ok(b):ko(new Error("No se pudo crear la imagen"))},"image/png")})}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-pnsh],[data-pnk]");if(!b)return;e.preventDefault();e.stopPropagation();
+ if(b.hasAttribute("data-pnsh"))return pnShare(b.getAttribute("data-pnsh"));var k=b.getAttribute("data-pnk"),m=function(t){var z=$("pnmsg");if(z)z.textContent=t},nm="kosmara-pnl-"+String(PNI&&PNI.p&&PNI.p.pair||"").replace(/[^A-Za-z0-9]+/g,"-")+".png";
+ pnBlob().then(function(bl){
+  if(k==="copy"){if(!(navigator.clipboard&&window.ClipboardItem))throw new Error("Tu navegador no deja copiar imágenes; usa Guardar o Compartir.");return navigator.clipboard.write([new ClipboardItem({"image/png":bl})]).then(function(){m("Imagen copiada.")})}
+  if(k==="save"){var a=document.createElement("a"),u=URL.createObjectURL(bl);a.href=u;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);m("Imagen guardada.");return}
+  if(k==="share"){var fl=new File([bl],nm,{type:"image/png"});var d={files:[fl],title:"Mi posición en Kosmara"};if(navigator.canShare&&!navigator.canShare(d))delete d.files;return navigator.share(d).catch(function(z){if(z&&z.name!=="AbortError")throw z})}
+ }).catch(function(z){m(fe(z))})},true);
+
 function posCard(p){
  try{if(!p.evm&&!p.lp)solEnr(p);else if(p.evm&&!p.lp&&typeof evmEnr==="function")evmEnr(p)}catch(e){}
  if(p.lp)return '<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:17px">'+esc(p.pair)+'</b><span class="tag o">'+esc(p.dex)+' · token LP</span></div>'+
@@ -2997,7 +3029,7 @@ function posCard(p){
  return '<div class="pos"><div class="srow" style="justify-content:space-between"><b style="font-size:17px">'+esc(p.pair)+'</b><span class="srow" style="gap:8px"><span class="tag o">'+(p.dex?esc(p.dex)+" · ":"")+esc(p.fee)+'%</span>'+(p.staked?'<span class="tag" style="background:rgba(20,241,149,.14);color:#3fd69a">'+tt("En staking")+"</span>":"")+(p.auto?'<span class="tag" style="background:rgba(34,214,138,.14);color:#3fd69a" title="Auto-composición activada">&#8635; Auto</span>':"")+(own?'<button class="pmb" data-pmenu="'+esc(p.mint)+'" aria-label="Opciones de la posición" aria-expanded="'+(S.pmenu===p.mint)+'">•••</button>':"")+'</span></div>'+(own&&S.pmenu===p.mint?pMenu(p):"")+
   '<div id="pb_'+esc(p.mint||"")+'">'+posBar(p)+"</div>"+
   (p.symA?r("Tokens",f(p.amtA,4)+" "+esc(p.symA)+" + "+f(p.amtB,4)+" "+esc(p.symB)):"")+r("Valor",usd(p.usd))+
-  ((p.pnl==null?r("PNL total","—"):'<div class="row pnlr"><div class="pnll"><span class="dim" style="font-size:13px">PNL total</span><b class="'+(p.pnl>=0?"up":"dn")+'">'+(p.pnl>=0?"+":"−")+usd(Math.abs(p.pnl))+"</b>"+(p.pnlPct!=null?'<small class="'+(p.pnl>=0?"up":"dn")+'">('+(p.pnl>=0?"+":"−")+f(Math.abs(p.pnlPct),2)+"%)</small>":"")+"</div>"+pnlSplit(p.pnl,(p.harv||0)+(p.pend||0),p.dep)+"</div>")+
+  ((p.pnl==null?r("PNL total","—"):'<div class="row pnlr"><button class="pnsh" data-pnsh="'+esc(p.mint||"")+'" aria-label="Compartir PNL" title="Compartir PNL"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button><div class="pnll"><span class="dim" style="font-size:13px">PNL total</span><b class="'+(p.pnl>=0?"up":"dn")+'">'+(p.pnl>=0?"+":"−")+usd(Math.abs(p.pnl))+"</b>"+(p.pnlPct!=null?'<small class="'+(p.pnl>=0?"up":"dn")+'">('+(p.pnl>=0?"+":"−")+f(Math.abs(p.pnlPct),2)+"%)</small>":"")+"</div>"+pnlSplit(p.pnl,(p.harv||0)+(p.pend||0),p.dep)+"</div>")+
   r("Rendimiento cosechado",usd(p.harv)))+r("Rendimiento pendiente",usd(p.pend))+(
   r('Rendimiento estimado <select class="ypsel" data-yp aria-label="Periodo del rendimiento estimado">'+YP.map(function(k){return '<option value="'+k[0]+'"'+(k[0]===ypCur()?" selected":"")+">"+k[1]+"</option>"}).join("")+"</select>",ypVal(p))+r("Duración",esc(p.dur||"—"))+
   r("Precio entr. prom.",p.entry==null?"—":fp(p.entry)))+stkBlock(p,own,r)+
