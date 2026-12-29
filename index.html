@@ -4177,13 +4177,13 @@ async function brPos(force){var e=hEvm(),s=hSol(),key=(e||"")+"|"+(s||"");if(BR.
   if(s)P.push(brLoad().then(function(B){return B.jlPositions(s)}).then(function(L){out.jl=L}).catch(function(x){err.push("Jupiter Lend: "+fe(x))}));
   if(s)P.push(loadKamino().then(function(){out.kam=(KM.L||[]).filter(function(x){return x.kind==="lend"&&(x.bor>0.01||x.dep>0.01)})}).catch(function(x){err.push("Kamino: "+fe(x))}));
   await Promise.all(P);BR.pos=out;BR.posErr=err.join(" · ");BR.posKey=key;BR.posAt=Date.now()}catch(x){BR.posErr=fe(x)}finally{BR.posBusy=false}if(S.view==="borrow")rBrMain();if(S.view==="portfolio"&&S.pfTab==="loan")rPf()}
-/* ---------- Rescate de garantía en Aave V4 (en prueba: solo con ?rescate=1) ----------
+/* ---------- Rescate de garantía en Aave V4  ----------
    En V4 solo un «position manager» autorizado por el dueño puede depositar a su nombre. Se usa el GiverPositionManager oficial
    de Aave (Ethereum): solo deposita o devuelve con los fondos de quien llama; nunca retira ni pide prestado.
    El dueño lo activa una vez por spoke (spoke.setUserPositionManager(giver, true)); después, desde Phantom o Bitcoin, Relay
    cambia, aprueba al Giver y llama a giver.supplyOnBehalfOf(spoke, reserveId, amount, dueño) en una sola firma. */
 var V4GIVER={1:"0x17A54b8d6D9C68e7fa1C7112AC998EA1BA51d11e"},V4RS={};
-function V4R_ON(){try{if(/[?&]rescate=1/.test(location.search))localStorage.setItem("kz_v4r","1");if(/[?&]rescate=0/.test(location.search))localStorage.removeItem("kz_v4r");return localStorage.getItem("kz_v4r")==="1"}catch(e){return false}}
+function V4R_ON(){return true}
 function v4rOwner(){return (S.wch&&S.wch.e)||S.eaddr||""}
 function v4rKey(g){return g.chain+":"+String(g.pool).toLowerCase()+":"+String(v4rOwner()).toLowerCase()}
 async function v4rState(g,force){var k=v4rKey(g),gv=V4GIVER[g.chain],u=v4rOwner();if(!gv||!u)return {ok:false,why:"red"};if(V4RS[k]&&!force&&V4RS[k].t>Date.now()-60000)return V4RS[k];
