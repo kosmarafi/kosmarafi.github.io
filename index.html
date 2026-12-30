@@ -802,7 +802,7 @@ var EWC_CH=[1,56,8453,42161,10,137,43114,59144,130,143,42220,9745,100,534352,146
 async function wcProvE(){if(EWC.p)return EWC.p;var M=await import("https://cdn.jsdelivr.net/npm/@walletconnect/ethereum-provider@2/+esm"),EP2=M.EthereumProvider||(M.default&&M.default.EthereumProvider)||M.default;
  EWC.p=await EP2.init({projectId:window.KZ_WC_PID,showQrModal:false,optionalChains:EWC_CH,optionalMethods:["eth_sendTransaction","personal_sign","eth_signTypedData_v4","eth_sign","wallet_switchEthereumChain","wallet_addEthereumChain"],
   metadata:{name:"Kosmara",description:"DeFi sin custodia",url:location.origin,icons:[location.origin+"/icons/icon-192.png"]}});
- EWC.p.on("display_uri",wcUri);
+ EWC.p.on("display_uri",wcUri);EWC.p.on("connect",function(){setTimeout(wcCheck,200)});
  EWC.p.on("accountsChanged",function(L){if(S.eid==="wc"&&L&&L[0]&&L[0].toLowerCase()!==String(S.eaddr).toLowerCase()){S.eaddr=L[0];$("addr").value=L[0];rConn();loadHold(true)}});
  EWC.p.on("disconnect",function(){if(S.eid==="wc"){wOutE();toast("WalletConnect desconectado desde la wallet.")}});
  return EWC.p}
@@ -815,7 +815,7 @@ function wcWrap(p){return {isWalletConnect:true,_p:p,on:function(e,f){p.on(e,f);
  request:function(a){if(!WC_RO.test(a&&a.method||"")){toast("Revisa "+wcName(p)+": allí tienes que aprobar.");setTimeout(function(){wcOpen(p)},350)}return p.request(a)}}}
 function wcOn(p,a){S.ev=wcWrap(p);S.eaddr=a;S.eid="wc";S.ename=wcName(p);LS("kz_we","wc");$("addr").value=a;rConn();loadHold(true)}
 function wcUri(u){var el=$("evwc");if(!el)return;var e=encodeURIComponent(u),L=[["MetaMask","metamask://wc?uri="+e],["Trust","trust://wc?uri="+e],["OKX","okex://main/wc?uri="+e],["Rainbow","rainbow://wc?uri="+e]];
- el.innerHTML=(MOB?'<div class="wgrid">'+L.map(function(x){return '<a class="wbtn" style="justify-content:center" href="'+esc(x[1])+'">'+esc(x[0])+"</a>"}).join("")+'</div><a class="btn" style="display:block;text-align:center;margin-top:10px" href="'+esc(u)+'">Otra wallet</a><p class="dim" style="font-size:12.5px;margin:12px 0 0;text-align:center">Aprueba la conexión en la wallet y vuelve aquí.</p>':
+ el.innerHTML=(MOB?'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+L.map(function(x){return '<a class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;padding:12px 6px;font-weight:700" href="'+esc(x[1])+'">'+esc(x[0])+"</a>"}).join("")+'</div><a class="btn" style="display:block;text-align:center;margin-top:10px" href="'+esc(u)+'">Otra wallet</a><p class="dim" style="font-size:12.5px;margin:12px 0 0;text-align:center">Aprueba la conexión en la wallet y vuelve aquí.</p>':
   '<div id="evqr" style="margin:14px auto;width:240px;max-width:100%;background:#fff;padding:10px;border-radius:12px"></div>')+'<div style="text-align:center;margin-top:10px"><button class="btn" type="button" data-ewcopy>Copiar enlace</button></div>';
  el.querySelector("[data-ewcopy]").onclick=function(){try{navigator.clipboard.writeText(u);toast("Copiado.")}catch(x){}};
  if(!MOB){var draw=function(){try{var q=qrcode(0,"M");q.addData(u);q.make();$("evqr").innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(x){}};
@@ -825,6 +825,11 @@ async function wcStart(){if(EWC.busy)return;EWC.busy=true;
   S.sheetOpen=false;$("sheet").hidden=true;toast(S.ename+" conectada por WalletConnect: firmarás en esa app.")}
  catch(e){var el=$("evwc");if(el&&S.wv==="wc")el.innerHTML='<div class="dn" style="text-align:center;margin:14px 0">'+esc(/reject|cancel|closed|expired/i.test(String(e&&e.message))?"Conexión cancelada.":fe(e))+'</div><button class="btn p" style="display:block;margin:0 auto" data-wv="wc">Reintentar</button>'}
  finally{EWC.busy=false}}
+/* Al volver de la wallet el navegador puede haber pausado la conexión: miramos si la sesión ya está aprobada y la recogemos. */
+function wcCheck(){var p=EWC.p;if(!p||(S.eaddr&&S.eid==="wc"))return;try{var acc=(p.accounts&&p.accounts[0])||(p.session&&p.session.namespaces&&p.session.namespaces.eip155&&(p.session.namespaces.eip155.accounts||[])[0]||"").split(":")[2];
+ if(p.session&&acc){wcOn(p,acc);EWC.busy=false;S.sheetOpen=false;$("sheet").hidden=true;toast(S.ename+" conectada por WalletConnect: firmarás en esa app.")}}catch(e){}}
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"){setTimeout(wcCheck,400);setTimeout(wcCheck,1500);setTimeout(wcCheck,4000)}});
+setInterval(function(){if(EWC.busy)wcCheck()},1500);
 /* al volver a abrir Kosmara, recupera la sesión de WalletConnect si sigue viva */
 (function(){try{if(LS("kz_we")!=="wc"||!window.KZ_WC_PID)return;setTimeout(function(){wcProvE().then(function(p){if(p.session&&p.accounts&&p.accounts[0]&&!S.eaddr)wcOn(p,p.accounts[0])}).catch(function(){})},800)}catch(e){}})();
 function btcOut(){S.baddr=S.bid=S.bname="";S.bbal=null;LS("kz_btc","");HD.btc=null;rSheet();btcRe();try{rHold()}catch(z){}}
