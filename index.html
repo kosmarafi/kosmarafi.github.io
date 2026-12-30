@@ -2043,7 +2043,7 @@ function rSheet(){
   var ot=["tw","okx","cb","rb"].map(WID);
   h='<div class="wvh"><b>Conectar wallet</b>'+X+'</div>'+(!MOB&&(S.pk?1:0)+(S.eaddr?1:0)===1?'<p class="wsub">Puedes tener conectadas a la vez una wallet de Solana y otra de Ethereum. Conecta la que te falta.</p>':"")+
    '<div class="wgrid g3">'+wTile(WID("ph"),"Solana")+wTile(WID("mm"),"Ethereum y redes EVM")+
-   '<button class="wt" data-wv="all" aria-label="Ver otras wallets"><span class="wt-i"><span class="wl wmini">'+ot.map(wIcon).join("")+"</span></span><span>Otras<small>"+(window.KZ_WC_PID?"WalletConnect y Ledger":"Ledger y más")+"</small></span></button></div>";
+   '<button class="wt" data-wv="all" aria-label="Ver otras wallets"><span class="wt-i"><span class="wl wmini">'+ot.map(wIcon).join("")+"</span></span><span>Otras<small>"+(window.KZ_WC_PID?"WalletConnect":"Ledger y más")+"</small></span></button></div>";
   var tw=MOB?null:wTwin();if(tw)h+='<button class="wbtn" data-w="'+tw[0].id+'" data-net="'+tw[1]+'" style="margin-top:12px;justify-content:center;background:rgba(171,159,242,.2);color:#fff;border:1px solid rgba(171,159,242,.5);font-size:15px">Conectar también '+esc(tw[0].n)+(tw[1]==="evm"?" en Ethereum y Base":" en Solana")+"</button>";
   h+='<button class="wbtn" data-wv="btc" style="margin-top:12px;justify-content:center"><img src="./chains/bitcoin.svg" alt="" width="20" height="20" style="border-radius:50%"> '+(S.baddr?esc(S.bname||"Bitcoin")+" · "+esc(short(S.baddr)):"Conectar wallet de Bitcoin")+"</button>";
   if(S.pk||S.eaddr)h+='<div class="wcon">'+(S.pk?'<div class="row"><span><span class="dot" style="background:var(--up)"></span>'+esc(S.wname)+' <small class="dim">Solana</small></span><span class="v num">'+short(S.pk)+' <button class="wx" data-wout="s" aria-label="Desconectar Solana">×</button></span></div>':"")+
@@ -2119,7 +2119,7 @@ function wOutE(){try{if(S.eid==="wc"&&EWC.p&&EWC.p.session)EWC.p.disconnect().ca
 function wOut(){
  try{if(S.sw&&S.sw.p&&S.sw.p.disconnect)S.sw.p.disconnect()}catch(e){}
  HD.sol=HD.evm=null;HD.key="";S.sw=null;S.pk="";S.wid="";S.wname="";S.ev=null;S.eaddr="";S.eid="";S.ename="";S.bal={};S.positions=[];S.posOk=false;
- LS("kz_w","-");LS("kz_we","");rConn();rSwap();rWallet();rPf();rSheet();toast("Wallet desconectada.");
+ LS("kz_w","-");LS("kz_we","");rConn();rSwap();rWallet();rPf();S.sheetOpen=false;$("sheet").hidden=true;S.wv="main";try{kzShow("home")}catch(e){}toast("Wallet desconectada.");
 }
 /* Pide wallet de Solana: reconecta la última usada o abre el selector. */
 async function needSol(){
