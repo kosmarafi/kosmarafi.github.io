@@ -189,7 +189,15 @@ button:active,button:focus{outline:0;box-shadow:none}
  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
  animation:korb 10s linear infinite;animation-delay:var(--kd,0s)}
 @keyframes korb{to{--kang:360deg}}
-html.kzs .b::before,html.kzs .kb::after,.b:not(.kon)::before,.kb:not(.kon)::after{animation-play-state:paused}
+.b:not(.kon)::before,.kb:not(.kon)::after{animation-play-state:paused}
+/* Aparición ligada al scroll hecha por el propio navegador (va en la tarjeta gráfica): sigue al dedo sin tirones, lento o rápido */
+@keyframes kzIn{from{opacity:.06;transform:translate3d(0,46px,0) scale(.93)}to{opacity:1;transform:none}}
+@keyframes kzOut{from{opacity:1;transform:none}to{opacity:.06;transform:translate3d(0,-30px,0) scale(.95)}}
+@supports (animation-timeline:view()){
+ html.kzsd .b,html.kzsd .kb{animation:kzIn linear both,kzOut linear both;animation-timeline:view(),view();animation-range:entry 0% entry 85%,exit 25% exit 100%}
+ html.kzsd [data-view=portfolio] :is(.b,.kb),html.kzsd [data-view=wallet] :is(.b,.kb),html.kzsd #sheet :is(.b,.kb){animation:none}
+}
+@media (prefers-reduced-motion:reduce){html.kzsd .b,html.kzsd .kb{animation:none}}
 .kmv{will-change:transform,opacity}
 .wcf{display:flex;flex-direction:column;align-items:center;gap:10px;margin:14px 0 4px;padding:16px;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:rgba(0,0,0,.18)}.wcf .wt-i{width:92px;height:92px;margin:0 auto;display:flex;align-items:center;justify-content:center}.wcf .wt-i>*{width:100%!important;height:100%!important;margin:0!important;border-radius:22px}.wcf .wt-i img,.wcf .wt-i svg{width:100%;height:100%;display:block;border-radius:22px}.wcf .wt-i::after{display:none}.wcf b{font-size:18px}
 .lnk{background:none;border:0;padding:0;color:var(--up);font:inherit;text-decoration:underline;cursor:pointer}
@@ -707,7 +715,8 @@ var y0=0,x0=0,on=false,dir=0,d=0,MAX=130,TH=80,busy=false;
 function canUp(t){for(var n=t;n&&n!==document.body&&n!==document.documentElement;n=n.parentElement){if(n.scrollTop>0)return true;var cs=getComputedStyle(n);if(cs.position==="fixed"&&/(auto|scroll)/.test(cs.overflowY)&&n.scrollHeight>n.clientHeight+2)return true}return false}
 function draw(){var k=Math.min(d,MAX);el.style.opacity=Math.min(1,k/40);el.style.transform="translateY("+(k*0.75-40)+"px)";li.style.transform="rotate("+(k*3)+"deg) scale("+(0.7+Math.min(k/TH,1)*0.3)+")";el.classList.toggle("rdy",k>=TH)}
 document.addEventListener("touchstart",function(e){if(busy||e.touches.length!==1||(window.scrollY||document.documentElement.scrollTop)>0||canUp(e.target)||(window.kzPtrBlk&&window.kzPtrBlk(e.target))){on=false;return}on=true;dir=0;d=0;y0=e.touches[0].clientY;x0=e.touches[0].clientX;el.classList.remove("go")},{passive:true});
-document.addEventListener("touchmove",function(e){if(!on)return;var t=e.touches[0],dy=t.clientY-y0,dx=t.clientX-x0;if(!dir){if(dy>0&&dy>=Math.abs(dx)&&e.cancelable)e.preventDefault();if(Math.abs(dy)<6&&Math.abs(dx)<6)return;dir=(dy>0&&Math.abs(dy)>Math.abs(dx))?1:-1}if(dir<0||(window.scrollY||0)>0){on=false;return}if(e.cancelable)e.preventDefault();d=Math.max(0,dy)*0.6;draw()},{passive:false});
+/* pasivo: así el navegador desplaza la página sin esperar a este código (era la causa de los tirones al hacer scroll); arriba del todo la página no se mueve igualmente (overscroll-behavior) */
+document.addEventListener("touchmove",function(e){if(!on)return;var t=e.touches[0],dy=t.clientY-y0,dx=t.clientX-x0;if(!dir){if(Math.abs(dy)<6&&Math.abs(dx)<6)return;dir=(dy>0&&Math.abs(dy)>Math.abs(dx))?1:-1}if(dir<0||(window.scrollY||0)>0){on=false;return}d=Math.max(0,dy)*0.6;draw()},{passive:true});
 function end(){if(!on)return;on=false;el.classList.add("go");if(d>=TH){busy=true;el.style.transform="translateY(30px)";li.style.transform="";el.classList.add("spin");setTimeout(function(){location.reload()},450)}else{el.style.opacity=0;el.style.transform="translateY(-60px)";el.classList.remove("rdy")}d=0}
 document.addEventListener("touchend",end,{passive:true});document.addEventListener("touchcancel",end,{passive:true});
 }catch(e){}})();</script>
@@ -741,7 +750,10 @@ function kzShow(v,push){
  window.scrollTo(0,0);
  if(window.kzAfter){try{window.kzAfter(v)}catch(e){window.onerror(e.message,"",0)}}
 }
-document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-v]");if(b)kzShow(b.getAttribute("data-v"))});
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-v]");if(!b)return;var v=b.getAttribute("data-v");
+ /* desde la barra de abajo, Pools se abre siempre limpio (sin el token ni la búsqueda de antes) */
+ if(v==="pools"&&b.closest(".bar,nav,.menu,#menu")){try{PF.tks=[];S.q="";PF.tok="all";S.lim=L0()}catch(x){}}
+ kzShow(v);if(v==="pools"){try{rPools()}catch(x){}}});
 window.addEventListener("popstate",function(){kzShow((location.hash||"#home").slice(1),false)});
 kzShow((location.hash||"#home").slice(1),false);
 window.addEventListener("unhandledrejection",function(e){var r=e.reason;window.onerror("Promesa: "+(r&&r.message||r),"",0)});
@@ -2878,7 +2890,8 @@ if(window.MutationObserver&&document.body&&document.createTreeWalker)new Mutatio
  B.forEach(function(b,i){b.style.setProperty("--kd",(-(i*3.7)%10).toFixed(1)+"s")});
  if(window.IntersectionObserver){var io=new IntersectionObserver(function(E){E.forEach(function(x){x.target.classList.toggle("kon",x.isIntersecting)})},{rootMargin:"80px 0px"});B.forEach(function(b){io.observe(b)})}else B.forEach(function(b){b.classList.add("kon")});
  /* Cada bloque se materializa al entrar por abajo y se esfuma, borroso, al salir por arriba (ligado al scroll). */
- function fx(){var H=innerHeight,top=40,bot=H-96,mov=false,R=[];
+ var CSSX=!!(window.CSS&&CSS.supports&&CSS.supports("animation-timeline","view()"));if(CSSX)document.documentElement.classList.add("kzsd");
+ function fx(){if(CSSX)return;var H=innerHeight,top=40,bot=H-96,mov=false,R=[];
   /* 1.º se leen todas las posiciones y 2.º se escriben los estilos: así el navegador no recalcula la página en cada bloque */
   for(var i=0;i<B.length;i++){var b=B[i];if(!b.offsetParent){R[i]=null;continue}
    if(b._fix===undefined){var vw=b.closest(".view");b._fix=!!(vw&&/^(portfolio|wallet)$/.test(vw.getAttribute("data-view")))}
