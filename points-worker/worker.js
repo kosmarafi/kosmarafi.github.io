@@ -640,7 +640,7 @@ async function cron(env) {
  * Activar el webhook una vez: abre https://TU-WORKER/admin/tgsetup?key=TU_ADMIN_KEY
  * Flujo: la web pide un código (POST /alerts/start), abre t.me/<bot>?start=<código>, el usuario pulsa Iniciar
  * y el bot guarda su chat. Las preferencias (qué avisos quiere) llegan con POST /alerts/prefs. */
-const AL_KEYS = ["apy", "better", "liq", "depeg", "hf", "range", "near", "rate"];
+const AL_KEYS = ["apy", "better", "liq", "depeg", "hf", "range", "near", "rate", "back"];
 function code6() { const a = new Uint8Array(9); crypto.getRandomValues(a); return Array.from(a, (x) => "abcdefghjkmnpqrstuvwxyz23456789"[x % 31]).join(""); }
 async function tg(env, method, body) {
   if (!env.TG_BOT_TOKEN) throw new Error("Falta TG_BOT_TOKEN");
@@ -973,7 +973,7 @@ function alRange(st, M, key, name, dex, tick, lo, hi, dl, base, inv, P) {
     }
     rg[key] = Object.assign({ s: "out", t: t, r: 0 }, prev && prev.s === "out" ? prev : {}); return;
   }
-  if (prev && prev.s === "out" && P.range) M.push("🟢 Tu posición " + name + " en " + dex + " vuelve a estar en rango y genera comisiones otra vez.");
+  if (prev && prev.s === "out" && P.back) M.push("🟢 Tu posición " + name + " en " + dex + " vuelve a estar en rango y genera comisiones otra vez.");
   const dLo = (1 - Math.pow(b, lo - tick)) * 100, dHi = (Math.pow(b, hi - tick) - 1) * 100, dm = Math.min(dLo, dHi), np = ALQ.nearPct || 3;
   let s = "in";
   if (P.near && dm < np) { s = "near"; if (!prev || prev.s !== "near") { const up = (dHi < dLo) !== !!inv; M.push("🟡 Tu posición " + name + " en " + dex + " está a un " + fx1(Math.max(0, dm)) + " % del " + (up ? "máximo" : "mínimo") + " de su rango. Si lo cruza dejará de generar comisiones."); } }
@@ -983,7 +983,7 @@ function alRange(st, M, key, name, dex, tick, lo, hi, dl, base, inv, P) {
 const KAMINO_MAIN = "7u3HeHxYDLhnCoErrtycNokbQYbWGzLs6JSDqGAv5PfF";
 async function alSol(env, r, P, M, use) {
   const t = now(), st = r.st;
-  if (P.range || P.near) {
+  if (P.range || P.near || P.back) {
     const L = await solPositions(env, r.w, use, st), rg = st.rg || (st.rg = {}), seen = {};
     L.forEach((x) => { seen[x.pos] = 1; alRange(st, M, x.pos, x.name, x.dex, x.tick, x.lo, x.hi, !!x.dl, x.base, false, P); });
     Object.keys(rg).forEach((k) => { if (!seen[k] && !/^e\d/.test(k)) delete rg[k]; });
@@ -1111,7 +1111,7 @@ async function alEvm(env, r, P, M, G, use) {
   }
   /* Pools EVM (Uniswap v3/v4, PancakeSwap, Sushi, Aero… en todas las redes): las posiciones que la web apuntó en /tg/pos.
      Una petición por red con todo en lote: dueño del NFT (o gauge si está en staking), liquidez y tick actual de la pool. */
-  if (P.range || P.near) {
+  if (P.range || P.near || P.back) {
     let rows = [];
     try { rows = (await env.DB.prepare("SELECT v FROM alpos WHERE w=?1").bind(r.w).all()).results || []; } catch (e) {}
     const X = rows.map((q) => { try { return JSON.parse(q.v); } catch (e) { return null; } }).filter(Boolean), byC = {}, seen = {};
@@ -1261,7 +1261,7 @@ async function alertsCron(env, budget, mode) {
   if (!results.length) return { wallets: 0 };
   let left = budget || AL_BUDGET;
   const use = () => { if (left <= 0) throw new Error("budget"); left--; }, G = {}, out = { wallets: 0, sent: 0 };
-  const L = results.map((r) => { let st = {}; try { st = JSON.parse(r.last || "{}") || {}; } catch (e) {} let p = null; try { p = JSON.parse(r.prefs || "null"); } catch (e) {} const P = {}; AL_KEYS.forEach((k) => { P[k] = !p || p[k] !== false; }); if (mode === "fast") AL_KEYS.forEach((k) => { if (!/^(range|near|hf)$/.test(k)) P[k] = false; }); else { P.range = P.near = P.hf = false; } return { w: r.w, chat: r.tg_chat, mail: mailOn && r.email_ok ? r.email : null, st, P, pr: r.prefs, watch: r.watch }; }).sort((a, b) => mode === "fast" ? (a.st.tf || 0) - (b.st.tf || 0) : (a.st.t || 0) - (b.st.t || 0));
+  const L = results.map((r) => { let st = {}; try { st = JSON.parse(r.last || "{}") || {}; } catch (e) {} let p = null; try { p = JSON.parse(r.prefs || "null"); } catch (e) {} const P = {}; AL_KEYS.forEach((k) => { P[k] = !!(p && p[k] === true); }); if (mode === "fast") AL_KEYS.forEach((k) => { if (!/^(range|near|hf|back)$/.test(k)) P[k] = false; }); else { P.range = P.near = P.hf = P.back = false; } return { w: r.w, chat: r.tg_chat, mail: mailOn && r.email_ok ? r.email : null, st, P, pr: r.prefs, watch: r.watch }; }).sort((a, b) => mode === "fast" ? (a.st.tf || 0) - (b.st.tf || 0) : (a.st.t || 0) - (b.st.t || 0));
   /* stablecoins: una consulta por ejecución para todos */
   let DP = null;
   if (mode !== "fast" && L.some((r) => r.P.depeg)) { try { use(); const j = await (await fetch("https://coins.llama.fi/prices/current/" + Object.keys(AL_STB).join(","))).json(); DP = {}; Object.keys(AL_STB).forEach((k) => { const c = (j.coins || {})[k]; if (c && c.price) DP[AL_STB[k]] = c.price; }); } catch (e) {} }
